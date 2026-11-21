@@ -2,12 +2,35 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
+import json
+import math
+import threading
+from pathlib import Path
+from typing import Any, Literal
 
-from . import store, verdicts
+from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+
+from . import store, uploads, verdicts
 from .disputes import DisputeInvalid
-from .schemas import CaseMeta, DisputeRequest, DisputeResponse, Scene, Verdict
+from .pipeline import frames as frames_stage
+from .pipeline import ingest
+from .pipeline.status import read_status, write_json_atomic, write_status
+from .schemas import (
+    CaseMeta,
+    DisputeRequest,
+    DisputeResponse,
+    FramesManifest,
+    ImpactConfirm,
+    ImpactInfo,
+    Scene,
+    Status,
+    UploadResponse,
+    Verdict,
+    VideoInfo,
+    VideoInfoWithImpact,
+)
 
 app = FastAPI(title="CrashLens API", version="0.1.0")
 app.add_middleware(
@@ -16,6 +39,17 @@ app.add_middleware(
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def _cap_upload_size(request: Request, call_next):  # type: ignore[no-untyped-def]
+    """Reject an oversized upload from its Content-Length before the body is parsed/spooled."""
+    if request.method == "POST" and request.url.path == "/cases":
+        declared = request.headers.get("content-length")
+        if declared and declared.isdigit() and int(declared) > uploads.MAX_BYTES + 1024 * 1024:
+            limit = uploads.MAX_BYTES // (1024 * 1024)
+            return JSONResponse({"detail": f"File exceeds the {limit} MB limit"}, status_code=413)
+    return await call_next(request)
 
 
 def _not_found(case_id: str) -> HTTPException:
@@ -78,3 +112,155 @@ def reset_disputes(case_id: str) -> Verdict:
         return verdicts.reset(case_id)
     except store.CaseNotFound:
         raise _not_found(case_id) from None
+
+
+# ---------------------------------------------------------------- real video (Slice R1)
+_locks_guard = threading.Lock()
+_locks: dict[str, threading.Lock] = {}
+
+
+def _case_lock(case_id: str) -> threading.Lock:
+    """Per-case lock serializing stage transitions (check + move to the next stage)."""
+    with _locks_guard:
+        return _locks.setdefault(case_id, threading.Lock())
+
+
+def _dir(case_id: str) -> Path:
+    try:
+        return store.case_dir(case_id)
+    except store.CaseNotFound:
+        raise _not_found(case_id) from None
+
+
+def _json_file(case_dir: Path, name: str, what: str) -> Any:
+    p = case_dir / name
+    if not p.is_file():
+        raise HTTPException(status_code=404, detail=f"{what} not available yet")
+    return json.loads(p.read_text())
+
+
+@app.post("/cases", status_code=201, response_model=UploadResponse)
+def upload_case(
+    background: BackgroundTasks,
+    video: UploadFile = File(...),
+    location_type: Literal["intersection_signal", "intersection_stop", "multilane_road", "parking_lot"] = Form(...),
+    user_vehicle: Literal["A", "B"] = Form("A"),
+    description: str = Form("", max_length=2000),
+    posted_limit_mph: float | None = Form(None, ge=5, le=85),
+    weather: str | None = Form(None, max_length=40),
+    surface: Literal["dry", "wet"] | None = Form(None),
+) -> UploadResponse:
+    try:
+        ext = uploads.extension(video.filename)
+        case_id, case_dir = uploads.new_case_dir()
+    except uploads.UploadRejected as e:
+        raise HTTPException(status_code=e.status, detail=e.message) from None
+    try:
+        sha, received_at = uploads.stream_to_disk(video.file, case_dir / f"original{ext}")
+        uploads.validate_video(case_dir / f"original{ext}")
+        meta = CaseMeta(
+            case_id=case_id, evidence_sha256=sha, received_at=received_at, location_type=location_type,
+            user_vehicle=user_vehicle, description=description, posted_limit_mph=posted_limit_mph,
+            weather=weather or None, surface=surface, sample=False,
+        )
+        write_json_atomic(case_dir / "case.json", meta.model_dump())
+        write_status(case_dir, "uploaded", 100, "Upload received")
+    except uploads.UploadRejected as e:
+        uploads.discard(case_dir)
+        raise HTTPException(status_code=e.status, detail=e.message) from None
+    except BaseException:
+        uploads.discard(case_dir)
+        raise
+    background.add_task(ingest.run_ingest, case_dir, sha)
+    return UploadResponse(case_id=case_id, evidence_sha256=sha, received_at=received_at)
+
+
+@app.get("/cases/{case_id}/status", response_model=Status)
+def get_status(case_id: str) -> Status:
+    st = read_status(_dir(case_id))
+    if st is None:
+        raise HTTPException(status_code=404, detail="no pipeline status for this case")
+    return st
+
+
+_MEDIA = {".mp4": "video/mp4", ".mov": "video/quicktime"}
+
+
+@app.get("/cases/{case_id}/video")
+def get_video(case_id: str) -> FileResponse:
+    """The original upload. FileResponse serves HTTP Range requests (206) so <video> can seek."""
+    d = _dir(case_id)
+    try:
+        p = ingest.find_original(d)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="no video for this case") from None
+    return FileResponse(p, media_type=_MEDIA[p.suffix])
+
+
+@app.get("/cases/{case_id}/video-info", response_model=VideoInfoWithImpact)
+def get_video_info(case_id: str) -> VideoInfoWithImpact:
+    d = _dir(case_id)
+    info = VideoInfo.model_validate(_json_file(d, "video.json", "video analysis"))
+    impact = ImpactInfo.model_validate(_json_file(d, "impact.json", "impact estimate"))
+    return VideoInfoWithImpact(**info.model_dump(), impact=impact)
+
+
+@app.get("/cases/{case_id}/frames-info", response_model=FramesManifest)
+def get_frames_info(case_id: str) -> FramesManifest:
+    return FramesManifest.model_validate(_json_file(_dir(case_id), "frames.json", "extracted frames"))
+
+
+def _jpeg(case_dir: Path, folder: str, names: list[str], n: int) -> FileResponse:
+    # The filename comes from our own manifest, indexed by an int; no user string touches the path.
+    if n < 0 or n >= len(names):
+        raise HTTPException(status_code=404, detail=f"{folder} index out of range: {n}")
+    p = case_dir / folder / names[n]
+    if not p.is_file():
+        raise HTTPException(status_code=404, detail=f"{folder} file missing")
+    return FileResponse(p, media_type="image/jpeg")
+
+
+@app.get("/cases/{case_id}/thumbs/{n}")
+def get_thumb(case_id: str, n: int) -> FileResponse:
+    d = _dir(case_id)
+    info = VideoInfo.model_validate(_json_file(d, "video.json", "video analysis"))
+    return _jpeg(d, "thumbs", info.thumbs, n)
+
+
+@app.get("/cases/{case_id}/frames/{n}")
+def get_frame(case_id: str, n: int) -> FileResponse:
+    d = _dir(case_id)
+    manifest = FramesManifest.model_validate(_json_file(d, "frames.json", "extracted frames"))
+    return _jpeg(d, manifest.dir, [f.file for f in manifest.frames], n)
+
+
+@app.post("/cases/{case_id}/impact", response_model=Status)
+def confirm_impact(case_id: str, body: ImpactConfirm, background: BackgroundTasks) -> Status:
+    d = _dir(case_id)
+    with _case_lock(case_id):  # check + transition to `extracting` is one atomic step
+        st = read_status(d)
+        if st is None or st.stage not in ("awaiting_impact", "awaiting_calibration", "failed") or not (d / "impact.json").is_file():
+            raise HTTPException(status_code=409, detail="This case is not ready for an impact time right now")
+        info = VideoInfo.model_validate(_json_file(d, "video.json", "video analysis"))
+        if not math.isfinite(body.t) or not 0 <= body.t <= info.duration_s:
+            raise HTTPException(status_code=422, detail=f"t must be between 0 and {info.duration_s:.2f} s")
+        impact = ImpactInfo.model_validate(_json_file(d, "impact.json", "impact estimate"))
+        impact.confirmed_t = round(body.t, 3)
+        write_json_atomic(d / "impact.json", impact.model_dump())
+        new = write_status(d, "extracting", 0, "Extracting frames at 10 fps")  # visible before the task starts
+    background.add_task(frames_stage.run_extract, d)
+    return new
+
+
+@app.post("/cases/{case_id}/reingest", response_model=Status)
+def reingest(case_id: str, background: BackgroundTasks) -> Status:
+    """Retry analysis of an interrupted or failed ingest. Only allowed from `failed`."""
+    d = _dir(case_id)
+    with _case_lock(case_id):
+        st = read_status(d)
+        if st is None or st.stage != "failed":
+            raise HTTPException(status_code=409, detail="Only a failed case can be re-analyzed")
+        meta = store.load_case(case_id)
+        new = write_status(d, "analyzing", 0, "Reading video")
+    background.add_task(ingest.run_ingest, d, meta.evidence_sha256)
+    return new

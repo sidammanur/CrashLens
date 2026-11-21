@@ -170,3 +170,63 @@ export interface DisputeResponse {
   dispute: DisputeRecord
   verdict: Verdict
 }
+
+// ---------------------------------------------------------------- real-video pipeline (Slice R1)
+export type Stage =
+  | 'uploaded' | 'analyzing' | 'awaiting_impact' | 'extracting' | 'awaiting_calibration'
+  | 'detecting' | 'tracking' | 'reconstructing' | 'judging' | 'done' | 'failed'
+
+export interface Status {
+  stage: Stage
+  percent: number // 0-100 within the current stage
+  message: string
+  updated_at: string
+}
+
+export interface UploadResponse {
+  case_id: string
+  evidence_sha256: string
+  received_at: string
+}
+
+export interface ImpactSignal {
+  t: number | null
+  score: number | null
+  threshold: number
+}
+
+export interface ImpactInfo {
+  evidence_sha256: string
+  auto_t: number | null
+  signals: { visual: ImpactSignal; audio: ImpactSignal | null }
+  confirmed_t: number | null
+}
+
+export interface VideoInfo {
+  evidence_sha256: string
+  fps: number
+  frame_count: number
+  duration_s: number
+  width: number
+  height: number
+  thumb_fps: number
+  thumbs: string[]
+  impact: ImpactInfo
+}
+
+export interface FrameEntry {
+  i: number
+  t: number
+  src_t: number
+  file: string
+}
+
+export interface FramesManifest {
+  evidence_sha256: string
+  fps: number
+  clip_start_s: number
+  impact_t_clip: number
+  source_fps: number
+  frames: FrameEntry[]
+  dir: string // versioned directory holding the files
+}

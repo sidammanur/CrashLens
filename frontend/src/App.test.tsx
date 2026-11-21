@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import App, { caseIdFromUrl, DEMO_CASE } from './App'
+import App from './App'
+import { caseIdFromUrl } from './lib/route'
 import type { Fact, Verdict } from './types'
+
+const DEMO_CASE = 'demo-left-turn' // results-only fixture case, opened explicitly via ?case=
 
 // WebGL is not available in jsdom; the 3D pane is covered by lib/track tests and the build.
 vi.mock('./components/ReplayCanvas', () => ({ ReplayCanvas: () => <div data-testid="replay" /> }))
@@ -32,6 +35,7 @@ const verdict = (over: Partial<Verdict> = {}): Verdict => ({
 
 let current: Verdict
 beforeEach(() => {
+  window.history.replaceState({}, '', `/?case=${DEMO_CASE}`)
   current = verdict()
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
@@ -47,6 +51,7 @@ beforeEach(() => {
       current = verdict()
       return new Response(JSON.stringify(current), { status: 200 })
     }
+    if (url.endsWith('/status')) return new Response(JSON.stringify({ detail: 'no pipeline status for this case' }), { status: 404 })
     const body = url.endsWith('/verdict') ? current : url.endsWith('/scene') ? scene : meta
     return new Response(JSON.stringify(body), { status: 200 })
   })
@@ -54,9 +59,10 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('caseIdFromUrl', () => {
-  it('defaults to the demo case (cached mode)', () => {
-    expect(caseIdFromUrl('?cached=1')).toBe(DEMO_CASE)
-    expect(caseIdFromUrl('')).toBe(DEMO_CASE)
+  it('has no default case: no ?case= means the upload screen', () => {
+    expect(caseIdFromUrl('?cached=1')).toBeNull()
+    expect(caseIdFromUrl('')).toBeNull()
+    expect(caseIdFromUrl('?case=')).toBeNull()
   })
   it('reads ?case=', () => expect(caseIdFromUrl('?case=abc')).toBe('abc'))
 })
@@ -90,6 +96,6 @@ describe('Results screen', () => {
   it('shows an actionable error when the API is down', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('network down'))
     render(<App />)
-    expect(await screen.findByRole('alert')).toHaveTextContent(/network down/)
+    expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent(/network down/)
   })
 })
