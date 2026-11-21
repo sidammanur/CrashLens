@@ -1,0 +1,78 @@
+import type { Road as RoadSpec } from '../types'
+
+const ASPHALT = '#2a2e35'
+const EXTENT = 150 // metres each way from the centre
+
+interface Props {
+  road: RoadSpec
+}
+
+/** A flat box lying on the ground, in scene metres: centre (cx, cy), size sx (east) by sy (north). */
+function Slab({ cx, cy, sx, sy, h, color, lift = 0 }: {
+  cx: number; cy: number; sx: number; sy: number; h: number; color: string; lift?: number
+}) {
+  return (
+    <mesh position={[cx, lift + h / 2, -cy]} receiveShadow>
+      <boxGeometry args={[sx, h, sy]} />
+      <meshStandardMaterial color={color} roughness={0.95} />
+    </mesh>
+  )
+}
+
+function DashedCentreLine({ axis, half }: { axis: 'x' | 'y'; half: number }) {
+  const dashes: number[] = []
+  for (let p = -EXTENT; p < EXTENT; p += 6) {
+    const mid = p + 1.5
+    if (Math.abs(mid) > half + 1) dashes.push(mid)
+  }
+  return (
+    <>
+      {dashes.map((m) => (
+        <Slab
+          key={m}
+          cx={axis === 'x' ? m : 0}
+          cy={axis === 'y' ? m : 0}
+          sx={axis === 'x' ? 3 : 0.15}
+          sy={axis === 'y' ? 3 : 0.15}
+          h={0.02}
+          lift={0.03}
+          color="#f5c518"
+        />
+      ))}
+    </>
+  )
+}
+
+export function Road({ road }: Props) {
+  const half = road.lanes_per_dir * road.lane_width_m // half of the total road width
+  const full = half * 2
+  const off = road.stop_line_offset_m
+  const isIntersection = road.template.startsWith('intersection') || road.template === 't_junction'
+
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
+        <planeGeometry args={[600, 600]} />
+        <meshStandardMaterial color="#1b2620" roughness={1} />
+      </mesh>
+
+      {/* east-west road */}
+      <Slab cx={0} cy={0} sx={EXTENT * 2} sy={full} h={0.02} color={ASPHALT} />
+      {/* north-south road */}
+      <Slab cx={0} cy={0} sx={full} sy={EXTENT * 2} h={0.02} color={ASPHALT} lift={0.005} />
+
+      <DashedCentreLine axis="y" half={isIntersection ? half : 0} />
+      {isIntersection && <DashedCentreLine axis="x" half={half} />}
+
+      {isIntersection && (
+        <>
+          {/* stop lines: one per approach, across that approach's lanes */}
+          <Slab cx={half / 2} cy={-off} sx={half} sy={0.4} h={0.02} lift={0.03} color="#f1f5f9" />
+          <Slab cx={-half / 2} cy={off} sx={half} sy={0.4} h={0.02} lift={0.03} color="#f1f5f9" />
+          <Slab cx={-off} cy={-half / 2} sx={0.4} sy={half} h={0.02} lift={0.03} color="#f1f5f9" />
+          <Slab cx={off} cy={half / 2} sx={0.4} sy={half} h={0.02} lift={0.03} color="#f1f5f9" />
+        </>
+      )}
+    </group>
+  )
+}
