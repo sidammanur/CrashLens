@@ -1,0 +1,284 @@
+"""Ground-truth crash scenarios for rendering synthetic dashcam clips in Blender.
+
+Each scenario is exact kinematics in scene coordinates (x east, y north, metres; heading = atan2(vy, vx)),
+sampled at 30 Hz, with the impact time solved from oriented-rectangle contact (shapely). The output is a
+`truth.json` (Scene schema + a `meta` block) that `blender/render_dashcam.py` animates and films from a
+camera mounted in vehicle A. The same file is the reference the reconstruction is scored against.
+
+Run:  backend/.venv/bin/python backend/scripts/scenarios.py [out_dir]   (default: samples/)
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+from shapely.affinity import rotate, translate
+from shapely.geometry import box
+
+FPS = 30
+LANE_W = 3.66
+SIZES = {"car": (4.5, 1.8), "suv": (4.8, 1.9), "pickup": (5.8, 2.0)}
+ROOT = Path(__file__).resolve().parents[2]
+
+
+# ------------------------------------------------------------------ paths
+@dataclass
+class Path2:
+    """Polyline of straight and circular-arc segments, evaluated by arc length."""
+
+    x: float
+    y: float
+    heading: float
+    segs: list[tuple[float, float]] = field(default_factory=list)  # (length, curvature)
+
+    def line(self, length: float) -> "Path2":
+        self.segs.append((length, 0.0))
+        return self
+
+    def arc(self, radius: float, angle_deg: float) -> "Path2":
+        """Positive angle turns left (counter-clockwise)."""
+        a = math.radians(angle_deg)
+        self.segs.append((radius * abs(a), math.copysign(1 / radius, a)))
+        return self
+
+    def at(self, s: float) -> tuple[float, float, float]:
+        x, y, h = self.x, self.y, self.heading
+        if s < 0:  # extend backwards along the initial heading
+            return x + s * math.cos(h), y + s * math.sin(h), h
+        for length, k in self.segs:
+            d = min(s, length)
+            if k == 0:
+                x, y = x + d * math.cos(h), y + d * math.sin(h)
+            else:
+                r = 1 / k
+                nh = h + d * k
+                x, y = x + r * (math.sin(nh) - math.sin(h)), y - r * (math.cos(nh) - math.cos(h))
+                h = nh
+            s -= d
+            if s <= 0:
+                return x, y, h
+        return x + s * math.cos(h), y + s * math.sin(h), h  # past the end: keep going straight
+
+
+# ------------------------------------------------------------------ actors
+@dataclass
+class Actor:
+    id: str
+    type: str
+    color: str
+    path: Path2
+    speed: Callable[[float], float]  # m/s as a function of time (pre-impact)
+    s0: float = 0.0  # arc length at t = 0
+
+    @property
+    def size(self) -> tuple[float, float]:
+        return SIZES[self.type]
+
+
+def integrate(actor: Actor, times: list[float]) -> list[float]:
+    """Arc length at each time (trapezoid on the speed profile, sub-stepped)."""
+    out, s, prev = [], actor.s0, times[0]
+    for t in times:
+        n = 8
+        for k in range(n):
+            a = prev + (t - prev) * k / n
+            b = prev + (t - prev) * (k + 1) / n
+            s += 0.5 * (actor.speed(a) + actor.speed(b)) * (b - a)
+        out.append(s)
+        prev = t
+    return out
+
+
+def footprint(x: float, y: float, h: float, size: tuple[float, float]):
+    length, width = size
+    return translate(rotate(box(-length / 2, -width / 2, length / 2, width / 2), h, use_radians=True, origin=(0, 0)), x, y)
+
+
+@dataclass
+class Scenario:
+    name: str
+    title: str
+    template: str
+    location_type: str
+    lanes_per_dir: int
+    duration: float
+    t_impact: float
+    a: Actor
+    b: Actor
+    limit_mph: float
+    signals: list[dict]
+    impact_type: str
+    contact: dict[str, str]
+    expect: str  # who the law should charge, for the README / score sheet
+
+
+def solve_offset(sc: Scenario) -> None:
+    """Shift A's start so the two footprints first touch exactly at t_impact."""
+    dt = 1 / 120
+    times = [i * dt for i in range(int(sc.duration / dt) + 1)]
+    sb = integrate(sc.b, times)
+    pb = [footprint(*sc.b.path.at(s), sc.b.size) for s in sb]
+
+    def first_contact(s0: float) -> float | None:
+        sc.a.s0 = s0
+        for t, a_s, fb in zip(times, integrate(sc.a, times), pb):
+            if footprint(*sc.a.path.at(a_s), sc.a.size).intersects(fb):
+                return t
+        return None
+
+    # Contact time is not monotonic in the start offset (A can pass before B arrives), so guess from
+    # where B is at t_impact, then scan coarse -> fine for the offset whose first contact is closest.
+    k = round(sc.t_impact / dt)
+    sc.a.s0 = 0.0
+    a_s = integrate(sc.a, times)[k]
+    bx, by, _ = sc.b.path.at(sb[k])
+    ax, ay, ah = sc.a.path.at(a_s)
+    guess = (bx - ax) * math.cos(ah) + (by - ay) * math.sin(ah)  # along A's heading, A's s at t=0 is 0
+
+    def err(s0: float) -> float:
+        t = first_contact(s0)
+        return abs(t - sc.t_impact) if t is not None else 99.0
+
+    best = guess
+    for step, span in ((0.5, 20.0), (0.05, 0.6), (0.005, 0.06)):
+        cands = [best + step * i for i in range(-round(span / step), round(span / step) + 1)]
+        best = min(cands, key=err)
+    sc.a.s0 = best
+    got = first_contact(best)
+    assert got is not None and abs(got - sc.t_impact) < 0.02, (sc.name, got)
+
+
+def simulate(sc: Scenario) -> dict:
+    solve_offset(sc)
+    n = round(sc.duration * FPS)
+    times = [i / FPS for i in range(n + 1)]
+    k_imp = round(sc.t_impact * FPS)
+    tracks: dict[str, list[dict]] = {}
+    for actor in (sc.a, sc.b):
+        tr = []
+        for t, s in zip(times, integrate(actor, times)):
+            x, y, h = actor.path.at(s)
+            tr.append({"t": round(t, 4), "x": x, "y": y, "heading": h, "speed": actor.speed(t), "sigma": 0.0})
+        tracks[actor.id] = tr
+
+    # Post-impact: a crude momentum exchange so the clip looks like a crash, not a pass-through.
+    pa, pb = tracks["A"][k_imp], tracks["B"][k_imp]
+    ma, mb = sc.a.size[0] * sc.a.size[1], sc.b.size[0] * sc.b.size[1]
+    vx = (ma * pa["speed"] * math.cos(pa["heading"]) + mb * pb["speed"] * math.cos(pb["heading"])) / (ma + mb)
+    vy = (ma * pa["speed"] * math.sin(pa["heading"]) + mb * pb["speed"] * math.sin(pb["heading"])) / (ma + mb)
+    closing = math.hypot(
+        pa["speed"] * math.cos(pa["heading"]) - pb["speed"] * math.cos(pb["heading"]),
+        pa["speed"] * math.sin(pa["heading"]) - pb["speed"] * math.sin(pb["heading"]),
+    )
+    nose = (pa["x"] + math.cos(pa["heading"]) * sc.a.size[0] / 2, pa["y"] + math.sin(pa["heading"]) * sc.a.size[0] / 2)
+    v0 = math.hypot(vx, vy)
+    ux, uy = (vx / v0, vy / v0) if v0 > 1e-6 else (0.0, 0.0)
+    for aid, spin, decel in (("A", -0.2, 7.5), ("B", 0.8, 5.5)):
+        x0, y0, h0 = tracks[aid][k_imp]["x"], tracks[aid][k_imp]["y"], tracks[aid][k_imp]["heading"]
+        stop_t = v0 / decel
+        for p in tracks[aid][k_imp + 1:]:
+            tt = min(p["t"] - sc.t_impact, stop_t)
+            d = v0 * tt - 0.5 * decel * tt * tt
+            p["x"], p["y"] = x0 + ux * d, y0 + uy * d
+            p["heading"] = h0 + spin * (1 - math.exp(-2.5 * tt))
+            p["speed"] = max(0.0, v0 - decel * tt)
+
+    for tr in tracks.values():
+        for p in tr:
+            for key in ("x", "y", "heading", "speed"):
+                p[key] = round(p[key], 4)
+
+    return {
+        "case_id": sc.name,
+        "evidence_sha256": "0" * 64,  # placeholder: the rendered clip is hashed on upload
+        "fps": FPS,
+        "duration_s": sc.duration,
+        "clip_offset_s": 0.0,
+        "road": {"template": sc.template, "lanes_per_dir": sc.lanes_per_dir, "lane_width_m": LANE_W, "stop_line_offset_m": 7.5},
+        "signals": sc.signals,
+        "vehicles": [
+            {"id": act.id, "type": act.type, "size": list(act.size), "color": act.color, "track": tracks[act.id]}
+            for act in (sc.a, sc.b)
+        ],
+        "impact": {"t": sc.t_impact, "pos": [round(nose[0], 3), round(nose[1], 3)], "type": sc.impact_type,
+                   "closing_speed": round(closing, 3), "contact": sc.contact},
+        "meta": {"title": sc.title, "location_type": sc.location_type, "posted_limit_mph": sc.limit_mph, "expect": sc.expect},
+    }
+
+
+# ------------------------------------------------------------------ the scenarios
+def _const(v: float) -> Callable[[float], float]:
+    return lambda t: v
+
+
+def _ramp(t0: float, t1: float, v0: float, v1: float) -> Callable[[float], float]:
+    def f(t: float) -> float:
+        if t <= t0:
+            return v0
+        if t >= t1:
+            return v1
+        return v0 + (v1 - v0) * (t - t0) / (t1 - t0)
+    return f
+
+
+def left_turn() -> Scenario:
+    # A northbound at 40 mph; B southbound slows and turns left (east) across A's path. Both on green.
+    a = Actor("A", "car", "#3b82f6", Path2(LANE_W / 2, 0.0, math.pi / 2).line(400), _const(17.9))
+    r = 7.5
+    y_turn = r - LANE_W / 2  # arc ends in the eastbound lane (y = -LANE_W/2)
+    b_path = Path2(-LANE_W / 2, 45.0, -math.pi / 2).line(45.0 - y_turn).arc(r, 90).line(80)
+    b = Actor("B", "pickup", "#b91c1c", b_path, _ramp(2.0, 4.2, 11.0, 6.0))
+    green = [{"t": 0.0, "s": "green"}]
+    return Scenario(
+        "left-turn", "Left turn across oncoming traffic, both on green", "intersection_signal_4way", "intersection_signal",
+        1, 8.0, 5.0, a, b, 35, [
+            {"id": "SA", "pos": [LANE_W + 1.2, 12.0], "faces": "A", "states": green},
+            {"id": "SB", "pos": [-LANE_W - 1.2, -12.0], "faces": "B", "states": green},
+        ], "angle", {"A": "front", "B": "right_side"}, "B (failed to yield turning left, § 545.152)",
+    )
+
+
+def red_light() -> Scenario:
+    # A northbound on green at 35 mph; B eastbound runs its red at 38 mph and is hit on its left side.
+    a = Actor("A", "car", "#3b82f6", Path2(LANE_W / 2, 0.0, math.pi / 2).line(400), _const(15.6))
+    b = Actor("B", "suv", "#e5e7eb", Path2(-83.0, -LANE_W / 2, 0.0).line(400), _const(17.0))
+    return Scenario(
+        "red-light", "Cross traffic runs a red light", "intersection_signal_4way", "intersection_signal",
+        1, 8.0, 5.0, a, b, 35, [
+            {"id": "SA", "pos": [LANE_W + 1.2, 12.0], "faces": "A", "states": [{"t": 0.0, "s": "green"}]},
+            {"id": "SB", "pos": [12.0, -LANE_W - 1.2], "faces": "B", "states": [{"t": 0.0, "s": "red"}]},
+        ], "angle", {"A": "front", "B": "left_side"}, "B (ran a red light, § 544.007)",
+    )
+
+
+def rear_end() -> Scenario:
+    # A follows B at 45 mph about 0.9 s back; B brakes hard; A reacts late and rear-ends B.
+    lane = LANE_W / 2 + LANE_W  # inner of two northbound lanes
+    a = Actor("A", "car", "#3b82f6", Path2(lane, 0.0, math.pi / 2).line(500), _ramp(3.6, 5.6, 20.0, 9.0))
+    b = Actor("B", "suv", "#334155", Path2(lane, 60.0, math.pi / 2).line(500), _ramp(2.6, 4.4, 20.0, 3.0))
+    return Scenario(
+        "rear-end", "Following too closely on a multi-lane road", "straight_multilane", "multilane_road",
+        2, 8.0, 5.0, a, b, 45, [], "rear_end", {"A": "front", "B": "rear"}, "A (followed too closely, § 545.062)",
+    )
+
+
+SCENARIOS = {"left-turn": left_turn, "red-light": red_light, "rear-end": rear_end}
+
+
+def main(out_dir: Path) -> None:
+    for name, make in SCENARIOS.items():
+        d = out_dir / name
+        d.mkdir(parents=True, exist_ok=True)
+        truth = simulate(make())
+        (d / "truth.json").write_text(json.dumps(truth, indent=1))
+        a = truth["vehicles"][0]
+        print(f"{name}: A starts y={a['track'][0]['y']:.1f}, impact t={truth['impact']['t']} at {truth['impact']['pos']}")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "samples")

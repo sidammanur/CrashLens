@@ -24,3 +24,6 @@ frontend/dist/
 
 # GAN harness scratch (screenshots are large)
 gan-harness/screenshots/
+
+# Model weights (downloaded on first run)
+backend/models/

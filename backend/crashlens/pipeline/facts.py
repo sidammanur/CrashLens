@@ -1,0 +1,342 @@
+"""Fact extraction (plan Step 4.1): reconstructed scene -> facts.json for the fault engine.
+
+Every fact is one measured statement with a confidence and the frames it came from. Facts only describe what
+the tracks and the detected light show; the rules in fault/rules.yaml decide what they mean legally.
+
+Scene coordinates are template-aligned (intersection centre at the origin), so stop lines sit at
+`stop_line_offset_m` before the centre on each approach.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+
+import numpy as np
+
+from ..schemas import Actor, CaseMeta, Fact
+
+MPH = 2.23694
+G = 9.81
+T_REACT = 1.5  # perception-reaction time, s (engineering standard)
+MU = {"dry": 0.7, "wet": 0.4}
+BRAKE_DECEL = 3.0  # m/s^2: a firm brake
+
+
+def _arr(track: list[dict], key: str) -> np.ndarray:
+    return np.array([p[key] for p in track], dtype=float)
+
+
+class Tracks:
+    def __init__(self, scene: dict):
+        self.scene = scene
+        self.v = {v["id"]: v for v in scene["vehicles"]}
+        self.t = _arr(self.v["A"]["track"], "t")
+        self.fps = scene["fps"]
+        self.t_imp = float(scene["impact"]["t"])
+        self.k_imp = int(np.argmin(np.abs(self.t - self.t_imp)))
+
+    def get(self, actor: Actor, key: str) -> np.ndarray:
+        return _arr(self.v[actor]["track"], key)
+
+    def at(self, actor: Actor, key: str, t: float) -> float:
+        return float(np.interp(t, self.get(actor, "t"), self.get(actor, key)))
+
+    def frames(self, t0: float, t1: float, clip_fps: int = 10) -> list[int]:
+        """Extracted-frame indices covering [t0, t1] (the evidence a fact rests on)."""
+        a, b = int(math.floor(max(0.0, t0) * clip_fps)), int(math.ceil(max(0.0, t1) * clip_fps))
+        return list(range(a, b + 1))[:12]
+
+
+def track_confidence(tr: Tracks, actor: Actor, t0: float, t1: float, base: float) -> float:
+    """Confidence from the position uncertainty over the window: 1 sigma of 0.3 m -> ~base, 2 m -> much lower."""
+    t, s = tr.get(actor, "t"), tr.get(actor, "sigma")
+    m = (t >= t0) & (t <= t1)
+    sig = float(np.mean(s[m])) if m.any() else float(np.mean(s))
+    return round(float(np.clip(base * (1.0 - 0.12 * max(0.0, sig - 0.3)), 0.3, 0.95)), 2)
+
+
+def approach(h: float) -> str:
+    if abs(math.sin(h)) > abs(math.cos(h)):
+        return "N" if math.sin(h) > 0 else "S"
+    return "E" if math.cos(h) > 0 else "W"
+
+
+def stop_line_crossing(tr: Tracks, actor: Actor, off: float) -> float | None:
+    """Time the vehicle's front bumper crosses its approach's stop line (before the impact), else None."""
+    t, x, y, h = tr.get(actor, "t"), tr.get(actor, "x"), tr.get(actor, "y"), tr.get(actor, "heading")
+    length = tr.v[actor]["size"][0]
+    app = approach(float(h[0]))
+    nose_x, nose_y = x + np.cos(h) * length / 2, y + np.sin(h) * length / 2
+    coord = {"N": nose_y + off, "S": -(nose_y - off), "E": nose_x + off, "W": -(nose_x - off)}[app]
+    for i in range(1, tr.k_imp + 1):
+        if coord[i - 1] < 0 <= coord[i]:
+            k = -coord[i - 1] / (coord[i] - coord[i - 1])
+            return float(t[i - 1] + k * (t[i] - t[i - 1]))
+    return None
+
+
+def state_at(states: Sequence[dict], t: float) -> str:
+    cur = states[0]["s"] if states else "unknown"
+    for p in states:
+        if p["t"] <= t + 1e-9:
+            cur = p["s"]
+    return cur
+
+
+def heading_change(tr: Tracks, actor: Actor) -> tuple[float, float | None]:
+    """Signed heading change (deg, + = left) from the start to the impact, and when the turn began (> 10 deg)."""
+    h = np.unwrap(tr.get(actor, "heading"))
+    t = tr.get(actor, "t")
+    total = math.degrees(h[tr.k_imp] - h[0])
+    start = next((float(t[i]) for i in range(tr.k_imp + 1) if abs(math.degrees(h[i] - h[0])) > 10), None)
+    return total, start
+
+
+def left_turn(tr: Tracks, actor: Actor, other: Actor, lane_w: float) -> tuple[float, float] | None:
+    """(heading change deg, turn start time) if `actor` turned left before the impact, else None.
+
+    A full turn shows as > 45° of heading change. But the crash usually interrupts the turn, so an oncoming
+    vehicle (opposite approach) that veers left across the other's path is also a left turn once it has
+    turned at least 12° and moved more than half a lane to its left."""
+    total, t_turn = heading_change(tr, actor)
+    if total > 45 and t_turn is not None:
+        return total, t_turn
+    h0, ho = float(tr.get(actor, "heading")[0]), float(tr.get(other, "heading")[0])
+    opposite = abs((ho - h0 + math.pi) % (2 * math.pi) - math.pi) > math.radians(135)
+    if not opposite or total < 12:
+        return None
+    t, x, y = tr.get(actor, "t"), tr.get(actor, "x"), tr.get(actor, "y")
+    k = tr.k_imp
+    left = -(x[: k + 1] - x[0]) * math.sin(h0) + (y[: k + 1] - y[0]) * math.cos(h0)  # displacement to its left
+    if float(left[-1]) < 0.5 * lane_w:
+        return None
+    start = next((float(t[i]) for i in range(k + 1) if left[i] > 0.3), t_turn)
+    return total, (start if start is not None else float(t[k]))
+
+
+def stop_distance(v: float, surface: str | None) -> float:
+    mu = MU.get(surface or "dry", 0.7)
+    return v * T_REACT + v * v / (2 * mu * G)
+
+
+class _Ids:
+    def __init__(self) -> None:
+        self.n = 0
+
+    def __call__(self) -> str:
+        self.n += 1
+        return f"F{self.n}"
+
+
+def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[str] | None = None) -> list[Fact]:
+    tr = Tracks(scene)
+    nid = _Ids()
+    facts: list[Fact] = []
+    base = float(report.get("confidence", 0.8))
+    t_imp, k = tr.t_imp, tr.k_imp
+    off = float(scene["road"].get("stop_line_offset_m", 7.5))
+    template = scene["road"]["template"]
+    other: dict[Actor, Actor] = {"A": "B", "B": "A"}
+
+    # --- speed vs the posted limit (mean over the 2 s before impact, excluding the last 0.3 s)
+    if meta.posted_limit_mph:
+        for actor in ("A", "B"):
+            t0, t1 = max(0.0, t_imp - 2.0), max(0.0, t_imp - 0.3)
+            t, sp = tr.get(actor, "t"), tr.get(actor, "speed")
+            m = (t >= t0) & (t <= t1)
+            if not m.any():
+                continue
+            mph = float(np.mean(sp[m])) * MPH
+            facts.append(Fact(
+                id=nid(), actor=actor, type="speed_over_limit", t=round(t0, 2),
+                value={"speed_mph": round(mph, 1), "limit_mph": float(meta.posted_limit_mph),
+                       "over_mph": round(mph - float(meta.posted_limit_mph), 1)},
+                confidence=track_confidence(tr, actor, t0, t1, base),
+                evidence={"frames": tr.frames(t0, t1), "method": "smoothed track speed, 2 s before impact"},
+            ))
+
+    # --- light state as each vehicle crossed its stop line
+    sig_by_actor = {s["faces"]: s for s in scene.get("signals", [])}
+    inferred = set(report.get("signals_inferred", []))
+    if template == "intersection_signal_4way":
+        for actor in ("A", "B"):
+            sig = sig_by_actor.get(actor)
+            if not sig:
+                continue
+            t_cross = stop_line_crossing(tr, actor, off)
+            t_eval = t_cross if t_cross is not None else max(0.0, t_imp - 0.5)
+            state = state_at(sig["states"], t_eval)
+            if state == "unknown":
+                continue
+            seen = sig["id"] not in inferred
+            if seen and light_frames:
+                lo, hi = int(max(0, t_eval - 0.3) * 10), int((t_eval + 0.3) * 10) + 1
+                win = [s for s in light_frames[lo:hi] if s != "unknown"]
+                agree = sum(1 for s in win if s == state) / len(win) if win else 0.5
+                conf = 0.55 + 0.4 * agree
+            else:
+                conf = 0.55  # inferred from the other approach's phase, not seen directly
+            facts.append(Fact(
+                id=nid(), actor=actor, type="signal_state_at_entry", t=round(t_eval, 2),
+                value={"signal_state": state, "crossed_stop_line": t_cross is not None},
+                confidence=round(min(conf, base + 0.05), 2),
+                evidence={"frames": tr.frames(t_eval - 0.3, t_eval + 0.3),
+                          "method": "traffic light colour (HSV) at stop-line crossing" if seen
+                          else f"inferred from {other[actor]}'s light: same phase on the same axis, opposite across"},
+            ))
+
+    # --- stop sign compliance
+    if template == "intersection_stop_4way":
+        for actor in ("A", "B"):
+            t_cross = stop_line_crossing(tr, actor, off)
+            if t_cross is None:
+                continue
+            t, sp = tr.get(actor, "t"), tr.get(actor, "speed")
+            m = (t >= t_cross - 3.0) & (t <= t_cross)
+            slow = sp[m] < 0.5
+            run, best = 0, 0
+            for s in slow:
+                run = run + 1 if s else 0
+                best = max(best, run)
+            stopped = best / scene["fps"] >= 0.5
+            facts.append(Fact(
+                id=nid(), actor=actor, type="stopped_at_stop_sign", t=round(t_cross, 2),
+                value={"stopped": stopped, "min_speed_mph": round(float(sp[m].min()) * MPH if m.any() else 0.0, 1)},
+                confidence=track_confidence(tr, actor, t_cross - 3.0, t_cross, base),
+                evidence={"frames": tr.frames(t_cross - 3.0, t_cross), "method": "speed under 0.5 m/s for 0.5 s before the line"},
+            ))
+
+    # --- left turn + time-to-collision of the oncoming vehicle when the turn began
+    lane_w = float(scene["road"]["lane_width_m"])
+    for actor in ("A", "B"):
+        turn = left_turn(tr, actor, other[actor], lane_w) if template.startswith("intersection") else None
+        if turn is not None:
+            total, t_turn = turn
+            facts.append(Fact(
+                id=nid(), actor=actor, type="turning_left", t=round(t_turn, 2),
+                value={"heading_change_deg": round(total, 1)},
+                confidence=track_confidence(tr, actor, t_turn, t_imp, base),
+                evidence={"frames": tr.frames(t_turn, t_imp),
+                          "method": "turned left across the oncoming lane before impact (heading change and leftward drift)"},
+            ))
+            o = other[actor]
+            # distance from the other vehicle's front to the impact point along its path, over its speed
+            ox, oy, oh, ov = (tr.at(o, k2, t_turn) for k2 in ("x", "y", "heading", "speed"))
+            ix, iy = scene["impact"]["pos"]
+            nose = (ox + math.cos(oh) * tr.v[o]["size"][0] / 2, oy + math.sin(oh) * tr.v[o]["size"][0] / 2)
+            dist = max(0.0, (ix - nose[0]) * math.cos(oh) + (iy - nose[1]) * math.sin(oh))
+            if ov > 0.5:
+                ttc = dist / ov
+                facts.append(Fact(
+                    id=nid(), actor=actor, type="oncoming_ttc_s", t=round(t_turn, 2),
+                    value={"ttc_s": round(ttc, 2), "other": o, "distance_m": round(dist, 1)},
+                    confidence=round(min(track_confidence(tr, o, t_turn, t_imp, base), track_confidence(tr, actor, t_turn, t_imp, base)), 2),
+                    evidence={"frames": tr.frames(t_turn - 0.2, t_turn + 0.2), "method": "other vehicle's distance to the conflict point / its speed"},
+                ))
+
+    # --- rear-end setup: following gap 3 s before impact
+    ha, hb = tr.get("A", "heading"), tr.get("B", "heading")
+    # Judge the configuration before the crash: at and after impact the cars move together.
+    kp = int(np.argmin(np.abs(tr.t - max(0.0, t_imp - 1.0))))
+    same_dir = abs((hb[kp] - ha[kp] + math.pi) % (2 * math.pi) - math.pi) < math.radians(20)
+    impact_actor: Actor = "A"
+    if same_dir:
+        ax_, ay_ = tr.get("A", "x")[kp], tr.get("A", "y")[kp]
+        bx_, by_ = tr.get("B", "x")[kp], tr.get("B", "y")[kp]
+        ahead_b = (bx_ - ax_) * math.cos(ha[kp]) + (by_ - ay_) * math.sin(ha[kp]) > 0
+        follower: Actor = "A" if ahead_b else "B"
+        lead = other[follower]
+        impact_actor = follower  # rules read the impact type off the driver they charge
+        tg = max(0.0, t_imp - 3.0)
+        fx, fy, fh, fv = (tr.at(follower, k2, tg) for k2 in ("x", "y", "heading", "speed"))
+        lx, ly = tr.at(lead, "x", tg), tr.at(lead, "y", tg)
+        gap = (lx - fx) * math.cos(fh) + (ly - fy) * math.sin(fh) - (tr.v[follower]["size"][0] + tr.v[lead]["size"][0]) / 2
+        if fv > 1.0:
+            facts.append(Fact(
+                id=nid(), actor=follower, type="following_time_gap", t=round(tg, 2),
+                value={"gap_s": round(max(0.0, gap) / fv, 2), "gap_m": round(max(0.0, gap), 1)},
+                confidence=round(min(track_confidence(tr, follower, tg, t_imp, base), track_confidence(tr, lead, tg, t_imp, base)), 2),
+                evidence={"frames": tr.frames(tg - 0.2, tg + 0.2), "method": "bumper-to-bumper gap / follower speed, 3 s before impact"},
+            ))
+
+    # --- braking onset (first deceleration over 3 m/s^2 in the 4 s before impact)
+    for actor in ("A", "B"):
+        t, sp = tr.get(actor, "t"), tr.get(actor, "speed")
+        acc = np.gradient(sp, t)
+        win = np.where((t >= t_imp - 4.0) & (t <= t_imp))[0]
+        onset = next((float(t[i]) for i in win if acc[i] < -BRAKE_DECEL), None)
+        if onset is not None:
+            facts.append(Fact(
+                id=nid(), actor=actor, type="braking_onset", t=round(onset, 2),
+                value={"t_before_impact_s": round(t_imp - onset, 2), "speed_mph": round(tr.at(actor, "speed", onset) * MPH, 1)},
+                confidence=track_confidence(tr, actor, onset, t_imp, base * 0.9),
+                evidence={"frames": tr.frames(onset - 0.2, onset + 0.3), "method": "deceleration above 3 m/s² (≈0.3 g)"},
+            ))
+
+    # --- lane change: lateral move of more than 60% of a lane in the 3 s before impact, alongside the other car
+    lw = float(scene["road"]["lane_width_m"])
+    for actor in ("A", "B"):
+        t, x, y, h = tr.get(actor, "t"), tr.get(actor, "x"), tr.get(actor, "y"), tr.get(actor, "heading")
+        win = (t >= t_imp - 3.0) & (t <= t_imp)
+        if not win.any() or not same_dir:
+            continue
+        h0 = float(h[win][0])
+        lat = -(x[win] - x[win][0]) * math.sin(h0) + (y[win] - y[win][0]) * math.cos(h0)
+        if abs(float(lat[-1])) > 0.6 * lw:
+            o = other[actor]
+            t_lc = float(t[win][int(np.argmax(np.abs(lat) > 0.5 * lw))])
+            px, py, ph, pv = (tr.at(o, k2, t_lc) for k2 in ("x", "y", "heading", "speed"))
+            mx, my = tr.at(actor, "x", t_lc), tr.at(actor, "y", t_lc)
+            gap = abs((mx - px) * math.cos(ph) + (my - py) * math.sin(ph)) - (tr.v[o]["size"][0] + tr.v[actor]["size"][0]) / 2
+            if pv > 1.0:
+                facts.append(Fact(
+                    id=nid(), actor=actor, type="lane_change", t=round(t_lc, 2),
+                    value={"gap_s": round(max(0.0, gap) / pv, 2), "direction": "left" if lat[-1] > 0 else "right"},
+                    confidence=track_confidence(tr, actor, t_lc - 1, t_imp, base * 0.9),
+                    evidence={"frames": tr.frames(t_lc - 0.5, t_imp), "method": "lateral move > 60% of a lane, gap to the car in the target lane"},
+                ))
+
+    # --- could each driver have stopped in time once the hazard appeared?
+    def hazard_time(driver: Actor) -> float | None:
+        o = other[driver]
+        f = {x.type: x for x in facts if x.actor == o}
+        if "turning_left" in f:
+            return f["turning_left"].t
+        if "braking_onset" in f and same_dir:
+            return f["braking_onset"].t
+        t_cross = stop_line_crossing(tr, o, off)
+        if t_cross is not None:
+            return t_cross
+        return max(0.0, t_imp - 2.5)
+
+    for driver in ("A", "B"):
+        th = hazard_time(driver)
+        if th is None or th >= t_imp:
+            continue
+        v = tr.at(driver, "speed", th)
+        if v < 1.0:
+            continue
+        d_stop = stop_distance(v, meta.surface)
+        ix, iy = scene["impact"]["pos"]
+        dx, dy, dh = tr.at(driver, "x", th), tr.at(driver, "y", th), tr.at(driver, "heading", th)
+        nose = (dx + math.cos(dh) * tr.v[driver]["size"][0] / 2, dy + math.sin(dh) * tr.v[driver]["size"][0] / 2)
+        gap_m = max(0.0, math.hypot(ix - nose[0], iy - nose[1]))
+        facts.append(Fact(
+            id=nid(), actor=driver, type="could_avoid", t=round(th, 2),
+            value={"could_avoid": d_stop < gap_m, "stop_distance_m": round(d_stop, 1), "gap_m": round(gap_m, 1),
+                   "speed_mph": round(v * MPH, 1)},
+            confidence=round(track_confidence(tr, driver, th, t_imp, base) * 0.85, 2),
+            evidence={"frames": tr.frames(th - 0.2, th + 0.2),
+                      "method": f"d = v·{T_REACT:.1f} s + v²/(2·{MU.get(meta.surface or 'dry', 0.7)}·g) vs distance to the impact point"},
+        ))
+
+    # --- the impact itself
+    imp = scene["impact"]
+    facts.append(Fact(
+        id=nid(), actor=impact_actor, type="impact", t=round(t_imp, 2),
+        value={"impact_type": imp["type"], "contact": imp["contact"], "closing_speed_ms": imp["closing_speed"]},
+        confidence=round(min(0.95, base + 0.05), 2),
+        evidence={"frames": tr.frames(t_imp - 0.2, t_imp + 0.2), "method": "first overlap of the two footprints"},
+    ))
+    return facts

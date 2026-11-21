@@ -13,8 +13,8 @@ from .ingest import find_original
 from .status import write_json_atomic, write_status
 
 
-def run_extract(case_dir: Path) -> None:
-    """Extract frames around the confirmed impact. Ends in `awaiting_calibration`, or `failed`."""
+def run_extract(case_dir: Path) -> bool:
+    """Extract frames around the confirmed impact. Ends in `awaiting_calibration` (True), or `failed` (False)."""
     try:
         vinfo = VideoInfo.model_validate(json.loads((case_dir / "video.json").read_text()))
         impact = ImpactInfo.model_validate(json.loads((case_dir / "impact.json").read_text()))
@@ -43,5 +43,7 @@ def run_extract(case_dir: Path) -> None:
             if old.name != dirname:
                 shutil.rmtree(old, ignore_errors=True)
         write_status(case_dir, "awaiting_calibration", 100, f"{len(src_times)} frames ready")
+        return True
     except Exception as e:  # noqa: BLE001
         write_status(case_dir, "failed", 0, f"Frame extraction failed: {e}")
+        return False

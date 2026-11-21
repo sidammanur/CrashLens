@@ -5,6 +5,9 @@ const LABEL: Partial<Record<Status['stage'], string>> = {
   uploaded: 'Upload received',
   analyzing: 'Analyzing video',
   extracting: 'Extracting frames',
+  detecting: 'Detecting vehicles and traffic lights (YOLO11 + ByteTrack)',
+  reconstructing: 'Reconstructing the crash in 3D',
+  judging: 'Measuring facts and applying Texas traffic law',
 }
 
 export function ProcessingScreen({ status }: { status: Status | null }) {

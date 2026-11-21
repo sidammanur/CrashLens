@@ -230,3 +230,88 @@ export interface FramesManifest {
   frames: FrameEntry[]
   dir: string // versioned directory holding the files
 }
+
+// ---------------------------------------------------------------- perception + reconstruction (Slices R2-R4)
+export interface DetObject {
+  track: number // -1 = untracked (traffic lights only)
+  cls: string // car | truck | bus | motorcycle | person | traffic_light | stop_sign
+  bbox: [number, number, number, number] // x1, y1, x2, y2 frame pixels
+  conf: number
+  state: SignalState | null
+}
+
+export interface DetFrame {
+  i: number
+  t: number
+  objects: DetObject[]
+}
+
+export interface TrackSummary {
+  track: number
+  cls: string
+  first: number
+  last: number
+  n: number
+  mean_conf: number
+}
+
+export interface Detections {
+  evidence_sha256: string
+  fps: number
+  width: number
+  height: number
+  model: string
+  frames: DetFrame[]
+  tracks: TrackSummary[]
+}
+
+export interface OtherVehiclePick {
+  frame: number
+  u: number
+  v: number
+}
+
+export interface CalibrationRequest {
+  /** near-left, near-right, far-right, far-left (frame pixels) */
+  points: [number, number][]
+  width_m: number
+  length_m: number
+  other: OtherVehiclePick | null
+}
+
+export interface Calibration extends CalibrationRequest {
+  evidence_sha256: string
+  homography: number[][]
+  created_at: string
+}
+
+export interface ReconReport {
+  evidence_sha256: string
+  other_track: number
+  other_cls: string
+  focal_px: number
+  focal_source: 'homography' | 'assumed'
+  camera_height_m: number | null
+  ego_frames_ok: number
+  ego_frames_total: number
+  other_frames: number
+  signal_source: 'detected' | 'none'
+  signals_inferred: string[]
+  confidence: number
+  warnings: string[]
+}
+
+export interface LightReadings {
+  evidence_sha256: string
+  fps: number
+  states: SignalState[]
+}
+
+export interface RenderInfo {
+  state: 'none' | 'rendering' | 'done' | 'failed'
+  percent: number
+  message: string
+  view: 'chase' | 'aerial' | null
+  updated_at: string | null
+  available?: boolean
+}
