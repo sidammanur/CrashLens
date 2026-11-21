@@ -1,0 +1,196 @@
+"""Locked data contracts shared by every pipeline stage and the web app.
+
+Mirrors frontend/src/types.ts. Change both together.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+Actor = Literal["A", "B"]
+SignalState = Literal["red", "yellow", "green", "green_arrow", "unknown"]
+
+
+# ---------------------------------------------------------------- scene.json
+class TrackSample(BaseModel):
+    t: float
+    x: float
+    y: float
+    heading: float  # radians, atan2(vy, vx)
+    speed: float  # m/s
+    sigma: float  # 1-sigma position uncertainty, m
+
+
+class Vehicle(BaseModel):
+    id: Actor
+    type: Literal["car", "pickup", "suv", "bus", "truck", "motorcycle"]
+    size: tuple[float, float]  # length, width (m)
+    color: str
+    track: list[TrackSample]
+
+
+class SignalPhase(BaseModel):
+    t: float
+    s: SignalState
+
+
+class Signal(BaseModel):
+    id: str
+    pos: tuple[float, float]
+    faces: Actor
+    states: list[SignalPhase]
+
+
+class Road(BaseModel):
+    template: Literal[
+        "straight_multilane",
+        "intersection_signal_4way",
+        "intersection_stop_4way",
+        "t_junction",
+        "parking_aisle",
+    ]
+    lanes_per_dir: int = Field(ge=1)
+    lane_width_m: float = Field(gt=0)
+    stop_line_offset_m: float = 7.5
+
+
+class Impact(BaseModel):
+    t: float
+    pos: tuple[float, float]
+    type: Literal["rear_end", "sideswipe", "angle", "head_on"]
+    closing_speed: float  # m/s
+    contact: dict[Actor, str]
+
+
+class Scene(BaseModel):
+    case_id: str
+    evidence_sha256: str
+    fps: int
+    duration_s: float
+    clip_offset_s: float = 0.0
+    road: Road
+    signals: list[Signal]
+    vehicles: list[Vehicle]
+    impact: Impact
+
+
+# ---------------------------------------------------------------- facts
+FactSource = Literal["video", "user_claim", "dispute"]
+FactStatus = Literal["measured", "contested", "corrected"]
+
+
+class Fact(BaseModel):
+    id: str
+    actor: Actor
+    type: str
+    t: float
+    value: dict[str, Any]
+    confidence: float = Field(ge=0.0, le=1.0)
+    source: FactSource = "video"
+    evidence: dict[str, Any] = Field(default_factory=dict)
+    status: FactStatus = "measured"
+    # When contested, the competing version is kept here (nothing is overwritten).
+    alternative: dict[str, Any] | None = None
+
+
+# ---------------------------------------------------------------- case
+class CaseMeta(BaseModel):
+    case_id: str
+    evidence_sha256: str
+    received_at: str  # ISO-8601 UTC, "Z" suffix
+    location_type: Literal[
+        "intersection_signal", "intersection_stop", "multilane_road", "parking_lot"
+    ]
+    user_vehicle: Actor = "A"
+    description: str = ""
+    posted_limit_mph: float | None = None
+    weather: str | None = None
+    surface: Literal["dry", "wet"] | None = None
+    sample: bool = False
+
+
+# ---------------------------------------------------------------- verdict (Slice 1)
+EvidenceType = Literal["second_video", "photo", "witness", "user_word"]
+DisputeOutcome = Literal["flipped", "contested"]
+DISCLAIMER = "An evidence summary, not legal advice or an official fault determination."
+
+
+class Split(BaseModel):
+    A: float
+    B: float
+
+
+class SplitRange(BaseModel):
+    A: tuple[float, float]
+    B: tuple[float, float]
+
+
+class FiredRule(BaseModel):
+    rule_id: str
+    title: str
+    statute: str
+    statute_url: str
+    charges: Actor
+    primary: bool
+    weight: float
+    confidence: float
+    causation: float
+    contribution: float
+    explanation: str
+    fact_ids: list[str]
+
+
+class Recovery(BaseModel):
+    user_vehicle: Actor
+    fault_pct: int
+    barred: bool
+    recoverable_pct: int
+    explanation: str
+    statute: str
+    statute_url: str
+
+
+class DisputeRecord(BaseModel):
+    id: int
+    fact_id: str
+    actor: Actor
+    old_value: dict[str, Any]
+    new_value: dict[str, Any]
+    evidence_type: EvidenceType
+    evidence_confidence: float
+    outcome: DisputeOutcome
+    old_split: float | None  # Fault_A before / after
+    new_split: float | None
+    note: str | None = None
+    created_at: str  # ISO-8601 UTC, "Z" suffix
+
+
+class DisputeRequest(BaseModel):
+    fact_id: str
+    new_value: dict[str, Any]
+    evidence_type: EvidenceType
+    note: str | None = Field(default=None, max_length=1000)
+    evidence_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+
+class Verdict(BaseModel):
+    case_id: str
+    evidence_sha256: str
+    status: Literal["ok", "insufficient_evidence"]
+    user_vehicle: Actor
+    split: Split | None
+    split_range: SplitRange | None
+    scores: Split
+    fired_rules: list[FiredRule]
+    facts: list[Fact]  # effective facts (disputes applied)
+    recovery: Recovery | None
+    disputes: list[DisputeRecord]
+    narrative: str | None = None
+    disclaimer: str = DISCLAIMER
+
+
+class DisputeResponse(BaseModel):
+    dispute: DisputeRecord
+    verdict: Verdict

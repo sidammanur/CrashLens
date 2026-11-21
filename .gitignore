@@ -1,0 +1,26 @@
+# IDE
+.idea/
+.vscode/
+.DS_Store
+
+# Python
+.venv/
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Runtime data (uploads, SQLite, per-case outputs)
+backend/data/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# GAN harness scratch (screenshots are large)
+gan-harness/screenshots/

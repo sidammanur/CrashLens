@@ -1,0 +1,12 @@
+{
+ "case_id": "demo-left-turn",
+ "evidence_sha256": "9f2c4b1e7a6d5c3b2a1908f7e6d5c4b3a29180f7e6d5c4b3a2918f7e6d5c4b3a",
+ "received_at": "2026-11-21T15:02:11Z",
+ "location_type": "intersection_signal",
+ "user_vehicle": "A",
+ "description": "I was going straight on green, they turned left in front of me.",
+ "posted_limit_mph": 35,
+ "weather": "clear",
+ "surface": "dry",
+ "sample": true
+}
