@@ -12,18 +12,23 @@ from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import store, uploads, verdicts
+from . import render, store, uploads, verdicts
 from .disputes import DisputeInvalid
-from .pipeline import frames as frames_stage
 from .pipeline import ingest
-from .pipeline.status import read_status, write_json_atomic, write_status
+from .pipeline import run as pipeline_run
+from .pipeline.reconstruct import ReconstructionError, homography
+from .pipeline.status import now_iso, read_status, write_json_atomic, write_status
 from .schemas import (
+    Calibration,
+    CalibrationRequest,
     CaseMeta,
+    Detections,
     DisputeRequest,
     DisputeResponse,
     FramesManifest,
     ImpactConfirm,
     ImpactInfo,
+    ReconReport,
     Scene,
     Status,
     UploadResponse,
@@ -239,7 +244,7 @@ def confirm_impact(case_id: str, body: ImpactConfirm, background: BackgroundTask
     d = _dir(case_id)
     with _case_lock(case_id):  # check + transition to `extracting` is one atomic step
         st = read_status(d)
-        if st is None or st.stage not in ("awaiting_impact", "awaiting_calibration", "failed") or not (d / "impact.json").is_file():
+        if st is None or st.stage not in ("awaiting_impact", "awaiting_calibration", "done", "failed") or not (d / "impact.json").is_file():
             raise HTTPException(status_code=409, detail="This case is not ready for an impact time right now")
         info = VideoInfo.model_validate(_json_file(d, "video.json", "video analysis"))
         if not math.isfinite(body.t) or not 0 <= body.t <= info.duration_s:
@@ -247,8 +252,9 @@ def confirm_impact(case_id: str, body: ImpactConfirm, background: BackgroundTask
         impact = ImpactInfo.model_validate(_json_file(d, "impact.json", "impact estimate"))
         impact.confirmed_t = round(body.t, 3)
         write_json_atomic(d / "impact.json", impact.model_dump())
+        pipeline_run.clear_derived(d)  # new frames invalidate detections, calibration and results
         new = write_status(d, "extracting", 0, "Extracting frames at 10 fps")  # visible before the task starts
-    background.add_task(frames_stage.run_extract, d)
+    background.add_task(pipeline_run.extract_and_detect, d)
     return new
 
 
@@ -264,3 +270,84 @@ def reingest(case_id: str, background: BackgroundTasks) -> Status:
         new = write_status(d, "analyzing", 0, "Reading video")
     background.add_task(ingest.run_ingest, d, meta.evidence_sha256)
     return new
+
+
+# ---------------------------------------------------------------- perception + reconstruction (Slices R2-R4)
+@app.get("/cases/{case_id}/detections", response_model=Detections)
+def get_detections(case_id: str) -> Detections:
+    return Detections.model_validate(_json_file(_dir(case_id), "detections.json", "detections"))
+
+
+@app.get("/cases/{case_id}/calibration", response_model=Calibration)
+def get_calibration(case_id: str) -> Calibration:
+    return Calibration.model_validate(_json_file(_dir(case_id), "calibration.json", "calibration"))
+
+
+@app.get("/cases/{case_id}/recon", response_model=ReconReport)
+def get_recon(case_id: str) -> ReconReport:
+    return ReconReport.model_validate(_json_file(_dir(case_id), "recon.json", "reconstruction report"))
+
+
+@app.post("/cases/{case_id}/calibration", response_model=Status)
+def post_calibration(case_id: str, body: CalibrationRequest, background: BackgroundTasks) -> Status:
+    """Save the 4-point road rectangle (+ the tap on the other vehicle) and run reconstruction -> facts."""
+    d = _dir(case_id)
+    with _case_lock(case_id):
+        st = read_status(d)
+        if st is None or st.stage not in ("awaiting_calibration", "done", "failed") or not (d / "detections.json").is_file():
+            raise HTTPException(status_code=409, detail="This case is not ready for calibration right now")
+        dets = Detections.model_validate(_json_file(d, "detections.json", "detections"))
+        for u, v in body.points:
+            if not (math.isfinite(u) and math.isfinite(v) and 0 <= u <= dets.width and 0 <= v <= dets.height):
+                raise HTTPException(status_code=422, detail="Calibration points must lie inside the frame")
+        if body.other is not None:
+            if body.other.frame >= len(dets.frames) or not (0 <= body.other.u <= dets.width and 0 <= body.other.v <= dets.height):
+                raise HTTPException(status_code=422, detail="The tap on the other vehicle must be inside a frame of the clip")
+        try:
+            H = homography(body.points, body.width_m, body.length_m)
+        except ReconstructionError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from None
+        meta = store.load_case(case_id)
+        calib = Calibration(**body.model_dump(), evidence_sha256=meta.evidence_sha256,
+                            homography=H.round(9).tolist(), created_at=now_iso())
+        pipeline_run.clear_derived(d, keep_detections=True)
+        write_json_atomic(d / "calibration.json", calib.model_dump())
+        new = write_status(d, "reconstructing", 0, "Calibrating the road plane")
+    background.add_task(pipeline_run.reconstruct_and_judge, d)
+    return new
+
+
+# ---------------------------------------------------------------- realistic render (Slice R6)
+@app.get("/cases/{case_id}/render")
+def get_render(case_id: str) -> dict:
+    d = _dir(case_id)
+    info = render.read(d)
+    info["available"] = render.blender_path() is not None
+    return info
+
+
+@app.post("/cases/{case_id}/render")
+def post_render(case_id: str, view: Literal["chase", "aerial"] = "chase") -> dict:
+    """Render the reconstructed scene in Blender (realistic replay video). Needs a finished analysis."""
+    d = _dir(case_id)
+    if not (d / "scene.json").is_file():
+        raise HTTPException(status_code=409, detail="There is no reconstructed scene to render yet")
+    if render.blender_path() is None:
+        raise HTTPException(status_code=503, detail="Blender is not installed on the server")
+    if not render.start(d, view):
+        raise HTTPException(status_code=409, detail="A render is already running for this case")
+    return render.read(d)
+
+
+@app.get("/cases/{case_id}/render.mp4")
+def get_render_video(case_id: str) -> FileResponse:
+    p = _dir(case_id) / "render.mp4"
+    if not p.is_file():
+        raise HTTPException(status_code=404, detail="no render for this case")
+    return FileResponse(p, media_type="video/mp4")
+
+
+@app.get("/cases/{case_id}/lights")
+def get_lights(case_id: str) -> dict:
+    """Per-frame state of the light facing the camera car (what the detector read), for the timeline."""
+    return _json_file(_dir(case_id), "lights.json", "signal readings")

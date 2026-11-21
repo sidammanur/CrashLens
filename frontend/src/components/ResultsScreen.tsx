@@ -5,16 +5,20 @@ import { DisputeDialog } from './DisputeDialog'
 import { DisputeLog } from './DisputeLog'
 import { FactsTable } from './FactsTable'
 import { ReplayCanvas } from './ReplayCanvas'
+import { ReconPanel } from './ReconPanel'
+import { RenderPanel } from './RenderPanel'
 import { RuleCards } from './RuleCards'
+import { SourceVideo } from './SourceVideo'
 import { SplitBar } from './SplitBar'
 import { Timeline } from './Timeline'
 import { useReplay } from '../store'
-import type { CaseMeta, DisputeRequest, Fact, Scene, Verdict } from '../types'
+import type { CaseMeta, DisputeRequest, Fact, ReconReport, Scene, Verdict } from '../types'
 
-export function ResultsScreen({ caseId }: { caseId: string }) {
+export function ResultsScreen({ caseId, onRecalibrate }: { caseId: string; onRecalibrate?: () => void }) {
   const [meta, setMeta] = useState<CaseMeta | null>(null)
   const [scene, setScene] = useState<Scene | null>(null)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
+  const [recon, setRecon] = useState<ReconReport | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [disputing, setDisputing] = useState<Fact | null>(null)
   const [resetting, setResetting] = useState(false)
@@ -33,6 +37,8 @@ export function ResultsScreen({ caseId }: { caseId: string }) {
         setDuration(s.duration_s)
       })
       .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
+    // Reconstructed (real-video) cases carry a quality report; bundled sample cases don't.
+    api.getRecon(caseId).then((r) => alive && setRecon(r)).catch(() => alive && setRecon(null))
     return () => {
       alive = false
     }
@@ -84,16 +90,22 @@ export function ResultsScreen({ caseId }: { caseId: string }) {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
         <div className="min-w-0 space-y-6">
-          <ReplayCanvas scene={scene} />
-          <div className="pb-4">
-            <Timeline impactT={scene.impact.t} />
+          <div className={recon ? 'grid gap-4 xl:grid-cols-2' : ''}>
+            {recon && <SourceVideo caseId={caseId} offset={scene.clip_offset_s} />}
+            <ReplayCanvas scene={scene} inferred={recon?.signals_inferred ?? []} />
+          </div>
+          <div className="pb-4 pt-2">
+            <Timeline impactT={scene.impact.t} signal={scene.signals.find((s) => s.faces === 'A')} />
           </div>
         </div>
         <aside className="min-w-0 space-y-4">
           <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery} />
           <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={setDisputing} />
+          {recon && <ReconPanel report={recon} onRecalibrate={onRecalibrate} />}
         </aside>
       </div>
+
+      {recon && <RenderPanel caseId={caseId} />}
 
       <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={setDisputing} />
       {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}

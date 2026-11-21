@@ -19,9 +19,18 @@ const frames = {
   frames: Array.from({ length: 70 }, (_, i) => ({ i, t: i / 10, src_t: i / 10, file: `${String(i).padStart(3, '0')}.jpg` })),
 }
 
+const detections = {
+  evidence_sha256: SHA, fps: 10, width: 640, height: 360, model: 'test',
+  frames: Array.from({ length: 70 }, (_, i) => ({
+    i, t: i / 10, objects: i === 0 ? [{ track: 7, cls: 'car', bbox: [100, 80, 140, 100], conf: 0.9, state: null }] : [],
+  })),
+  tracks: [{ track: 7, cls: 'car', first: 0, last: 30, n: 31, mean_conf: 0.9 }],
+}
+
 let stage: Status
 let auto: number | null
 let noAnalysis = false
+let hasDetections = true
 let calls: { method: string; url: string; body?: string }[]
 
 beforeEach(() => {
@@ -29,6 +38,7 @@ beforeEach(() => {
   stage = st('analyzing')
   auto = 4.3
   noAnalysis = false
+  hasDetections = true
   calls = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
@@ -39,6 +49,9 @@ beforeEach(() => {
     if (url.endsWith('/frames-info')) return json(frames)
     if (url.endsWith('/reingest')) { stage = st('analyzing', 0); return json(stage) }
     if (url.endsWith('/impact')) { stage = st('extracting', 0); return json(stage) }
+    if (url.endsWith('/detections')) return hasDetections ? json(detections) : json({ detail: 'x' }, 404)
+    if (url.endsWith('/calibration') && init?.method === 'POST') { stage = st('reconstructing', 0, 'Calibrating the road plane'); return json(stage) }
+    if (url.endsWith('/calibration')) return json({ detail: 'none' }, 404)
     if (url.endsWith('/cases/abc123')) return json({ case_id: 'abc123', evidence_sha256: SHA })
     return json({ detail: 'nope' }, 404)
   })
@@ -79,13 +92,34 @@ describe('screen selection by status', () => {
     expect(screen.getByRole('button', { name: /Set impact to current time/ })).toBeInTheDocument()
   })
 
-  it('awaiting_calibration shows 70 frames, first/impact/last, and does not fake later stages', async () => {
+  it('awaiting_calibration shows the 4-point tool with detected boxes and posts the calibration', async () => {
     stage = st('awaiting_calibration', 100)
     render(<App />)
-    expect(await screen.findByText('70 frames are ready')).toBeInTheDocument()
-    expect(screen.getByAltText('Impact (frame 50)')).toHaveAttribute('src', '/api/cases/abc123/frames/50')
-    expect(screen.getByAltText('Last frame (frame 69)')).toBeInTheDocument()
-    expect(screen.getByText(/arrives in the next slice/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Calibrate the road/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('slider', { name: /corner/ })).toHaveLength(4)
+    const nl = screen.getByRole('slider', { name: 'near-left corner' })
+    const before = nl.getAttribute('aria-valuetext')
+    fireEvent.keyDown(nl, { key: 'ArrowRight', shiftKey: true })
+    expect(nl.getAttribute('aria-valuetext')).not.toBe(before)
+    // the detector's box on frame 0 can be tapped as the other vehicle
+    fireEvent.click(screen.getByRole('button', { name: /Vehicle track 7 \(car\)/ }))
+    expect(screen.getByText('Tapped on frame 0.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Lane width'), { target: { value: '3.35' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
+    expect(await screen.findByText('Reconstructing the crash in 3D…')).toBeInTheDocument()
+    const post = calls.find((c) => c.method === 'POST' && c.url.endsWith('/calibration'))!
+    const body = JSON.parse(post.body!)
+    expect(body.points).toHaveLength(4)
+    expect(body.width_m).toBe(3.35)
+    expect(body.length_m).toBe(12.19)
+    expect(body.other).toEqual({ frame: 0, u: 120, v: 90 })
+  })
+
+  it('a failed reconstruction offers "Adjust the calibration", which reopens the tool', async () => {
+    stage = st('failed', 0, 'Reconstruction failed: no other vehicle')
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Adjust the calibration' }))
+    expect(await screen.findByRole('heading', { name: /Calibrate the road/ })).toBeInTheDocument()
   })
 
   it('failed shows the message and a way out', async () => {
@@ -99,6 +133,7 @@ describe('screen selection by status', () => {
 describe('failed recovery', () => {
   it('extraction failure offers "Pick the impact time again", which reopens the confirm screen and posts', async () => {
     stage = st('failed', 0, 'Frame extraction failed: boom')
+    hasDetections = false
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Pick the impact time again' }))
     fireEvent.click(await screen.findByRole('button', { name: /Use detected impact/ }))
@@ -109,6 +144,7 @@ describe('failed recovery', () => {
   it('interrupted analysis (no video.json) offers "Retry analysis" which posts /reingest', async () => {
     stage = st('failed', 0, 'Processing was interrupted (server restarted?) — try again')
     noAnalysis = true
+    hasDetections = false
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Retry analysis' }))
     expect(await screen.findByText('Analyzing video…')).toBeInTheDocument()

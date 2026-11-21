@@ -11,6 +11,7 @@ scipy==1.15.2
 filterpy==1.4.5
 shapely==2.1.0
 ultralytics==8.3.120
+lap==0.5.14  # ByteTrack assignment (Ultralytics tracker dependency)
 torch==2.15.0
 torchvision==0.29.2
 # dev

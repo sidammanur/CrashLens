@@ -1,5 +1,6 @@
 import type {
-  CaseMeta, DisputeRequest, DisputeResponse, FramesManifest, Scene, Status, UploadResponse, Verdict, VideoInfo,
+  Calibration, CalibrationRequest, CaseMeta, Detections, DisputeRequest, DisputeResponse, FramesManifest, LightReadings,
+  ReconReport, RenderInfo, Scene, Status, UploadResponse, Verdict, VideoInfo,
 } from './types'
 
 export const BASE = '/api'
@@ -93,4 +94,14 @@ export const api = {
   postDispute: (id: string, body: DisputeRequest) =>
     request<DisputeResponse>('POST', `/cases/${enc(id)}/disputes`, body),
   resetDisputes: (id: string) => request<Verdict>('DELETE', `/cases/${enc(id)}/disputes`),
+
+  getDetections: (id: string) => request<Detections>('GET', `/cases/${enc(id)}/detections`),
+  getCalibration: (id: string) => request<Calibration>('GET', `/cases/${enc(id)}/calibration`),
+  postCalibration: (id: string, body: CalibrationRequest) =>
+    request<Status>('POST', `/cases/${enc(id)}/calibration`, body),
+  getRecon: (id: string) => request<ReconReport>('GET', `/cases/${enc(id)}/recon`),
+  getLights: (id: string) => request<LightReadings>('GET', `/cases/${enc(id)}/lights`),
+  getRender: (id: string) => request<RenderInfo>('GET', `/cases/${enc(id)}/render`),
+  postRender: (id: string, view: 'chase' | 'aerial' = 'chase') =>
+    request<RenderInfo>('POST', `/cases/${enc(id)}/render?view=${view}`),
 }

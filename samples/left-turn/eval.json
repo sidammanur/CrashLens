@@ -1,0 +1,172 @@
+{
+ "sample": "left-turn",
+ "case_id": "556134c7fc39",
+ "auto_impact_t": 5.0,
+ "truth_impact_t": 5.0,
+ "status": {
+  "stage": "done",
+  "percent": 100.0,
+  "message": "11 facts measured",
+  "updated_at": "2026-11-21T21:55:30Z"
+ },
+ "vehicle_tracks": 1,
+ "click_noise_px": 1.5,
+ "camera_height_m": 1.32,
+ "focal_px": 461.2,
+ "focal_source": "homography",
+ "true_focal_px": 448.1,
+ "ego_frames_ok": "60/69",
+ "a_speed_mae_ms": 1.23,
+ "a_speed_err_pct": 6.9,
+ "b_speed_mae_ms": 3.64,
+ "b_rel_pos_err_m": {
+  "median": 1.92,
+  "p90": 7.44
+ },
+ "impact_t_err_s": 0.3,
+ "impact_type": "angle",
+ "truth_impact_type": "angle",
+ "split": {
+  "A": 0.0650887573964497,
+  "B": 0.9349112426035503
+ },
+ "fired": [
+  [
+   "unsafe_speed",
+   "A",
+   0.044
+  ],
+  [
+   "left_turn_yield",
+   "B",
+   0.632
+  ]
+ ],
+ "facts": [
+  [
+   "F1",
+   "A",
+   "speed_over_limit",
+   {
+    "speed_mph": 40.2,
+    "limit_mph": 35.0,
+    "over_mph": 5.2
+   },
+   0.8
+  ],
+  [
+   "F2",
+   "B",
+   "speed_over_limit",
+   {
+    "speed_mph": 17.6,
+    "limit_mph": 35.0,
+    "over_mph": -17.4
+   },
+   0.78
+  ],
+  [
+   "F3",
+   "A",
+   "signal_state_at_entry",
+   {
+    "signal_state": "green",
+    "crossed_stop_line": true
+   },
+   0.85
+  ],
+  [
+   "F4",
+   "B",
+   "signal_state_at_entry",
+   {
+    "signal_state": "green",
+    "crossed_stop_line": true
+   },
+   0.55
+  ],
+  [
+   "F5",
+   "B",
+   "turning_left",
+   {
+    "heading_change_deg": 26.0
+   },
+   0.79
+  ],
+  [
+   "F6",
+   "B",
+   "oncoming_ttc_s",
+   {
+    "ttc_s": 1.07,
+    "other": "A",
+    "distance_m": 20.9
+   },
+   0.79
+  ],
+  [
+   "F7",
+   "A",
+   "braking_onset",
+   {
+    "t_before_impact_s": 0.9,
+    "speed_mph": 43.8
+   },
+   0.72
+  ],
+  [
+   "F8",
+   "B",
+   "braking_onset",
+   {
+    "t_before_impact_s": 2.6,
+    "speed_mph": 47.4
+   },
+   0.68
+  ],
+  [
+   "F9",
+   "A",
+   "could_avoid",
+   {
+    "could_avoid": false,
+    "stop_distance_m": 57.1,
+    "gap_m": 21.2,
+    "speed_mph": 43.7
+   },
+   0.68
+  ],
+  [
+   "F10",
+   "B",
+   "could_avoid",
+   {
+    "could_avoid": false,
+    "stop_distance_m": 10.6,
+    "gap_m": 9.5,
+    "speed_mph": 12.5
+   },
+   0.67
+  ],
+  [
+   "F11",
+   "A",
+   "impact",
+   {
+    "impact_type": "angle",
+    "contact": {
+     "A": "left_side",
+     "B": "front"
+    },
+    "closing_speed_ms": 5.07
+   },
+   0.85
+  ]
+ ],
+ "expect": "B (failed to yield turning left, \u00a7 545.152)",
+ "warnings": [
+  "The reconstructed footprints come within 0.9 m but don't touch; impact set at closest approach."
+ ],
+ "confidence": 0.8
+}

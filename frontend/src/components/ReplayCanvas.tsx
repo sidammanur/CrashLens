@@ -1,15 +1,55 @@
 import { Canvas } from '@react-three/fiber'
 import { CAMERA_MODES } from './cameraModes'
 import { useReplay } from '../store'
-import type { Scene } from '../types'
+import type { Scene, SignalState } from '../types'
 import { CameraRig } from './CameraRig'
 import { Car } from './Car'
 import { ImpactMarker } from './ImpactMarker'
 import { Road } from './Road'
-import { Signal } from './Signal'
+import { Signal, StopSign } from './Signal'
+import { STATE_COLOR } from '../lib/signals'
+import { signalStateAt } from '../lib/track'
 import { Trail } from './Trails'
 
-export function ReplayCanvas({ scene }: { scene: Scene }) {
+const STATE_LABEL: Record<SignalState, string> = {
+  red: 'RED', yellow: 'YELLOW', green: 'GREEN', green_arrow: 'GREEN ARROW', unknown: 'UNKNOWN',
+}
+
+/** Who had which light right now, in words: legible in every camera view, including inside a car. */
+function SignalHud({ scene, inferred }: { scene: Scene; inferred: string[] }) {
+  const t = useReplay((s) => s.t)
+  if (scene.signals.length === 0) return null
+  return (
+    <div aria-label="Traffic signals" className="absolute right-3 top-3 space-y-1 rounded-md border border-slate-700 bg-slate-950/85 p-2 text-xs backdrop-blur">
+      {scene.signals.map((sig) => {
+        const st = signalStateAt(sig.states, t)
+        return (
+          <p key={sig.id} className="flex items-center gap-2" data-testid={`hud-${sig.faces}`}>
+            <span className="inline-block h-3 w-3 rounded-full" style={{ background: STATE_COLOR[st], boxShadow: st === 'unknown' ? 'none' : `0 0 8px ${STATE_COLOR[st]}` }} aria-hidden="true" />
+            <span className="text-slate-300">{sig.faces}&apos;s light</span>
+            <span className="font-mono font-semibold" style={{ color: STATE_COLOR[st] }}>{STATE_LABEL[st]}</span>
+            {inferred.includes(sig.id) && <span className="text-slate-500">(inferred)</span>}
+          </p>
+        )
+      })}
+    </div>
+  )
+}
+
+function stopSigns(scene: Scene): { pos: [number, number]; heading: number }[] {
+  if (scene.road.template !== 'intersection_stop_4way') return []
+  const half = scene.road.lanes_per_dir * scene.road.lane_width_m
+  const off = scene.road.stop_line_offset_m
+  const d = half + 1.0
+  return [
+    { pos: [d, -off], heading: Math.PI / 2 },
+    { pos: [-d, off], heading: -Math.PI / 2 },
+    { pos: [-off, -d], heading: 0 },
+    { pos: [off, d], heading: Math.PI },
+  ]
+}
+
+export function ReplayCanvas({ scene, inferred = [] }: { scene: Scene; inferred?: string[] }) {
   const camera = useReplay((s) => s.camera)
   const setCamera = useReplay((s) => s.setCamera)
   return (
@@ -28,7 +68,11 @@ export function ReplayCanvas({ scene }: { scene: Scene }) {
             key={s.id}
             signal={s}
             approachHeading={scene.vehicles.find((v) => v.id === s.faces)?.track[0]?.heading ?? Math.PI / 2}
+            road={scene.road}
           />
+        ))}
+        {stopSigns(scene).map((ss) => (
+          <StopSign key={`${ss.pos[0]}-${ss.pos[1]}`} pos={ss.pos} approachHeading={ss.heading} />
         ))}
         {scene.vehicles.map((v) => (
           <Trail key={`trail-${v.id}`} vehicle={v} />
@@ -58,6 +102,7 @@ export function ReplayCanvas({ scene }: { scene: Scene }) {
           </button>
         ))}
       </div>
+      <SignalHud scene={scene} inferred={inferred} />
     </div>
   )
 }

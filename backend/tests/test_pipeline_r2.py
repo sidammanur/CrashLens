@@ -1,0 +1,152 @@
+"""Perception helpers, fact extraction and the calibration API (Slices R2-R4)."""
+
+import json
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from crashlens.api import app
+from crashlens.fault.engine import evaluate
+from crashlens.fault.rules import load_rules
+from crashlens.pipeline import facts as facts_stage
+from crashlens.pipeline import perception as pc
+from crashlens.schemas import CaseMeta, DetObject
+from synth import make_video
+
+client = TestClient(app)
+SAMPLES = Path(__file__).resolve().parents[2] / "samples"
+
+
+# ---------------------------------------------------------------- traffic-light colour
+def _head(lit_row: int, bgr_core=(235, 255, 235), bgr_halo=(40, 200, 60)) -> np.ndarray:
+    """A 12x30 signal head with one lamp lit: blown-out core + coloured halo, as cameras record LEDs."""
+    img = np.full((30, 12, 3), 25, np.uint8)
+    cy = 5 + 10 * lit_row
+    cv2.circle(img, (6, cy), 4, bgr_halo, -1)
+    cv2.circle(img, (6, cy), 2, bgr_core, -1)
+    return img
+
+
+def test_light_state_reads_blown_out_lamps_by_tint():
+    assert pc.light_state(_head(2)) == "green"
+    assert pc.light_state(_head(0, bgr_core=(230, 235, 255), bgr_halo=(30, 30, 220))) == "red"
+    assert pc.light_state(_head(1, bgr_core=(220, 250, 255), bgr_halo=(20, 190, 230))) == "yellow"
+
+
+def test_light_state_falls_back_to_lamp_position_and_unknown_when_dark():
+    white = (250, 250, 250)
+    assert pc.light_state(_head(0, bgr_core=white, bgr_halo=white)) == "red"  # top lamp, no tint
+    assert pc.light_state(_head(2, bgr_core=white, bgr_halo=white)) == "green"
+    assert pc.light_state(np.full((30, 12, 3), 25, np.uint8)) == "unknown"
+    assert pc.light_state(np.zeros((0, 0, 3), np.uint8)) == "unknown"
+
+
+def test_majority_smooths_flicker():
+    assert pc.majority(["green", "unknown", "red", "green", "green"])[2] == "green"
+    assert pc.majority(["unknown"] * 3) == ["unknown"] * 3
+
+
+# ---------------------------------------------------------------- tracks
+def _o(track, x, cls="car", w=40):
+    return DetObject(track=track, cls=cls, bbox=(x, 100, x + w, 140), conf=0.8)
+
+
+def test_clean_tracks_attaches_untracked_boxes_and_drops_flicker():
+    frames = [[_o(1, 100 + 10 * i)] for i in range(6)]  # a 6-frame track
+    frames += [[_o(-1, 160 + 10 * i)] for i in range(3)]  # the tracker lost it: untracked continuation
+    frames[0].append(_o(9, 600))  # 2-frame flicker elsewhere
+    frames[1].append(_o(9, 605))
+    out = pc.clean_tracks(frames, 1280)
+    ids = [o.track for f in out for o in f]
+    assert ids.count(1) == 9 and 9 not in ids
+
+
+def test_clean_tracks_merges_interleaved_ids_on_one_car():
+    frames = [[_o(1 if i % 4 < 2 else 2, 100 + 8 * i)] for i in range(12)]
+    out = pc.clean_tracks(frames, 1280)
+    assert {o.track for f in out for o in f} == {1}
+    assert pc.summarize(out)[0].n == 12
+
+
+# ---------------------------------------------------------------- facts -> rules on the ground-truth scenes
+@pytest.mark.parametrize("name,expect_rule,charged", [
+    ("left-turn", "left_turn_yield", "B"),
+    ("red-light", "red_light", "B"),
+    ("rear-end", "follow_too_close", "A"),
+])
+def test_facts_from_ground_truth_fire_the_right_statute(name, expect_rule, charged):
+    path = SAMPLES / name / "truth.json"
+    if not path.is_file():
+        pytest.skip("samples not generated")
+    truth = json.loads(path.read_text())
+    meta = CaseMeta(case_id=name, evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z",
+                    location_type=truth["meta"]["location_type"], posted_limit_mph=truth["meta"]["posted_limit_mph"])
+    scene = {k: v for k, v in truth.items() if k != "meta"}
+    facts = facts_stage.extract(scene, meta, {"confidence": 0.85, "signals_inferred": ["SB"]})
+    res = evaluate(facts, load_rules(), "A")
+    fired = {(r.rule_id, r.charges) for r in res.fired_rules}
+    assert (expect_rule, charged) in fired, fired
+    assert res.split is not None and getattr(res.split, charged) > 0.5
+
+
+def test_stop_distance_physics():
+    # 20 m/s, dry: 20*1.5 + 400/(2*0.7*9.81) = 30 + 29.1
+    assert facts_stage.stop_distance(20.0, "dry") == pytest.approx(59.1, abs=0.1)
+    assert facts_stage.stop_distance(20.0, "wet") > facts_stage.stop_distance(20.0, "dry")
+
+
+# ---------------------------------------------------------------- calibration API
+@pytest.fixture(scope="module")
+def clip(tmp_path_factory):
+    return make_video(tmp_path_factory.mktemp("clips") / "crash.mp4")
+
+
+def _ready_case(clip) -> str:
+    r = client.post("/cases", data={"location_type": "intersection_signal"},
+                    files={"video": ("c.mp4", clip.read_bytes(), "video/mp4")})
+    case = r.json()["case_id"]
+    assert client.post(f"/cases/{case}/impact", json={"t": 5.0}).status_code == 200
+    assert client.get(f"/cases/{case}/status").json()["stage"] == "awaiting_calibration"
+    return case
+
+
+GOOD = {"points": [[60, 230], [260, 230], [200, 150], [120, 150]], "width_m": 3.66, "length_m": 12.19}
+
+
+def test_calibration_rejected_before_detection_and_with_bad_points(clip):
+    r = client.post("/cases", data={"location_type": "intersection_signal"},
+                    files={"video": ("c.mp4", clip.read_bytes(), "video/mp4")})
+    case = r.json()["case_id"]
+    assert client.post(f"/cases/{case}/calibration", json=GOOD).status_code == 409  # still awaiting impact
+    case = _ready_case(clip)
+    bad_order = {**GOOD, "points": [[60, 230], [200, 150], [260, 230], [120, 150]]}
+    assert client.post(f"/cases/{case}/calibration", json=bad_order).status_code == 422
+    outside = {**GOOD, "points": [[60, 230], [9999, 230], [200, 150], [120, 150]]}
+    assert client.post(f"/cases/{case}/calibration", json=outside).status_code == 422
+    assert client.post(f"/cases/{case}/calibration", json={**GOOD, "width_m": 0.2}).status_code == 422
+    tap = {**GOOD, "other": {"frame": 999, "u": 10, "v": 10}}
+    assert client.post(f"/cases/{case}/calibration", json=tap).status_code == 422
+
+
+def test_calibration_without_other_vehicle_fails_cleanly_and_can_be_retried(clip):
+    case = _ready_case(clip)
+    assert client.get(f"/cases/{case}/detections").json()["tracks"] == []
+    r = client.post(f"/cases/{case}/calibration", json=GOOD)
+    assert r.status_code == 200 and r.json()["stage"] == "reconstructing"
+    st = client.get(f"/cases/{case}/status").json()
+    assert st["stage"] == "failed" and "No other vehicle" in st["message"]
+    saved = client.get(f"/cases/{case}/calibration").json()
+    assert saved["points"] == GOOD["points"] and len(saved["homography"]) == 3
+    assert client.post(f"/cases/{case}/calibration", json=GOOD).status_code == 200  # retry allowed from failed
+
+
+def test_reconfirming_impact_clears_derived_outputs(clip):
+    case = _ready_case(clip)
+    client.post(f"/cases/{case}/calibration", json=GOOD)
+    assert client.get(f"/cases/{case}/calibration").status_code == 200
+    assert client.post(f"/cases/{case}/impact", json={"t": 4.0}).status_code == 200
+    assert client.get(f"/cases/{case}/calibration").status_code == 404
+    assert client.get(f"/cases/{case}/detections").status_code == 200  # re-detected on the new frames

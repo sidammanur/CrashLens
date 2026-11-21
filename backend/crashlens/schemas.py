@@ -277,3 +277,80 @@ class FramesManifest(BaseModel):
     source_fps: float
     frames: list[FrameEntry]
     dir: str = "frames"  # directory (inside the case dir) holding the files; versioned per extraction run
+
+
+# ---------------------------------------------------------------- perception + reconstruction (Slices R2-R4)
+VEHICLE_CLASSES = ("car", "motorcycle", "bus", "truck")
+
+
+class DetObject(BaseModel):
+    track: int  # ByteTrack id after cleanup; -1 = untracked (kept only for traffic lights)
+    cls: str  # car | truck | bus | motorcycle | person | traffic_light | stop_sign
+    bbox: tuple[float, float, float, float]  # x1, y1, x2, y2 in frame pixels
+    conf: float
+    state: SignalState | None = None  # traffic lights only, after the 5-frame vote
+
+
+class DetFrame(BaseModel):
+    i: int
+    t: float
+    objects: list[DetObject]
+
+
+class TrackSummary(BaseModel):
+    track: int
+    cls: str
+    first: int
+    last: int
+    n: int
+    mean_conf: float
+
+
+class Detections(BaseModel):
+    evidence_sha256: str
+    fps: int
+    width: int
+    height: int
+    model: str
+    frames: list[DetFrame]
+    tracks: list[TrackSummary]  # vehicle tracks only, longest first
+
+
+class OtherVehiclePick(BaseModel):
+    frame: int = Field(ge=0)
+    u: float
+    v: float
+
+
+class CalibrationRequest(BaseModel):
+    """Four clicks on a road rectangle of known size: near-left, near-right, far-right, far-left
+    (frame pixels), and which vehicle is B (a tap on one frame; None = pick automatically)."""
+
+    points: list[tuple[float, float]] = Field(min_length=4, max_length=4)
+    width_m: float = Field(ge=1.5, le=6.0)
+    length_m: float = Field(ge=1.0, le=60.0)
+    other: OtherVehiclePick | None = None
+
+
+class Calibration(CalibrationRequest):
+    evidence_sha256: str
+    homography: list[list[float]]  # 3x3, frame pixels -> road metres (rectangle frame)
+    created_at: str
+
+
+class ReconReport(BaseModel):
+    """How much to trust the reconstruction; shown beside the replay."""
+
+    evidence_sha256: str
+    other_track: int
+    other_cls: str
+    focal_px: float
+    focal_source: Literal["homography", "assumed"]
+    camera_height_m: float | None
+    ego_frames_ok: int
+    ego_frames_total: int
+    other_frames: int
+    signal_source: Literal["detected", "none"]
+    signals_inferred: list[str]  # signal ids whose state was inferred from the phase, not seen
+    confidence: float = Field(ge=0.0, le=1.0)
+    warnings: list[str]

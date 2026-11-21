@@ -1,0 +1,148 @@
+"""Reconstruction geometry against exact synthetic answers (no YOLO, no Blender)."""
+
+import math
+
+import numpy as np
+import pytest
+
+from crashlens.pipeline import reconstruct as rc
+from crashlens.schemas import DetFrame, DetObject, Detections, TrackSummary
+from synth_road import Cam, texture, write_frames
+
+LANE = 3.66
+CYCLE = 12.19
+
+
+def lane_rect_clicks(cam: Cam, pose, y0=10.0):
+    world = np.array([[0, y0, 0], [LANE, y0, 0], [LANE, y0 + CYCLE, 0], [0, y0 + CYCLE, 0]], dtype=float)
+    return cam.project(pose, world).tolist()
+
+
+def test_homography_maps_the_clicked_rectangle_and_rejects_bad_shapes():
+    pts = [[100, 400], [500, 400], [420, 250], [180, 250]]
+    H = rc.homography(pts, 3.66, 12.19)
+    g, _ = rc.apply_h(H, np.array(pts, dtype=float))
+    assert np.allclose(g, [[0, 0], [3.66, 0], [3.66, 12.19], [0, 12.19]], atol=1e-6)
+    with pytest.raises(rc.ReconstructionError):
+        rc.homography([[100, 400], [420, 250], [500, 400], [180, 250]], 3.66, 12.19)  # self-intersecting
+    with pytest.raises(rc.ReconstructionError):
+        rc.homography([[1, 1], [2, 1], [2, 2], [1, 2]], 3.66, 12.19)  # tiny
+
+
+@pytest.mark.parametrize("pitch,hfov", [(2.0, 100.0), (5.0, 120.0), (0.5, 90.0)])
+def test_camera_recovered_from_one_lane_rectangle(pitch, hfov):
+    cam = Cam(hfov=hfov, pitch_deg=pitch, h=1.35)
+    pose = (LANE / 2, 0.0, math.pi / 2)
+    H = rc.homography(lane_rect_clicks(cam, pose), LANE, CYCLE)
+    c = rc.solve_camera(H, cam.w, cam.h_px)
+    assert c.focal_source == "homography"
+    assert c.f == pytest.approx(cam.f, rel=0.03)
+    assert c.cam_height == pytest.approx(1.35, abs=0.05)
+    # camera ground point in rectangle coords: (1.83, 0.9 - 10)
+    assert c.foot == pytest.approx([LANE / 2, 0.9 - 10.0], abs=0.15)
+    assert c.fwd == pytest.approx([0, 1], abs=0.02)
+
+
+def test_projected_point_lands_where_it_is():
+    cam = Cam()
+    pose = (LANE / 2, 0.0, math.pi / 2)
+    c = rc.solve_camera(rc.homography(lane_rect_clicks(cam, pose), LANE, CYCLE), cam.w, cam.h_px)
+    target = np.array([[5.0, 25.0, 0.0]])  # 5 m east, 25 m north of the origin
+    ego, ok = c.pix_to_ego(cam.project(pose, target))
+    assert ok[0]
+    # ego frame: x right of the camera, y ahead of the camera (camera at (1.83, 0.9))
+    assert ego[0] == pytest.approx([5.0 - LANE / 2, 25.0 - 0.9], abs=0.1)
+
+
+def _drive(n, speed, yaw_rate=0.0, fps=10):
+    poses, x, y, h = [], LANE / 2, 0.0, math.pi / 2
+    for _ in range(n):
+        poses.append((x, y, h))
+        x += speed / fps * math.cos(h)
+        y += speed / fps * math.sin(h)
+        h += yaw_rate / fps
+    return poses
+
+
+@pytest.mark.parametrize("speed,yaw_rate", [(15.0, 0.0), (8.0, math.radians(12))])
+def test_ego_motion_recovers_speed_and_turn(tmp_path, speed, yaw_rate):
+    cam, tex = Cam(), texture()
+    poses = _drive(16, speed, yaw_rate)
+    paths = write_frames(tmp_path, cam, poses, tex)
+    c = rc.solve_camera(rc.homography(lane_rect_clicks(cam, poses[0]), LANE, CYCLE), cam.w, cam.h_px)
+    mask = rc.make_bev(c, rc.lane_lateral_range(c, LANE, CYCLE))
+    import cv2
+
+    gray = [cv2.cvtColor(cv2.imread(str(p)), cv2.COLOR_BGR2GRAY) for p in paths]
+    steps = [rc.ego_step(gray[i], gray[i + 1], c, mask) for i in range(len(gray) - 1)]
+    assert sum(s.ok for s in steps) >= len(steps) - 1
+    est, ok = rc.integrate_ego(steps, 10)
+    dist = float(np.hypot(*(est[-1, :2] - est[0, :2])))
+    true = speed * (len(poses) - 1) / 10
+    assert dist == pytest.approx(true, rel=0.04)
+    turned = math.degrees(est[-1, 2] - est[0, 2])
+    assert turned == pytest.approx(math.degrees(yaw_rate) * 1.5, abs=2.0)
+
+
+def _crossing_case(tmp_path):
+    """A northbound at 14 m/s; B eastbound at 9 m/s crossing 30 m ahead."""
+    cam, tex = Cam(), texture()
+    n, fps = 40, 10
+    a_poses = _drive(n, 14.0)
+    b = [(-36.0 + 9.0 * k / fps, 42.0 - LANE / 2, 0.0) for k in range(n)]
+    paths = write_frames(tmp_path, cam, a_poses, tex)
+    frames = []
+    for k in range(n):
+        objs = []
+        bx, by, bh = b[k]
+        x1, y1, x2, y2 = cam.bbox(a_poses[k], bx, by, bh)
+        ahead = (by - a_poses[k][1]) > 3
+        if ahead and x2 > 0 and x1 < cam.w and y2 < cam.h_px:
+            objs.append(DetObject(track=7, cls="car", bbox=(x1, y1, x2, y2), conf=0.9))
+        frames.append(DetFrame(i=k, t=k / fps, objects=objs))
+    seen = [f.i for f in frames if f.objects]
+    dets = Detections(evidence_sha256="0" * 64, fps=fps, width=cam.w, height=cam.h_px, model="synthetic", frames=frames,
+                      tracks=[TrackSummary(track=7, cls="car", first=seen[0], last=seen[-1], n=len(seen), mean_conf=0.9)])
+    return cam, a_poses, b, paths, dets
+
+
+def test_reconstruct_recovers_the_other_vehicle(tmp_path):
+    cam, a_poses, b, paths, dets = _crossing_case(tmp_path)
+    rec = rc.reconstruct(case_id="t1", sha="0" * 64, location_type="multilane_road", fps=10, clip_start_s=0.0,
+                         impact_t_clip=3.0, frame_paths=paths, dets=dets, points=lane_rect_clicks(cam, a_poses[0]),
+                         width_m=LANE, length_m=CYCLE, tap=None)
+    sc = rec.scene
+    a, bb = sc["vehicles"][0]["track"], sc["vehicles"][1]["track"]
+    assert rec.other_track == 7
+    a_speed = np.median([p["speed"] for p in a if p["t"] < 2.5])
+    assert a_speed == pytest.approx(14.0, rel=0.05)
+    b_speed = np.median([p["speed"] for p in bb if 0.5 < p["t"] < 2.5])
+    assert b_speed == pytest.approx(9.0, rel=0.15)
+    # B relative to A (alignment-invariant), compared with the truth at t = 1.5 s
+    k = 15
+    rel_true = np.array([b[k][0] - a_poses[k][0], b[k][1] - a_poses[k][1]])
+    pa = next(p for p in a if abs(p["t"] - 1.5) < 1e-6)
+    pb = next(p for p in bb if abs(p["t"] - 1.5) < 1e-6)
+    assert np.hypot(*(np.array([pb["x"] - pa["x"], pb["y"] - pa["y"]]) - rel_true)) < 1.2
+    heading_b = np.median([p["heading"] for p in bb if 0.5 < p["t"] < 2.5])
+    assert math.degrees(abs(heading_b)) < 12  # eastbound
+    assert rec.report["focal_source"] == "homography"
+
+
+def test_tap_picks_the_tapped_track_and_errors_when_empty():
+    objs = [DetObject(track=1, cls="car", bbox=(0, 0, 100, 100), conf=0.9),
+            DetObject(track=2, cls="truck", bbox=(200, 0, 300, 100), conf=0.9)]
+    dets = Detections(evidence_sha256="0" * 64, fps=10, width=640, height=360, model="x",
+                      frames=[DetFrame(i=0, t=0.0, objects=objs)],
+                      tracks=[TrackSummary(track=t, cls="car", first=0, last=0, n=5, mean_conf=0.9) for t in (1, 2)])
+    assert rc.pick_other_track(dets, (0, 250.0, 50.0), 0) == 2
+    assert rc.pick_other_track(dets, (0, 150.0, 50.0), 0) in (1, 2)  # nearest centre
+    empty = Detections(evidence_sha256="0" * 64, fps=10, width=640, height=360, model="x", frames=[], tracks=[])
+    with pytest.raises(rc.ReconstructionError):
+        rc.pick_other_track(empty, None, 0)
+
+
+def test_classify_impact():
+    assert rc.classify_impact(math.pi / 2, 0.0, np.array([0, 0]), np.array([0.5, 3.0]))[0] == "angle"
+    kind, contact = rc.classify_impact(math.pi / 2, math.pi / 2, np.array([0, 0]), np.array([0, 5.0]))
+    assert kind == "rear_end" and contact == {"A": "front", "B": "rear"}

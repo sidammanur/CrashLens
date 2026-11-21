@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-VISUAL_Z_THRESHOLD = 8.0
+VISUAL_Z_THRESHOLD = 6.0  # no-crash clips score ~2-3; a moving camera plus a car sweeping past can hold a real jolt near 7
 AUDIO_Z_THRESHOLD = 6.0
 AGREE_WINDOW_S = 0.5
 _MAD_TO_SIGMA = 1.4826

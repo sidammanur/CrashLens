@@ -1,0 +1,329 @@
+"""Perception stage (plan Step 2): YOLO11 + ByteTrack over the extracted frames -> detections.json.
+
+- Vehicles, people, traffic lights and stop signs per frame, with stable track ids.
+- Track cleanup: drop flicker (< 5 frames) and stitch a track that re-appears within 3 frames / 40 px.
+- Traffic-light colour: HSV pixel count in red / yellow / green bands, then a 5-frame majority vote per light.
+
+The detector is injectable (`DETECTOR`) so tests run without the model. The real one loads
+`backend/models/yolo11s.pt` (downloaded by Ultralytics on first use) and runs on Apple-silicon MPS when available.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections import Counter, defaultdict
+from collections.abc import Callable, Iterable
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from ..schemas import VEHICLE_CLASSES, DetFrame, DetObject, Detections, FramesManifest, TrackSummary, VideoInfo
+from .status import write_json_atomic, write_status
+
+log = logging.getLogger(__name__)
+
+MODELS_DIR = Path(__file__).resolve().parents[2] / "models"
+MODEL_NAME = "yolo11s.pt"
+KEEP = {0: "person", 2: "car", 3: "motorcycle", 5: "bus", 7: "truck", 9: "traffic_light", 11: "stop_sign"}
+MIN_TRACK_FRAMES = 5
+STITCH_GAP_FRAMES = 5
+STITCH_DIST_FRAC = 40 / 1280  # 40 px at 1280 wide, scaled to the clip
+VOTE_WINDOW = 5
+
+# (track id or None, class name, (x1, y1, x2, y2), confidence) for each object in one frame.
+RawObject = tuple[int | None, str, tuple[float, float, float, float], float]
+Detector = Callable[[list[Path]], Iterable[list[RawObject]]]
+
+
+def yolo_detector(paths: list[Path]) -> Iterable[list[RawObject]]:
+    import torch
+    from ultralytics import YOLO
+
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    weights = MODELS_DIR / MODEL_NAME
+    model = YOLO(str(weights) if weights.is_file() else MODEL_NAME)  # a fresh model = a fresh tracker per case
+    if not weights.is_file() and Path(MODEL_NAME).is_file():
+        Path(MODEL_NAME).replace(weights)
+    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    args = dict(classes=list(KEEP), conf=0.25, imgsz=1280, device=device, verbose=False, agnostic_nms=True)
+    for p in paths:
+        # ByteTrack ids, plus the plain detections: the tracker drops boxes it can't match yet (e.g. a car
+        # filling the frame as it turns across the camera), and those are the frames that matter most.
+        rt = model.track(str(p), persist=True, tracker="bytetrack.yaml", **args)[0]
+        rp = model.predict(str(p), **args)[0]
+        tracked = []
+        if rt.boxes is not None and rt.boxes.id is not None:
+            tracked = list(zip(rt.boxes.xyxy.tolist(), rt.boxes.id.int().tolist()))
+        objs: list[RawObject] = []
+        if rp.boxes is not None and len(rp.boxes):
+            for box, cls, conf in zip(rp.boxes.xyxy.tolist(), rp.boxes.cls.int().tolist(), rp.boxes.conf.tolist()):
+                tid = max(((iou(box, tb), t) for tb, t in tracked), default=(0.0, None))
+                objs.append((tid[1] if tid[0] >= 0.6 else None, KEEP[cls], tuple(float(c) for c in box), float(conf)))  # type: ignore[arg-type]
+        yield objs
+
+
+def iou(a, b) -> float:
+    ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union > 0 else 0.0
+
+
+DETECTOR: Detector = yolo_detector
+
+
+# ------------------------------------------------------------------ traffic-light colour
+def light_state(crop_bgr: np.ndarray) -> str:
+    """Colour of the lit lamp in a traffic-light crop.
+
+    Lit lamps usually clip to a near-white core on camera, with the colour only in a faint tint and the halo,
+    so: take the bright pixels, vote on their hue where there is any saturation at all, and fall back to which
+    third of a vertical housing is lit (top red, middle yellow, bottom green)."""
+    if crop_bgr.size == 0 or min(crop_bgr.shape[:2]) < 3:
+        return "unknown"
+    hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
+    h, s, v = (hsv[..., k].astype(int) for k in range(3))
+    bright = v >= max(170, int(np.percentile(v, 90)))
+    need = max(2, int(0.02 * bright.size))
+    if int(bright.sum()) < need:
+        return "unknown"
+    tinted = bright & (s >= 12)
+    counts = {
+        "red": int(np.count_nonzero(tinted & ((h < 12) | (h > 165)))),
+        "yellow": int(np.count_nonzero(tinted & (h >= 13) & (h <= 35))),
+        "green": int(np.count_nonzero(tinted & (h >= 40) & (h <= 100))),
+    }
+    best = max(counts, key=lambda k: counts[k])
+    total = sum(counts.values())
+    if counts[best] >= 2 and counts[best] >= 0.5 * total:
+        return best
+    rows, cols = crop_bgr.shape[:2]
+    if rows >= 1.6 * cols:  # vertical head: position of the lit lamp
+        frac = float(np.mean(np.nonzero(bright)[0])) / rows
+        return "red" if frac < 0.4 else "yellow" if frac < 0.6 else "green"
+    return "unknown"
+
+
+def majority(states: list[str], window: int = VOTE_WINDOW) -> list[str]:
+    """Centered sliding-window majority over the known states (LEDs flicker on camera)."""
+    out = []
+    half = window // 2
+    for k in range(len(states)):
+        win = [s for s in states[max(0, k - half): k + half + 1] if s != "unknown"]
+        out.append(Counter(win).most_common(1)[0][0] if win else "unknown")
+    return out
+
+
+# ------------------------------------------------------------------ track cleanup
+_GROUP = {"car": "veh", "truck": "veh", "bus": "veh", "motorcycle": "veh"}
+
+
+def attach_untracked(frames: list[list[DetObject]], width: int) -> None:
+    """Give an untracked vehicle box the id of the track it continues (seen within 3 frames, overlapping or
+    within a size-scaled reach). Runs forward so a chain of untracked boxes keeps extending the track."""
+    last: dict[int, tuple[int, DetObject]] = {}
+    max_d = STITCH_DIST_FRAC * width
+    for i, objs in enumerate(frames):
+        taken = {o.track for o in objs if o.track >= 0}
+        for o in objs:
+            if o.track >= 0 or o.cls not in VEHICLE_CLASSES:
+                continue
+            best: tuple[float, int] | None = None
+            for tid, (j, lo) in last.items():
+                if tid in taken or not 0 < i - j <= 3 or _GROUP.get(lo.cls) != _GROUP.get(o.cls):
+                    continue
+                ov = iou(lo.bbox, o.bbox)
+                d = float(np.hypot((lo.bbox[0] + lo.bbox[2] - o.bbox[0] - o.bbox[2]) / 2,
+                                   (lo.bbox[1] + lo.bbox[3] - o.bbox[1] - o.bbox[3]) / 2))
+                diag = float(np.hypot(lo.bbox[2] - lo.bbox[0], lo.bbox[3] - lo.bbox[1]))
+                if ov > 0.05 or d <= max(max_d, 0.6 * diag) * (i - j):
+                    score = ov - d / (diag + 1e-6)
+                    if best is None or score > best[0]:
+                        best = (score, tid)
+            if best:
+                o.track = best[1]
+                taken.add(best[1])
+        for o in objs:
+            if o.track >= 0 and o.cls in VEHICLE_CLASSES:
+                last[o.track] = (i, o)
+
+
+def clean_tracks(frames: list[list[DetObject]], width: int) -> list[list[DetObject]]:
+    """Attach untracked boxes, stitch re-identified tracks, then drop short vehicle/person tracks."""
+    attach_untracked(frames, width)
+    spans: dict[int, list[tuple[int, DetObject]]] = defaultdict(list)
+    for i, objs in enumerate(frames):
+        for o in objs:
+            if o.track >= 0:
+                spans[o.track].append((i, o))
+
+    def centre(o: DetObject) -> tuple[float, float]:
+        return ((o.bbox[0] + o.bbox[2]) / 2, (o.bbox[1] + o.bbox[3]) / 2)
+
+    def root(t: int) -> int:
+        while t in remap:
+            t = remap[t]
+        return t
+
+    max_d = STITCH_DIST_FRAC * width
+    order = sorted(spans, key=lambda t: spans[t][0][0])
+    remap: dict[int, int] = {}
+    for tid in order:
+        first_i, first_o = spans[tid][0]
+        best: tuple[float, int] | None = None
+        for other in order:
+            if root(other) == root(tid):
+                continue
+            last_i, last_o = spans[other][-1]
+            if not (0 < first_i - last_i <= STITCH_GAP_FRAMES):
+                continue
+            if _GROUP.get(first_o.cls, first_o.cls) != _GROUP.get(last_o.cls, last_o.cls):
+                continue
+            (ax, ay), (bx, by) = centre(first_o), centre(last_o)
+            d = float(np.hypot(ax - bx, ay - by))
+            diag = float(np.hypot(last_o.bbox[2] - last_o.bbox[0], last_o.bbox[3] - last_o.bbox[1]))
+            reach = max(max_d, 0.6 * diag) * (first_i - last_i)  # big, near boxes move far between frames
+            if d <= reach and (best is None or d < best[0]):
+                best = (d, other)
+        if best:
+            remap[tid] = root(best[1])
+    for objs in frames:
+        for o in objs:
+            if o.track >= 0:
+                o.track = root(o.track)
+
+    merge_interleaved(frames, max_d)
+    counts = Counter(o.track for objs in frames for o in objs if o.track >= 0)
+    out = []
+    for objs in frames:
+        keep = []
+        for o in objs:
+            if (o.cls in VEHICLE_CLASSES or o.cls == "person") and (o.track < 0 or counts[o.track] < MIN_TRACK_FRAMES):
+                continue
+            keep.append(o)
+        out.append(keep)
+    return out
+
+
+def merge_interleaved(frames: list[list[DetObject]], max_d: float) -> None:
+    """Merge vehicle tracks that never appear in the same frame and hand over smoothly where one stops and
+    the other starts (a tracker flipping ids back and forth on one car)."""
+    def by_track() -> dict[int, dict[int, DetObject]]:
+        out: dict[int, dict[int, DetObject]] = defaultdict(dict)
+        for i, objs in enumerate(frames):
+            for o in objs:
+                if o.track >= 0 and o.cls in VEHICLE_CLASSES:
+                    out[o.track][i] = o
+        return out
+
+    changed = True
+    while changed:
+        changed = False
+        tracks = by_track()
+        ids = sorted(tracks, key=lambda t: -len(tracks[t]))
+        for a in ids:
+            for b in ids:
+                if a == b or not tracks[a] or not tracks[b] or set(tracks[a]) & set(tracks[b]):
+                    continue
+                ok, joins = True, 0
+                fa = tracks[a]
+                for i in sorted(tracks[b]):  # each b box must continue from a nearby earlier a box, or lead into a later one
+                    prev = [j for j in fa if 0 < i - j <= STITCH_GAP_FRAMES]
+                    nxt = [j for j in fa if 0 < j - i <= STITCH_GAP_FRAMES]
+                    near = [fa[j] for j in prev + nxt]
+                    if not near:
+                        continue
+                    o = tracks[b][i]
+                    lo = min(near, key=lambda q: abs(((q.bbox[0] + q.bbox[2]) - (o.bbox[0] + o.bbox[2])) / 2))
+                    d = float(np.hypot((lo.bbox[0] + lo.bbox[2] - o.bbox[0] - o.bbox[2]) / 2, (lo.bbox[1] + lo.bbox[3] - o.bbox[1] - o.bbox[3]) / 2))
+                    diag = float(np.hypot(lo.bbox[2] - lo.bbox[0], lo.bbox[3] - lo.bbox[1]))
+                    if iou(lo.bbox, o.bbox) > 0.05 or d <= max(max_d, 0.6 * diag) * STITCH_GAP_FRAMES:
+                        joins += 1
+                    else:
+                        ok = False
+                        break
+                if ok and joins:
+                    for objs in frames:
+                        for o in objs:
+                            if o.track == b:
+                                o.track = a
+                    changed = True
+                    break
+            if changed:
+                break
+
+
+def summarize(frames: list[list[DetObject]]) -> list[TrackSummary]:
+    per: dict[int, list[tuple[int, DetObject]]] = defaultdict(list)
+    for i, objs in enumerate(frames):
+        for o in objs:
+            if o.track >= 0 and o.cls in VEHICLE_CLASSES:
+                per[o.track].append((i, o))
+    out = []
+    for tid, items in per.items():
+        cls = Counter(o.cls for _, o in items).most_common(1)[0][0]
+        out.append(TrackSummary(track=tid, cls=cls, first=items[0][0], last=items[-1][0], n=len(items),
+                                mean_conf=round(sum(o.conf for _, o in items) / len(items), 3)))
+    return sorted(out, key=lambda s: -s.n)
+
+
+# ------------------------------------------------------------------ runner
+def detect(case_dir: Path, detector: Detector | None = None) -> Detections:
+    vinfo = VideoInfo.model_validate(json.loads((case_dir / "video.json").read_text()))
+    manifest = FramesManifest.model_validate(json.loads((case_dir / "frames.json").read_text()))
+    paths = [case_dir / manifest.dir / f.file for f in manifest.frames]
+    det = detector or DETECTOR
+    raw_frames: list[list[DetObject]] = []
+    n = len(paths)
+    for k, objs in enumerate(det(paths)):
+        raw_frames.append([DetObject(track=-1 if tid is None else int(tid), cls=cls, bbox=bbox, conf=round(conf, 3))
+                           for tid, cls, bbox, conf in objs])
+        if k % 5 == 0:
+            write_status(case_dir, "detecting", 100 * (k + 1) / max(1, n), f"Detecting vehicles and signals ({k + 1}/{n})")
+    raw_frames += [[] for _ in range(n - len(raw_frames))]
+    frames = clean_tracks(raw_frames, vinfo.width)
+
+    # Traffic-light colour per box, then a vote along each light's track.
+    lights: dict[int, list[DetObject]] = defaultdict(list)
+    for i, objs in enumerate(frames):
+        img = None
+        for o in objs:
+            if o.cls != "traffic_light":
+                continue
+            if img is None:
+                img = cv2.imread(str(paths[i]))
+            x1, y1, x2, y2 = (int(round(c)) for c in o.bbox)
+            crop = img[max(0, y1):max(0, y2), max(0, x1):max(0, x2)] if img is not None else np.zeros((0, 0, 3), np.uint8)
+            o.state = light_state(crop)  # type: ignore[assignment]
+            lights[o.track].append(o)
+    for tid, items in lights.items():
+        if tid >= 0:
+            for o, s in zip(items, majority([o.state or "unknown" for o in items])):
+                o.state = s  # type: ignore[assignment]
+
+    return Detections(
+        evidence_sha256=vinfo.evidence_sha256, fps=manifest.fps, width=vinfo.width, height=vinfo.height,
+        model=MODEL_NAME if det is yolo_detector else getattr(det, "__name__", "custom"),
+        frames=[DetFrame(i=f.i, t=f.t, objects=objs) for f, objs in zip(manifest.frames, frames)],
+        tracks=summarize(frames),
+    )
+
+
+def run_detect(case_dir: Path) -> bool:
+    """Detection stage. Ends in `awaiting_calibration` (True) or `failed` (False)."""
+    try:
+        write_status(case_dir, "detecting", 0, "Loading the detector")
+        dets = detect(case_dir)
+        write_json_atomic(case_dir / "detections.json", dets.model_dump())
+        nv = len(dets.tracks)
+        nl = sum(1 for f in dets.frames for o in f.objects if o.cls == "traffic_light" and o.state not in (None, "unknown"))
+        msg = f"{nv} vehicle track{'s' if nv != 1 else ''} found" + (f"; traffic light colour read in {nl} boxes" if nl else "")
+        write_status(case_dir, "awaiting_calibration", 100, msg)
+        return True
+    except Exception as e:  # noqa: BLE001
+        log.exception("detection failed")
+        write_status(case_dir, "failed", 0, f"Detection failed: {e}")
+        return False
