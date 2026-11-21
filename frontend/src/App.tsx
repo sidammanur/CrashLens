@@ -1,123 +1,90 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api'
-import { CaseHeader } from './components/CaseHeader'
-import { DisputeDialog } from './components/DisputeDialog'
-import { DisputeLog } from './components/DisputeLog'
-import { FactsTable } from './components/FactsTable'
-import { ReplayCanvas } from './components/ReplayCanvas'
-import { RuleCards } from './components/RuleCards'
-import { SplitBar } from './components/SplitBar'
-import { Timeline } from './components/Timeline'
-import { useReplay } from './store'
-import type { CaseMeta, DisputeRequest, Fact, Scene, Verdict } from './types'
+import { AwaitingCalibrationScreen } from './components/AwaitingCalibrationScreen'
+import { ConfirmImpactScreen } from './components/ConfirmImpactScreen'
+import { FailedPanel } from './components/FailedPanel'
+import { PipelineHeader } from './components/PipelineHeader'
+import { ProcessingScreen } from './components/ProcessingScreen'
+import { ResultsScreen } from './components/ResultsScreen'
+import { UploadScreen } from './components/UploadScreen'
+import { caseIdFromUrl, pushCase, pushHome } from './lib/route'
+import { useStatus } from './lib/useStatus'
+import type { Status } from './types'
 
-export const DEMO_CASE = 'demo-left-turn'
+function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) {
+  const { status, missing, error, apply } = useStatus(caseId)
+  const [sha, setSha] = useState<string | null>(null)
+  const [adjusting, setAdjusting] = useState(false)
+  const [hasAnalysis, setHasAnalysis] = useState<boolean | null>(null)
+  const [retryError, setRetryError] = useState<string | null>(null)
+  const failed = status?.stage === 'failed'
 
-/** Case to open: ?case=<id>; ?cached=1 (or no param) opens the bundled demo case. */
-export function caseIdFromUrl(search: string): string {
-  const q = new URLSearchParams(search)
-  return q.get('case') ?? DEMO_CASE
-}
-
-export default function App() {
-  const caseId = caseIdFromUrl(window.location.search)
-  const [meta, setMeta] = useState<CaseMeta | null>(null)
-  const [scene, setScene] = useState<Scene | null>(null)
-  const [verdict, setVerdict] = useState<Verdict | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [disputing, setDisputing] = useState<Fact | null>(null)
-  const [resetting, setResetting] = useState(false)
-  const [actionError, setActionError] = useState<string | null>(null)
-  const setDuration = useReplay((s) => s.setDuration)
-  const jumpTo = useReplay((s) => s.jumpTo)
+  // A failed case with video analysis on disk can re-pick the impact; otherwise analysis must be redone.
+  useEffect(() => {
+    if (!failed) return
+    let alive = true
+    api.getVideoInfo(caseId).then(() => alive && setHasAnalysis(true)).catch(() => alive && setHasAnalysis(false))
+    return () => { alive = false }
+  }, [caseId, failed])
 
   useEffect(() => {
     let alive = true
-    Promise.all([api.getCase(caseId), api.getScene(caseId), api.getVerdict(caseId)])
-      .then(([m, s, v]) => {
-        if (!alive) return
-        setMeta(m)
-        setScene(s)
-        setVerdict(v)
-        setDuration(s.duration_s)
-      })
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
-    return () => {
-      alive = false
-    }
-  }, [caseId, setDuration])
-
-  const submitDispute = useCallback(
-    async (req: DisputeRequest) => {
-      const res = await api.postDispute(caseId, req)
-      setVerdict(res.verdict)
-      setDisputing(null)
-    },
-    [caseId],
-  )
-
-  const reset = useCallback(async () => {
-    setResetting(true)
-    setActionError(null)
-    try {
-      setVerdict(await api.resetDisputes(caseId))
-    } catch (e) {
-      setActionError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setResetting(false)
-    }
+    setSha(null)
+    api.getCase(caseId).then((m) => alive && setSha(m.evidence_sha256)).catch(() => undefined)
+    return () => { alive = false }
   }, [caseId])
 
-  if (error)
-    return (
-      <main className="p-6">
-        <p role="alert" className="max-w-xl rounded border border-red-800 bg-red-950/50 p-4 text-red-200">
-          Could not load case “{caseId}”: {error}
-          <span className="mt-1 block text-sm text-red-300/80">
-            Is the API running on :8000? Start it with{' '}
-            <code className="font-mono">backend/.venv/bin/uvicorn crashlens.api:app --app-dir backend --port 8000</code>
-          </span>
-        </p>
-      </main>
+  // Cases without a pipeline status are bundled results-only cases (it has its own header).
+  if (missing) return <ResultsScreen caseId={caseId} />
+  if (status?.stage === 'done') return <ResultsScreen caseId={caseId} />
+
+  const confirmed = (s: Status) => { setAdjusting(false); apply(s) }
+  const reingest = () => {
+    setRetryError(null)
+    api.reingest(caseId).then(apply).catch((e: unknown) => setRetryError(e instanceof Error ? e.message : String(e)))
+  }
+  let body
+  if (error) body = <p role="alert" className="text-red-300">Lost contact with the API: {error}</p>
+  else if (status?.stage === 'failed' && !adjusting)
+    body = (
+      <FailedPanel
+        message={status.message} onHome={onHome} retryError={retryError}
+        retry={hasAnalysis === null ? null : hasAnalysis ? 'impact' : 'reingest'}
+        onRetry={hasAnalysis ? () => setAdjusting(true) : reingest}
+      />
     )
-  if (!meta || !scene || !verdict)
-    return (
-      <main className="p-6">
-        <p className="text-slate-400" role="status">Loading case…</p>
-      </main>
-    )
+  else if (status?.stage === 'awaiting_impact' || ((status?.stage === 'awaiting_calibration' || failed) && adjusting))
+    body = <ConfirmImpactScreen caseId={caseId} onConfirmed={confirmed} />
+  else if (status?.stage === 'awaiting_calibration')
+    body = <AwaitingCalibrationScreen caseId={caseId} sha={sha} onAdjust={() => setAdjusting(true)} />
+  else body = <ProcessingScreen status={status} />
 
   return (
-    <main className="mx-auto max-w-[1600px] space-y-6 p-4 lg:p-6">
-      <CaseHeader meta={meta} />
+    <main className="mx-auto max-w-[1200px] space-y-6 p-4 lg:p-6">
+      <PipelineHeader caseId={caseId} sha={sha} />
+      <button type="button" onClick={onHome} className="text-sm text-slate-400 underline underline-offset-2 hover:text-slate-200">
+        New case
+      </button>
+      {body}
+    </main>
+  )
+}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
-        <div className="min-w-0 space-y-6">
-          <ReplayCanvas scene={scene} />
-          <div className="pb-4">
-            <Timeline impactT={scene.impact.t} />
-          </div>
-        </div>
-        <aside className="min-w-0 space-y-4">
-          <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery} />
-          <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={setDisputing} />
-        </aside>
-      </div>
+export default function App() {
+  const [caseId, setCaseId] = useState(() => caseIdFromUrl(window.location.search))
+  useEffect(() => {
+    const onPop = () => setCaseId(caseIdFromUrl(window.location.search))
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  const open = useCallback((id: string) => { pushCase(id); setCaseId(id) }, [])
+  const home = useCallback(() => { pushHome(); setCaseId(null) }, [])
 
-      <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={setDisputing} />
-      {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
-      <DisputeLog disputes={verdict.disputes} onReset={reset} busy={resetting} />
-
-      <footer className="border-t border-slate-800 pt-4 text-xs text-slate-500">{verdict.disclaimer}</footer>
-
-      {disputing && (
-        <DisputeDialog
-          key={disputing.id}
-          fact={verdict.facts.find((f) => f.id === disputing.id) ?? disputing}
-          onClose={() => setDisputing(null)}
-          onSubmit={submitDispute}
-        />
-      )}
+  if (caseId) return <CaseRouter key={caseId} caseId={caseId} onHome={home} />
+  return (
+    <main className="mx-auto max-w-[1200px] space-y-6 p-4 lg:p-6">
+      <PipelineHeader />
+      <UploadScreen onUploaded={open} onOpen={open} />
     </main>
   )
 }

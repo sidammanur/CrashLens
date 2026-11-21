@@ -1,6 +1,8 @@
-import type { CaseMeta, DisputeRequest, DisputeResponse, Scene, Verdict } from './types'
+import type {
+  CaseMeta, DisputeRequest, DisputeResponse, FramesManifest, Scene, Status, UploadResponse, Verdict, VideoInfo,
+} from './types'
 
-const BASE = '/api'
+export const BASE = '/api'
 const enc = encodeURIComponent
 
 /** FastAPI errors: `detail` is a string, or a list of validation issues. */
@@ -27,7 +29,64 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (await res.json()) as T
 }
 
+export interface UploadFields {
+  location_type: CaseMeta['location_type']
+  user_vehicle: 'A' | 'B'
+  description: string
+  posted_limit_mph?: string
+  weather?: string
+  surface?: 'dry' | 'wet' | ''
+}
+
+type UploadBody = { detail?: unknown } & Partial<UploadResponse>
+
+function parseBody(text: string): UploadBody | null {
+  try {
+    return JSON.parse(text) as UploadBody
+  } catch {
+    return null
+  }
+}
+
+/** multipart upload via XHR (fetch has no upload progress). Resolves with the 201 body. */
+export function uploadCase(
+  file: File,
+  fields: UploadFields,
+  onProgress: (fraction: number) => void,
+): Promise<UploadResponse> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData()
+    form.append('video', file)
+    for (const [k, v] of Object.entries(fields)) if (v !== undefined && v !== '') form.append(k, v)
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${BASE}/cases`)
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded / e.total)
+    }
+    xhr.onerror = () => reject(new Error('Network error: is the API running on :8000?'))
+    xhr.onload = () => {
+      const body = parseBody(xhr.responseText)
+      if (xhr.status === 201 && body) return resolve(body as UploadResponse)
+      const detail = body?.detail
+      const msg = typeof detail === 'string'
+        ? detail
+        : Array.isArray(detail)
+          ? detail.map((d: { msg?: string }) => d.msg ?? 'invalid').join('; ')
+          : xhr.statusText
+      reject(new Error(`${xhr.status} ${msg}`))
+    }
+    xhr.send(form)
+  })
+}
+
 export const api = {
+  listCases: () => request<CaseMeta[]>('GET', '/cases'),
+  getStatus: (id: string) => request<Status>('GET', `/cases/${enc(id)}/status`),
+  getVideoInfo: (id: string) => request<VideoInfo>('GET', `/cases/${enc(id)}/video-info`),
+  getFramesInfo: (id: string) => request<FramesManifest>('GET', `/cases/${enc(id)}/frames-info`),
+  reingest: (id: string) => request<Status>('POST', `/cases/${enc(id)}/reingest`),
+  postImpact: (id: string, t: number) => request<Status>('POST', `/cases/${enc(id)}/impact`, { t }),
+
   getCase: (id: string) => request<CaseMeta>('GET', `/cases/${enc(id)}`),
   getScene: (id: string) => request<Scene>('GET', `/cases/${enc(id)}/scene`),
   getVerdict: (id: string) => request<Verdict>('GET', `/cases/${enc(id)}/verdict`),

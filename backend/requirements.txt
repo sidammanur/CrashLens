@@ -3,6 +3,16 @@ uvicorn[standard]==0.34.2
 pydantic==2.11.4
 pyyaml==6.0.2
 python-multipart==0.0.20
+# computer vision / reconstruction (R1+)
+numpy==2.4.6
+opencv-python==4.11.0.86
+librosa==0.11.0
+scipy==1.15.2
+filterpy==1.4.5
+shapely==2.1.0
+ultralytics==8.3.120
+torch==2.15.0
+torchvision==0.29.2
 # dev
 pytest==8.3.5
 httpx==0.28.1

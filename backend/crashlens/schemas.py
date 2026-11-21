@@ -194,3 +194,86 @@ class Verdict(BaseModel):
 class DisputeResponse(BaseModel):
     dispute: DisputeRecord
     verdict: Verdict
+
+
+# ---------------------------------------------------------------- real-video pipeline (Slice R1)
+Stage = Literal[
+    "uploaded",
+    "analyzing",
+    "awaiting_impact",
+    "extracting",
+    "awaiting_calibration",
+    "detecting",
+    "tracking",
+    "reconstructing",
+    "judging",
+    "done",
+    "failed",
+]
+
+
+class Status(BaseModel):
+    stage: Stage
+    percent: float  # 0-100 within the current stage
+    message: str
+    updated_at: str
+
+
+class UploadResponse(BaseModel):
+    case_id: str
+    evidence_sha256: str
+    received_at: str
+
+
+class ImpactSignal(BaseModel):
+    t: float | None  # None: no peak above threshold
+    score: float | None = None  # robust z-score at the peak
+    threshold: float
+
+
+class ImpactSignals(BaseModel):
+    visual: ImpactSignal
+    audio: ImpactSignal | None  # None: audio cue unavailable (no ffmpeg / no audio track)
+
+
+class ImpactInfo(BaseModel):
+    evidence_sha256: str
+    auto_t: float | None
+    signals: ImpactSignals
+    confirmed_t: float | None = None
+
+
+class ImpactConfirm(BaseModel):
+    t: float
+
+
+class VideoInfo(BaseModel):
+    evidence_sha256: str
+    fps: float
+    frame_count: int
+    duration_s: float
+    width: int
+    height: int
+    thumb_fps: float
+    thumbs: list[str]
+
+
+class VideoInfoWithImpact(VideoInfo):
+    impact: ImpactInfo
+
+
+class FrameEntry(BaseModel):
+    i: int
+    t: float  # seconds within the extracted clip
+    src_t: float  # seconds within the original video
+    file: str
+
+
+class FramesManifest(BaseModel):
+    evidence_sha256: str
+    fps: int
+    clip_start_s: float
+    impact_t_clip: float
+    source_fps: float
+    frames: list[FrameEntry]
+    dir: str = "frames"  # directory (inside the case dir) holding the files; versioned per extraction run
