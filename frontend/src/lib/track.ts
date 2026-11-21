@@ -1,0 +1,70 @@
+import type { SignalState, TrackSample } from '../types'
+
+export interface Pose {
+  x: number
+  y: number
+  heading: number
+  speed: number
+  sigma: number
+}
+
+const TAU = Math.PI * 2
+
+/** Shortest signed angular difference b - a, in (-PI, PI]. */
+export function angleDelta(a: number, b: number): number {
+  let d = (b - a) % TAU
+  if (d > Math.PI) d -= TAU
+  else if (d <= -Math.PI) d += TAU
+  return d
+}
+
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k
+
+/** Index of the last sample with s.t <= t (clamped to [0, n-1]). Samples are sorted by t. */
+export function lowerIndex(track: readonly TrackSample[], t: number): number {
+  let lo = 0
+  let hi = track.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (track[mid].t <= t) lo = mid
+    else hi = mid - 1
+  }
+  return lo
+}
+
+/** Pose at time t: linear between the two surrounding samples, clamped outside the track. */
+export function poseAt(track: readonly TrackSample[], t: number): Pose {
+  if (track.length === 0) throw new Error('empty track')
+  const first = track[0]
+  const last = track[track.length - 1]
+  if (t <= first.t) return { ...first }
+  if (t >= last.t) return { ...last }
+  const i = lowerIndex(track, t)
+  const a = track[i]
+  const b = track[i + 1]
+  const k = (t - a.t) / (b.t - a.t)
+  return {
+    x: lerp(a.x, b.x, k),
+    y: lerp(a.y, b.y, k),
+    heading: a.heading + angleDelta(a.heading, b.heading) * k,
+    speed: lerp(a.speed, b.speed, k),
+    sigma: lerp(a.sigma, b.sigma, k),
+  }
+}
+
+/** Signal states are step functions: the last phase starting at or before t. */
+export function signalStateAt(states: readonly { t: number; s: SignalState }[], t: number): SignalState {
+  let current: SignalState = states[0]?.s ?? 'unknown'
+  for (const p of states) if (p.t <= t) current = p.s
+  return current
+}
+
+/**
+ * rotation.y that turns a model's local +z (the lamp face) toward an oncoming driver whose
+ * heading is `approachHeading`. Local +z after yaw φ is scene (sin φ, −cos φ); we want it to
+ * point opposite the driver's travel, (−cos θ, −sin θ), so φ = θ − π/2.
+ */
+export const signalYaw = (approachHeading: number): number => approachHeading - Math.PI / 2
+
+/** Scene (x east, y north) to three.js (x, y up, z). */
+export const toThree = (x: number, y: number, h = 0): [number, number, number] => [x, h, -y]

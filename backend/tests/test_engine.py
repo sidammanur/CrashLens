@@ -1,0 +1,136 @@
+import pytest
+
+from crashlens import store
+from crashlens.fault.engine import evaluate, recovery_for
+from crashlens.fault.rules import load_rules
+from crashlens.schemas import Fact, Split
+
+RULES = load_rules()
+DEMO = "demo-left-turn"
+
+
+def fact(fid, actor, ftype, value, conf=0.9, t=1.0):
+    return Fact(id=fid, actor=actor, type=ftype, t=t, value=value, confidence=conf)
+
+
+def demo():
+    return store.load_facts(DEMO)
+
+
+def test_rules_load_with_statutes_and_urls():
+    ids = [r.id for r in RULES]
+    assert ids == [
+        "red_light", "stop_sign", "left_turn_yield", "follow_too_close",
+        "unsafe_lane_change", "unsafe_speed", "failed_to_avoid",
+    ]
+    for r in RULES:
+        assert r.statute and r.statute_url.startswith("https://statutes.capitol.texas.gov/")
+        assert r.explain
+
+
+def test_worked_example_91_9():
+    res = evaluate(demo(), RULES, "A")
+    assert res.status == "ok"
+    assert res.split.B * 100 == pytest.approx(91, abs=0.5)
+    assert res.split.B == pytest.approx(0.9097, abs=1e-4)
+    by_id = {r.rule_id: r for r in res.fired_rules}
+    assert set(by_id) == {"left_turn_yield", "unsafe_speed"}  # failed_to_avoid must not fire
+    assert by_id["left_turn_yield"].charges == "B"
+    assert by_id["left_turn_yield"].contribution == pytest.approx(0.68)
+    assert by_id["unsafe_speed"].charges == "A"
+    assert by_id["unsafe_speed"].contribution == pytest.approx(0.0675)
+    assert "2.6 s away" in by_id["left_turn_yield"].explanation
+    assert by_id["left_turn_yield"].fact_ids == ["F2", "F3", "F4"]
+
+
+def test_failed_to_avoid_fires_without_primary_and_is_gated_by_primary():
+    could = fact("X1", "A", "could_avoid", {"could_avoid": True, "stop_distance_m": 30.0, "gap_m": 40.0})
+    res = evaluate([could], RULES, "A")
+    assert [r.rule_id for r in res.fired_rules] == ["failed_to_avoid"]
+    assert res.fired_rules[0].contribution == pytest.approx(0.2 * 0.9 * 0.5)
+    red = fact("X2", "A", "signal_state_at_entry", {"signal_state": "red"})
+    res = evaluate([could, red], RULES, "A")
+    assert [r.rule_id for r in res.fired_rules] == ["red_light"]
+
+
+def test_insufficient_evidence_is_not_a_fake_5050():
+    res = evaluate([fact("X", "A", "speed_over_limit", {"over_mph": 3, "limit_mph": 35, "speed_mph": 38})], RULES, "A")
+    assert res.status == "insufficient_evidence"
+    assert res.split is None and res.split_range is None and res.recovery is None
+
+
+def test_range_brackets_nominal():
+    res = evaluate(demo(), RULES, "A")
+    lo, hi = res.split_range.A
+    assert lo < res.split.A < hi
+    blo, bhi = res.split_range.B
+    assert blo == pytest.approx(1 - hi) and bhi == pytest.approx(1 - lo)
+    assert blo < res.split.B < bhi
+
+
+def test_single_sided_split_has_degenerate_range():
+    res = evaluate([fact("X", "B", "signal_state_at_entry", {"signal_state": "red"})], RULES, "A")
+    assert res.split.B == 1.0 and res.split_range.B == (1.0, 1.0)
+
+
+def test_other_actor_condition_and_any_group():
+    facts = [
+        fact("I", "B", "impact", {"impact_type": "rear_end"}),
+        fact("G", "B", "following_time_gap", {"gap_s": 1.2}),
+    ]
+    res = evaluate(facts, RULES, "A")
+    assert [(r.rule_id, r.charges) for r in res.fired_rules] == [("follow_too_close", "B")]
+    facts[1] = fact("G", "B", "following_time_gap", {"gap_s": 2.5})
+    assert evaluate(facts, RULES, "A").status == "insufficient_evidence"
+
+
+def test_green_arrow_exception_blocks_left_turn_yield():
+    facts = demo()
+    for f in facts:
+        if f.id == "F4":
+            f.value = {"signal_state": "green_arrow"}
+    ids = [r.rule_id for r in evaluate(facts, RULES, "A").fired_rules]
+    assert "left_turn_yield" not in ids
+
+
+@pytest.mark.parametrize("over,weight", [(6, 0.15), (10, 0.35), (20, 0.40)])
+def test_unsafe_speed_formula_capped(over, weight):
+    res = evaluate([fact("S", "A", "speed_over_limit", {"over_mph": over, "limit_mph": 35})], RULES, "A")
+    assert res.fired_rules[0].weight == pytest.approx(weight)
+
+
+@pytest.mark.parametrize("a,barred,rec", [(0.51, True, 0), (0.50, False, 50), (0.09, False, 91)])
+def test_recovery_bar(a, barred, rec):
+    r = recovery_for("A", Split(A=a, B=1 - a))
+    assert r.barred is barred and r.recoverable_pct == rec
+    assert r.statute_url.endswith("CP.33.htm#33.001")
+
+
+def test_recovery_text_matches_spec():
+    r = recovery_for("A", Split(A=0.09, B=0.91))
+    assert r.explanation.startswith("At 9% responsibility, you could recover about 91% of your damages.")
+
+
+def test_every_explain_template_renders_cleanly():
+    sample = {
+        "ttc_s": 2.6, "gap_s": 1.0, "over_mph": 8.0, "limit_mph": 35.0,
+        "stop_distance_m": 30.0, "gap_m": 20.0,
+    }
+    from crashlens.fault.engine import _context
+    f = fact("S", "A", "x", sample)
+    ctx = _context([f], "A")
+    for r in RULES:
+        out = r.explain.format_map(ctx)
+        assert "{" not in out
+
+
+def test_optional_condition_counts_only_once_its_fact_is_disputed():
+    """Accepted design: a present-but-undisputed optional fact adds no confidence to the rule."""
+    base = [f for f in demo() if f.id in {"F2", "F3", "F4"}]
+    measured = evaluate(base, RULES, "A")
+    ltr = next(r for r in measured.fired_rules if r.rule_id == "left_turn_yield")
+    assert ltr.confidence == pytest.approx(0.85)  # min(F2 .92, F3 .85); F4 .80 ignored
+    assert "F4" in ltr.fact_ids
+    contested = [f.model_copy(update={"status": "contested", "confidence": 0.56}) if f.id == "F4" else f for f in base]
+    ltr2 = next(r for r in evaluate(contested, RULES, "A").fired_rules if r.rule_id == "left_turn_yield")
+    assert ltr2.confidence == pytest.approx(0.56)
