@@ -3,15 +3,17 @@ import { api, BASE } from '../api'
 import type { Detections, FramesManifest, OtherVehiclePick, Status } from '../types'
 
 const WIDTHS = [
-  { m: 3.66, label: '12 ft lane — highway / arterial (3.66 m)' },
-  { m: 3.35, label: '11 ft lane — most city streets (3.35 m)' },
-  { m: 3.05, label: '10 ft lane — narrow street (3.05 m)' },
+  { m: 3.66, label: 'US highway or arterial, 12 ft (3.66 m)' },
+  { m: 3.35, label: 'US city street, 11 ft (3.35 m)' },
+  { m: 3.05, label: 'US narrow street, 10 ft (3.05 m)' },
+  { m: 3.75, label: 'Motorway in China or Europe (3.75 m)' },
 ]
 const LENGTHS = [
-  { m: 12.19, label: 'Start of one dash → start of the next (40 ft, 12.19 m)' },
-  { m: 3.05, label: 'One dash (10 ft, 3.05 m)' },
-  { m: 9.14, label: 'Gap between two dashes (30 ft, 9.14 m)' },
+  { m: 12.19, label: 'US: one dash plus one gap, 40 ft (12.19 m)' },
+  { m: 15.0, label: 'China or Europe motorway: 6 m dash + 9 m gap (15 m)' },
+  { m: 3.05, label: 'US: one dash only, 10 ft (3.05 m)' },
 ]
+const LENSES = [90, 110, 130, 150]
 const CORNERS = ['near-left', 'near-right', 'far-right', 'far-left'] as const
 const VEHICLES = new Set(['car', 'truck', 'bus', 'motorcycle'])
 
@@ -37,6 +39,8 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   const [points, setPoints] = useState<Pt[] | null>(null)
   const [width, setWidth] = useState(3.66)
   const [length, setLength] = useState(12.19)
+  const [mode, setMode] = useState<'dashes' | 'width_only'>('dashes')
+  const [hfov, setHfov] = useState(110)
   const [pick, setPick] = useState<OtherVehiclePick | null>(null)
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -93,7 +97,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
     setBusy(true)
     setSubmitError(null)
     try {
-      onSubmitted(await api.postCalibration(caseId, { points, width_m: width, length_m: length, other: pick }))
+      onSubmitted(await api.postCalibration(caseId, { points, width_m: width, length_m: length, other: pick, frame, mode, hfov_deg: hfov }))
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : String(e))
       setBusy(false)
@@ -111,13 +115,26 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   return (
     <section aria-label="Calibrate the road" className="space-y-5">
       <div className="max-w-3xl">
-        <h2 className="text-lg font-semibold">Calibrate the road and pick the other vehicle</h2>
-        <p className="text-sm text-slate-400">
-          {dets.tracks.length} vehicle track{dets.tracks.length === 1 ? '' : 's'} found by the detector. Drag the four
-          corners onto <strong className="text-slate-200">one lane of your road</strong>: its left and right lane lines, from
-          the start of the nearest dash to the start of the next one. A known rectangle on the road is what turns pixels
-          into metres. Then tap the other vehicle (a box) on any frame.
-        </p>
+        <h2 className="text-lg font-semibold">Mark your lane, then pick the other vehicle</h2>
+        <div className="mt-2 flex flex-wrap items-start gap-5 text-sm text-slate-300">
+          <svg viewBox="0 0 120 90" className="h-24 w-32 shrink-0 border border-slate-800 bg-slate-900" aria-hidden="true">
+            <path d="M18 88 L52 8" stroke="#3b3832" strokeWidth="2" />
+            <path d="M102 88 L68 8" stroke="#3b3832" strokeWidth="2" strokeDasharray="9 7" />
+            <path d="M27 66 L93 66 L80 34 L41 34 Z" fill="rgba(163,90,12,0.18)" stroke="#a35a0c" strokeWidth="1.2" />
+            {[[27, 66, '1'], [93, 66, '2'], [80, 34, '3'], [41, 34, '4']].map(([x, y, t]) => (
+              <g key={t as string}><circle cx={x as number} cy={y as number} r="5" fill="#a35a0c" />
+                <text x={x as number} y={(y as number) + 3} textAnchor="middle" fontSize="7" fill="#f6f3ec">{t}</text></g>
+            ))}
+          </svg>
+          <ol className="max-w-xl list-decimal space-y-1 pl-5">
+            <li>Pick a frame <strong>before the crash</strong> where your lane's two lines are clearly visible.</li>
+            <li>Drag <strong>1</strong> and <strong>2</strong> onto the left and right lines of your lane, as close to you as
+              the road is visible (just above your hood, never on it).</li>
+            <li>Drag <strong>3</strong> and <strong>4</strong> onto the same two lines further ahead. With dashed lines, put
+              1/2 at the start of a dash and 3/4 at the start of the next dash.</li>
+            <li>Say what the lines are on the right, then tap the other vehicle's box on any frame.</li>
+          </ol>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -149,7 +166,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                       stroke={sel ? '#ef4444' : '#94a3b8'} strokeWidth={sel ? 3 : 1.5} vectorEffect="non-scaling-stroke"
                       className="cursor-pointer"
                       role="button"
-                      aria-label={`Vehicle track ${o.track} (${o.cls}) — mark as the other vehicle`}
+                      aria-label={`Vehicle track ${o.track} (${o.cls}): mark as the other vehicle`}
                       onClick={() => setPick({ frame, u: (o.bbox[0] + o.bbox[2]) / 2, v: (o.bbox[1] + o.bbox[3]) / 2 })}
                     />
                     <text x={o.bbox[0] + 4} y={o.bbox[1] - 6} fill={sel ? '#fca5a5' : '#cbd5e1'} fontSize={dets.height / 36}
@@ -157,6 +174,12 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                   </g>
                 )
               })}
+              {dets.hood_row != null && (
+                <g className="pointer-events-none">
+                  <rect x={0} y={dets.hood_row} width={dets.width} height={dets.height - dets.hood_row} fill="rgba(15,14,12,0.45)" />
+                  <text x={8} y={dets.hood_row + dets.height / 24} fill="#f6f3ec" fontSize={dets.height / 30}>your hood: not road</text>
+                </g>
+              )}
               <polygon points={points.map((p) => p.join(',')).join(' ')} fill="rgba(251,191,36,0.16)" stroke="#fbbf24"
                        strokeWidth={2} vectorEffect="non-scaling-stroke" className="pointer-events-none" />
               {points.map((p, k) => (
@@ -173,7 +196,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                     onKeyDown={onKey(k)}
                   />
                   <text x={p[0] + dets.height / 40} y={p[1] - dets.height / 50} fill="#fde68a" fontSize={dets.height / 40}
-                        className="pointer-events-none font-mono">{CORNERS[k]}</text>
+                        className="pointer-events-none font-mono">{k + 1}</text>
                 </g>
               ))}
             </svg>
@@ -191,35 +214,61 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
         </div>
 
         <aside className="space-y-4 text-sm">
+          <fieldset className="space-y-1">
+            <legend className="text-slate-300">Your lane's lines</legend>
+            <label className="flex items-center gap-2"><input type="radio" name="mode" checked={mode === 'dashes'} onChange={() => setMode('dashes')} />
+              At least one is dashed</label>
+            <label className="flex items-center gap-2"><input type="radio" name="mode" checked={mode === 'width_only'} onChange={() => setMode('width_only')} />
+              Solid lines or a curb (no dashes)</label>
+          </fieldset>
           <label className="block space-y-1">
             <span className="text-slate-300">Lane width (between the two lines)</span>
-            <select value={width} onChange={(e) => setWidth(Number(e.target.value))} aria-label="Lane width"
-                    className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5">
+            <select value={WIDTHS.some((w) => w.m === width) ? width : ''} onChange={(e) => e.target.value && setWidth(Number(e.target.value))}
+                    aria-label="Lane width" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5">
               {WIDTHS.map((w) => <option key={w.m} value={w.m}>{w.label}</option>)}
+              <option value="">Other (type it below)</option>
             </select>
+            <input type="number" step="0.05" min={2} max={5} value={width} onChange={(e) => setWidth(Number(e.target.value))}
+                   aria-label="Lane width in metres" className="w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1" /> m
           </label>
-          <label className="block space-y-1">
-            <span className="text-slate-300">Rectangle length (along the lane)</span>
-            <select value={length} onChange={(e) => setLength(Number(e.target.value))} aria-label="Rectangle length"
-                    className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5">
-              {LENGTHS.map((l) => <option key={l.m} value={l.m}>{l.label}</option>)}
-            </select>
-          </label>
+          {mode === 'dashes' ? (
+            <label className="block space-y-1">
+              <span className="text-slate-300">Distance from 1/2 to 3/4 along the lane</span>
+              <select value={LENGTHS.some((l) => l.m === length) ? length : ''} onChange={(e) => e.target.value && setLength(Number(e.target.value))}
+                      aria-label="Rectangle length" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5">
+                {LENGTHS.map((l) => <option key={l.m} value={l.m}>{l.label}</option>)}
+                <option value="">Other (type it below)</option>
+              </select>
+              <input type="number" step="0.1" min={1} max={60} value={length} onChange={(e) => setLength(Number(e.target.value))}
+                     aria-label="Rectangle length in metres" className="w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1" /> m
+            </label>
+          ) : (
+            <label className="block space-y-1">
+              <span className="text-slate-300">Dashcam lens angle (check the camera's box or manual)</span>
+              <select value={hfov} onChange={(e) => setHfov(Number(e.target.value))} aria-label="Lens angle"
+                      className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5">
+                {LENSES.map((l) => <option key={l} value={l}>{l}° wide{l === 110 ? ' (typical)' : ''}</option>)}
+              </select>
+              <span className="block text-xs text-slate-500">Without dashes, distances along the road rest on this. Positions across the road don't.</span>
+            </label>
+          )}
+          {(() => {
+            const notes: string[] = []
+            if (dets.hood_row != null && points.some((p) => p[1] >= dets.hood_row! + 0.03 * dets.height)) notes.push('A corner is on your hood. Move it up onto the road.')
+            if (frame >= impactIdx - 3) notes.push('This frame is at or after the crash. Pick an earlier one where the lane is clear.')
+            return notes.length ? <ul role="alert" className="space-y-1 text-red-300">{notes.map((t) => <li key={t}>{t}</li>)}</ul> : null
+          })()}
           <div className="rounded border border-slate-800 bg-slate-900 p-3">
             <p className="font-medium text-slate-200">Other vehicle (B)</p>
             <p className="text-slate-400" aria-live="polite">
               {pick
                 ? `Tapped on frame ${pick.frame}.`
-                : 'Not picked — the vehicle largest in frame just before impact will be used.'}
+                : 'Not picked. The vehicle largest in frame just before impact will be used.'}
             </p>
             {pick && (
               <button type="button" onClick={() => setPick(null)} className="mt-1 text-amber-300 underline underline-offset-2">Clear</button>
             )}
           </div>
-          <p className="text-xs text-slate-500">
-            US lane lines: dashes are 10 ft long with 30 ft gaps, so dash-start to dash-start is 40 ft. Use the nearest full
-            cycle — a bigger, closer rectangle gives a more accurate scale.
-          </p>
           {submitError && <p role="alert" className="text-red-300">{submitError}</p>}
           <button type="button" onClick={() => void submit()} disabled={busy}
                   className="w-full rounded bg-amber-400 px-3 py-2 font-semibold text-slate-950 disabled:opacity-60">

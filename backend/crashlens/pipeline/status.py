@@ -34,7 +34,7 @@ def write_status(case_dir: Path, stage: Stage, percent: float, message: str) -> 
 
 
 STALE_AFTER_S = 120
-INTERRUPTED = "Processing was interrupted (server restarted?) — try again"
+INTERRUPTED = "Processing was interrupted (the server may have restarted). Try again."
 
 
 def read_status(case_dir: Path) -> Status | None:

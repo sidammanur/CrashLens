@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { caseIdFromUrl } from './lib/route'
+import { caseIdFromUrl, rememberCase } from './lib/route'
 import type { Fact, Verdict } from './types'
 
 const DEMO_CASE = 'demo-left-turn' // results-only fixture case, opened explicitly via ?case=
@@ -36,6 +36,8 @@ const verdict = (over: Partial<Verdict> = {}): Verdict => ({
 let current: Verdict
 beforeEach(() => {
   window.history.replaceState({}, '', `/?case=${DEMO_CASE}`)
+  window.sessionStorage.clear()
+  rememberCase(DEMO_CASE)
   current = verdict()
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)

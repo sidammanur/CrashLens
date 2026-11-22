@@ -146,3 +146,22 @@ def test_classify_impact():
     assert rc.classify_impact(math.pi / 2, 0.0, np.array([0, 0]), np.array([0.5, 3.0]))[0] == "angle"
     kind, contact = rc.classify_impact(math.pi / 2, math.pi / 2, np.array([0, 0]), np.array([0, 5.0]))
     assert kind == "rear_end" and contact == {"A": "front", "B": "rear"}
+
+
+def test_snap_corners_moves_a_sloppy_click_onto_the_dash_edge():
+    import cv2
+
+    img = np.full((360, 640), 60, np.uint8)
+    cv2.rectangle(img, (300, 150), (305, 200), 230, -1)  # a dash: x 300-305, near (bottom) edge at row 200
+    (u, v), = rc.snap_corners(img, [(298.0, 197.0)])[0]  # a click on the dash, a few px off its corner
+    assert u == pytest.approx(302.5, abs=0.6)  # centre of the paint
+    assert v == pytest.approx(200.5, abs=0.8)  # the dash's near edge
+    # nothing to snap to (plain road): the click stays where it was
+    plain = np.full((360, 640), 60, np.uint8)
+    pts, moved = rc.snap_corners(plain, [(298.0, 197.0)])
+    assert moved == 0 and pts[0] == (298.0, 197.0)
+
+
+def test_front_to_rear_contact_is_rear_end_even_when_skewed():
+    kind, contact = rc.classify_impact(math.radians(85), math.radians(110), np.array([0, 0]), np.array([0.3, 5.0]))
+    assert kind == "rear_end" and contact == {"A": "front", "B": "rear"}

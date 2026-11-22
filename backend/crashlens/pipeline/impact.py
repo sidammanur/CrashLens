@@ -44,6 +44,26 @@ def peak_time(series: np.ndarray, times: np.ndarray, threshold: float) -> tuple[
     return float(times[onset]), zmax
 
 
+def candidates(series: np.ndarray, times: np.ndarray, threshold: float, k: int = 3,
+               min_sep_s: float = 8.0) -> list[tuple[float, float]]:
+    """Up to k distinct jolts above threshold, strongest first, at least min_sep_s apart, each dated to its onset
+    (first sample of the run above threshold). A long drive has potholes and speed bumps too, so the user picks."""
+    if series.size == 0:
+        return []
+    z = robust_z(series)
+    out: list[tuple[float, float]] = []
+    for idx in np.argsort(z)[::-1]:
+        if z[idx] < threshold or len(out) >= k:
+            break
+        if any(abs(times[idx] - t) < min_sep_s for t, _ in out):
+            continue
+        onset = int(idx)
+        while onset > 0 and z[onset - 1] >= threshold:
+            onset -= 1
+        out.append((float(times[onset]), float(z[idx])))
+    return out
+
+
 def combine(visual_t: float | None, audio_t: float | None) -> float | None:
     """Earliest time where both cues agree within 0.5 s; else visual; else audio; else None."""
     if visual_t is not None and audio_t is not None and abs(visual_t - audio_t) <= AGREE_WINDOW_S:

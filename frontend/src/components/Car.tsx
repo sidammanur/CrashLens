@@ -6,7 +6,7 @@ import { poseAt, toThree } from '../lib/track'
 import { useReplay } from '../store'
 import type { Vehicle } from '../types'
 
-export const DRIVER_COLOR = { A: '#3b82f6', B: '#ef4444' } as const
+export const DRIVER_COLOR = { A: '#2f5fb3', B: '#b3332b' } as const // matches tailwind driverA / driverB
 
 /** glTF models exported from Blender (blender/export_models.py): front along +X, origin under the centre. */
 const MODELS: Record<string, { url: string; size: [number, number] }> = {
@@ -100,7 +100,7 @@ export function Car({ vehicle }: { vehicle: Vehicle }) {
       </mesh>
       <Html position={[0, 3.2, 0]} center zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
         <div
-          className="whitespace-nowrap rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white shadow"
+          className="whitespace-nowrap rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white"
           style={{ background: color }}
         >
           {vehicle.id} · {mph(pose.speed)} mph

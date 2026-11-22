@@ -62,7 +62,7 @@ export function RenderPanel({ caseId }: { caseId: string }) {
         <div className="space-y-1">
           <div role="progressbar" aria-label="Render progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
                className="h-2 overflow-hidden rounded-sm bg-slate-800">
-            <div className="h-full bg-amber-400 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+            <div className="h-full bg-amber-400" style={{ width: `${pct}%` }} />
           </div>
           <p className="text-slate-400">{info.message} · {pct}%</p>
         </div>

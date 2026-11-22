@@ -53,7 +53,8 @@ def test_dispute_ladder_user_word_photo_second_video():
     assert f4["status"] == "corrected" and f4["source"] == "dispute" and f4["confidence"] == 0.9
     assert f4["value"] == {"signal_state": "green_arrow"}
     assert f4["alternative"]["value"] == {"signal_state": "green"}
-    assert r3["verdict"]["split"] == {"A": 1.0, "B": 0.0}
+    # B's left-turn violation is gone; mild speeding alone doesn't show who caused the crash -> no split
+    assert r3["verdict"]["status"] == "insufficient_evidence" and r3["verdict"]["split"] is None
     assert [r["rule_id"] for r in r3["verdict"]["fired_rules"]] == ["unsafe_speed"]
     assert len(r3["verdict"]["disputes"]) == 3
     assert r3["dispute"]["created_at"].endswith("Z")
@@ -113,7 +114,10 @@ def test_equal_confidence_evidence_only_contests():
 
 
 def test_tests_never_use_backend_data(_tmp_data_dir):
+    # The dev server may legitimately own backend/data/crashlens.db; tests must just never touch it.
+    repo_db = Path(__file__).resolve().parents[1] / "data" / "crashlens.db"
+    before = repo_db.stat().st_mtime_ns if repo_db.exists() else None
     post("user_word")
     assert db.db_path().parent == _tmp_data_dir and db.db_path().exists()
-    repo_db = Path(__file__).resolve().parents[1] / "data" / "crashlens.db"
-    assert not repo_db.exists()
+    after = repo_db.stat().st_mtime_ns if repo_db.exists() else None
+    assert after == before

@@ -6,8 +6,9 @@ import { FailedPanel } from './components/FailedPanel'
 import { PipelineHeader } from './components/PipelineHeader'
 import { ProcessingScreen } from './components/ProcessingScreen'
 import { ResultsScreen } from './components/ResultsScreen'
+import { TopBar } from './components/TopBar'
 import { UploadScreen } from './components/UploadScreen'
-import { caseIdFromUrl, pushCase, pushHome } from './lib/route'
+import { caseIdFromUrl, initialCase, pushCase, pushHome } from './lib/route'
 import { useStatus } from './lib/useStatus'
 import type { Status } from './types'
 
@@ -72,29 +73,60 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   return (
     <main className="mx-auto max-w-[1400px] space-y-6 p-4 lg:p-6">
       <PipelineHeader caseId={caseId} sha={sha} />
-      <button type="button" onClick={onHome} className="text-sm text-slate-400 underline underline-offset-2 hover:text-slate-200">
-        New case
-      </button>
       {body}
     </main>
   )
 }
 
 export default function App() {
-  const [caseId, setCaseId] = useState(() => caseIdFromUrl(window.location.search))
+  const [caseId, setCaseId] = useState(() => initialCase(window.location.search))
+  const [pendingFile, setPendingFile] = useState<File | null>(null)
+  const [dropping, setDropping] = useState(false)
   useEffect(() => {
     const onPop = () => setCaseId(caseIdFromUrl(window.location.search))
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
-  const open = useCallback((id: string) => { pushCase(id); setCaseId(id) }, [])
+  const open = useCallback((id: string) => { pushCase(id); setPendingFile(null); setCaseId(id) }, [])
   const home = useCallback(() => { pushHome(); setCaseId(null) }, [])
+  const startUpload = useCallback((f: File) => { setPendingFile(f); pushHome(); setCaseId(null) }, [])
 
-  if (caseId) return <CaseRouter key={caseId} caseId={caseId} onHome={home} />
+  // On a case page, dropping a video anywhere starts a new upload with that file.
+  useEffect(() => {
+    if (!caseId) return
+    const over = (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); setDropping(true) } }
+    const leave = (e: DragEvent) => { if (e.relatedTarget === null) setDropping(false) }
+    const drop = (e: DragEvent) => {
+      const f = e.dataTransfer?.files?.[0]
+      setDropping(false)
+      if (f) { e.preventDefault(); startUpload(f) }
+    }
+    window.addEventListener('dragover', over)
+    window.addEventListener('dragleave', leave)
+    window.addEventListener('drop', drop)
+    return () => {
+      window.removeEventListener('dragover', over)
+      window.removeEventListener('dragleave', leave)
+      window.removeEventListener('drop', drop)
+    }
+  }, [caseId, startUpload])
+
+  if (caseId)
+    return (
+      <>
+        <TopBar onHome={home} onPick={startUpload} />
+        <CaseRouter key={caseId} caseId={caseId} onHome={home} />
+        {dropping && (
+          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center border-4 border-dashed border-amber-400 bg-slate-950/80 text-lg font-semibold text-amber-200">
+            Drop the video to start a new case
+          </div>
+        )}
+      </>
+    )
   return (
     <main className="mx-auto max-w-[1200px] space-y-6 p-4 lg:p-6">
       <PipelineHeader />
-      <UploadScreen onUploaded={open} onOpen={open} />
+      <UploadScreen key={pendingFile ? `${pendingFile.name}-${pendingFile.size}` : 'empty'} initialFile={pendingFile} onUploaded={open} onOpen={open} />
     </main>
   )
 }

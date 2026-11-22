@@ -2,27 +2,60 @@ import { useEffect, useRef, useState } from 'react'
 import { api, BASE } from '../api'
 import type { Status, VideoInfo } from '../types'
 
-const fmt = (t: number) => `${t.toFixed(1)} s`
+const LONG_S = 45
+
+/** 4.3 s for short clips; 2:14.3 once minutes matter. */
+function fmtTime(t: number, long: boolean): string {
+  if (!long) return `${t.toFixed(1)} s`
+  const m = Math.floor(t / 60)
+  const s = t - m * 60
+  return `${m}:${s.toFixed(1).padStart(4, '0')}`
+}
 
 export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; onConfirmed: (s: Status) => void }) {
   const [info, setInfo] = useState<VideoInfo | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [now, setNow] = useState(0)
+  const [now, setNow] = useState(0) // seconds into the ORIGINAL video
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [source, setSource] = useState<'crop' | 'full'>('full')
+  const [wholeStrip, setWholeStrip] = useState(false)
+  const pendingSeek = useRef<number | null>(null)
   const video = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
     let alive = true
     api.getVideoInfo(caseId)
-      .then((v) => alive && setInfo(v))
+      .then((v) => {
+        if (!alive) return
+        setInfo(v)
+        if (v.impact.crop) {
+          setSource('crop')
+          setNow(v.impact.auto_t ?? v.impact.crop.start_s)
+          pendingSeek.current = v.impact.auto_t
+        }
+      })
       .catch((e: unknown) => alive && setLoadError(e instanceof Error ? e.message : String(e)))
     return () => { alive = false }
   }, [caseId])
 
+  if (loadError) return <p role="alert" className="text-red-300">Could not load the analysis: {loadError}</p>
+  if (!info) return <p role="status" className="text-slate-400">Loading analysis…</p>
+
+  const long = info.duration_s > LONG_S
+  const fmt = (t: number) => fmtTime(t, long)
+  const crop = info.impact.crop ?? null
+  const offset = source === 'crop' && crop ? crop.start_s : 0
+  const inCrop = (t: number) => crop !== null && t >= crop.start_s && t <= crop.end_s
+
   const seek = (t: number) => {
-    if (video.current) video.current.currentTime = t
     setNow(t)
+    if (source === 'crop' && !inCrop(t)) {
+      pendingSeek.current = t // switch to the full video, seek once it has loaded
+      setSource('full')
+      return
+    }
+    if (video.current) video.current.currentTime = t - offset
   }
   const confirm = async (t: number) => {
     setBusy(true)
@@ -35,11 +68,15 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
     }
   }
 
-  if (loadError) return <p role="alert" className="text-red-300">Could not load the analysis: {loadError}</p>
-  if (!info) return <p role="status" className="text-slate-400">Loading analysis…</p>
-
   const auto = info.impact.auto_t
+  const cands = info.impact.candidates ?? []
+  const step = 1 / info.thumb_fps
+  // Long footage: the strip shows the neighbourhood of the current moment unless the user asks for all of it.
   const strip = info.thumbs
+    .map((_, n) => n)
+    .filter((n) => !long || wholeStrip || Math.abs(n * step - now) <= 20)
+  const src = source === 'crop' && crop ? `${BASE}/cases/${caseId}/crop.mp4` : `${BASE}/cases/${caseId}/video`
+
   return (
     <section aria-label="Confirm impact" className="max-w-4xl space-y-4">
       <div>
@@ -47,28 +84,57 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
         <p className="text-sm text-slate-400">
           {auto === null
             ? 'No clear impact was detected automatically. Scrub to the moment of contact and set it manually.'
-            : `We detected a sudden jolt at ${fmt(auto)}. Check it against the video, adjust if needed, then confirm.`}
+            : long && crop
+              ? `This recording is ${fmt(info.duration_s)} long, so we cropped it to ${fmt(crop.start_s)}–${fmt(crop.end_s)} around the strongest jolt (${fmt(auto)}). Check it against the video, adjust if needed, then confirm.`
+              : `We detected a sudden jolt at ${fmt(auto)}. Check it against the video, adjust if needed, then confirm.`}
         </p>
       </div>
 
+      {cands.length > 1 && (
+        <div aria-label="Possible crash moments" className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-slate-400">Possible crash moments:</span>
+          {cands.map((c, k) => (
+            <button key={c.t} type="button" onClick={() => seek(c.t)}
+                    className={`rounded border px-2 py-1 font-mono ${Math.abs(now - c.t) < 0.5 ? 'border-amber-400 text-amber-200' : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}>
+              {fmt(c.t)}{k === 0 ? ' · strongest' : ''}
+            </button>
+          ))}
+        </div>
+      )}
+
       <video
-        ref={video} src={`${BASE}/cases/${caseId}/video`} controls preload="metadata"
-        onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
+        key={src}
+        ref={video} src={src} controls preload="metadata"
+        onLoadedMetadata={(e) => {
+          if (pendingSeek.current !== null) {
+            e.currentTarget.currentTime = Math.max(0, pendingSeek.current - offset)
+            pendingSeek.current = null
+          }
+        }}
+        onTimeUpdate={(e) => setNow(e.currentTarget.currentTime + offset)}
         className="aspect-video max-h-[60vh] w-full rounded bg-black"
       />
+      {crop && (
+        <p className="text-xs text-slate-500">
+          {source === 'crop'
+            ? <>Showing the cropped excerpt. <button type="button" className="text-amber-300 underline underline-offset-2" onClick={() => { pendingSeek.current = now; setSource('full') }}>Show the full recording</button></>
+            : <>Showing the full recording. <button type="button" className="text-amber-300 underline underline-offset-2" onClick={() => { pendingSeek.current = inCrop(now) ? now : crop.around_t; setSource('crop') }}>Back to the excerpt</button></>}
+          {' '}The original file is kept untouched as evidence.
+        </p>
+      )}
 
       <div aria-label="Scrub strip" className="relative">
         <div className="flex gap-px overflow-x-auto pb-1">
-          {strip.map((_, n) => {
-            const t = n / info.thumb_fps
-            const active = now >= t && now < t + 1 / info.thumb_fps
+          {strip.map((n) => {
+            const t = n * step
+            const active = now >= t && now < t + step
             return (
               <button
                 key={n} type="button" onClick={() => seek(t)} aria-label={`Jump to ${fmt(t)}`}
                 className={`relative shrink-0 ${active ? 'outline outline-2 outline-amber-400' : 'opacity-80 hover:opacity-100'}`}
               >
                 <img src={`${BASE}/cases/${caseId}/thumbs/${n}`} alt="" loading="lazy" className="h-14 w-auto" />
-                {auto !== null && auto >= t && auto < t + 1 / info.thumb_fps && (
+                {auto !== null && auto >= t && auto < t + step && (
                   <span data-testid="auto-marker" className="absolute inset-x-0 bottom-0 bg-driverB px-1 text-center text-[10px] font-semibold text-white">
                     detected
                   </span>
@@ -77,6 +143,11 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
             )
           })}
         </div>
+        {long && (
+          <button type="button" onClick={() => setWholeStrip((w) => !w)} className="mt-1 text-xs text-slate-400 underline underline-offset-2">
+            {wholeStrip ? 'Show only around the current moment' : `Show the whole recording (${info.thumbs.length} thumbnails)`}
+          </button>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -89,7 +160,7 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
           </button>
         )}
         <button
-          type="button" disabled={busy} onClick={() => void confirm(video.current?.currentTime ?? now)}
+          type="button" disabled={busy} onClick={() => void confirm(video.current ? video.current.currentTime + offset : now)}
           className={`rounded-sm px-4 py-2 text-sm font-semibold disabled:opacity-40 ${auto === null ? 'bg-amber-400 text-slate-950' : 'border border-slate-600 hover:bg-slate-800'}`}
         >
           Set impact to current time ({fmt(now)})

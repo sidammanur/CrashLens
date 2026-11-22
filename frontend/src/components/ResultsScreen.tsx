@@ -90,7 +90,7 @@ export function ResultsScreen({ caseId, onRecalibrate }: { caseId: string; onRec
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
         <div className="min-w-0 space-y-6">
-          <div className={recon ? 'grid gap-4 xl:grid-cols-2' : ''}>
+          <div className={recon ? 'grid items-start gap-4 xl:grid-cols-2' : ''}>
             {recon && <SourceVideo caseId={caseId} offset={scene.clip_offset_s} />}
             <ReplayCanvas scene={scene} inferred={recon?.signals_inferred ?? []} />
           </div>

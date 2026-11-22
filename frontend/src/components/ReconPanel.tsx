@@ -15,6 +15,7 @@ export function ReconPanel({ report, onRecalibrate }: { report: ReconReport; onR
         <dd>
           {report.camera_height_m !== null ? `${report.camera_height_m.toFixed(2)} m up` : 'height unknown'} ·{' '}
           {report.focal_source === 'homography' ? 'lens measured from the road' : 'lens assumed (110°)'}
+          {report.corners_snapped ? ` · ${report.corners_snapped} of 4 corners snapped to the lane paint` : ''}
         </dd>
         <dt className="text-slate-500">Own motion</dt>
         <dd>measured on {report.ego_frames_ok} of {report.ego_frames_total} frame pairs</dd>

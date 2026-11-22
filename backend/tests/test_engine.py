@@ -134,3 +134,10 @@ def test_optional_condition_counts_only_once_its_fact_is_disputed():
     contested = [f.model_copy(update={"status": "contested", "confidence": 0.56}) if f.id == "F4" else f for f in base]
     ltr2 = next(r for r in evaluate(contested, RULES, "A").fired_rules if r.rule_id == "left_turn_yield")
     assert ltr2.confidence == pytest.approx(0.56)
+
+
+def test_secondary_rules_alone_never_produce_a_split():
+    could = fact("X", "A", "could_avoid", {"could_avoid": True, "stop_distance_m": 20.0, "gap_m": 30.0})
+    res = evaluate([could], RULES, "A")
+    assert res.status == "insufficient_evidence" and res.split is None
+    assert [r.rule_id for r in res.fired_rules] == ["failed_to_avoid"]  # still shown, just not turned into a split

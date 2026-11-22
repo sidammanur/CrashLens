@@ -1,7 +1,7 @@
 """Realistic replay renders: run Blender headless on a case's scene.json -> render.mp4 (+ render.json status).
 
 Blender is found via $CRASHLENS_BLENDER, `blender` on PATH, or the standard macOS app location. Rendering runs in
-a background thread (a few minutes); progress is parsed from Blender's "Fra:" log lines.
+a background thread (a few minutes); progress comes from Blender's frame log lines.
 """
 
 from __future__ import annotations
@@ -19,6 +19,8 @@ from .pipeline.status import now_iso, write_json_atomic
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "blender" / "render_scene.py"
 MAC_APP = Path("/Applications/Blender.app/Contents/MacOS/Blender")
+# Blender <= 4 logs "Fra:12 Mem:..."; Blender 5 logs "... render | Video append frame 12".
+FRAME_RE = re.compile(r"(?:Fra:\s*|append frame\s+)(\d+)", re.IGNORECASE)
 _running: set[str] = set()
 _guard = threading.Lock()
 
@@ -70,11 +72,10 @@ def _run(case_dir: Path, view: str) -> None:
         cmd = [exe, "-b", "--factory-startup", "--python", str(SCRIPT), "--", str(case_dir / "scene.json"), str(tmp),
                "--view", view, "--width", "1280", "--height", "720"]
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        frame_re = re.compile(r"Fra:\s*(\d+)")
         last = -1
         assert proc.stdout is not None
         for line in proc.stdout:
-            m = frame_re.search(line)
+            m = FRAME_RE.search(line)
             if m:
                 f = int(m.group(1))
                 if f != last:

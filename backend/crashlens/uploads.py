@@ -12,8 +12,8 @@ from . import store
 from .pipeline import video
 from .pipeline.status import now_iso
 
-MAX_BYTES = 200 * 1024 * 1024
-MAX_DURATION_S = 65.0
+MAX_BYTES = 2 * 1024 * 1024 * 1024  # 2 GB: a long dashcam recording
+MAX_DURATION_S = 30 * 60.0  # long footage is fine: the crash is found and the clip cropped around it
 ALLOWED_EXT = (".mp4", ".mov")
 CHUNK = 1024 * 1024
 
@@ -62,7 +62,7 @@ def validate_video(path: Path) -> video.Probe:
     except video.VideoError as e:
         raise UploadRejected(400, f"Not a readable video: {e}") from None
     if pr.duration_s > MAX_DURATION_S:
-        raise UploadRejected(422, f"Video is {pr.duration_s:.0f} s long; the limit is {MAX_DURATION_S:.0f} s. Trim it to the crash.")
+        raise UploadRejected(422, f"Video is {pr.duration_s / 60:.0f} min long; the limit is {MAX_DURATION_S / 60:.0f} min.")
     return pr
 
 
