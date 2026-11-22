@@ -59,7 +59,7 @@ def _turn_across(duration: float, t_imp: float):
 
 def _rear_end(duration: float, t_imp: float):
     """dashcam-rear-end: A in the left lane at ~56 mph, braking late; the truck ahead slows from ~42 to ~16 mph."""
-    lane_x = -3.75 / 2  # both in the left lane
+    lane_x = 3.75 / 2  # both in the left (inner) northbound lane, next to the centre line
     a_len, b_len = 4.5, 7.5
 
     def a_speed(t):  # brakes hard only in the last 0.8 s

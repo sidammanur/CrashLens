@@ -60,11 +60,19 @@ export function Road({ road }: Props) {
       </mesh>
 
       {/* east-west road */}
-      <Slab cx={0} cy={0} sx={EXTENT * 2} sy={full} h={0.02} color={ASPHALT} />
+      {isIntersection && <Slab cx={0} cy={0} sx={EXTENT * 2} sy={full} h={0.02} color={ASPHALT} />}
       {/* north-south road */}
       <Slab cx={0} cy={0} sx={full} sy={EXTENT * 2} h={0.02} color={ASPHALT} lift={0.005} />
 
       <DashedCentreLine axis="y" half={isIntersection ? half : 0} />
+      {/* white dashed dividers between lanes going the same way */}
+      {!isIntersection && Array.from({ length: road.lanes_per_dir - 1 }, (_, k) => (k + 1) * road.lane_width_m).flatMap((x) =>
+        [x, -x].map((cx) =>
+          Array.from({ length: Math.floor((EXTENT * 2) / 9) }, (_, j) => -EXTENT + 1.5 + j * 9).map((cy) => (
+            <Slab key={`ld${cx}_${cy}`} cx={cx} cy={cy} sx={0.15} sy={3} h={0.02} lift={0.03} color={LINE} />
+          )),
+        ),
+      )}
       {isIntersection && <DashedCentreLine axis="x" half={half} />}
 
       {/* sidewalks frame the road so it reads from above */}
