@@ -14,12 +14,12 @@ export function RecentCases({ onOpen }: { onOpen: (id: string) => void }) {
     return () => { alive = false }
   }, [])
   return (
-    <aside aria-label="Recent cases" className="space-y-2">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">Recent cases</h2>
-      {error && <p className="text-sm text-red-300">Could not load cases: {error}</p>}
-      {!error && cases === null && <p className="text-sm text-slate-500">Loading…</p>}
-      {cases?.length === 0 && <p className="text-sm text-slate-500">No cases yet. Your first upload will appear here.</p>}
-      <ul className="divide-y divide-slate-800">
+    <details aria-label="Recent cases" className="border-t border-slate-800 pt-3 text-sm">
+      <summary className="cursor-pointer text-slate-400">Earlier cases{cases ? ` (${cases.length})` : ''}</summary>
+      {error && <p className="mt-2 text-red-300">Could not load cases: {error}</p>}
+      {!error && cases === null && <p className="mt-2 text-slate-500">Loading…</p>}
+      {cases?.length === 0 && <p className="mt-2 text-slate-500">None yet.</p>}
+      <ul className="mt-2 divide-y divide-slate-800">
         {cases?.map((c) => (
           <li key={c.case_id}>
             <button type="button" onClick={() => onOpen(c.case_id)} className="w-full py-2 text-left hover:bg-slate-900">
@@ -29,6 +29,6 @@ export function RecentCases({ onOpen }: { onOpen: (id: string) => void }) {
           </li>
         ))}
       </ul>
-    </aside>
+    </details>
   )
 }

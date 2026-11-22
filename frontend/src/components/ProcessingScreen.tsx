@@ -20,7 +20,7 @@ export function ProcessingScreen({ status }: { status: Status | null }) {
         role="progressbar" aria-label="Stage progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
         className="h-2 overflow-hidden rounded-sm bg-slate-800"
       >
-        <div className="h-full bg-amber-400 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        <div className="h-full bg-amber-400" style={{ width: `${pct}%` }} />
       </div>
       <p className="text-sm text-slate-400">{status?.message ?? 'Waiting for the server'} · {pct}%</p>
     </section>

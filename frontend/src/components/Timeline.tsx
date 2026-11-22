@@ -33,7 +33,7 @@ export function Timeline({ impactT, signal }: { impactT: number; signal?: Signal
       <button
         onClick={toggle}
         aria-label={playing ? 'Pause' : 'Play'}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-900 transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
       >
         {playing ? (
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
@@ -81,7 +81,7 @@ export function Timeline({ impactT, signal }: { impactT: number; signal?: Signal
             role="radio"
             aria-checked={speed === s}
             onClick={() => setSpeed(s)}
-            className={`px-2.5 py-1.5 font-mono transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 ${
+            className={`px-2.5 py-1.5 font-mono focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 ${
               speed === s ? 'bg-slate-100 text-slate-900' : 'text-slate-300 hover:bg-slate-800'
             }`}
           >

@@ -26,10 +26,10 @@ export function SourceVideo({ caseId, offset }: { caseId: string; offset: number
   }, [t, offset, playing])
 
   return (
-    <figure className="overflow-hidden rounded-lg border border-slate-800 bg-black">
+    <figure className="overflow-hidden rounded-lg border border-slate-800 bg-slate-900">
       <video ref={ref} src={`${BASE}/cases/${caseId}/video`} muted playsInline preload="auto"
-             className="aspect-video w-full" aria-label="Original dashcam video, synced to the replay" />
-      <figcaption className="px-3 py-1.5 text-xs text-slate-400">Original video (evidence) · synced to the replay</figcaption>
+             className="aspect-video w-full bg-black" aria-label="Original dashcam video, synced to the replay" />
+      <figcaption className="px-3 py-1.5 text-xs text-slate-400">Original video (the evidence), kept in step with the replay</figcaption>
     </figure>
   )
 }

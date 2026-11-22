@@ -4,3 +4,6 @@
 
 html, body, #root { height: 100%; }
 body { @apply bg-slate-950 text-slate-100 antialiased; }
+h1, h2 { @apply font-serif; }
+/* no motion for decoration: state changes are instant */
+*, *::before, *::after { transition: none !important; animation: none !important; }

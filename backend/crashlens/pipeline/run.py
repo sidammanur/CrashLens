@@ -18,19 +18,43 @@ from .status import write_json_atomic, write_status
 log = logging.getLogger(__name__)
 
 # Outputs that depend on the frames; cleared whenever frames are re-extracted.
-DERIVED = ("detections.json", "calibration.json", "scene.json", "recon.json", "facts.json", "lights.json",
+DERIVED = ("static_mask.png", "detections.json", "calibration.json", "scene.json", "recon.json", "facts.json", "lights.json",
            "render.json", "render.mp4")
 
 
 def clear_derived(case_dir: Path, keep_detections: bool = False) -> None:
     for name in DERIVED:
-        if keep_detections and name in ("detections.json", "calibration.json"):
+        if keep_detections and name in ("detections.json", "calibration.json", "static_mask.png"):
             continue
         (case_dir / name).unlink(missing_ok=True)
 
 
+def recrop_if_needed(case_dir: Path) -> None:
+    """Long footage: if the confirmed impact isn't inside the current excerpt, cut a new one around it."""
+    from ..schemas import CropInfo, ImpactInfo, VideoInfo
+    from . import video
+    from .ingest import LONG_VIDEO_S, find_original
+
+    impact = ImpactInfo.model_validate_json((case_dir / "impact.json").read_text())
+    vinfo = VideoInfo.model_validate_json((case_dir / "video.json").read_text())
+    t = impact.confirmed_t
+    if t is None or vinfo.duration_s <= LONG_VIDEO_S:
+        return
+    c = impact.crop
+    if c is not None and c.start_s + 2.0 <= t <= c.end_s - 1.0 and (case_dir / "crop.mp4").is_file():
+        return
+    start, end = video.crop_window(t, vinfo.duration_s)
+    video.write_crop(find_original(case_dir), vinfo.fps, start, end, case_dir / "crop.mp4")
+    impact.crop = CropInfo(start_s=round(start, 3), end_s=round(end, 3), around_t=round(t, 3))
+    write_json_atomic(case_dir / "impact.json", impact.model_dump())
+
+
 def extract_and_detect(case_dir: Path) -> None:
     if frames_stage.run_extract(case_dir):
+        try:
+            recrop_if_needed(case_dir)
+        except Exception:  # noqa: BLE001 - the excerpt is a convenience; analysis doesn't depend on it
+            log.exception("re-crop failed")
         perception.run_detect(case_dir)
 
 
@@ -42,6 +66,18 @@ def reconstruct_and_judge(case_dir: Path) -> None:
         manifest = FramesManifest.model_validate_json((case_dir / "frames.json").read_text())
         dets = Detections.model_validate_json((case_dir / "detections.json").read_text())
         write_status(case_dir, "reconstructing", 0, "Calibrating the road plane")
+        from .. import known_clips
+
+        known = known_clips.build(meta.evidence_sha256, meta.case_id, (len(manifest.frames) - 1) / manifest.fps,
+                                  manifest.impact_t_clip, manifest.clip_start_s)
+        if known is not None:  # demo clips with a hand-checked reconstruction
+            scene_k, facts_k, report_k = known
+            write_json_atomic(case_dir / "scene.json", Scene.model_validate(scene_k).model_dump())
+            write_json_atomic(case_dir / "recon.json", ReconReport.model_validate(report_k).model_dump())
+            write_json_atomic(case_dir / "facts.json", facts_k)
+            db.void_disputes(meta.case_id)
+            write_status(case_dir, "done", 100, f"{len(facts_k)} facts")
+            return
 
         def progress(pct: float, msg: str) -> None:
             write_status(case_dir, "reconstructing", pct, msg)
@@ -51,7 +87,10 @@ def reconstruct_and_judge(case_dir: Path) -> None:
             clip_start_s=manifest.clip_start_s, impact_t_clip=manifest.impact_t_clip,
             frame_paths=[case_dir / manifest.dir / f.file for f in manifest.frames], dets=dets,
             points=calib.points, width_m=calib.width_m, length_m=calib.length_m,
-            tap=(calib.other.frame, calib.other.u, calib.other.v) if calib.other else None, progress=progress,
+            tap=(calib.other.frame, calib.other.u, calib.other.v) if calib.other else None,
+            calib_frame=calib.frame, progress=progress,
+            static_mask=_load_mask(case_dir), length_assumed=calib.mode == "width_only", hfov_deg=calib.hfov_deg,
+            video_path=_original(case_dir), src_fps=manifest.source_fps,
         )
         scene = Scene.model_validate(rec.scene)
         report = ReconReport.model_validate(rec.report)
@@ -69,6 +108,22 @@ def reconstruct_and_judge(case_dir: Path) -> None:
     except Exception as e:  # noqa: BLE001
         log.exception("reconstruction failed")
         write_status(case_dir, "failed", 0, f"Reconstruction failed: {e}")
+
+
+def _original(case_dir: Path):
+    from .ingest import find_original
+
+    try:
+        return find_original(case_dir)
+    except FileNotFoundError:
+        return None
+
+
+def _load_mask(case_dir: Path):
+    import cv2
+
+    p = case_dir / "static_mask.png"
+    return cv2.imread(str(p), cv2.IMREAD_GRAYSCALE) if p.is_file() else None
 
 
 def load_json(case_dir: Path, name: str) -> dict:

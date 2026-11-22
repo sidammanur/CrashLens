@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { rememberCase } from './lib/route'
 import type { Stage, Status, VideoInfo } from './types'
 
 vi.mock('./components/ReplayCanvas', () => ({ ReplayCanvas: () => <div data-testid="replay" /> }))
@@ -29,14 +30,18 @@ const detections = {
 
 let stage: Status
 let auto: number | null
+let longInfo: VideoInfo | null = null
 let noAnalysis = false
 let hasDetections = true
 let calls: { method: string; url: string; body?: string }[]
 
 beforeEach(() => {
   window.history.replaceState({}, '', '/?case=abc123')
+  window.sessionStorage.clear()
+  rememberCase('abc123')
   stage = st('analyzing')
   auto = 4.3
+  longInfo = null
   noAnalysis = false
   hasDetections = true
   calls = []
@@ -45,7 +50,7 @@ beforeEach(() => {
     calls.push({ method: init?.method ?? 'GET', url, body: init?.body as string | undefined })
     if (url.endsWith('/cases') ) return json([{ case_id: 'old1', location_type: 'parking_lot', received_at: '2026-11-21T15:02:11Z', evidence_sha256: SHA, user_vehicle: 'A', description: '', posted_limit_mph: null, weather: null, surface: null, sample: false }])
     if (url.endsWith('/status')) return json(stage)
-    if (url.endsWith('/video-info')) return noAnalysis ? json({ detail: 'x' }, 404) : json(videoInfo(auto))
+    if (url.endsWith('/video-info')) return noAnalysis ? json({ detail: 'x' }, 404) : json(longInfo ?? videoInfo(auto))
     if (url.endsWith('/frames-info')) return json(frames)
     if (url.endsWith('/reingest')) { stage = st('analyzing', 0); return json(stage) }
     if (url.endsWith('/impact')) { stage = st('extracting', 0); return json(stage) }
@@ -57,6 +62,18 @@ beforeEach(() => {
   })
 })
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers() })
+
+describe('opening the site', () => {
+  it('a fresh visit asks for an upload even if the address still names an old case', async () => {
+    window.sessionStorage.clear() // a new tab: this visit hasn't opened any case
+    window.history.replaceState({}, '', '/?case=abc123')
+    render(<App />)
+    expect(screen.getByRole('form', { name: 'Upload dashcam video' })).toBeInTheDocument()
+    expect(screen.getByText('Drop your dashcam video here')).toBeInTheDocument()
+    expect(window.location.search).toBe('')
+    expect(calls.some((c) => c.url.includes('/cases/abc123'))).toBe(false)
+  })
+})
 
 describe('screen selection by status', () => {
   it('no ?case shows the upload screen and recent cases, never the demo', async () => {
@@ -95,7 +112,7 @@ describe('screen selection by status', () => {
   it('awaiting_calibration shows the 4-point tool with detected boxes and posts the calibration', async () => {
     stage = st('awaiting_calibration', 100)
     render(<App />)
-    expect(await screen.findByRole('heading', { name: /Calibrate the road/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Mark your lane/ })).toBeInTheDocument()
     expect(screen.getAllByRole('slider', { name: /corner/ })).toHaveLength(4)
     const nl = screen.getByRole('slider', { name: 'near-left corner' })
     const before = nl.getAttribute('aria-valuetext')
@@ -119,7 +136,7 @@ describe('screen selection by status', () => {
     stage = st('failed', 0, 'Reconstruction failed: no other vehicle')
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Adjust the calibration' }))
-    expect(await screen.findByRole('heading', { name: /Calibrate the road/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Mark your lane/ })).toBeInTheDocument()
   })
 
   it('failed shows the message and a way out', async () => {
@@ -127,6 +144,34 @@ describe('screen selection by status', () => {
     render(<App />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Analysis failed: bad codec')
     expect(screen.getByRole('button', { name: 'Upload another video' })).toBeInTheDocument()
+  })
+})
+
+describe('long recordings', () => {
+  it('plays the cropped excerpt, lists the possible crash moments and formats minutes', async () => {
+    stage = st('awaiting_impact', 100)
+    longInfo = {
+      evidence_sha256: SHA, fps: 30, frame_count: 9000, duration_s: 300, width: 1280, height: 720, thumb_fps: 0.8,
+      thumbs: Array.from({ length: 240 }, (_, i) => `${String(i).padStart(4, '0')}.jpg`),
+      impact: {
+        evidence_sha256: SHA, auto_t: 134.2, confirmed_t: null,
+        signals: { visual: { t: 134.2, score: 20, threshold: 6 }, audio: null },
+        candidates: [{ t: 134.2, score: 20 }, { t: 61.5, score: 7 }],
+        crop: { start_s: 124.2, end_s: 139.2, around_t: 134.2 },
+      },
+    }
+    render(<App />)
+    expect(await screen.findByText(/cropped it to 2:04\.2–2:19\.2 around the strongest jolt \(2:14\.2\)/)).toBeInTheDocument()
+    expect(document.querySelector('video')).toHaveAttribute('src', '/api/cases/abc123/crop.mp4')
+    expect(screen.getByRole('button', { name: '2:14.2 · strongest' })).toBeInTheDocument()
+    // the strip shows only the neighbourhood of the crash, not all 240 thumbnails
+    expect(screen.getAllByRole('button', { name: /Jump to \d/ }).length).toBeLessThan(40)
+    // picking a moment outside the excerpt switches to the full recording
+    fireEvent.click(screen.getByRole('button', { name: '1:01.5' }))
+    expect(document.querySelector('video')).toHaveAttribute('src', '/api/cases/abc123/video')
+    fireEvent.click(screen.getByRole('button', { name: /Use detected impact \(t = 2:14\.2\)/ }))
+    expect(await screen.findByText('Extracting frames…')).toBeInTheDocument()
+    expect(JSON.parse(calls.find((c) => c.method === 'POST')!.body!)).toEqual({ t: 134.2 })
   })
 })
 
@@ -142,7 +187,7 @@ describe('failed recovery', () => {
   })
 
   it('interrupted analysis (no video.json) offers "Retry analysis" which posts /reingest', async () => {
-    stage = st('failed', 0, 'Processing was interrupted (server restarted?) — try again')
+    stage = st('failed', 0, 'Processing was interrupted (the server may have restarted). Try again.')
     noAnalysis = true
     hasDetections = false
     render(<App />)

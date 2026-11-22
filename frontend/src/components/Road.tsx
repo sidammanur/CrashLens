@@ -1,6 +1,9 @@
 import type { Road as RoadSpec } from '../types'
 
-const ASPHALT = '#2a2e35'
+const ASPHALT = '#4a4e53'
+const CONCRETE = '#c8c3b6'
+const GRASS = '#a9b393'
+const LINE = '#eef2f6'
 const EXTENT = 150 // metres each way from the centre
 
 interface Props {
@@ -53,7 +56,7 @@ export function Road({ road }: Props) {
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
         <planeGeometry args={[600, 600]} />
-        <meshStandardMaterial color="#1b2620" roughness={1} />
+        <meshStandardMaterial color={GRASS} roughness={1} />
       </mesh>
 
       {/* east-west road */}
@@ -64,8 +67,29 @@ export function Road({ road }: Props) {
       <DashedCentreLine axis="y" half={isIntersection ? half : 0} />
       {isIntersection && <DashedCentreLine axis="x" half={half} />}
 
+      {/* sidewalks frame the road so it reads from above */}
+      {[1, -1].map((side) => (
+        <group key={`sw${side}`}>
+          <Slab cx={side * (half + 1.2)} cy={0} sx={2.4} sy={EXTENT * 2} h={0.15} color={CONCRETE} />
+          {isIntersection && <Slab cx={0} cy={side * (half + 1.2)} sx={EXTENT * 2} sy={2.4} h={0.15} color={CONCRETE} lift={0.001} />}
+          {/* white edge lines */}
+          <Slab cx={side * (half - 0.15)} cy={0} sx={0.15} sy={EXTENT * 2} h={0.02} lift={0.03} color={LINE} />
+          {isIntersection && <Slab cx={0} cy={side * (half - 0.15)} sx={EXTENT * 2} sy={0.15} h={0.02} lift={0.03} color={LINE} />}
+        </group>
+      ))}
       {isIntersection && (
         <>
+          {/* clear the intersection box of sidewalk and edge lines */}
+          <Slab cx={0} cy={0} sx={full + 0.02} sy={full + 0.02} h={0.03} color={ASPHALT} lift={0.02} />
+          {/* zebra crosswalks on each arm */}
+          {Array.from({ length: Math.floor(full / 0.9) }, (_, k) => -half + 0.45 + k * 0.9).map((p) => (
+            <group key={`cw${p}`}>
+              <Slab cx={p} cy={off - 2.2} sx={0.5} sy={2.6} h={0.02} lift={0.05} color={LINE} />
+              <Slab cx={p} cy={-(off - 2.2)} sx={0.5} sy={2.6} h={0.02} lift={0.05} color={LINE} />
+              <Slab cx={off - 2.2} cy={p} sx={2.6} sy={0.5} h={0.02} lift={0.05} color={LINE} />
+              <Slab cx={-(off - 2.2)} cy={p} sx={2.6} sy={0.5} h={0.02} lift={0.05} color={LINE} />
+            </group>
+          ))}
           {/* stop lines: one per approach, across that approach's lanes */}
           <Slab cx={half / 2} cy={-off} sx={half} sy={0.4} h={0.02} lift={0.03} color="#f1f5f9" />
           <Slab cx={-half / 2} cy={off} sx={half} sy={0.4} h={0.02} lift={0.03} color="#f1f5f9" />

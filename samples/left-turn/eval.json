@@ -1,45 +1,45 @@
 {
  "sample": "left-turn",
- "case_id": "556134c7fc39",
- "auto_impact_t": 5.0,
+ "case_id": "0c0e91eaeaaa",
+ "auto_impact_t": null,
  "truth_impact_t": 5.0,
  "status": {
   "stage": "done",
   "percent": 100.0,
-  "message": "11 facts measured",
-  "updated_at": "2026-11-21T21:55:30Z"
+  "message": "9 facts measured",
+  "updated_at": "2026-11-22T00:59:35Z"
  },
  "vehicle_tracks": 1,
  "click_noise_px": 1.5,
- "camera_height_m": 1.32,
- "focal_px": 461.2,
+ "camera_height_m": 1.35,
+ "focal_px": 462.3,
  "focal_source": "homography",
  "true_focal_px": 448.1,
- "ego_frames_ok": "60/69",
- "a_speed_mae_ms": 1.23,
- "a_speed_err_pct": 6.9,
- "b_speed_mae_ms": 3.64,
+ "ego_frames_ok": "48/69",
+ "a_speed_mae_ms": 0.51,
+ "a_speed_err_pct": 2.8,
+ "b_speed_mae_ms": 1.08,
  "b_rel_pos_err_m": {
-  "median": 1.92,
-  "p90": 7.44
+  "median": 0.86,
+  "p90": 1.23
  },
- "impact_t_err_s": 0.3,
+ "impact_t_err_s": 0.08,
  "impact_type": "angle",
  "truth_impact_type": "angle",
  "split": {
-  "A": 0.0650887573964497,
-  "B": 0.9349112426035503
+  "A": 0.06976744186046512,
+  "B": 0.9302325581395349
  },
  "fired": [
   [
    "unsafe_speed",
    "A",
-   0.044
+   0.052
   ],
   [
    "left_turn_yield",
    "B",
-   0.632
+   0.696
   ]
  ],
  "facts": [
@@ -48,22 +48,22 @@
    "A",
    "speed_over_limit",
    {
-    "speed_mph": 40.2,
+    "speed_mph": 40.4,
     "limit_mph": 35.0,
-    "over_mph": 5.2
+    "over_mph": 5.4
    },
-   0.8
+   0.87
   ],
   [
    "F2",
    "B",
    "speed_over_limit",
    {
-    "speed_mph": 17.6,
+    "speed_mph": 14.0,
     "limit_mph": 35.0,
-    "over_mph": -17.4
+    "over_mph": -21.0
    },
-   0.78
+   0.85
   ],
   [
    "F3",
@@ -73,7 +73,7 @@
     "signal_state": "green",
     "crossed_stop_line": true
    },
-   0.85
+   0.92
   ],
   [
    "F4",
@@ -83,90 +83,119 @@
     "signal_state": "green",
     "crossed_stop_line": true
    },
-   0.55
+   0.47
   ],
   [
    "F5",
    "B",
    "turning_left",
    {
-    "heading_change_deg": 26.0
+    "heading_change_deg": 22.3
    },
-   0.79
+   0.87
   ],
   [
    "F6",
    "B",
    "oncoming_ttc_s",
    {
-    "ttc_s": 1.07,
+    "ttc_s": 1.32,
     "other": "A",
-    "distance_m": 20.9
+    "distance_m": 24.6
    },
-   0.79
+   0.87
   ],
   [
    "F7",
    "A",
-   "braking_onset",
+   "could_avoid",
    {
-    "t_before_impact_s": 0.9,
-    "speed_mph": 43.8
+    "could_avoid": false,
+    "stop_distance_m": 53.1,
+    "gap_m": 24.5,
+    "speed_mph": 41.6
    },
-   0.72
+   0.74
   ],
   [
    "F8",
    "B",
-   "braking_onset",
+   "could_avoid",
    {
-    "t_before_impact_s": 2.6,
-    "speed_mph": 47.4
+    "could_avoid": false,
+    "stop_distance_m": 14.0,
+    "gap_m": 2.1,
+    "speed_mph": 15.6
    },
-   0.68
+   0.74
   ],
   [
    "F9",
-   "A",
-   "could_avoid",
-   {
-    "could_avoid": false,
-    "stop_distance_m": 57.1,
-    "gap_m": 21.2,
-    "speed_mph": 43.7
-   },
-   0.68
-  ],
-  [
-   "F10",
-   "B",
-   "could_avoid",
-   {
-    "could_avoid": false,
-    "stop_distance_m": 10.6,
-    "gap_m": 9.5,
-    "speed_mph": 12.5
-   },
-   0.67
-  ],
-  [
-   "F11",
    "A",
    "impact",
    {
     "impact_type": "angle",
     "contact": {
-     "A": "left_side",
+     "A": "front",
      "B": "front"
     },
-    "closing_speed_ms": 5.07
+    "closing_speed_ms": 21.05
    },
-   0.85
+   0.92
   ]
  ],
  "expect": "B (failed to yield turning left, \u00a7 545.152)",
- "warnings": [
-  "The reconstructed footprints come within 0.9 m but don't touch; impact set at closest approach."
- ],
- "confidence": 0.8
+ "warnings": [],
+ "confidence": 0.87,
+ "fact_check": {
+  "compared": [
+   {
+    "fact": "speed_over_limit:A",
+    "truth": 40.0,
+    "recon": 40.4
+   },
+   {
+    "fact": "speed_over_limit:B",
+    "truth": 15.6,
+    "recon": 14.0
+   },
+   {
+    "fact": "signal_state_at_entry:A",
+    "truth": "green",
+    "recon": "green"
+   },
+   {
+    "fact": "signal_state_at_entry:B",
+    "truth": "green",
+    "recon": "green"
+   },
+   {
+    "fact": "turning_left:B",
+    "truth": true,
+    "recon": true
+   },
+   {
+    "fact": "oncoming_ttc_s:B",
+    "truth": 0.8,
+    "recon": 1.32
+   },
+   {
+    "fact": "could_avoid:A",
+    "truth": false,
+    "recon": false
+   },
+   {
+    "fact": "could_avoid:B",
+    "truth": false,
+    "recon": false
+   },
+   {
+    "fact": "impact:A",
+    "truth": "angle",
+    "recon": "angle"
+   }
+  ],
+  "missing": [],
+  "spurious": []
+ }
 }

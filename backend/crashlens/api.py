@@ -16,7 +16,7 @@ from . import render, store, uploads, verdicts
 from .disputes import DisputeInvalid
 from .pipeline import ingest
 from .pipeline import run as pipeline_run
-from .pipeline.reconstruct import ReconstructionError, homography
+from .pipeline.reconstruct import ReconstructionError, homography, length_from_lens
 from .pipeline.status import now_iso, read_status, write_json_atomic, write_status
 from .schemas import (
     Calibration,
@@ -202,6 +202,15 @@ def get_video(case_id: str) -> FileResponse:
     return FileResponse(p, media_type=_MEDIA[p.suffix])
 
 
+@app.get("/cases/{case_id}/crop.mp4")
+def get_crop(case_id: str) -> FileResponse:
+    """The automatic excerpt around the crash for long footage (H.264; times in impact.json `crop`)."""
+    p = _dir(case_id) / "crop.mp4"
+    if not p.is_file():
+        raise HTTPException(status_code=404, detail="no cropped excerpt for this case (the video is short)")
+    return FileResponse(p, media_type="video/mp4")
+
+
 @app.get("/cases/{case_id}/video-info", response_model=VideoInfoWithImpact)
 def get_video_info(case_id: str) -> VideoInfoWithImpact:
     d = _dir(case_id)
@@ -304,6 +313,9 @@ def post_calibration(case_id: str, body: CalibrationRequest, background: Backgro
             if body.other.frame >= len(dets.frames) or not (0 <= body.other.u <= dets.width and 0 <= body.other.v <= dets.height):
                 raise HTTPException(status_code=422, detail="The tap on the other vehicle must be inside a frame of the clip")
         try:
+            if body.mode == "width_only":
+                body = body.model_copy(update={"length_m": round(length_from_lens(
+                    body.points, body.width_m, dets.width, dets.height, body.hfov_deg), 3)})
             H = homography(body.points, body.width_m, body.length_m)
         except ReconstructionError as e:
             raise HTTPException(status_code=422, detail=str(e)) from None

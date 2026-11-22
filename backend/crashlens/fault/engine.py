@@ -202,7 +202,10 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
     ]
     scores = Split(A=sa, B=sb)
     nominal = _fault_a(sa, sb)
-    if nominal is None:
+    # A split needs at least one primary violation (red light, failure to yield, following too closely...).
+    # Secondary rules (mild speeding, failing to avoid) adjust a split but never create one on their own: with
+    # only those, the evidence doesn't show who caused the crash.
+    if nominal is None or not any(h.rule.primary for h in hits):
         return FaultResult("insufficient_evidence", None, None, scores, fired, None)
 
     # Uncertainty: each side's confidences pushed against it, then the reverse.

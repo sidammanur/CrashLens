@@ -13,6 +13,10 @@ import numpy as np
 JOLT_WIDTH = 160
 THUMB_WIDTH = 320
 THUMB_FPS = 2.0
+MAX_THUMBS = 240  # long videos get a sparser strip
+SCAN_FPS = 15.0  # long videos: the jolt search samples at most this often (a crash shakes the camera for several frames)
+CROP_BEFORE_S = 10.0
+CROP_AFTER_S = 5.0
 OUT_FPS = 10
 JPEG_QUALITY_FRAME = 90
 JPEG_QUALITY_THUMB = 75
@@ -68,16 +72,24 @@ class Scan:
     thumbs: list[str]
 
 
+def thumb_rate(duration_s: float) -> float:
+    """Scrub-strip rate: 2 fps for short clips, sparser so a long video stays at about MAX_THUMBS thumbnails."""
+    return min(THUMB_FPS, max(0.05, MAX_THUMBS / max(duration_s, 1e-6)))
+
+
 def scan(
     path: Path,
     fps: float,
     thumbs_dir: Path,
     on_progress: Callable[[float], None] | None = None,
     total_hint: int = 0,
+    thumb_fps: float = THUMB_FPS,
 ) -> Scan:
-    """One decoding pass: consecutive-frame jolt series and a 2 fps JPEG scrub strip."""
+    """One decoding pass: jolt series between consecutive *sampled* frames (every frame up to SCAN_FPS; longer
+    gaps are skipped with grab(), which doesn't decode the picture) and a JPEG scrub strip at `thumb_fps`."""
     thumbs_dir.mkdir(parents=True, exist_ok=True)
     cap = cv2.VideoCapture(str(path))
+    step = max(1, round(fps / SCAN_FPS))
     times: list[float] = []
     vals: list[float] = []
     thumbs: list[str] = []
@@ -86,27 +98,70 @@ def scan(
     i = 0
     try:
         while True:
+            t = i / fps
+            need_thumb = t + 1e-9 >= next_thumb_t
+            if i % step != 0 and not need_thumb:
+                if not cap.grab():
+                    break
+                i += 1
+                continue
             ok, frame = cap.read()
             if not ok:
                 break
-            t = i / fps
-            gray = cv2.cvtColor(_resize_to_width(frame, JOLT_WIDTH), cv2.COLOR_BGR2GRAY)
-            if prev is not None:
-                times.append(t)
-                vals.append(jolt(prev, gray))
-            prev = gray
-            if t + 1e-9 >= next_thumb_t:
+            if i % step == 0:
+                gray = cv2.cvtColor(_resize_to_width(frame, JOLT_WIDTH), cv2.COLOR_BGR2GRAY)
+                if prev is not None:
+                    times.append(t)
+                    vals.append(jolt(prev, gray))
+                prev = gray
+            if need_thumb:
                 name = f"{len(thumbs):04d}.jpg"
                 cv2.imwrite(str(thumbs_dir / name), _resize_to_width(frame, THUMB_WIDTH),
                             [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY_THUMB])
                 thumbs.append(name)
-                next_thumb_t += 1.0 / THUMB_FPS
+                next_thumb_t += 1.0 / thumb_fps
             i += 1
-            if on_progress and total_hint and i % 15 == 0:
+            if on_progress and total_hint and i % 30 == 0:
                 on_progress(min(1.0, i / total_hint))
     finally:
         cap.release()
     return Scan(i, np.asarray(times), np.asarray(vals), thumbs)
+
+
+def crop_window(t: float, duration_s: float) -> tuple[float, float]:
+    return max(0.0, t - CROP_BEFORE_S), min(duration_s, t + CROP_AFTER_S)
+
+
+def write_crop(path: Path, fps: float, start_s: float, end_s: float, out: Path, max_width: int = 1280) -> None:
+    """Re-encode [start, end] of the source as browser-playable H.264 (avc1), scaled to at most max_width.
+    The original file is never modified (it's the hashed evidence)."""
+    cap = cv2.VideoCapture(str(path))
+    tmp = out.with_suffix(".tmp.mp4")
+    writer = None
+    try:
+        first = max(0, int(round(start_s * fps)))
+        last = int(round(end_s * fps))
+        cap.set(cv2.CAP_PROP_POS_FRAMES, first)
+        for _ in range(first, last):
+            ok, frame = cap.read()
+            if not ok:
+                break
+            if frame.shape[1] > max_width:
+                frame = _resize_to_width(frame, max_width)
+            if writer is None:
+                h, w = frame.shape[:2]
+                writer = cv2.VideoWriter(str(tmp), cv2.VideoWriter_fourcc(*"avc1"), fps, (w - w % 2, h - h % 2))
+                if not writer.isOpened():
+                    raise VideoError("this OpenCV build can't write H.264")
+            writer.write(frame[: frame.shape[0] - frame.shape[0] % 2, : frame.shape[1] - frame.shape[1] % 2])
+    finally:
+        cap.release()
+        if writer is not None:
+            writer.release()
+    if not tmp.is_file() or tmp.stat().st_size == 0:
+        tmp.unlink(missing_ok=True)
+        raise VideoError("could not write the cropped clip")
+    tmp.replace(out)
 
 
 def window_times(impact_t: float, duration_s: float, before: float = 5.0, after: float = 2.0) -> tuple[float, float, list[float]]:

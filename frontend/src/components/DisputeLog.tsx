@@ -24,7 +24,7 @@ export function DisputeLog({ disputes, onReset, busy }: Props) {
       </header>
       {disputes.length === 0 ? (
         <p className="px-4 py-6 text-sm text-slate-400">
-          No disputes yet. Think the machine got a fact wrong? Open a rule card and press Dispute — the verdict
+          No disputes yet. Think the machine got a fact wrong? Open a rule card and press Dispute: the verdict
           recomputes immediately, and nothing the video said is ever overwritten.
         </p>
       ) : (

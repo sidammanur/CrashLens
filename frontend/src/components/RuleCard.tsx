@@ -23,7 +23,6 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
   }, [rule.contribution])
 
   const color = rule.charges === 'A' ? 'driverA' : 'driverB'
-  const border = rule.charges === 'A' ? 'border-l-driverA' : 'border-l-driverB'
   const text = rule.charges === 'A' ? 'text-driverA' : 'text-driverB'
   const evidence = rule.fact_ids.map((id) => facts.find((f) => f.id === id)).filter((f): f is Fact => !!f)
 
@@ -31,18 +30,17 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
     <article
       aria-label={`${rule.title}, charged to driver ${rule.charges}`}
       data-flash={flash}
-      className={`rounded-md border border-slate-800 border-l-4 bg-slate-900 p-3 transition-colors duration-700 ${border} ${
-        flash ? 'bg-amber-400/20 ring-1 ring-amber-400' : ''
-      }`}
+      className={`rounded-md border bg-slate-900 p-3 ${flash ? 'border-amber-400' : 'border-slate-800'}`}
     >
       <header className="flex items-start justify-between gap-2">
         <div>
+          <p className={`text-[11px] font-semibold uppercase tracking-wider ${text}`}>Charged to {rule.charges}</p>
           <h3 className="font-semibold leading-snug">{rule.title}</h3>
           <a
             href={rule.statute_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs text-sky-300 underline decoration-dotted underline-offset-2 hover:text-sky-200"
+            className="text-xs text-slate-300 underline underline-offset-2 hover:text-slate-100"
           >
             {rule.statute}
           </a>

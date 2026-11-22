@@ -17,7 +17,7 @@ async function errorText(res: Response, what: string): Promise<string> {
   } catch {
     /* non-JSON body: keep statusText */
   }
-  return `${res.status} ${detail} — ${what}`
+  return `${res.status} ${detail} (${what})`
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {

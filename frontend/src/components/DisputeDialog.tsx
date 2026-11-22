@@ -37,7 +37,7 @@ function Editor({ name, value, draft, set }: { name: string; value: unknown; dra
     return (
       <div>
         {label}
-        {/* Keep the raw text while typing ("", "-", "1.") — it's parsed on submit. */}
+        {/* Keep the raw text while typing ("", "-", "1."); it's parsed on submit. */}
         <input id={id} type="number" step="any" value={String(cur)} onChange={(e) => set(name, e.target.value)} className={field} />
       </div>
     )
@@ -142,7 +142,7 @@ export function DisputeDialog({ fact, onClose, onSubmit }: Props) {
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={onKeyDown}
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 p-5 shadow-2xl"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 p-5"
       >
         <h2 id={titleId} className="text-lg font-semibold">Dispute fact {fact.id}</h2>
         <div className="mt-2 rounded bg-slate-950 p-3 text-sm">
@@ -165,7 +165,7 @@ export function DisputeDialog({ fact, onClose, onSubmit }: Props) {
             <label htmlFor="evidence-type" className="mb-1 block text-xs font-medium text-slate-300">Evidence you have</label>
             <select id="evidence-type" value={evidence} onChange={(e) => setEvidence(e.target.value as EvidenceType)} className="w-full rounded border border-slate-600 bg-slate-950 px-2 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-amber-400">
               {EVIDENCE.map((x) => (
-                <option key={x.id} value={x.id}>{x.label} — {pct(x.confidence)}% confidence</option>
+                <option key={x.id} value={x.id}>{x.label} ({pct(x.confidence)}% confidence)</option>
               ))}
             </select>
             <p className="mt-1 text-xs text-slate-500">

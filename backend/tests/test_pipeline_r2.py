@@ -1,6 +1,7 @@
 """Perception helpers, fact extraction and the calibration API (Slices R2-R4)."""
 
 import json
+import math
 from pathlib import Path
 
 import cv2
@@ -150,3 +151,35 @@ def test_reconfirming_impact_clears_derived_outputs(clip):
     assert client.post(f"/cases/{case}/impact", json={"t": 4.0}).status_code == 200
     assert client.get(f"/cases/{case}/calibration").status_code == 404
     assert client.get(f"/cases/{case}/detections").status_code == 200  # re-detected on the new frames
+
+
+def test_render_progress_parses_blender_4_and_5_frame_lines():
+    from crashlens import render
+
+    assert render.FRAME_RE.search("Fra:12 Mem:80.1M | Time:00:01.2").group(1) == "12"
+    assert render.FRAME_RE.search("00:04.600  render           | Video append frame 37").group(1) == "37"
+    assert render.FRAME_RE.search("00:05.555  render | Saved: '/tmp/x.png'") is None
+
+
+def _straight_scene(a_drift_x: float) -> dict:
+    """A northbound (drifting left by a_drift_x by impact), B southbound in the other half: no one turns."""
+    tr_a, tr_b = [], []
+    for k in range(61):
+        t = k / 10
+        frac = min(1.0, t / 5.0)
+        tr_a.append({"t": t, "x": 1.83 - a_drift_x * frac, "y": -60 + 12 * t, "heading": math.pi / 2 + 0.3 * frac,
+                     "speed": 12.0, "sigma": 0.2})
+        tr_b.append({"t": t, "x": -1.83, "y": 40 - 8 * t, "heading": -math.pi / 2, "speed": 8.0, "sigma": 0.2})
+    return {"case_id": "x", "evidence_sha256": "0" * 64, "fps": 10, "duration_s": 6.0, "clip_offset_s": 0.0,
+            "road": {"template": "intersection_signal_4way", "lanes_per_dir": 1, "lane_width_m": 3.66, "stop_line_offset_m": 7.5},
+            "signals": [], "vehicles": [{"id": "A", "type": "car", "size": [4.5, 1.8], "color": "#000", "track": tr_a},
+                                        {"id": "B", "type": "car", "size": [4.5, 1.8], "color": "#000", "track": tr_b}],
+            "impact": {"t": 5.0, "pos": [0.0, 0.0], "type": "angle", "closing_speed": 10.0, "contact": {"A": "front", "B": "front"}}}
+
+
+def test_drifting_within_own_half_is_not_a_left_turn_but_crossing_the_centre_is():
+    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="intersection_signal")
+    within = facts_stage.extract(_straight_scene(1.5), meta, {"confidence": 0.8})
+    assert not any(f.type == "turning_left" for f in within)
+    across = facts_stage.extract(_straight_scene(3.5), meta, {"confidence": 0.8})
+    assert any(f.type == "turning_left" and f.actor == "A" for f in across)

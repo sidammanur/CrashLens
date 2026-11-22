@@ -73,6 +73,42 @@ def rel_frame(ax, ay, ah, bx, by) -> tuple[float, float]:
     return dx * math.sin(ah) - dy * math.cos(ah), dx * math.cos(ah) + dy * math.sin(ah)  # (right, forward)
 
 
+KEY = {"speed_over_limit": "speed_mph", "signal_state_at_entry": "signal_state", "oncoming_ttc_s": "ttc_s",
+       "following_time_gap": "gap_s", "could_avoid": "could_avoid", "impact": "impact_type", "turning_left": None,
+       "braking_onset": "t_before_impact_s", "lane_change": "gap_s", "stopped_at_stop_sign": "stopped"}
+
+
+def fact_check(truth: dict, facts: list[dict], clip_start: float) -> dict:
+    """The same fact extractor run on the ground-truth tracks (cut to the analysed window), compared fact by fact."""
+    from crashlens.pipeline import facts as facts_stage
+    from crashlens.schemas import CaseMeta
+
+    t0 = clip_start
+    scene = {k: v for k, v in truth.items() if k != "meta"}
+    scene = json.loads(json.dumps(scene))
+    for v in scene["vehicles"]:
+        v["track"] = [{**p, "t": round(p["t"] - t0, 4)} for p in v["track"] if t0 - 1e-6 <= p["t"] <= t0 + 7.0]
+    scene["impact"]["t"] = round(scene["impact"]["t"] - t0, 3)
+    scene["duration_s"] = 7.0
+    for s in scene["signals"]:
+        s["states"] = [{"t": max(0.0, p["t"] - t0), "s": p["s"]} for p in s["states"]]
+    meta = CaseMeta(case_id="truth", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z",
+                    location_type=truth["meta"]["location_type"], posted_limit_mph=truth["meta"]["posted_limit_mph"])
+    tf = facts_stage.extract(scene, meta, {"confidence": 0.9, "signals_inferred": ["SB"]})
+    truth_map = {(f.type, f.actor): f.value for f in tf if f.type in KEY}
+    rec_map = {(f["type"], f["actor"]): f["value"] for f in facts if f["type"] in KEY}
+    rows, missing, spurious = [], [], []
+    for k, tv in truth_map.items():
+        field = KEY[k[0]]
+        if k not in rec_map:
+            missing.append(f"{k[0]}:{k[1]}")
+            continue
+        rv = rec_map[k]
+        rows.append({"fact": f"{k[0]}:{k[1]}", "truth": tv.get(field) if field else True, "recon": rv.get(field) if field else True})
+    spurious = [f"{k[0]}:{k[1]}" for k in rec_map if k not in truth_map]
+    return {"compared": rows, "missing": missing, "spurious": spurious}
+
+
 def evaluate(name: str, noise: float, seed: int) -> dict:
     from fastapi.testclient import TestClient
 
@@ -144,6 +180,7 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
         "split": verdict["split"], "fired": [(f["rule_id"], f["charges"], round(f["contribution"], 3)) for f in verdict["fired_rules"]],
         "facts": [(f["id"], f["actor"], f["type"], f["value"], f["confidence"]) for f in verdict["facts"]],
         "expect": meta["expect"], "warnings": recon["warnings"], "confidence": recon["confidence"],
+        "fact_check": fact_check(truth, verdict["facts"], frames["clip_start_s"]),
     })
     del store
     return out

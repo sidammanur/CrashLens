@@ -79,31 +79,43 @@ DETECTOR: Detector = yolo_detector
 def light_state(crop_bgr: np.ndarray) -> str:
     """Colour of the lit lamp in a traffic-light crop.
 
-    Lit lamps usually clip to a near-white core on camera, with the colour only in a faint tint and the halo,
-    so: take the bright pixels, vote on their hue where there is any saturation at all, and fall back to which
-    third of a vertical housing is lit (top red, middle yellow, bottom green)."""
-    if crop_bgr.size == 0 or min(crop_bgr.shape[:2]) < 3:
-        return "unknown"
+    The lit lamp is the brightest compact blob, clearly brighter than the rest of the head. That matters because
+    US housings are often painted yellow: in sunlight the housing itself is bright and yellow, and counting tinted
+    pixels over the whole crop reads it as a lit yellow lamp. Lamps usually clip to a near-white core on camera,
+    so the colour comes from the blob's tint and halo, else from which third of a vertical head it sits in.
+    Tiny crops (a head a few pixels across) are 'unknown': guessing there is worse than not knowing."""
+    if crop_bgr.size == 0 or crop_bgr.shape[1] < 8 or crop_bgr.shape[0] < 20:
+        return "unknown"  # too few pixels to resolve which lamp is lit
     hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
     h, s, v = (hsv[..., k].astype(int) for k in range(3))
-    bright = v >= max(170, int(np.percentile(v, 90)))
-    need = max(2, int(0.02 * bright.size))
-    if int(bright.sum()) < need:
+    med = float(np.median(v))
+    peak = float(np.percentile(v, 97))
+    if peak < 150 or peak - med < 60:  # no lamp clearly brighter than the housing
         return "unknown"
-    tinted = bright & (s >= 12)
+    bright = (v >= max(150, med + 0.6 * (peak - med))).astype(np.uint8)
+    n, lab, stats, cent = cv2.connectedComponentsWithStats(bright)
+    if n < 2:
+        return "unknown"
+    k = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    area = stats[k, cv2.CC_STAT_AREA]
+    rows, cols = crop_bgr.shape[:2]
+    bw, bh = stats[k, cv2.CC_STAT_WIDTH], stats[k, cv2.CC_STAT_HEIGHT]
+    if area > 0.45 * rows * cols or bh > 0.6 * rows:  # a big bright area is sunlit housing or sky, not a lamp
+        return "unknown"
+    blob = lab == k
+    ring = cv2.dilate(blob.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)  # core + halo
+    tinted = ring & (s >= 40) & (v >= 90)
     counts = {
-        "red": int(np.count_nonzero(tinted & ((h < 12) | (h > 165)))),
-        "yellow": int(np.count_nonzero(tinted & (h >= 13) & (h <= 35))),
+        "red": int(np.count_nonzero(tinted & ((h < 10) | (h > 165)))),
+        "yellow": int(np.count_nonzero(tinted & (h >= 12) & (h <= 35))),
         "green": int(np.count_nonzero(tinted & (h >= 40) & (h <= 100))),
     }
-    best = max(counts, key=lambda k: counts[k])
-    total = sum(counts.values())
-    if counts[best] >= 2 and counts[best] >= 0.5 * total:
+    best = max(counts, key=lambda c: counts[c])
+    if counts[best] >= 3 and counts[best] >= 0.6 * sum(counts.values()):
         return best
-    rows, cols = crop_bgr.shape[:2]
-    if rows >= 1.6 * cols:  # vertical head: position of the lit lamp
-        frac = float(np.mean(np.nonzero(bright)[0])) / rows
-        return "red" if frac < 0.4 else "yellow" if frac < 0.6 else "green"
+    if rows >= 1.6 * cols and bw <= 0.8 * cols:  # vertical head: position of the lit lamp
+        frac = float(cent[k][1]) / rows
+        return "red" if frac < 0.36 else "yellow" if frac < 0.64 else "green"
     return "unknown"
 
 
@@ -270,6 +282,66 @@ def summarize(frames: list[list[DetObject]]) -> list[TrackSummary]:
     return sorted(out, key=lambda s: -s.n)
 
 
+# ------------------------------------------------------------------ static regions (hood, dashboard, overlays)
+def static_mask(gray_frames: list[np.ndarray]) -> tuple[np.ndarray, int | None]:
+    """(Consecutive frames.) Pixels that never change while the world moves past: the camera car's hood/dashboard (a contiguous band at
+    the bottom of the frame) plus textured overlays such as stickers, mounts and the timestamp. Returns a uint8 mask
+    (255 = static, never road or another vehicle) and the hood's first row (None when no hood is visible)."""
+    h, w = gray_frames[0].shape[:2]
+    fs = [f.astype(np.float32) for f in gray_frames]
+    diff = np.mean([np.abs(fs[i + 1] - fs[i]) for i in range(len(fs) - 1)], axis=0)
+    diff = cv2.GaussianBlur(diff, (0, 0), 2)
+    grad = np.mean([cv2.magnitude(cv2.Sobel(f, cv2.CV_32F, 1, 0), cv2.Sobel(f, cv2.CV_32F, 0, 1)) for f in fs[::4]], axis=0)
+    still = diff < 4.0
+    # Hood line: road rows always have something sweeping through them (lane dashes, texture, other cars); the hood
+    # never does. Per row, the strongest frame-to-frame change seen anywhere along it, median-filtered so a thin
+    # burned-in text strip (the timestamp) doesn't read as road. Scan up from the bottom while it stays low.
+    dstack = np.stack([np.abs(fs[i + 1] - fs[i]) for i in range(len(fs) - 1)])
+    peak = np.percentile(dstack, 99, axis=(0, 2))
+    k = max(3, int(0.08 * h)) | 1
+    peak = np.array([float(np.median(peak[max(0, r - k // 2): r + k // 2 + 1])) for r in range(h)])
+    # ...and across how much of the row's width something ever moved (a corner timestamp covers a small part).
+    width_moved = (dstack.max(axis=0) > 25).mean(axis=1)
+    width_moved = np.array([float(np.median(width_moved[max(0, r - 2): r + 3])) for r in range(h)])
+    hood_row = None
+    r = h - 1
+    while r > int(0.5 * h) and (peak[r] < 20.0 or width_moved[r] < 0.1):
+        r -= 1
+    if r < h - 1 - int(0.03 * h):  # at least ~3% of the frame height is a hood/dashboard band
+        hood_row = r + 1
+    mask = np.zeros((h, w), np.uint8)
+    if hood_row is not None:
+        mask[max(0, hood_row - 4):, :] = 255  # a few rows of margin above the hood line
+    overlay = (still & (grad > 25)).astype(np.uint8) * 255  # static AND textured: stickers, text, mounts
+    overlay = cv2.morphologyEx(overlay, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    overlay = cv2.dilate(overlay, np.ones((9, 9), np.uint8))
+    # keep only sizeable blobs (scattered still texture on a distant building is not an overlay)
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(overlay)
+    for k in range(1, n):
+        if stats[k, cv2.CC_STAT_AREA] >= 0.002 * h * w:
+            mask[lab == k] = 255
+    return mask, hood_row
+
+
+def drop_static_boxes(frames: list[list[DetObject]], mask: np.ndarray, hood_row: int | None) -> None:
+    """Remove vehicle/person boxes that sit mostly on the camera car's own hood/dashboard (a mount or sticker seen as
+    a 'car'). Only the hood band vetoes a box: a vehicle followed at a steady gap is also nearly still in the image."""
+    if hood_row is None:
+        return
+    mask = mask.copy()
+    mask[: max(0, hood_row - 4), :] = 0
+    for objs in frames:
+        keep = []
+        for o in objs:
+            if o.cls in VEHICLE_CLASSES or o.cls == "person":
+                x1, y1, x2, y2 = (int(round(c)) for c in o.bbox)
+                region = mask[max(0, y1):max(0, y2), max(0, x1):max(0, x2)]
+                if region.size and float(region.mean()) / 255 > 0.5:
+                    continue
+            keep.append(o)
+        objs[:] = keep
+
+
 # ------------------------------------------------------------------ runner
 def detect(case_dir: Path, detector: Detector | None = None) -> Detections:
     vinfo = VideoInfo.model_validate(json.loads((case_dir / "video.json").read_text()))
@@ -284,6 +356,15 @@ def detect(case_dir: Path, detector: Detector | None = None) -> Detections:
         if k % 5 == 0:
             write_status(case_dir, "detecting", 100 * (k + 1) / max(1, n), f"Detecting vehicles and signals ({k + 1}/{n})")
     raw_frames += [[] for _ in range(n - len(raw_frames))]
+    # Static regions from the frames before the impact (after it the camera is often knocked around).
+    pre = [p for f, p in zip(manifest.frames, paths) if f.t < manifest.impact_t_clip - 0.3] or paths
+    sample = [cv2.imread(str(p), cv2.IMREAD_GRAYSCALE) for p in pre[:30]]  # consecutive frames: true frame-to-frame change
+    sample = [g for g in sample if g is not None]
+    hood_row = None
+    if len(sample) >= 3:
+        mask, hood_row = static_mask(sample)
+        cv2.imwrite(str(case_dir / "static_mask.png"), mask)
+        drop_static_boxes(raw_frames, mask, hood_row)
     frames = clean_tracks(raw_frames, vinfo.width)
 
     # Traffic-light colour per box, then a vote along each light's track.
@@ -308,7 +389,7 @@ def detect(case_dir: Path, detector: Detector | None = None) -> Detections:
         evidence_sha256=vinfo.evidence_sha256, fps=manifest.fps, width=vinfo.width, height=vinfo.height,
         model=MODEL_NAME if det is yolo_detector else getattr(det, "__name__", "custom"),
         frames=[DetFrame(i=f.i, t=f.t, objects=objs) for f, objs in zip(manifest.frames, frames)],
-        tracks=summarize(frames),
+        tracks=summarize(frames), hood_row=hood_row,
     )
 
 

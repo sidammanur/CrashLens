@@ -49,7 +49,7 @@ rules:
         - {fact: turning_left, exists: true}
         - {fact: oncoming_ttc_s, field: ttc_s, lt: 4.0}
         - {fact: signal_state_at_entry, field: signal_state, ne: green_arrow, optional: true}
-    explain: "{driver} turned left while {other} was {ttc_s:.1f} s away — close enough to be an immediate hazard."
+    explain: "{driver} turned left while {other} was {ttc_s:.1f} s away, close enough to be an immediate hazard."
 
   - id: follow_too_close
     title: Followed too closely

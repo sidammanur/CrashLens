@@ -16,11 +16,13 @@ const field = 'w-full rounded-sm border border-slate-700 bg-slate-900 px-2 py-1.
 interface Props {
   onUploaded: (id: string) => void
   onOpen: (id: string) => void
+  /** A file already chosen elsewhere (the top bar's button, or dropped on a case page). */
+  initialFile?: File | null
 }
 
-export function UploadScreen({ onUploaded, onOpen }: Props) {
-  const [file, setFile] = useState<File | null>(null)
-  const [fileError, setFileError] = useState<string | null>(null)
+export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) {
+  const [file, setFile] = useState<File | null>(() => (initialFile && !validateFile(initialFile) ? initialFile : null))
+  const [fileError, setFileError] = useState<string | null>(() => (initialFile ? validateFile(initialFile) : null))
   const [dragging, setDragging] = useState(false)
   const [location, setLocation] = useState<CaseMeta['location_type']>('intersection_signal')
   const [vehicle, setVehicle] = useState<'A' | 'B'>('A')
@@ -63,13 +65,13 @@ export function UploadScreen({ onUploaded, onOpen }: Props) {
 
   const busy = progress !== null
   return (
-    <div className="grid gap-8 pt-2 lg:grid-cols-[minmax(0,640px)_minmax(260px,1fr)]">
+    <div className="max-w-2xl space-y-8 pt-2">
       <form onSubmit={submit} className="space-y-5" aria-label="Upload dashcam video">
         <div
           onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
-          className={`rounded border-2 border-dashed p-6 text-center transition-colors ${dragging ? 'border-amber-400 bg-amber-400/5' : 'border-slate-700'}`}
+          className={`border-2 border-dashed p-8 text-center ${dragging ? 'border-amber-400 bg-slate-900' : 'border-slate-700 bg-slate-950'}`}
         >
           <input
             ref={picker} id="video-file" type="file" accept={ACCEPT} className="sr-only" disabled={busy}
@@ -78,11 +80,14 @@ export function UploadScreen({ onUploaded, onOpen }: Props) {
           {file ? (
             <p className="text-sm"><span className="font-mono">{file.name}</span> · {(file.size / 1024 / 1024).toFixed(1)} MB</p>
           ) : (
-            <p className="text-sm text-slate-400">Drop your dashcam clip here (.mp4 or .mov, up to 200 MB and 65 s)</p>
+            <>
+              <p className="font-serif text-lg">Drop your dashcam video here</p>
+              <p className="mt-1 text-sm text-slate-400">.mp4 or .mov, up to 2 GB and 30 minutes. A long recording is cropped to the crash automatically.</p>
+            </>
           )}
           <label
             htmlFor="video-file"
-            className="mt-3 inline-block cursor-pointer rounded-sm border border-slate-600 px-3 py-1.5 text-sm hover:bg-slate-800 focus-within:ring-2"
+            className="mt-4 inline-block cursor-pointer border border-slate-300 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-slate-200 focus-within:ring-2"
           >
             {file ? 'Choose a different file' : 'Choose a file'}
           </label>
@@ -133,7 +138,7 @@ export function UploadScreen({ onUploaded, onOpen }: Props) {
               role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100}
               aria-valuenow={Math.round(progress * 100)} className="h-2 overflow-hidden rounded-sm bg-slate-800"
             >
-              <div className="h-full bg-amber-400 transition-[width]" style={{ width: `${progress * 100}%` }} />
+              <div className="h-full bg-amber-400" style={{ width: `${progress * 100}%` }} />
             </div>
             <p className="text-xs text-slate-400">{done ? 'Uploaded.' : `Uploading… ${Math.round(progress * 100)}%`}</p>
           </div>

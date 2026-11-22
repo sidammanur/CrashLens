@@ -21,6 +21,7 @@ G = 9.81
 T_REACT = 1.5  # perception-reaction time, s (engineering standard)
 MU = {"dry": 0.7, "wet": 0.4}
 BRAKE_DECEL = 3.0  # m/s^2: a firm brake
+OBSERVED_SIGMA = 0.6  # m: less certain samples are extrapolated or far away (depth error grows with distance squared)
 
 
 def _arr(track: list[dict], key: str) -> np.ndarray:
@@ -84,6 +85,24 @@ def state_at(states: Sequence[dict], t: float) -> str:
     return cur
 
 
+def state_near(states: Sequence[dict], t: float, reach: float = 2.0) -> tuple[str, float]:
+    """State at t; if unknown there, the nearest known state within `reach` seconds (signal phases last much
+    longer than that). Returns (state, distance in seconds to the reading used)."""
+    s = state_at(states, t)
+    if s != "unknown":
+        return s, 0.0
+    best = ("unknown", float("inf"))
+    for i, p in enumerate(states):
+        if p["s"] == "unknown":
+            continue
+        start = p["t"]
+        end = states[i + 1]["t"] if i + 1 < len(states) else float("inf")
+        d = 0.0 if start <= t <= end else min(abs(t - start), abs(t - end))
+        if d < best[1]:
+            best = (p["s"], d)
+    return best if best[1] <= reach else ("unknown", float("inf"))
+
+
 def heading_change(tr: Tracks, actor: Actor) -> tuple[float, float | None]:
     """Signed heading change (deg, + = left) from the start to the impact, and when the turn began (> 10 deg)."""
     h = np.unwrap(tr.get(actor, "heading"))
@@ -110,6 +129,12 @@ def left_turn(tr: Tracks, actor: Actor, other: Actor, lane_w: float) -> tuple[fl
     k = tr.k_imp
     left = -(x[: k + 1] - x[0]) * math.sin(h0) + (y[: k + 1] - y[0]) * math.cos(h0)  # displacement to its left
     if float(left[-1]) < 0.5 * lane_w:
+        return None
+    # A left turn across traffic crosses the road's centre line (template coords: the road through the origin
+    # along the vehicle's approach). Drift within its own half of the road is not a turn.
+    lat0 = -x[0] * math.sin(h0) + y[0] * math.cos(h0)
+    lat_k = -x[k] * math.sin(h0) + y[k] * math.cos(h0)
+    if not (lat0 < 0 <= lat_k):
         return None
     start = next((float(t[i]) for i in range(k + 1) if left[i] > 0.3), t_turn)
     return total, (start if start is not None else float(t[k]))
@@ -143,9 +168,9 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
     if meta.posted_limit_mph:
         for actor in ("A", "B"):
             t0, t1 = max(0.0, t_imp - 2.0), max(0.0, t_imp - 0.3)
-            t, sp = tr.get(actor, "t"), tr.get(actor, "speed")
-            m = (t >= t0) & (t <= t1)
-            if not m.any():
+            t, sp, sg = tr.get(actor, "t"), tr.get(actor, "speed"), tr.get(actor, "sigma")
+            m = (t >= t0) & (t <= t1) & (sg < OBSERVED_SIGMA)
+            if m.sum() < 3:
                 continue
             mph = float(np.mean(sp[m])) * MPH
             facts.append(Fact(
@@ -166,7 +191,7 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
                 continue
             t_cross = stop_line_crossing(tr, actor, off)
             t_eval = t_cross if t_cross is not None else max(0.0, t_imp - 0.5)
-            state = state_at(sig["states"], t_eval)
+            state, gap_s = state_near(sig["states"], t_eval)
             if state == "unknown":
                 continue
             seen = sig["id"] not in inferred
@@ -177,6 +202,8 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
                 conf = 0.55 + 0.4 * agree
             else:
                 conf = 0.55  # inferred from the other approach's phase, not seen directly
+            if gap_s > 0:
+                conf *= 0.85  # the light was read up to 2 s away from the crossing, not at it
             facts.append(Fact(
                 id=nid(), actor=actor, type="signal_state_at_entry", t=round(t_eval, 2),
                 value={"signal_state": state, "crossed_stop_line": t_cross is not None},
@@ -260,12 +287,25 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
                 evidence={"frames": tr.frames(tg - 0.2, tg + 0.2), "method": "bumper-to-bumper gap / follower speed, 3 s before impact"},
             ))
 
-    # --- braking onset (first deceleration over 3 m/s^2 in the 4 s before impact)
+    # --- braking onset: first deceleration over 3 m/s^2 in the 4 s before impact that is sustained for 0.3 s,
+    # sheds at least 2.5 m/s within a second, and happens while the vehicle is actually observed
     for actor in ("A", "B"):
-        t, sp = tr.get(actor, "t"), tr.get(actor, "speed")
+        t, sp, sg = tr.get(actor, "t"), tr.get(actor, "speed"), tr.get(actor, "sigma")
         acc = np.gradient(sp, t)
-        win = np.where((t >= t_imp - 4.0) & (t <= t_imp))[0]
-        onset = next((float(t[i]) for i in win if acc[i] < -BRAKE_DECEL), None)
+        hold = max(1, int(round(0.3 * tr.fps)))
+        # The smoother needs time to settle after a vehicle is first seen clearly; a "deceleration" right at the
+        # start of the observed span is that settling, not braking.
+        seen = np.where(sg < OBSERVED_SIGMA)[0]
+        settled = float(t[seen[0]]) + 0.4 if seen.size else float("inf")
+        win = np.where((t >= max(t_imp - 4.0, settled)) & (t <= t_imp - 0.1))[0]
+        onset = None
+        for i in win:
+            j = min(len(t) - 1, i + hold)
+            k1 = min(len(t) - 1, i + int(tr.fps))
+            if (sg[i] < OBSERVED_SIGMA and np.all(acc[i:j + 1] < -BRAKE_DECEL) and sp[i] - sp[k1] >= 2.5
+                    and t[k1] <= t_imp + 0.05):
+                onset = float(t[i])
+                break
         if onset is not None:
             facts.append(Fact(
                 id=nid(), actor=actor, type="braking_onset", t=round(onset, 2),

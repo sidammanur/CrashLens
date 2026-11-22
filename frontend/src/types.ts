@@ -195,11 +195,25 @@ export interface ImpactSignal {
   threshold: number
 }
 
+export interface ImpactCandidate {
+  t: number // jolt onset, seconds into the original video
+  score: number
+}
+
+/** Automatic excerpt around the crash for long footage (crop.mp4); times are seconds into the original video. */
+export interface CropInfo {
+  start_s: number
+  end_s: number
+  around_t: number
+}
+
 export interface ImpactInfo {
   evidence_sha256: string
   auto_t: number | null
   signals: { visual: ImpactSignal; audio: ImpactSignal | null }
   confirmed_t: number | null
+  candidates?: ImpactCandidate[] // strongest first
+  crop?: CropInfo | null
 }
 
 export interface VideoInfo {
@@ -263,6 +277,7 @@ export interface Detections {
   model: string
   frames: DetFrame[]
   tracks: TrackSummary[]
+  hood_row?: number | null // first image row of the camera car's hood (not road)
 }
 
 export interface OtherVehiclePick {
@@ -277,6 +292,9 @@ export interface CalibrationRequest {
   width_m: number
   length_m: number
   other: OtherVehiclePick | null
+  frame?: number // the frame the corners were placed on
+  mode?: 'dashes' | 'width_only'
+  hfov_deg?: number
 }
 
 export interface Calibration extends CalibrationRequest {
@@ -299,6 +317,7 @@ export interface ReconReport {
   signals_inferred: string[]
   confidence: number
   warnings: string[]
+  corners_snapped?: number
 }
 
 export interface LightReadings {

@@ -236,11 +236,26 @@ class ImpactSignals(BaseModel):
     audio: ImpactSignal | None  # None: audio cue unavailable (no ffmpeg / no audio track)
 
 
+class ImpactCandidate(BaseModel):
+    t: float  # onset of the jolt, seconds into the original video
+    score: float  # robust z-score of the peak
+
+
+class CropInfo(BaseModel):
+    """The automatic excerpt around the crash (crop.mp4); times are seconds into the original video."""
+
+    start_s: float
+    end_s: float
+    around_t: float
+
+
 class ImpactInfo(BaseModel):
     evidence_sha256: str
     auto_t: float | None
     signals: ImpactSignals
     confirmed_t: float | None = None
+    candidates: list[ImpactCandidate] = Field(default_factory=list)  # strongest first; auto_t is the first
+    crop: CropInfo | None = None
 
 
 class ImpactConfirm(BaseModel):
@@ -314,6 +329,7 @@ class Detections(BaseModel):
     model: str
     frames: list[DetFrame]
     tracks: list[TrackSummary]  # vehicle tracks only, longest first
+    hood_row: int | None = None  # first image row of the camera car's own hood/dashboard (None: none visible)
 
 
 class OtherVehiclePick(BaseModel):
@@ -330,6 +346,11 @@ class CalibrationRequest(BaseModel):
     width_m: float = Field(ge=1.5, le=6.0)
     length_m: float = Field(ge=1.0, le=60.0)
     other: OtherVehiclePick | None = None
+    frame: int = Field(default=0, ge=0)  # the frame the corners were placed on (used to snap them to the paint)
+    # "dashes": length_m is a known distance along the lane (a dash cycle). "width_only": the lane has no dashes;
+    # the distance between the near and far points is computed from the lane width and an assumed lens angle.
+    mode: Literal["dashes", "width_only"] = "dashes"
+    hfov_deg: float = Field(default=110.0, ge=60.0, le=170.0)
 
 
 class Calibration(CalibrationRequest):
@@ -354,3 +375,4 @@ class ReconReport(BaseModel):
     signals_inferred: list[str]  # signal ids whose state was inferred from the phase, not seen
     confidence: float = Field(ge=0.0, le=1.0)
     warnings: list[str]
+    corners_snapped: int = 0  # calibration corners moved onto the lane paint (0-4)
