@@ -91,7 +91,16 @@ same machine): **MPS 25.7 ms, CPU 103.5 ms, s = 4.03**. With (a) on, the 420 YOL
 **1 / (0.19 + 0.81 / 4.03) = 2.55×** in favour of MPS. Accuracy should be unaffected apart from floating-point
 differences between the two backends.
 
-**Measured.** PENDING (next commit).
+**Measured.** Same commit `589ec4a`, same machine and power state, (a) on in both:
+`results/bench_b-mps_589ec4a.md` **20.79 s** vs `results/bench_b-cpu_589ec4a.md` **56.28 s**:
+MPS is **2.71× faster end to end** (predicted 2.55×). Detection alone: 46.68 → 12.01 s = 3.89× (microbenchmark
+predicted 4.03×). Accuracy identical on both devices (`results/eval_synthetic_noise1.5_seed1_device-{mps,cpu}_frames-memory_589ec4a.md`):
+3/3 verdicts, own-speed median error 2.5 / 1.2 / 3.3 %.
+
+**Why the end-to-end prediction was low.** The prediction assumed the non-YOLO part of detection (ByteTrack,
+NMS, light colour, hood mask) costs the same on both devices. It doesn't quite: on the CPU run those steps compete
+for the same cores as inference, and reconstruction also got slower (7.36 → 7.95 s) because the machine ran hotter
+for longer. Per-pass the microbenchmark was close (4.03× vs 3.89×), so the model of the GPU itself held.
 
 **In plain English.** The detector is a big stack of multiplications that can all happen at once. The GPU has
 hundreds of small calculators built for exactly that; the CPU has ten big ones built for doing different things in
