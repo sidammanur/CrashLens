@@ -27,3 +27,6 @@ gan-harness/screenshots/
 
 # Model weights (downloaded on first run)
 backend/models/
+
+# Personal planning docs
+CrashLens_Portfolio_Action_Plan.pdf
