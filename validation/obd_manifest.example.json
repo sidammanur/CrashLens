@@ -1,0 +1,20 @@
+{
+ "_note": "Copy to validation/obd_manifest.json (gitignored) and fill in one entry per recorded drive.",
+ "clips": [
+  {
+   "clip": "drive-01",
+   "case_id": "<case id from the app>",
+   "log": "validation/logs/drive-01.csv",
+   "sync": {
+    "video_t": 3.2,
+    "log_t": 41.7
+   },
+   "conditions": {
+    "light": "day",
+    "surface": "dry",
+    "road": "city"
+   },
+   "note": "sync = car starts rolling from the stop at the first light"
+  }
+ ]
+}

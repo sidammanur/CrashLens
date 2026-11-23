@@ -3,13 +3,14 @@
 #   make demo    run the app with the cached demo case (no GPU, no video processing, no API key)
 #   make dev     run the app for real uploads
 #   make test    backend + frontend tests
-#   make eval    end-to-end accuracy against the rendered ground-truth samples
+#   make eval    end-to-end accuracy against the rendered ground-truth samples (results/ with the git SHA)
+#   make kitti-download / eval-kitti / eval-obd   real-world own-speed validation (see README, Validation)
 
 PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test eval
+.PHONY: setup demo dev test eval eval-kitti eval-obd kitti-download
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -30,4 +31,13 @@ test:
 	cd frontend && npx vitest run
 
 eval:
-	$(BIN)/python backend/scripts/eval_samples.py --noise 1.5
+	cd backend && .venv/bin/python scripts/eval_samples.py --noise 1.5
+
+kitti-download:
+	cd backend && .venv/bin/python scripts/kitti_download.py $(ARGS)
+
+eval-kitti:
+	cd backend && .venv/bin/python scripts/eval_kitti.py $(ARGS)
+
+eval-obd:
+	cd backend && .venv/bin/python scripts/eval_obd.py $(ARGS)

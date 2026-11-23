@@ -1,0 +1,95 @@
+{
+ "_note": "Starter list of KITTI raw drives (check each exists on https://www.cvlibs.net/datasets/kitti/raw_data.php). Fill in conditions from that page (category: city/residential/road) and what you see (light, surface); 'unknown' is reported as its own group.",
+ "drives": [
+  {
+   "drive": "2011_09_26_drive_0001",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "note": ""
+  },
+  {
+   "drive": "2011_09_26_drive_0002",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "note": ""
+  },
+  {
+   "drive": "2011_09_26_drive_0005",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "note": ""
+  },
+  {
+   "drive": "2011_09_26_drive_0009",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "note": ""
+  },
+  {
+   "drive": "2011_09_26_drive_0011",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "note": ""
+  },
+  {
+   "drive": "2011_09_26_drive_0013",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "note": ""
+  },
+  {
+   "drive": "2011_09_26_drive_0014",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "note": ""
+  },
+  {
+   "drive": "2011_09_26_drive_0015",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "note": ""
+  },
+  {
+   "drive": "2011_09_26_drive_0017",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "note": ""
+  },
+  {
+   "drive": "2011_09_26_drive_0018",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "note": ""
+  }
+ ]
+}
