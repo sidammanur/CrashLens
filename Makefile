@@ -80,3 +80,15 @@ bench-ladder:
 	$(MAKE) bench LABEL=Lg-pipeline FLAGS="$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1 CRASHLENS_PIPELINE=1"
 	$(MAKE) bench LABEL=Lg-pipeline-ego05 FLAGS="$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1 CRASHLENS_EGO_SCALE=0.5 CRASHLENS_PIPELINE=1"
 	$(MAKE) bench LABEL=Lz-baseline-end FLAGS=""
+
+# Interleaved version of the ladder (drift-proof speedups): every config once per round, 5 rounds. ~35 minutes.
+bench-rr:
+	cd backend && .venv/bin/python scripts/bench.py --runs 5 --round-robin \
+		"baseline=" \
+		"a-memframes=$(L)" \
+		"c-single-pass=$(L) CRASHLENS_YOLO_BATCH=1" \
+		"d-coreml-ane=$(L) CRASHLENS_COREML=ane" \
+		"e-vecproj=$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1" \
+		"f-ego05=$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1 CRASHLENS_EGO_SCALE=0.5" \
+		"g-pipeline=$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1 CRASHLENS_PIPELINE=1" \
+		"all-but-d=$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1 CRASHLENS_EGO_SCALE=0.5 CRASHLENS_PIPELINE=1"
