@@ -1,0 +1,166 @@
+{
+ "git_sha": "acc92f7",
+ "dirty": false,
+ "created_at": "2026-11-23T09:43:22+00:00",
+ "command": "python scripts/eval_samples.py --noise 3 --seed 2",
+ "perf_flags": {
+  "CRASHLENS_FRAMES": "memory",
+  "CRASHLENS_YOLO_BATCH": "1"
+ },
+ "machine": {
+  "os": "macOS-26.6.2-arm64-arm-64bit",
+  "arch": "arm64",
+  "python": "3.11.18",
+  "chip": "Apple M5",
+  "cpu_cores_total": 10,
+  "cpu_cores_performance": 4,
+  "cpu_cores_efficiency": 6,
+  "ram_gb": 24.0,
+  "gpu_cores": 10,
+  "os_version": "26.6.2",
+  "power": "AC Power",
+  "versions": {
+   "numpy": "2.4.6",
+   "opencv": "4.11.0",
+   "torch": "2.15.0",
+   "ultralytics": "8.3.120",
+   "coremltools": null
+  }
+ },
+ "kind": "synthetic rendered samples (exact ground truth)",
+ "rows": [
+  {
+   "clip": "left-turn",
+   "conditions": {
+    "light": "day",
+    "surface": "dry",
+    "road": "intersection_signal"
+   },
+   "n": 142,
+   "mae_mph": 5.06,
+   "median_pct": 9.7,
+   "max_abs_mph": 10.56,
+   "verdict_correct": false,
+   "split": null,
+   "reason": "ego frames measured 45/69"
+  },
+  {
+   "clip": "rear-end",
+   "conditions": {
+    "light": "day",
+    "surface": "dry",
+    "road": "multilane_road"
+   },
+   "n": 142,
+   "mae_mph": 5.67,
+   "median_pct": 14.7,
+   "max_abs_mph": 7.5,
+   "verdict_correct": true,
+   "split": {
+    "A": 1.0,
+    "B": 0.0
+   },
+   "reason": "ego frames measured 43/69"
+  },
+  {
+   "clip": "red-light",
+   "conditions": {
+    "light": "day",
+    "surface": "dry",
+    "road": "intersection_signal"
+   },
+   "n": 142,
+   "mae_mph": 3.01,
+   "median_pct": 8.0,
+   "max_abs_mph": 6.13,
+   "verdict_correct": true,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "reason": "ego frames measured 46/69"
+  }
+ ],
+ "summary": {
+  "overall": {
+   "clips": 3,
+   "mae_mph": 4.58,
+   "median_pct": 9.7,
+   "worst": {
+    "clip": "rear-end",
+    "median_pct": 14.7,
+    "mae_mph": 5.67,
+    "reason": "ego frames measured 43/69"
+   }
+  },
+  "by_condition": {
+   "light=day": {
+    "clips": 3,
+    "mae_mph": 4.58,
+    "median_pct": 9.7,
+    "worst": {
+     "clip": "rear-end",
+     "median_pct": 14.7,
+     "mae_mph": 5.67,
+     "reason": "ego frames measured 43/69"
+    }
+   },
+   "surface=dry": {
+    "clips": 3,
+    "mae_mph": 4.58,
+    "median_pct": 9.7,
+    "worst": {
+     "clip": "rear-end",
+     "median_pct": 14.7,
+     "mae_mph": 5.67,
+     "reason": "ego frames measured 43/69"
+    }
+   },
+   "road=intersection_signal": {
+    "clips": 2,
+    "mae_mph": 4.04,
+    "median_pct": 8.8,
+    "worst": {
+     "clip": "left-turn",
+     "median_pct": 9.7,
+     "mae_mph": 5.06,
+     "reason": "ego frames measured 45/69"
+    }
+   },
+   "road=multilane_road": {
+    "clips": 1,
+    "mae_mph": 5.67,
+    "median_pct": 14.7,
+    "worst": {
+     "clip": "rear-end",
+     "median_pct": 14.7,
+     "mae_mph": 5.67,
+     "reason": "ego frames measured 43/69"
+    }
+   }
+  }
+ },
+ "b_position_error_by_distance": {
+  "0-10 m": {
+   "n": 8,
+   "median_m": 4.31,
+   "p90_m": 4.65
+  },
+  "10-20 m": {
+   "n": 51,
+   "median_m": 2.99,
+   "p90_m": 3.54
+  },
+  "20-40 m": {
+   "n": 159,
+   "median_m": 3.69,
+   "p90_m": 3.88
+  },
+  "40-60 m": {
+   "n": 49,
+   "median_m": 6.97,
+   "p90_m": 10.68
+  }
+ },
+ "verdicts_correct": "2/3"
+}

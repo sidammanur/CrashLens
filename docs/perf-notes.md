@@ -135,7 +135,26 @@ batch 8 relative to batch 1. The launch-overhead hypothesis is rejected before t
 frame already fills the GPU, so there is little idle time for batching to recover, and larger batches add memory
 traffic (letterboxing and stacking N 1280-px tensors) without adding parallelism the GPU can use.
 
-**Measured.** PENDING (next commit).
+**Measured.** Commit `acc92f7`, same machine and power state, (a) on, compared with (b)'s MPS run on `589ec4a`:
+
+| Config | Total (s) | Detection (s) | Peak RSS (MB) | Speedup vs (b) |
+|---|---|---|---|---|
+| (b) two passes, MPS | 20.79 | 12.01 | 1867 | 1.00× |
+| (c) one pass, batch 1 | **15.73** | **6.53** | 1863 | **1.32×** (predicted 1.35×) |
+| (c) batch 4 | 16.15 | 7.10 | 1928 | 1.29× |
+| (c) batch 8 | 17.72 | 7.48 | 1948 | 1.17× |
+| (c) batch 16 | 16.08 | 7.22 | 1994 | 1.29× |
+
+Files: `results/bench_c-batch{1,4,8,16}_acc92f7.md`. Batching is slower than batch 1 at every size, as the
+microbenchmark predicted, and costs memory. **Batch 1 is the setting to use**; the switch stays for other hardware.
+
+Accuracy, full click-noise sweep with (a)+(c) on (`results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_frames-memory_yolo_batch-1_acc92f7.md`):
+±1.5 px: 9/9 verdicts (baseline 9/9), own-speed median error 0.5–7.0 % (baseline 0.5–6.8 %); ±3 px: **8/9**
+(baseline 7/9; the one miss is "insufficient evidence", not a wrong charge), 0.5–14.7 % (baseline 0.5–14.4 %).
+Fixing the double tracker update didn't cost accuracy and recovered one abstention.
+
+**Why slightly under the prediction.** The prediction counted only network time. ByteTrack now runs in our Python
+loop rather than inside Ultralytics' callback, and NMS still runs once per frame on the CPU; both stay.
 
 **In plain English.** We were running the neural network twice on every frame and throwing one answer away (and
 the second run was secretly messing with the tracker). Running it once and handing those same boxes to the
