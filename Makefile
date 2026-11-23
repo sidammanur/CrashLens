@@ -10,7 +10,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export eval-kitti eval-obd kitti-download
+.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export bench-ladder eval-kitti eval-obd kitti-download
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -63,3 +63,20 @@ coreml-export:
 	test -d backend/.export-venv || $(PY) -m venv backend/.export-venv
 	backend/.export-venv/bin/pip install -q "torch==2.7.0" "torchvision==0.22.0" "ultralytics==8.3.120" "coremltools==9.0" "numpy<2.3"
 	cd backend/models && ../.export-venv/bin/python -c "from ultralytics import YOLO; YOLO('yolo11s.pt').export(format='coreml', imgsz=[736, 1280], half=True, nms=False)"
+
+# Every configuration of the optimisation ladder on the current commit, back to back, bracketed by baselines to
+# detect drift. Run on AC power with nothing else running. ~35 minutes.
+L := CRASHLENS_FRAMES=memory
+bench-ladder:
+	$(MAKE) bench LABEL=L0-baseline FLAGS=""
+	$(MAKE) bench LABEL=La-memframes FLAGS="$(L)"
+	$(MAKE) bench LABEL=Lb-cpu FLAGS="$(L) CRASHLENS_DEVICE=cpu"
+	$(MAKE) bench LABEL=Lc-batch1 FLAGS="$(L) CRASHLENS_YOLO_BATCH=1"
+	$(MAKE) bench LABEL=Lc-batch8 FLAGS="$(L) CRASHLENS_YOLO_BATCH=8"
+	$(MAKE) bench LABEL=Ld-coreml-ane FLAGS="$(L) CRASHLENS_COREML=ane"
+	$(MAKE) bench LABEL=Le-vecproj FLAGS="$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1"
+	$(MAKE) bench LABEL=Lf-ego05 FLAGS="$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1 CRASHLENS_EGO_SCALE=0.5"
+	$(MAKE) bench LABEL=Lf-ego075 FLAGS="$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1 CRASHLENS_EGO_SCALE=0.75"
+	$(MAKE) bench LABEL=Lg-pipeline FLAGS="$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1 CRASHLENS_PIPELINE=1"
+	$(MAKE) bench LABEL=Lg-pipeline-ego05 FLAGS="$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1 CRASHLENS_EGO_SCALE=0.5 CRASHLENS_PIPELINE=1"
+	$(MAKE) bench LABEL=Lz-baseline-end FLAGS=""

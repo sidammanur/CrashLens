@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import json
 import logging
+import queue
+import threading
 from pathlib import Path
 
-from .. import db
+from .. import db, perf
 from ..schemas import Calibration, CaseMeta, Detections, FramesManifest, ReconReport, Scene
 from . import facts as facts_stage
 from . import frames as frames_stage
@@ -49,7 +51,45 @@ def recrop_if_needed(case_dir: Path) -> None:
     write_json_atomic(case_dir / "impact.json", impact.model_dump())
 
 
+def _pipelined_extract_and_detect(case_dir: Path) -> None:
+    """(g) Decode frames in a producer thread while detection consumes them through a bounded queue. OpenCV's
+    decoder and PyTorch both release the GIL, so the two stages really do overlap."""
+    q: queue.Queue = queue.Queue(maxsize=8)
+    done = object()
+    result: dict[str, bool] = {}
+
+    def produce() -> None:
+        try:
+            with timed(case_dir, "extract_frames"):
+                result["ok"] = frames_stage.run_extract(case_dir, sink=q, final_status=False)
+        finally:
+            q.put(done)
+
+    def frames():
+        while (f := q.get()) is not done:
+            yield f
+
+    th = threading.Thread(target=produce, name="extract", daemon=True)
+    th.start()
+
+    def wait() -> bool:
+        th.join()
+        return bool(result.get("ok"))
+
+    with timed(case_dir, "detect_track"):  # includes the overlapped extraction (see perf-notes, entry g)
+        ok = perception.run_detect(case_dir, stream=frames(), wait=wait)
+    if ok:
+        try:
+            with timed(case_dir, "crop_excerpt"):
+                recrop_if_needed(case_dir)
+        except Exception:  # noqa: BLE001
+            log.exception("re-crop failed")
+
+
 def extract_and_detect(case_dir: Path) -> None:
+    if perf.pipelined():
+        _pipelined_extract_and_detect(case_dir)
+        return
     with timed(case_dir, "extract_frames"):
         ok = frames_stage.run_extract(case_dir)
     if ok:

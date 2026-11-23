@@ -275,3 +275,21 @@ def test_coreml_switch_values_and_missing_model(monkeypatch, tmp_path):
     monkeypatch.setattr(pc, "MODELS_DIR", tmp_path)
     with pytest.raises(FileNotFoundError, match="coreml-export"):
         pc._coreml_model("ane")
+
+
+def test_pipelined_extraction_and_detection(clip, monkeypatch):
+    """(g) CRASHLENS_PIPELINE=1: detection consumes decoded frames while extraction runs; same end state as serial."""
+    seen = []
+
+    def recording_detector(sources):
+        for s in sources:
+            seen.append(type(s).__name__)
+            yield []
+
+    monkeypatch.setenv("CRASHLENS_PIPELINE", "1")
+    monkeypatch.setattr(pc, "DETECTOR", recording_detector)
+    case = _ready_case(clip)  # asserts the case ends in awaiting_calibration
+    frames = client.get(f"/cases/{case}/frames-info").json()
+    dets = client.get(f"/cases/{case}/detections").json()
+    assert len(seen) == len(frames["frames"]) == len(dets["frames"]) and set(seen) == {"ndarray"}
+    assert client.post(f"/cases/{case}/calibration", json=GOOD).status_code in (200, 202, 422)
