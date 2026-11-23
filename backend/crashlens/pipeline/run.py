@@ -5,9 +5,6 @@ from __future__ import annotations
 
 import json
 import logging
-import platform
-import time
-from contextlib import contextmanager
 from pathlib import Path
 
 from .. import db
@@ -16,31 +13,13 @@ from . import facts as facts_stage
 from . import frames as frames_stage
 from . import perception
 from .reconstruct import ReconstructionError, reconstruct
-from .status import write_json_atomic, write_status
+from .status import timed, write_json_atomic, write_status
 
 log = logging.getLogger(__name__)
 
 # Outputs that depend on the frames; cleared whenever frames are re-extracted.
 DERIVED = ("static_mask.png", "detections.json", "calibration.json", "scene.json", "recon.json", "facts.json", "lights.json",
            "render.json", "render.mp4")
-
-
-@contextmanager
-def timed(case_dir: Path, stage: str):
-    """Wall-clock time of one pipeline stage, merged into timings.json (the performance baseline)."""
-    t0 = time.perf_counter()
-    try:
-        yield
-    finally:
-        path = case_dir / "timings.json"
-        try:
-            data = json.loads(path.read_text()) if path.is_file() else {}
-        except (OSError, ValueError):
-            data = {}
-        data.setdefault("stages", {})[stage] = round(time.perf_counter() - t0, 4)
-        data["machine"] = {"platform": platform.platform(), "processor": platform.processor() or platform.machine(),
-                           "python": platform.python_version()}
-        write_json_atomic(path, data)
 
 
 def clear_derived(case_dir: Path, keep_detections: bool = False) -> None:

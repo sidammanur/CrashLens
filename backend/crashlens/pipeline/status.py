@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import tempfile
+import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -52,3 +55,21 @@ def read_status(case_dir: Path) -> Status | None:
         if age > STALE_AFTER_S:
             return Status(stage="failed", percent=0, message=INTERRUPTED, updated_at=st.updated_at)
     return st
+
+
+@contextmanager
+def timed(case_dir: Path, stage: str):
+    """Wall-clock time of one pipeline stage, merged into timings.json (the performance baseline)."""
+    t0 = time.perf_counter()
+    try:
+        yield
+    finally:
+        path = case_dir / "timings.json"
+        try:
+            data = json.loads(path.read_text()) if path.is_file() else {}
+        except (OSError, ValueError):
+            data = {}
+        data.setdefault("stages", {})[stage] = round(time.perf_counter() - t0, 4)
+        data["machine"] = {"platform": platform.platform(), "processor": platform.processor() or platform.machine(),
+                           "python": platform.python_version()}
+        write_json_atomic(path, data)
