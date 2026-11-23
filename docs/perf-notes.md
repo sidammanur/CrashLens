@@ -70,3 +70,29 @@ than its CPU time.
 **In plain English.** We were saving each photo to disk as a JPEG and then opening it again for the detector, twice.
 Handing the detector the picture we already had in memory skips that. It's a small win because decoding a JPEG
 takes about a millisecond and the neural network takes about twenty.
+
+---
+
+## (b) YOLO on the Apple GPU (`CRASHLENS_DEVICE=auto|cpu|mps`)
+
+**Change.** The device is now an explicit switch. The original code already picked MPS whenever it existed, so the
+baseline was already on the GPU; this entry measures what the GPU buys by benchmarking the CPU counterfactual
+(`CRASHLENS_DEVICE=cpu`, with (a) on in both runs).
+
+**Hypothesis.** YOLO11s at 1280 px is ~29 GFLOPs of convolutions per frame: thousands of independent
+multiply-adds per output pixel, which a GPU's many ALUs run in parallel while the CPU's 10 cores (and their SIMD
+units) can't keep up. The model's weights (~19 MB) fit in cache-friendly chunks, so this is compute-bound, the case
+where a GPU helps most.
+
+**Prediction.** Microbenchmark (`model.predict` on one 1280×720 frame, median of 15 after 3 warm-ups,
+same machine): **MPS 25.7 ms, CPU 103.5 ms, s = 4.03**. With (a) on, the 420 YOLO passes (3 clips × 70 frames
+× 2 passes) take ≈ 420 × 25.7 ms = 10.8 s of the 21.11 s total. On the CPU they'd take ≈ 43.5 s, giving a total of
+≈ 53.8 s. Seen from the CPU run: p = 43.5 / 53.8 = 0.81 sped up by 4.03, so
+**1 / (0.19 + 0.81 / 4.03) = 2.55×** in favour of MPS. Accuracy should be unaffected apart from floating-point
+differences between the two backends.
+
+**Measured.** PENDING (next commit).
+
+**In plain English.** The detector is a big stack of multiplications that can all happen at once. The GPU has
+hundreds of small calculators built for exactly that; the CPU has ten big ones built for doing different things in
+sequence. Running the detector on the GPU is the single largest speed factor in the pipeline.
