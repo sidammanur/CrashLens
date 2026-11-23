@@ -7,10 +7,19 @@ import shutil
 import uuid
 from pathlib import Path
 
+from .. import perf
 from ..schemas import FrameEntry, FramesManifest, ImpactInfo, VideoInfo
 from . import video
 from .ingest import find_original
 from .status import write_json_atomic, write_status
+
+
+# (a) decoded frames of the most recent extraction, keyed by its frames directory (CRASHLENS_FRAMES=memory).
+_MEMORY: dict[str, list] = {}
+
+
+def cached_frames(frames_dir: Path) -> list | None:
+    return _MEMORY.get(str(frames_dir))
 
 
 def run_extract(case_dir: Path) -> bool:
@@ -26,9 +35,11 @@ def run_extract(case_dir: Path) -> bool:
         # (atomically), so the served manifest never references missing files.
         dirname = f"frames-{uuid.uuid4().hex[:8]}"
         out = case_dir / dirname
+        keep: list | None = [] if perf.memory_frames() else None
         video.extract(
             find_original(case_dir), vinfo.fps, vinfo.frame_count, src_times, out,
             on_progress=lambda f: write_status(case_dir, "extracting", 100 * f, "Extracting frames at 10 fps"),
+            keep=keep,
         )
         manifest = FramesManifest(
             evidence_sha256=vinfo.evidence_sha256, fps=video.OUT_FPS, clip_start_s=round(start, 4),
@@ -39,6 +50,9 @@ def run_extract(case_dir: Path) -> bool:
             ],
         )
         write_json_atomic(case_dir / "frames.json", manifest.model_dump())
+        if keep is not None:
+            _MEMORY.clear()  # one case at a time: ~2.7 MB per 1280x720 frame
+            _MEMORY[str(out)] = keep
         for old in case_dir.glob("frames-*"):
             if old.name != dirname:
                 shutil.rmtree(old, ignore_errors=True)

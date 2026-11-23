@@ -173,8 +173,9 @@ def window_times(impact_t: float, duration_s: float, before: float = 5.0, after:
 
 
 def extract(path: Path, fps: float, frame_count: int, src_times: list[float], out_dir: Path,
-            on_progress: Callable[[float], None] | None = None) -> None:
-    """Write the nearest source frame for each requested time as full-resolution JPEGs (000.jpg ...)."""
+            on_progress: Callable[[float], None] | None = None, keep: list | None = None) -> None:
+    """Write the nearest source frame for each requested time as full-resolution JPEGs (000.jpg ...).
+    If `keep` is a list, the decoded frames (BGR arrays, before JPEG compression) are appended to it too."""
     out_dir.mkdir(parents=True, exist_ok=True)
     wanted = [min(frame_count - 1, max(0, round(t * fps))) for t in src_times]
     cap = cv2.VideoCapture(str(path))
@@ -193,6 +194,8 @@ def extract(path: Path, fps: float, frame_count: int, src_times: list[float], ou
                 raise VideoError("could not decode frames for the requested window")
             # If decoding ended early, the last decoded frame is repeated.
             cv2.imwrite(str(out_dir / f"{n:03d}.jpg"), last, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY_FRAME])
+            if keep is not None:
+                keep.append(last)
             if on_progress:
                 on_progress((n + 1) / len(wanted))
     finally:
