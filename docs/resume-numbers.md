@@ -54,3 +54,5 @@ torch 2.15.0, OpenCV 4.11.0**. Date: **2026-11-23**. Power: noted where it matte
   interleaved run. Usable now: "3.9× detection speedup on the Apple GPU vs CPU", "1.6–1.9× by removing a duplicate
   network pass (and fixing a tracker bug it hid)", "Amdahl's-law predictions checked against measurements for 7
   optimisations, including 3 that didn't pay off and why".
+
+Practice questions on these numbers, with answers and sources: [interview-qa.md](interview-qa.md).
