@@ -191,7 +191,34 @@ From (c) batch 1 (15.73 s): YOLO is 210 passes × 25.7 ms ≈ 5.4 s, p = 0.343. 
 **1 / (0.657 + 0.343 / 2.09) = 1.22×** (≈ 12.9 s). CPU only, s = 25.7 / 41.4 = 0.62: **0.83×** (slower).
 GPU: not measurable on this machine.
 
-**Measured.** PENDING (next commit).
+**Measured.** Commit `926d778`, same machine and power state, (a) on, vs (c) batch 1 (15.73 s):
+
+| Config | Total (s) | Detection (s) | Peak RSS (MB) | vs (c) | Predicted |
+|---|---|---|---|---|---|
+| (c) PyTorch MPS, one pass | 15.73 | 6.53 | 1863 | 1.00× | |
+| (d) Core ML Neural Engine | **14.42** | **5.69** | 1765 | **1.09×** | 1.22× |
+| (d) Core ML CPU only | 18.28 | 9.50 | 1778 | 0.86× | 0.83× |
+| (d) Core ML GPU | crashes (see above) | | | | |
+
+Files: `results/bench_d-coreml-{ane,cpu}_926d778.md`.
+
+**Accuracy cost.** Full click-noise sweep on the Neural Engine
+(`results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_coreml-ane_frames-memory_926d778.md`): ±1.5 px **8/9** (PyTorch
+9/9), ±3 px 8/9 (PyTorch with (c) 8/9); own-speed median error 0.4–7.0 % and 0.5–14.5 %. The new miss
+(left turn, seed 3) is an abstention, not a wrong charge: with the FP16 model's slightly different boxes, B's
+track no longer showed enough heading change to produce the `turning_left` fact, so no primary rule fired.
+Rerunning that exact case with PyTorch (`CRASHLENS_YOLO_BATCH=1`) gives B 100 % with `turning_left` present.
+
+**Why far below the prediction.** The microbenchmark timed `predict()` calls back to back, where every MPS call
+pays the full wait for the GPU queue. Inside the pipeline, the GPU's asynchronous queue overlaps with CPU work
+(letterboxing the next frame, NMS, ByteTrack), so PyTorch-MPS's effective cost per frame was lower than 25.7 ms
+and there was less to win. Per frame, the whole detection stage went 31 → 27 ms, not 31 → 18 ms. Isolated
+microbenchmarks overstate the share of a stage that overlaps with other work: Amdahl's p has to be the time on the
+critical path, not the time the operation takes alone.
+
+**Decision.** Not the default. 1.09× faster with one extra abstention in nine runs at normal clicking accuracy is
+a worse trade than (c) alone for a tool whose output is a fault decision. Kept as a switch for batch processing,
+where throughput matters more.
 
 **In plain English.** Apple chips have a third processor, the Neural Engine, built only for running neural
 networks with half-precision numbers. Converting the detector to Apple's format lets it run there, about twice as
