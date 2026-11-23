@@ -114,7 +114,7 @@ a Linux/Windows machine with an NVIDIA GPU and has not been set up, so there is 
 
 Profiled and optimised on an Apple M5 (10-core CPU, 10-core GPU, 24 GB). Every step has a hardware hypothesis,
 an Amdahl's-law prediction made before measuring, the measured result, and the accuracy afterwards:
-**[docs/perf-notes.md](docs/perf-notes.md)**. Every quotable number and its source: [docs/resume-numbers.md](docs/resume-numbers.md). `make bench` (one configuration), `make bench-rr` (all, interleaved),
+**[docs/perf-notes.md](docs/perf-notes.md)**. Every quotable number and its source: [docs/resume-numbers.md](docs/resume-numbers.md); interview questions on the perf work: [docs/interview-qa.md](docs/interview-qa.md). `make bench` (one configuration), `make bench-rr` (all, interleaved),
 `make profile` (py-spy flame graph; needs sudo on macOS).
 
 Stage-level effects, consistent across three independent run sets:
