@@ -19,7 +19,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .. import perf
 from ..schemas import VEHICLE_CLASSES, DetFrame, DetObject, Detections, FramesManifest, TrackSummary, VideoInfo
+from . import frames as frames_stage
 from .status import write_json_atomic, write_status
 
 log = logging.getLogger(__name__)
@@ -51,8 +53,9 @@ def yolo_detector(paths: list[Path]) -> Iterable[list[RawObject]]:
     for p in paths:
         # ByteTrack ids, plus the plain detections: the tracker drops boxes it can't match yet (e.g. a car
         # filling the frame as it turns across the camera), and those are the frames that matter most.
-        rt = model.track(str(p), persist=True, tracker="bytetrack.yaml", **args)[0]
-        rp = model.predict(str(p), **args)[0]
+        src = p if isinstance(p, np.ndarray) else str(p)  # (a) an in-memory frame skips the JPEG decode
+        rt = model.track(src, persist=True, tracker="bytetrack.yaml", **args)[0]
+        rp = model.predict(src, **args)[0]
         tracked = []
         if rt.boxes is not None and rt.boxes.id is not None:
             tracked = list(zip(rt.boxes.xyxy.tolist(), rt.boxes.id.int().tolist()))
@@ -350,7 +353,10 @@ def detect(case_dir: Path, detector: Detector | None = None) -> Detections:
     det = detector or DETECTOR
     raw_frames: list[list[DetObject]] = []
     n = len(paths)
-    for k, objs in enumerate(det(paths)):
+    mem = frames_stage.cached_frames(case_dir / manifest.dir) if perf.memory_frames() else None
+    if mem is not None and len(mem) != n:
+        mem = None
+    for k, objs in enumerate(det(mem if mem is not None else paths)):
         raw_frames.append([DetObject(track=-1 if tid is None else int(tid), cls=cls, bbox=bbox, conf=round(conf, 3))
                            for tid, cls, bbox, conf in objs])
         if k % 5 == 0:
@@ -358,7 +364,10 @@ def detect(case_dir: Path, detector: Detector | None = None) -> Detections:
     raw_frames += [[] for _ in range(n - len(raw_frames))]
     # Static regions from the frames before the impact (after it the camera is often knocked around).
     pre = [p for f, p in zip(manifest.frames, paths) if f.t < manifest.impact_t_clip - 0.3] or paths
-    sample = [cv2.imread(str(p), cv2.IMREAD_GRAYSCALE) for p in pre[:30]]  # consecutive frames: true frame-to-frame change
+    if mem is not None:
+        sample = [cv2.cvtColor(mem[k], cv2.COLOR_BGR2GRAY) for k in range(min(30, len(pre)))]
+    else:
+        sample = [cv2.imread(str(p), cv2.IMREAD_GRAYSCALE) for p in pre[:30]]  # consecutive frames: true frame-to-frame change
     sample = [g for g in sample if g is not None]
     hood_row = None
     if len(sample) >= 3:
@@ -375,7 +384,7 @@ def detect(case_dir: Path, detector: Detector | None = None) -> Detections:
             if o.cls != "traffic_light":
                 continue
             if img is None:
-                img = cv2.imread(str(paths[i]))
+                img = mem[i] if mem is not None else cv2.imread(str(paths[i]))
             x1, y1, x2, y2 = (int(round(c)) for c in o.bbox)
             crop = img[max(0, y1):max(0, y2), max(0, x1):max(0, x2)] if img is not None else np.zeros((0, 0, 3), np.uint8)
             o.state = light_state(crop)  # type: ignore[assignment]

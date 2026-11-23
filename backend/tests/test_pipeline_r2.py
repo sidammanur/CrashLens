@@ -198,3 +198,20 @@ def test_stage_timings_are_recorded(tmp_path):
     assert set(data["stages"]) == {"detect_track", "reconstruct"}
     assert all(v >= 0 for v in data["stages"].values())
     assert data["machine"]["python"]
+
+
+def test_memory_frames_feed_the_detector_decoded_arrays(clip, monkeypatch):
+    """(a) CRASHLENS_FRAMES=memory: detection gets the decoded frames, not JPEG paths; JPEGs still exist for the UI."""
+    seen = []
+
+    def recording_detector(sources):
+        for s in sources:
+            seen.append(type(s).__name__)
+            yield []
+
+    monkeypatch.setenv("CRASHLENS_FRAMES", "memory")
+    monkeypatch.setattr(pc, "DETECTOR", recording_detector)
+    case = _ready_case(clip)
+    frames = client.get(f"/cases/{case}/frames-info").json()
+    assert seen and set(seen) == {"ndarray"} and len(seen) == len(frames["frames"])
+    assert client.get(f"/cases/{case}/frames/0").status_code == 200

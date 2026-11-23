@@ -1,0 +1,62 @@
+# Performance notes
+
+Every entry: a hardware hypothesis, an Amdahl's-law prediction computed from the baseline **before** the change
+is measured, the measured result (only from a recorded run), and a plain-English explanation.
+
+## Method
+
+- **Workload:** the full pipeline (upload → ingest → frames → detection → calibration → reconstruction → facts →
+  verdict) on the 3 rendered sample clips, fixed calibration clicks (±1.5 px, seed 1). `make bench`.
+- **Discipline:** each clip in its own process; 1 warm-up run discarded (model load, caches); median of 5 runs.
+  Per-stage times come from each case's `timings.json`. Accuracy (own-speed error, verdict) is recorded for every
+  run, so speed and accuracy are always reported together.
+- **Comparisons:** only between runs with the same machine fingerprint (`bench.py --compare` refuses otherwise).
+- **Amdahl's law:** if a fraction *p* of the time is sped up by *s*, the total speedup is 1 / ((1 − p) + p/s).
+  Removing work entirely is *s* → ∞, so the ceiling is 1 / (1 − p).
+
+## Baseline
+
+`results/bench_baseline_a41d100.{json,md}`: Apple M5 (4P+6E CPU, 10-core GPU, 24 GB), macOS 26.6.2, Python 3.11.18,
+torch 2.15.0, OpenCV 4.11.0. **Recorded on battery power**; the plan asks for AC. All comparisons below were made
+on the same power state in the same session, but rerun on AC before quoting absolute numbers.
+
+| Stage (3 clips, sum of per-clip medians) | Seconds | Share |
+|---|---|---|
+| ingest (probe, hash, jolt scan) | 0.498 | 2.3 % |
+| extract_frames (decode + JPEG write) | 0.749 | 3.5 % |
+| detect_track (YOLO11s ×2 passes, ByteTrack, light colour) | 12.726 | 59.1 % |
+| reconstruct (own-motion, projection, smoothing) | 7.415 | 34.4 % |
+| facts + rules | 0.003 | 0.0 % |
+| **total** | **21.552** | |
+
+Peak RSS 1583 MB. Own-speed median error 1.2–3.2 %; 3/3 verdicts correct.
+
+**Profile of one clip** (cProfile inside the worker thread; profiler overhead inflates Python-heavy code):
+
+- Detection, 4.4 s: 2.75 s sits in a `torch.tensor` call inside NMS. On Apple's MPS backend, kernels are queued
+  asynchronously; the first operation that needs a result on the CPU waits for the queue to drain. So that 2.75 s
+  is GPU inference time (~20 ms per pass × 140 passes), not tensor creation. JPEG decoding: 0.25 s.
+- Reconstruction, 2.6 s: Lucas-Kanade optical flow 0.78 s, CLAHE contrast equalisation 0.56 s, ECC image alignment
+  0.35 s, line-scan speedometer 0.45 s, video decode 0.13 s.
+
+---
+
+## (a) Keep frames in memory (`CRASHLENS_FRAMES=memory`)
+
+**Change.** Frame extraction keeps the decoded frames; detection, the hood mask and the traffic-light colour read
+them from memory instead of decoding the JPEGs again. JPEGs are still written, because the calibration screen
+shows them.
+
+**Hypothesis.** Each JPEG decode moves ~2.7 MB of pixels through the CPU and spends cycles on entropy decoding
+and the inverse DCT, work that produces bytes we already had. Detection decodes every frame twice (track pass and
+predict pass) and the mask and light code decode some again.
+
+**Prediction.** Profile: 140 `imdecode` + 71 `imread` = 0.25 s per clip, ~0.75 s over 3 clips → p = 0.75 / 21.55
+= 3.5 %, removed entirely: **1 / (1 − 0.035) = 1.036×** (≈ 21.55 → 20.8 s). Accuracy may move slightly: the
+detector now sees the original frame instead of a JPEG-compressed copy.
+
+**Measured.** PENDING (next commit).
+
+**In plain English.** We were saving each photo to disk as a JPEG and then opening it again for the detector, twice.
+Handing the detector the picture we already had in memory skips that. It's a small win because decoding a JPEG
+takes about a millisecond and the neural network takes about twenty.
