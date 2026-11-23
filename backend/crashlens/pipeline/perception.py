@@ -40,7 +40,6 @@ Detector = Callable[[list[Path]], Iterable[list[RawObject]]]
 
 
 def yolo_detector(paths: list[Path]) -> Iterable[list[RawObject]]:
-    import torch
     from ultralytics import YOLO
 
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
@@ -48,7 +47,7 @@ def yolo_detector(paths: list[Path]) -> Iterable[list[RawObject]]:
     model = YOLO(str(weights) if weights.is_file() else MODEL_NAME)  # a fresh model = a fresh tracker per case
     if not weights.is_file() and Path(MODEL_NAME).is_file():
         Path(MODEL_NAME).replace(weights)
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    device = perf.device()  # (b) CRASHLENS_DEVICE; auto = MPS when available
     args = dict(classes=list(KEEP), conf=0.25, imgsz=1280, device=device, verbose=False, agnostic_nms=True)
     for p in paths:
         # ByteTrack ids, plus the plain detections: the tracker drops boxes it can't match yet (e.g. a car

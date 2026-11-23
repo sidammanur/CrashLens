@@ -215,3 +215,18 @@ def test_memory_frames_feed_the_detector_decoded_arrays(clip, monkeypatch):
     frames = client.get(f"/cases/{case}/frames-info").json()
     assert seen and set(seen) == {"ndarray"} and len(seen) == len(frames["frames"])
     assert client.get(f"/cases/{case}/frames/0").status_code == 200
+
+
+def test_device_switch(monkeypatch):
+    """(b) CRASHLENS_DEVICE: auto picks MPS only when it exists; explicit values are honoured; typos are rejected."""
+    import torch
+
+    from crashlens import perf
+
+    monkeypatch.delenv("CRASHLENS_DEVICE", raising=False)
+    assert perf.device() == ("mps" if torch.backends.mps.is_available() else "cpu")
+    monkeypatch.setenv("CRASHLENS_DEVICE", "cpu")
+    assert perf.device() == "cpu"
+    monkeypatch.setenv("CRASHLENS_DEVICE", "cuda0")
+    with pytest.raises(ValueError):
+        perf.device()
