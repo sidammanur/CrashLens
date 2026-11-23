@@ -187,3 +187,18 @@ def test_vectorised_box_projection_matches_the_loop(monkeypatch):
     assert [v is None for v in z0] == [v is None for v in z1] and sum(v is not None for v in z0) > 20
     assert all(np.allclose(a, b, atol=1e-9) for a, b in zip(z0, z1) if a is not None)
     assert np.allclose(s0, s1, atol=1e-12)
+
+
+def test_scaled_camera_maps_the_same_road():
+    """(f) A camera rescaled for a downsampled image projects the corresponding pixel to the same road point."""
+    import numpy as np
+
+    from crashlens.pipeline import reconstruct as rc
+
+    cam = rc.solve_camera(rc.homography([[400, 600], [880, 600], [760, 420], [520, 420]], 3.66, 12.19), 1280, 720)
+    half = rc.scaled_camera(cam, 0.5)
+    pts = np.array([[640.0, 650.0], [500.0, 480.0], [900.0, 560.0]])
+    e_full, v_full = cam.pix_to_ego(pts)
+    e_half, v_half = half.pix_to_ego(pts * 0.5)
+    assert np.allclose(e_full, e_half, atol=1e-9) and (v_full == v_half).all()
+    assert (half.width, half.height) == (640, 360)
