@@ -128,7 +128,7 @@ def _verdict_correct(expect: str, verdict: dict) -> bool | None:
 BUCKETS = ((0, 10), (10, 20), (20, 40), (40, 60))
 
 
-def write_synthetic_results(results: list[dict], header: dict) -> Path:
+def write_synthetic_results(results: list[dict], header: dict, tag: str) -> Path:
     rows = []
     for r in results:
         a = r.get("a_speed") or {"n": 0, "mae_mph": None, "median_pct": None, "max_abs_mph": None}
@@ -151,7 +151,7 @@ def write_synthetic_results(results: list[dict], header: dict) -> Path:
         f"| {r['clip']} | {r['verdict_correct']} | {r['split']} |\n" for r in rows)
     md += "\n## Other-vehicle position error vs distance\n\n| Distance | Samples | Median (m) | p90 (m) |\n|---|---|---|---|\n" + "".join(
         f"| {k} | {v['n']} | {v['median_m']} | {v['p90_m']} |\n" for k, v in by_dist.items())
-    path = provenance.write_results("eval_synthetic", payload, md)
+    path = provenance.write_results(f"eval_synthetic_{tag}", payload, md)
     if pairs:
         import matplotlib
 
@@ -278,7 +278,7 @@ def main() -> None:
             results.append(res)
             (ROOT / "samples" / name / "eval.json").write_text(json.dumps(res, indent=1, default=str))
             print(json.dumps({k: res.get(k) for k in ("sample", "a_speed", "split", "verdict_correct", "impact_t_err_s")}, default=str))
-        print(f"wrote {write_synthetic_results(results, header)}")
+        print(f"wrote {write_synthetic_results(results, header, f'noise{a.noise:g}_seed{a.seed}')}")
 
 
 if __name__ == "__main__":
