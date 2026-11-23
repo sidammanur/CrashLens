@@ -22,8 +22,23 @@ def cached_frames(frames_dir: Path) -> list | None:
     return _MEMORY.get(str(frames_dir))
 
 
-def run_extract(case_dir: Path) -> bool:
-    """Extract frames around the confirmed impact. Ends in `awaiting_calibration` (True), or `failed` (False)."""
+class _Sink(list):
+    """(g) A frame list that also hands each frame to a bounded queue as it's decoded (blocks when the queue is
+    full, so a slow consumer slows the producer instead of piling frames up)."""
+
+    def __init__(self, q):
+        super().__init__()
+        self.q = q
+
+    def append(self, frame) -> None:
+        super().append(frame)
+        self.q.put(frame)
+
+
+def run_extract(case_dir: Path, sink=None, final_status: bool = True) -> bool:
+    """Extract frames around the confirmed impact. Ends in `awaiting_calibration` (True), or `failed` (False).
+    sink: a queue that receives each decoded frame as soon as it exists (pipelined mode; implies memory frames).
+    final_status=False leaves the status to the concurrent detection stage."""
     try:
         vinfo = VideoInfo.model_validate(json.loads((case_dir / "video.json").read_text()))
         impact = ImpactInfo.model_validate(json.loads((case_dir / "impact.json").read_text()))
@@ -35,7 +50,7 @@ def run_extract(case_dir: Path) -> bool:
         # (atomically), so the served manifest never references missing files.
         dirname = f"frames-{uuid.uuid4().hex[:8]}"
         out = case_dir / dirname
-        keep: list | None = [] if perf.memory_frames() else None
+        keep: list | None = _Sink(sink) if sink is not None else ([] if perf.memory_frames() else None)
         video.extract(
             find_original(case_dir), vinfo.fps, vinfo.frame_count, src_times, out,
             on_progress=lambda f: write_status(case_dir, "extracting", 100 * f, "Extracting frames at 10 fps"),
@@ -56,7 +71,8 @@ def run_extract(case_dir: Path) -> bool:
         for old in case_dir.glob("frames-*"):
             if old.name != dirname:
                 shutil.rmtree(old, ignore_errors=True)
-        write_status(case_dir, "awaiting_calibration", 100, f"{len(src_times)} frames ready")
+        if final_status:
+            write_status(case_dir, "awaiting_calibration", 100, f"{len(src_times)} frames ready")
         return True
     except Exception as e:  # noqa: BLE001
         write_status(case_dir, "failed", 0, f"Frame extraction failed: {e}")

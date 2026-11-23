@@ -10,6 +10,7 @@ The detector is injectable (`DETECTOR`) so tests run without the model. The real
 
 from __future__ import annotations
 
+import itertools
 import json
 import logging
 from collections import Counter, defaultdict
@@ -123,9 +124,9 @@ def _batched_single_pass(model, sources, args: dict, batch: int) -> Iterable[lis
     from ultralytics.utils.checks import check_yaml
 
     tracker = BYTETracker(args=IterableSimpleNamespace(**yaml_load(check_yaml("bytetrack.yaml"))), frame_rate=30)
-    srcs = [p if isinstance(p, np.ndarray) else str(p) for p in sources]
-    for i0 in range(0, len(srcs), batch):
-        for rp in model.predict(srcs[i0:i0 + batch], batch=batch, **args):
+    it = iter(sources)
+    while chunk := [p if isinstance(p, np.ndarray) else str(p) for p in itertools.islice(it, batch)]:
+        for rp in model.predict(chunk, batch=batch, **args):
             tracked = []
             det = rp.boxes.cpu().numpy() if rp.boxes is not None else []
             if len(det):
@@ -414,21 +415,35 @@ def drop_static_boxes(frames: list[list[DetObject]], mask: np.ndarray, hood_row:
 
 
 # ------------------------------------------------------------------ runner
-def detect(case_dir: Path, detector: Detector | None = None) -> Detections:
+def detect(case_dir: Path, detector: Detector | None = None, stream: Iterable | None = None,
+           wait: Callable[[], None] | None = None) -> Detections:
+    """stream (pipelined mode): frames arriving from a concurrent extraction; wait() returns once it has finished
+    (its manifest and in-memory frames are only complete then)."""
     vinfo = VideoInfo.model_validate(json.loads((case_dir / "video.json").read_text()))
-    manifest = FramesManifest.model_validate(json.loads((case_dir / "frames.json").read_text()))
-    paths = [case_dir / manifest.dir / f.file for f in manifest.frames]
     det = detector or DETECTOR
     raw_frames: list[list[DetObject]] = []
+
+    def collect(sources, n_hint: int | None) -> None:
+        for k, objs in enumerate(det(sources)):
+            raw_frames.append([DetObject(track=-1 if tid is None else int(tid), cls=cls, bbox=bbox, conf=round(conf, 3))
+                               for tid, cls, bbox, conf in objs])
+            if k % 5 == 0:
+                pct = 100 * (k + 1) / n_hint if n_hint else 0
+                write_status(case_dir, "detecting", pct, f"Detecting vehicles and signals ({k + 1}{'/' + str(n_hint) if n_hint else ''})")
+
+    if stream is not None:
+        collect(stream, None)
+        if wait is not None:
+            wait()
+    manifest = FramesManifest.model_validate(json.loads((case_dir / "frames.json").read_text()))
+    paths = [case_dir / manifest.dir / f.file for f in manifest.frames]
     n = len(paths)
-    mem = frames_stage.cached_frames(case_dir / manifest.dir) if perf.memory_frames() else None
+    mem = frames_stage.cached_frames(case_dir / manifest.dir) if perf.memory_frames() or stream is not None else None
     if mem is not None and len(mem) != n:
         mem = None
-    for k, objs in enumerate(det(mem if mem is not None else paths)):
-        raw_frames.append([DetObject(track=-1 if tid is None else int(tid), cls=cls, bbox=bbox, conf=round(conf, 3))
-                           for tid, cls, bbox, conf in objs])
-        if k % 5 == 0:
-            write_status(case_dir, "detecting", 100 * (k + 1) / max(1, n), f"Detecting vehicles and signals ({k + 1}/{n})")
+    if stream is None:
+        collect(mem if mem is not None else paths, n)
+    raw_frames = raw_frames[:n]
     raw_frames += [[] for _ in range(n - len(raw_frames))]
     # Static regions from the frames before the impact (after it the camera is often knocked around).
     pre = [p for f, p in zip(manifest.frames, paths) if f.t < manifest.impact_t_clip - 0.3] or paths
@@ -470,18 +485,32 @@ def detect(case_dir: Path, detector: Detector | None = None) -> Detections:
     )
 
 
-def run_detect(case_dir: Path) -> bool:
-    """Detection stage. Ends in `awaiting_calibration` (True) or `failed` (False)."""
+def run_detect(case_dir: Path, stream: Iterable | None = None, wait: Callable[[], bool] | None = None) -> bool:
+    """Detection stage. Ends in `awaiting_calibration` (True) or `failed` (False). With a stream (pipelined mode),
+    wait() joins the extraction and says whether it succeeded."""
     try:
         write_status(case_dir, "detecting", 0, "Loading the detector")
-        dets = detect(case_dir)
+        ok = [True]
+
+        def joined() -> None:
+            ok[0] = wait() if wait is not None else True
+            if not ok[0]:
+                raise _ExtractionFailed
+
+        dets = detect(case_dir, stream=stream, wait=joined if stream is not None else None)
         write_json_atomic(case_dir / "detections.json", dets.model_dump())
         nv = len(dets.tracks)
         nl = sum(1 for f in dets.frames for o in f.objects if o.cls == "traffic_light" and o.state not in (None, "unknown"))
         msg = f"{nv} vehicle track{'s' if nv != 1 else ''} found" + (f"; traffic light colour read in {nl} boxes" if nl else "")
         write_status(case_dir, "awaiting_calibration", 100, msg)
         return True
+    except _ExtractionFailed:
+        return False  # the extraction already wrote its own failure status
     except Exception as e:  # noqa: BLE001
         log.exception("detection failed")
         write_status(case_dir, "failed", 0, f"Detection failed: {e}")
         return False
+
+
+class _ExtractionFailed(Exception):
+    pass

@@ -284,3 +284,34 @@ Net prediction: **≈ 1.0×, with a real risk to own-speed accuracy**; scale 0.7
 **In plain English.** Measuring the car's own motion means following little cracks and marks on the road from
 frame to frame. Doing it on half-size pictures should be about twice as fast, but small pictures blur those
 marks, so the tracker gives up more often and the slower backup method takes over.
+
+---
+
+## (g) Pipelined extraction and detection (`CRASHLENS_PIPELINE=1`)
+
+**Change.** Frame extraction runs in a producer thread and hands each decoded frame to a bounded queue (8
+frames); detection consumes frames as they arrive instead of waiting for all 70. A full queue blocks the producer
+(back-pressure), so memory stays bounded. Implies in-memory frames. Detection's status owns the progress display,
+so the UI never sees "frames ready" before detections exist. In this mode `detect_track` includes the overlapped
+extraction, so per-stage times overlap and don't sum to the total.
+
+**Hypothesis.** Decoding (CPU, video decoder) and inference (GPU via MPS) use different hardware; serially, each
+waits for the other. OpenCV's decoder and PyTorch's kernels release Python's GIL, so a second thread really runs in
+parallel. Overlap hides the shorter stage behind the longer one.
+
+**Prediction.** The most it can hide is the shorter of the two stages: extraction, ≈ 0.26 s per clip, 0.79 s over the
+benchmark. Relative to (a)+(c)+(e)+(f) at 12.66 s: ceiling **1 / (1 − 0.79 / 12.66) = 1.067×**. Expect less:
+extraction also writes JPEGs (CPU work that competes with detection's CPU side: letterboxing, NMS, ByteTrack), and
+the first frames can't overlap with anything.
+
+**Measured.** PENDING (ladder run).
+
+**In plain English.** Before, we unpacked every frame of the video and only then started the detector. Now the
+detector starts on frame 1 while frame 2 is still being unpacked, like an assembly line. It can only save as much
+time as the unpacking took, which was under a second for the whole benchmark.
+
+---
+
+## Ladder run (all configurations, one commit, back to back)
+
+PENDING: `make bench-ladder`.
