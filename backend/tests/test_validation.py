@@ -140,3 +140,31 @@ def test_preflight_parsers_flag_battery_heat_and_busy_processes():
     assert pf.parse_free_pct("System-wide memory free percentage: 48%") == 48
     assert pf.parse_swap_used_mb("total = 2048.00M  used = 1299.62M  free = 748.38M") == 1299.62
     assert "WARNING" in pf.banner(["power: x"], ["not on AC power"]) and "clean" in pf.banner(["power: x"], [])
+
+
+def test_bench_rr_flags_stalls_at_twice_the_median_and_reports_both_medians():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import bench
+
+    def rnd(i, totals):  # one round of one config: per-clip totals
+        runs = [{"clip": c, "total_s": t, "t0": 0, "t1": 0} for c, t in zip(bench.CLIPS, totals)]
+        return {"round": i, "total_s": sum(totals), "clip_runs": runs}
+
+    per = {"base": [rnd(0, [7, 7, 7]), rnd(1, [7, 7, 16]), rnd(2, [7, 7, 7.5])],  # 16 > 2 × 7.5: stall
+           "fast": [rnd(0, [3, 3, 3]), rnd(1, [3, 3, 3]), rnd(2, [6, 3, 3])]}  # 6 = 2 × 3: not a stall (strictly >)
+    bench.flag_stalls(per)
+    assert [r["stalled"] for r in per["base"]] == [False, True, False]
+    assert not any(r["stalled"] for r in per["fast"])
+    x = {"label": "fast", "speedup_vs_baseline_median": 2.33, "speedup_range": [1.0, 3.22], "total_s_median": 9,
+         "speedup_excl_stalled_median": 1.83, "speedup_excl_stalled_rounds": 2}
+    payload = {"baseline": "base", "rounds": 3, "clips": list(bench.CLIPS), "preflight": None,
+               "stalls": {"stalled": 1, "clip_runs": 18, "rate": 1 / 18},
+               "summary": [{"label": "base", "total_s_median": 21}, x]}
+    line = bench.headline(payload, "fast", Path("r.json"))
+    assert "median 2.33x" in line and "stalls 1/18 clip runs (5.6 %)" in line
+    assert "excl. stalled rounds: median 1.83x over 2 rounds" in line
+    del payload["stalls"]  # results written before stall flagging still print
+    assert "stalls" not in bench.headline(payload, "fast", Path("r.json"))

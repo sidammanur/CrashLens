@@ -95,13 +95,30 @@ def run(label: str, runs: int, flags: dict[str, str]) -> Path:
 
 
 def _child_once(clip: str, flags: dict[str, str]) -> dict:
+    t0 = time.time()
     p = subprocess.run([sys.executable, __file__, "--child", clip, "--runs", "1"], env={**os.environ, **flags},
                        cwd=BACKEND, capture_output=True, text=True, check=False)
     line = next((ln for ln in reversed(p.stdout.splitlines()) if ln.startswith("{")), None)
     if p.returncode != 0 or line is None:
         sys.exit(f"{clip} {flags} failed:\n{p.stderr[-3000:]}")
     c = json.loads(line)
-    return {**c["runs"][0], "peak_rss_mb": c["peak_rss_mb"]}
+    return {**c["runs"][0], "peak_rss_mb": c["peak_rss_mb"], "t0": round(t0, 2), "t1": round(time.time(), 2)}
+
+
+STALL_FACTOR = 2.0  # a clip run slower than this × its config's median for that clip is a stall
+
+
+def flag_stalls(per: dict[str, list[dict]]) -> None:
+    """Mark stalled clip runs in place: total > STALL_FACTOR × the median of the same config and clip over all rounds.
+    Per clip, not per round sum, so a ~10 s stall on one short clip is not diluted by the other two. A round of a
+    config is stalled if any of its clip runs is."""
+    for rounds in per.values():
+        for i in range(len(CLIPS)):
+            med = statistics.median(r["clip_runs"][i]["total_s"] for r in rounds)
+            for r in rounds:
+                r["clip_runs"][i]["stalled"] = r["clip_runs"][i]["total_s"] > STALL_FACTOR * med
+        for r in rounds:
+            r["stalled"] = any(c["stalled"] for c in r["clip_runs"])
 
 
 def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int, preflight: dict | None = None) -> Path:
@@ -118,22 +135,36 @@ def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int, prefligh
                                "stages_s": {st: round(sum(x["stages"].get(st, 0) for x in runs), 4) for st in STAGES},
                                "peak_rss_mb": max(x["peak_rss_mb"] for x in runs),
                                "a_speed_median_pct": [(x["a_speed"] or {}).get("median_pct") for x in runs],
-                               "verdicts_correct": all(x["verdict_correct"] for x in runs)})
+                               "verdicts_correct": all(x["verdict_correct"] for x in runs),
+                               "clip_runs": [{"clip": c, "total_s": x["total_s"], "t0": x["t0"], "t1": x["t1"]}
+                                             for c, x in zip(CLIPS, runs)]})
             print(f"round {r + 1}/{rounds} {label}: {per[label][-1]['total_s']} s", flush=True)
     base = configs[0][0]
+    flag_stalls(per)
     summary = []
     for label, flags in configs:
         ratios = [b["total_s"] / x["total_s"] for b, x in zip(per[base], per[label])]
+        clean = [b["total_s"] / x["total_s"] for b, x in zip(per[base], per[label]) if not (b["stalled"] or x["stalled"])]
         summary.append({"label": label, "flags": flags,
                         "total_s_median": _median([x["total_s"] for x in per[label]]),
                         "stages_s_median": {st: _median([x["stages_s"][st] for x in per[label]]) for st in STAGES},
                         "speedup_vs_baseline_median": round(statistics.median(ratios), 3),
                         "speedup_range": [round(min(ratios), 3), round(max(ratios), 3)],
+                        "stalled_clip_runs": sum(c["stalled"] for x in per[label] for c in x["clip_runs"]),
+                        "stalled_rounds": [x["round"] for x in per[label] if x["stalled"]],
+                        "total_s_median_excl_stalled": _median([x["total_s"] for x in per[label] if not x["stalled"]]),
+                        # rounds where neither this config nor the baseline stalled (the ratio is within a round)
+                        "speedup_excl_stalled_median": round(statistics.median(clean), 3) if clean else None,
+                        "speedup_excl_stalled_rounds": len(clean),
                         "peak_rss_mb": max(x["peak_rss_mb"] for x in per[label]),
                         "a_speed_median_pct": per[label][0]["a_speed_median_pct"],
                         "verdicts_correct_all_rounds": all(x["verdicts_correct"] for x in per[label])})
+    n_runs = sum(len(x["clip_runs"]) for v in per.values() for x in v)
+    n_stall = sum(x["stalled_clip_runs"] for x in summary)
+    stalls = {"rule": f"clip run > {STALL_FACTOR:g}x the median of the same config and clip", "clip_runs": n_runs,
+              "stalled": n_stall, "rate": round(n_stall / n_runs, 4) if n_runs else None}
     payload = {**header, "kind": "round-robin", "rounds": rounds, "clips": list(CLIPS), "baseline": base,
-               "preflight": preflight, "summary": summary, "raw": per}
+               "preflight": preflight, "stalls": stalls, "summary": summary, "raw": per}
     m = header["machine"]
     md = [f"# Interleaved benchmark ({rounds} rounds)", "",
           f"- git `{header['git_sha']}`{' (dirty tree)' if header.get('dirty') else ''} · {header['created_at']} · `{header['command']}`",
@@ -141,12 +172,17 @@ def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int, prefligh
           f"{m.get('gpu_cores')}-core GPU, {m.get('ram_gb')} GB, {m.get('power')}) · {m.get('os')}",
           *([f"- preflight warnings: {'; '.join(preflight['warnings'])}"] if preflight and preflight["warnings"] else []),
           "- each round runs every config once per clip (fresh process: 1 warm-up + 1 timed run); totals are the sum over "
-          f"the {len(CLIPS)} clips; speedup = median over rounds of baseline/config within a round", "",
-          "| Config | Median total (s) | Speedup vs baseline (median, range) | detect_track | reconstruct | extract_frames | Peak RSS (MB) | Own-speed error | Verdicts |",
-          "|---|---|---|---|---|---|---|---|---|"]
+          f"the {len(CLIPS)} clips; speedup = median over rounds of baseline/config within a round",
+          f"- **stalls ({stalls['rule']}): {n_stall} of {n_runs} clip runs ({100 * (stalls['rate'] or 0):.1f} %)**. "
+          "Stalled runs stay in every median below; the 'excl. stalled' columns drop rounds where this config or the "
+          "baseline stalled", "",
+          "| Config | Median total (s) | Speedup vs baseline (median, range) | Stalled clip runs (rounds) | Excl. stalled: total (s) · speedup (rounds) | detect_track | reconstruct | extract_frames | Peak RSS (MB) | Own-speed error | Verdicts |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for x in summary:
         st = x["stages_s_median"]
         md.append(f"| {x['label']} | {x['total_s_median']} | {x['speedup_vs_baseline_median']}× ({x['speedup_range'][0]}–{x['speedup_range'][1]}) | "
+                  f"{x['stalled_clip_runs']} ({', '.join(str(r + 1) for r in x['stalled_rounds']) or 'none'}) | "
+                  f"{x['total_s_median_excl_stalled']} · {x['speedup_excl_stalled_median']}× ({x['speedup_excl_stalled_rounds']}) | "
                   f"{st['detect_track']} | {st['reconstruct']} | {st['extract_frames']} | {x['peak_rss_mb']} | "
                   f"{' / '.join(f'{v} %' for v in x['a_speed_median_pct'])} | {'all correct' if x['verdicts_correct_all_rounds'] else 'NOT all correct'} |")
     return provenance.write_results("bench_rr", payload, "\n".join(md) + "\n")
@@ -157,9 +193,16 @@ def headline(payload: dict, label: str, path: Path) -> str:
     x = next(s for s in payload["summary"] if s["label"] == label)
     lo, hi = x["speedup_range"]
     warn = payload.get("preflight") and payload["preflight"]["warnings"]
+    st = payload.get("stalls")
+    stall_txt = ""
+    if st is not None:  # older results files have no stall data
+        excl = x["speedup_excl_stalled_median"]
+        excl_txt = f"{excl}x over {x['speedup_excl_stalled_rounds']} rounds" if excl else "n/a (every round stalled)"
+        stall_txt = (f" · stalls {st['stalled']}/{st['clip_runs']} clip runs ({100 * st['rate']:.1f} %)"
+                     f" · excl. stalled rounds: median {excl_txt}")
     return (f"END-TO-END {payload['baseline']} -> {label}: median {x['speedup_vs_baseline_median']}x "
             f"(range {lo}-{hi}x over {payload['rounds']} rounds; {payload['summary'][0]['total_s_median']} s -> "
-            f"{x['total_s_median']} s for {len(payload['clips'])} clips) · {path}"
+            f"{x['total_s_median']} s for {len(payload['clips'])} clips){stall_txt} · {path}"
             + (f" · NOT CLEAN: {len(warn)} preflight warning(s)" if warn else ""))
 
 
