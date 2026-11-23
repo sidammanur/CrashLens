@@ -123,3 +123,18 @@ def test_perf_flags_are_recorded_and_tagged(monkeypatch):
     flags = provenance.perf_flags()
     assert flags == {"CRASHLENS_FRAMES": "memory", "CRASHLENS_YOLO_BATCH": "8"}
     assert provenance.flags_tag(flags) == "frames-memory_yolo_batch-8"
+
+
+# ---------------------------------------------------------------- benchmark preflight
+def test_preflight_parsers_flag_battery_heat_and_busy_processes():
+    from crashlens.evaluation import preflight as pf
+
+    assert pf.parse_batt("Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t87%; charging;") == ("AC Power", 87)
+    assert pf.parse_therm("Note: No thermal warning level has been recorded\n") == []
+    assert pf.parse_therm("Thermal warning level set to 2.\nCPU_Speed_Limit \t= 70\n") == [
+        "thermal warning level 2", "CPU speed limited to 70 %"]
+    top = pf.parse_ps(" 95.0 11 /Apps/Chrome Helper\n 3.0 12 /bin/zsh\n 50.0 99 python\n", skip_pids={99})
+    assert top == [(95.0, 11, "Chrome Helper"), (3.0, 12, "zsh")]
+    assert pf.parse_free_pct("System-wide memory free percentage: 48%") == 48
+    assert pf.parse_swap_used_mb("total = 2048.00M  used = 1299.62M  free = 748.38M") == 1299.62
+    assert "WARNING" in pf.banner(["power: x"], ["not on AC power"]) and "clean" in pf.banner(["power: x"], [])

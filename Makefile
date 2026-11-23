@@ -51,10 +51,15 @@ RUNS ?= 5
 bench:
 	cd backend && .venv/bin/python scripts/bench.py --label $(LABEL) --runs $(RUNS) $(FLAGS)
 
-# py-spy flame graph of one full pipeline run (macOS needs sudo for py-spy to sample a process)
+# py-spy flame graph of one full pipeline run. Before/after: `make profile`, then `make profile LABEL=opt FLAGS="..."`.
+PROFILE_SVG = results/profile_$(shell git rev-parse --short HEAD)$(if $(LABEL:baseline=),_$(LABEL)).svg
 profile:
 	mkdir -p results
-	cd backend && sudo .venv/bin/py-spy record --rate 200 --subprocesses -o ../results/profile_$$(git rev-parse --short HEAD)$(if $(LABEL:baseline=),_$(LABEL)).svg -- \
+	@echo "sudo is needed for ONE thing: py-spy reads the Python interpreter's memory from outside the process"
+	@echo "(task_for_pid), which macOS only allows as root. Only py-spy runs as root; it starts the benchmark"
+	@echo "child (bench.py --child left-turn --runs 1, flags: $(or $(FLAGS),none)) and writes the flame graph."
+	@echo "Flame graph SVG: $(CURDIR)/$(PROFILE_SVG)"
+	cd backend && sudo .venv/bin/py-spy record --rate 200 --subprocesses -o ../$(PROFILE_SVG) -- \
 		env $(FLAGS) .venv/bin/python scripts/bench.py --child left-turn --runs 1
 
 # (d) Core ML export. coremltools 9.0 can't convert YOLO11 under the pinned torch 2.15, so the export runs in a
@@ -82,8 +87,10 @@ bench-ladder:
 	$(MAKE) bench LABEL=Lz-baseline-end FLAGS=""
 
 # Interleaved version of the ladder (drift-proof speedups): every config once per round, 5 rounds. ~35 minutes.
+# Prints a preflight check first (power, thermal, top CPU users, memory) and, at the end, one END-TO-END line:
+# baseline -> all-but-d (every optimisation except Core ML, which costs accuracy and isn't default).
 bench-rr:
-	cd backend && .venv/bin/python scripts/bench.py --runs 5 --round-robin \
+	cd backend && .venv/bin/python scripts/bench.py --runs 5 --preflight --headline all-but-d --round-robin \
 		"baseline=" \
 		"a-memframes=$(L)" \
 		"c-single-pass=$(L) CRASHLENS_YOLO_BATCH=1" \
