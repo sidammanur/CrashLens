@@ -244,7 +244,14 @@ overhead and lets NumPy run the arithmetic as a tight SIMD loop.
 clip). The profile never showed projection as a hotspot; this entry exists because it's on the plan's ladder, and
 the honest prediction is "no measurable change".
 
-**Measured.** PENDING (next commit).
+**Measured.** Commit `25a3845`, (a)+(c) on in both: with the switch **15.29 s**
+(`results/bench_e-vecproj_25a3845.md`), without it on the same commit **15.81 s**
+(`results/bench_c-batch1-ref_25a3845.md`). The 0.52 s gap is **noise, not this change**: detection, which (e)
+doesn't touch, also differs by 0.18 s, and reconstruction by 0.28 s, while the change can account for 4 ms.
+The same configuration measured 15.73 s and 15.81 s on two commits. So this run doubles as a measurement of the
+benchmark's noise floor: **about ±3 % on the total**, which is why changes predicted below that (like this one) are
+reported as "no measurable change". Accuracy identical (`results/eval_synthetic_noise1.5_seed1_frames-memory_vec_proj-1_yolo_batch-1_25a3845.md`):
+3/3 verdicts, 2.5 / 1.2 / 3.3 %.
 
 **In plain English.** We turned seventy small calculations into one big one, which is 60 times faster for that
 step. But that step only ever took about a millisecond of a fifteen-second run, so the whole pipeline doesn't get
