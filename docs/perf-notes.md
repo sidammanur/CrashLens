@@ -105,3 +105,39 @@ for longer. Per-pass the microbenchmark was close (4.03× vs 3.89×), so the mod
 **In plain English.** The detector is a big stack of multiplications that can all happen at once. The GPU has
 hundreds of small calculators built for exactly that; the CPU has ten big ones built for doing different things in
 sequence. Running the detector on the GPU is the single largest speed factor in the pipeline.
+
+---
+
+## (c) One batched YOLO pass feeding ByteTrack (`CRASHLENS_YOLO_BATCH=N`)
+
+**Change.** The original loop called `model.track()` and then `model.predict()` on every frame with identical
+arguments: two full network passes. Now one `model.predict()` call takes N frames at a time, and the same boxes
+are fed to a ByteTrack instance configured exactly like Ultralytics' own (`bytetrack.yaml`, frame_rate 30, no
+update on empty frames). `0` keeps the original code.
+
+**Bug found while doing this.** Checking that both paths give the same detections showed they don't, because the
+original was wrong: after the first `track()` call, Ultralytics leaves its tracking callbacks attached to the
+model's shared predictor (registered twice), so the "plain" `predict()` pass also ran the tracker. In a 40-frame
+test the tracker's frame counter reached 50, and 25 of the 40 "untracked" results carried track ids, i.e. they
+were tracker-filtered boxes, not the raw detections the code meant to keep. The single-pass version does what the
+original comment intended: raw detections, with an id from one tracker update per frame. So outputs are not
+bit-identical to the baseline, and accuracy is re-checked with the full click-noise sweep, not just `make eval`.
+
+**Hypothesis.** (1) Removing the duplicate pass halves GPU work in detection. (2) Batching should amortise
+per-call overhead (Python pre/post-processing, kernel launches, CPU-GPU synchronisation) over N frames and keep
+the GPU busier.
+
+**Prediction.** From (b) on `589ec4a`: 420 passes × 25.7 ms ≈ 10.8 s of the 20.79 s total is YOLO; one pass removes
+half, p = 5.4 / 20.79 = 0.26 removed entirely: **1 / (1 − 0.26) = 1.35×** (≈ 15.4 s). Batching: a
+microbenchmark (64 frames, median of 5, same machine) measured **24.4 / 25.2 / 26.1 / 26.5 / 27.2 ms per frame at
+batch 1 / 2 / 4 / 8 / 16**, so batching is predicted to *cost* time here: about +2 ms × 210 frames ≈ +0.4 s at
+batch 8 relative to batch 1. The launch-overhead hypothesis is rejected before the full run: at 1280 px one
+frame already fills the GPU, so there is little idle time for batching to recover, and larger batches add memory
+traffic (letterboxing and stacking N 1280-px tensors) without adding parallelism the GPU can use.
+
+**Measured.** PENDING (next commit).
+
+**In plain English.** We were running the neural network twice on every frame and throwing one answer away (and
+the second run was secretly messing with the tracker). Running it once and handing those same boxes to the
+tracker should cut detection time roughly in half. Feeding the GPU several frames at once usually helps, but here
+one big frame already keeps it fully busy, so it doesn't.

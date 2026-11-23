@@ -230,3 +230,31 @@ def test_device_switch(monkeypatch):
     monkeypatch.setenv("CRASHLENS_DEVICE", "cuda0")
     with pytest.raises(ValueError):
         perf.device()
+
+
+def test_batched_single_pass_tracks_one_car_across_batches():
+    """(c) One YOLO pass per frame in batches of N; the same boxes feed ByteTrack, so a car keeps one id."""
+    from types import SimpleNamespace
+
+    import torch
+    from ultralytics.engine.results import Boxes
+
+    calls = []
+
+    class FakeModel:
+        def predict(self, srcs, batch, **_):
+            calls.append(len(srcs))
+            out = []
+            for s in srcs:
+                x = 100 + 20 * int(s)  # the car moves right 20 px per frame (sources arrive as path strings)
+                b = Boxes(torch.tensor([[x, 300.0, x + 120, 380.0, 0.9, 2.0]]), orig_shape=(720, 1280))
+                out.append(SimpleNamespace(boxes=b, orig_img=np.zeros((720, 1280, 3), np.uint8)))
+            return out
+
+    frames = list(range(5))
+    out = list(pc._batched_single_pass(FakeModel(), frames, {}, batch=2))
+    assert calls == [2, 2, 1]
+    assert len(out) == 5 and all(len(objs) == 1 for objs in out)
+    ids = {objs[0][0] for objs in out}
+    assert len(ids) == 1 and None not in ids
+    assert out[0][0][1] == "car"
