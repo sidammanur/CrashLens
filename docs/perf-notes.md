@@ -350,11 +350,43 @@ than they are. Several runs also had single-run stalls of 10–20 s.
 per round, rotated, 5 rounds; speedup = median over rounds of baseline / config in the same round, so drift cancels.
 Stalls still landed at random: the baseline's per-round totals ranged 21.1–37.8 s, and speedup ranges are wide.
 
-**Open finding: intermittent ~10 s stalls.** Reproduced in the foreground on a plain baseline (3 runs in one
-process: 7.37, 7.47, **17.11 s**, the extra ~9.5 s all inside reconstruction). Not priority (foreground), not power
-(AC), not memory (peak < 2 GB of 24 GB). Unconfirmed hypothesis: thread-pool contention between OpenCV's worker
-threads and PyTorch's after inference. Next step: rerun with `cv2.setNumThreads(4)` and `torch.set_num_threads(4)`
-and see whether the stalls disappear. Until then, end-to-end totals carry this noise.
+**Open finding: intermittent ~10–25 s stalls.** Reproduced in the foreground on a plain baseline (3 runs in one
+process: 7.37, 7.47, **17.11 s**, the extra ~9.5 s all inside reconstruction). Not priority (foreground), not
+memory (peak < 2 GB of 24 GB). **Cause not yet confirmed**; what the evidence says so far:
+
+- **Only on AC power.** A stall here means a run more than 4 s over its config's median. Across every recorded
+  benchmark file it hit **15 of 345 per-clip runs on AC and 0 of 60 on battery**, plus 8 of 40 interleaved
+  rounds (all AC). A dedicated reproduction on battery (`results/stall_32f3466.md`: 58 runs in one process,
+  instrumented) also had **0 stalls**: reconstruction ran 2.45–3.22 s every time. With a 4.3 % stall rate,
+  0 in 118 battery runs would happen by chance with probability ≈ 0.957¹¹⁸ ≈ 0.6 %.
+- **It slows the whole run, not one call.** A stalled run is slow in every stage that runs during it. Two
+  ladder examples (`results/bench_L0-baseline_fb9e31a.json`, rear-end run 0: 27.3 s total, reconstruction 15.1 s,
+  detection 11.5 s; `bench_La-memframes`, left-turn run 3: 27.9 s, 14.1 s, 13.1 s) against about 2.5 s and 4 s
+  normally. That points to the machine being slowed (CPU frequency, or contention from outside the process), not
+  to code blocking.
+- **Thermal pressure is the lead suspect, but not proven.** `pmset -g therm` never showed a warning, but macOS's
+  unified log (`log show --predicate 'process == "thermalmonitord"'`) shows the thermal-pressure level changing
+  between 1 and 3 about once a minute throughout the AC benchmarks (03:40–05:26 local), and no change at all
+  during the battery reproduction. Stalls didn't line up one-to-one with level changes, though. All five ladder
+  stalls fell between 04:14 and 04:20, while later level-2 periods (04:27–04:30, 04:33–04:36) had none.
+- **Background Photos analysis ran during the AC benchmarks.** `mediaanalysisd` ("Evaluating all assets in
+  Photo Library") logged ~130,000 lines over the AC benchmarks and 2 during the battery run. Its biggest burst
+  (04:27–04:29) produced **no** stall, so it doesn't explain the timing on its own.
+- **Ruled out by the instrumented runs** (`results/stall_32f3466.md`):
+  - GC: longest pause 0.09 s, 0.6 s in total over 40 runs.
+  - A pathological optical-flow frame: the longest single `calcOpticalFlowPyrLK` call was 27 ms over 16,560 calls.
+    The stalls hit the same clips and frames that run normally about 96 % of the time, and the code is deterministic.
+  - Slow I/O: the longest `imread` was 14 ms.
+  - Swap: swapouts didn't change.
+  - Lazy MPS kernel compilation: it happens once per process, and stalls hit run 3 or 4 of a warm process and
+    reconstruction, which doesn't use the GPU.
+  - Swap and I/O were only checked on battery, so they're not ruled out under the conditions that stall.
+- **The earlier OpenCV/PyTorch thread-contention hypothesis is weakened.** Nothing about it depends on the power
+  source.
+- **Next:** `make diagnose-stall` on AC. It runs py-spy across 40 runs, takes a py-spy dump during any flagged
+  stall, and records a live thermal-pressure log.
+
+Until the cause is known, end-to-end totals carry this noise.
 
 **Stage-level effects are consistent across all three run sets** (each optimisation only touches one stage, and the
 stall rarely hits the same stage in both configurations being compared):

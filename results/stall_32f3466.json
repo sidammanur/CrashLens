@@ -1,0 +1,303 @@
+{
+ "git_sha": "32f3466",
+ "dirty": false,
+ "created_at": "2026-11-23T19:07:22+00:00",
+ "command": "python scripts/diagnose_stall.py --summarize /private/tmp/claude-501/-Users-agsiddharth-PycharmProjects-CrashLens/0ea97987-649c-4b19-85ae-3c129a8dad79/scratchpad/stall1.json /private/tmp/claude-501/-Users-agsiddharth-PycharmProjects-CrashLens/0ea97987-649c-4b19-85ae-3c129a8dad79/scratchpad/stall2.json --note RESULT: no stall reproduced in 58 runs (18 + 40) on BATTERY power, 2026-11-23 12:50-12:59 local. Every recorded stall so far was on AC power. --note raw data collected at 27f1ff1 with this script before it was committed (no pipeline code differs from 32f3466); raw samples (8-19 MB) kept out of the repo --note stall1's main-thread-only stacks are uninformative (the pipeline runs in a worker thread); fixed in 32f3466. Call timings, GC and rusage are thread-independent and valid. --note stall1 ran with a monitor calling top every second (~76% of one core); stall2 used the lighter ps-based monitor --note py-spy dump/record: NOT run. macOS requires root and sudo needs a password in this session ('This program requires root on OSX'). Use make diagnose-stall. --note system monitor (1 s): thermal: pmset -g therm reported no warnings; unified log shows no thermalmonitord pressure-level changes 12:50-13:30 (vs levels 1-3 changing every ~1 min during the AC benchmarks 03:40-05:26) --note system monitor: swap used constant at 1299.62 MB; swapouts unchanged (87272); pageouts +1272 / +2017 pages (20 / 33 MB) over each run; memory free 41-58 %",
+ "perf_flags": {},
+ "machine": {
+  "os": "macOS-26.6.2-arm64-arm-64bit",
+  "arch": "arm64",
+  "python": "3.11.18",
+  "chip": "Apple M5",
+  "cpu_cores_total": 10,
+  "cpu_cores_performance": 4,
+  "cpu_cores_efficiency": 6,
+  "ram_gb": 24.0,
+  "gpu_cores": 10,
+  "os_version": "26.6.2",
+  "power": "Battery Power",
+  "versions": {
+   "numpy": "2.4.6",
+   "opencv": "4.11.0",
+   "torch": "2.15.0",
+   "ultralytics": "8.3.120",
+   "coremltools": "9.0"
+  }
+ },
+ "kind": "stall diagnosis",
+ "notes": [
+  "RESULT: no stall reproduced in 58 runs (18 + 40) on BATTERY power, 2026-11-23 12:50-12:59 local. Every recorded stall so far was on AC power.",
+  "raw data collected at 27f1ff1 with this script before it was committed (no pipeline code differs from 32f3466); raw samples (8-19 MB) kept out of the repo",
+  "stall1's main-thread-only stacks are uninformative (the pipeline runs in a worker thread); fixed in 32f3466. Call timings, GC and rusage are thread-independent and valid.",
+  "stall1 ran with a monitor calling top every second (~76% of one core); stall2 used the lighter ps-based monitor",
+  "py-spy dump/record: NOT run. macOS requires root and sudo needs a password in this session ('This program requires root on OSX'). Use make diagnose-stall.",
+  "system monitor (1 s): thermal: pmset -g therm reported no warnings; unified log shows no thermalmonitord pressure-level changes 12:50-13:30 (vs levels 1-3 changing every ~1 min during the AC benchmarks 03:40-05:26)",
+  "system monitor: swap used constant at 1299.62 MB; swapouts unchanged (87272); pageouts +1272 / +2017 pages (20 / 33 MB) over each run; memory free 41-58 %"
+ ],
+ "parts": [
+  {
+   "raw_file": "stall1.json",
+   "command": "scripts/diagnose_stall.py --runs 18 --pause 2 --out /private/tmp/claude-501/-Users-agsiddharth-PycharmProjects-CrashLens/0ea97987-649c-4b19-85ae-3c129a8dad79/scratchpad/stall1",
+   "runs": 18,
+   "clips": [
+    "left-turn",
+    "rear-end",
+    "red-light"
+   ],
+   "total_s": {
+    "min": 7.34,
+    "median": 7.72,
+    "max": 9.65
+   },
+   "reconstruct_s": {
+    "min": 2.45,
+    "median": 2.65,
+    "max": 3.02,
+    "first": 2.61,
+    "last": 2.84
+   },
+   "stalls": [],
+   "slowest_single_calls": [
+    {
+     "fn": "R.ego_from_video",
+     "max_s": 2.9828,
+     "calls": 18,
+     "sum_s": 47.38
+    },
+    {
+     "fn": "R.line_scan_speeds",
+     "max_s": 0.5528,
+     "calls": 18,
+     "sum_s": 7.98
+    },
+    {
+     "fn": "R.ego_step",
+     "max_s": 0.1377,
+     "calls": 504,
+     "sum_s": 9.22
+    },
+    {
+     "fn": "cv2.findTransformECC",
+     "max_s": 0.1359,
+     "calls": 342,
+     "sum_s": 8.36
+    },
+    {
+     "fn": "R.ego_window_features",
+     "max_s": 0.0971,
+     "calls": 630,
+     "sum_s": 26.43
+    },
+    {
+     "fn": "R.integrate_ego",
+     "max_s": 0.0253,
+     "calls": 18,
+     "sum_s": 0.18
+    },
+    {
+     "fn": "cv2.goodFeaturesToTrack",
+     "max_s": 0.0123,
+     "calls": 630,
+     "sum_s": 2.69
+    },
+    {
+     "fn": "cv2.calcOpticalFlowPyrLK",
+     "max_s": 0.0107,
+     "calls": 7452,
+     "sum_s": 12.89
+    },
+    {
+     "fn": "R.kalman_smooth",
+     "max_s": 0.0033,
+     "calls": 54,
+     "sum_s": 0.05
+    },
+    {
+     "fn": "cv2.imread",
+     "max_s": 0.0027,
+     "calls": 1050,
+     "sum_s": 1.23
+    },
+    {
+     "fn": "cv2.resize",
+     "max_s": 0.0025,
+     "calls": 2466,
+     "sum_s": 1.04
+    },
+    {
+     "fn": "R.measure_other",
+     "max_s": 0.0018,
+     "calls": 36,
+     "sum_s": 0.03
+    }
+   ],
+   "gc": {
+    "pauses": 1562,
+    "max_s": 0.0949,
+    "sum_s": 0.385
+   },
+   "sampler": {
+    "samples": 11064,
+    "largest_gaps_s": [
+     0.142,
+     0.105,
+     0.058,
+     0.057,
+     0.055
+    ],
+    "cpu_per_wall": 0.75,
+    "major_faults_after_run0": 123,
+    "involuntary_ctx_switches": 568756
+   },
+   "slowest_reconstruct_run": {
+    "run": 14,
+    "clip": "rear-end",
+    "reconstruct_s": 3.02,
+    "top_leaf_stacks": [
+     {
+      "stack": "threading.py:327:wait < _base.py:451:result < from_thread.py:347:call",
+      "samples": 629
+     },
+     {
+      "stack": "threading.py:1139:_wait_for_tstate_lock < threading.py:1119:join < from_thread.py:667:start_blocking_portal",
+      "samples": 1
+     }
+    ]
+   }
+  },
+  {
+   "raw_file": "stall2.json",
+   "command": "scripts/diagnose_stall.py --runs 40 --pause 1 --out /private/tmp/claude-501/-Users-agsiddharth-PycharmProjects-CrashLens/0ea97987-649c-4b19-85ae-3c129a8dad79/scratchpad/stall2",
+   "runs": 40,
+   "clips": [
+    "left-turn",
+    "rear-end",
+    "red-light"
+   ],
+   "total_s": {
+    "min": 7.47,
+    "median": 7.94,
+    "max": 9.33
+   },
+   "reconstruct_s": {
+    "min": 2.56,
+    "median": 2.75,
+    "max": 3.22,
+    "first": 2.57,
+    "last": 2.78
+   },
+   "stalls": [],
+   "slowest_single_calls": [
+    {
+     "fn": "R.ego_from_video",
+     "max_s": 3.1907,
+     "calls": 40,
+     "sum_s": 109.85
+    },
+    {
+     "fn": "R.line_scan_speeds",
+     "max_s": 0.4853,
+     "calls": 40,
+     "sum_s": 17.81
+    },
+    {
+     "fn": "R.ego_step",
+     "max_s": 0.2104,
+     "calls": 1120,
+     "sum_s": 21.36
+    },
+    {
+     "fn": "cv2.findTransformECC",
+     "max_s": 0.2061,
+     "calls": 762,
+     "sum_s": 19.38
+    },
+    {
+     "fn": "R.ego_window_features",
+     "max_s": 0.1867,
+     "calls": 1400,
+     "sum_s": 61.78
+    },
+    {
+     "fn": "cv2.goodFeaturesToTrack",
+     "max_s": 0.0549,
+     "calls": 1400,
+     "sum_s": 6.3
+    },
+    {
+     "fn": "cv2.calcOpticalFlowPyrLK",
+     "max_s": 0.0274,
+     "calls": 16560,
+     "sum_s": 30.24
+    },
+    {
+     "fn": "R.integrate_ego",
+     "max_s": 0.0235,
+     "calls": 40,
+     "sum_s": 0.36
+    },
+    {
+     "fn": "cv2.imread",
+     "max_s": 0.0141,
+     "calls": 2349,
+     "sum_s": 2.96
+    },
+    {
+     "fn": "cv2.resize",
+     "max_s": 0.0114,
+     "calls": 5480,
+     "sum_s": 2.45
+    },
+    {
+     "fn": "R.kalman_smooth",
+     "max_s": 0.0026,
+     "calls": 120,
+     "sum_s": 0.11
+    },
+    {
+     "fn": "R.measure_other",
+     "max_s": 0.0017,
+     "calls": 80,
+     "sum_s": 0.07
+    }
+   ],
+   "gc": {
+    "pauses": 2383,
+    "max_s": 0.0895,
+    "sum_s": 0.6
+   },
+   "sampler": {
+    "samples": 25286,
+    "largest_gaps_s": [
+     0.112,
+     0.093,
+     0.085,
+     0.073,
+     0.072
+    ],
+    "cpu_per_wall": 0.75,
+    "major_faults_after_run0": 0,
+    "involuntary_ctx_switches": 1305693
+   },
+   "slowest_reconstruct_run": {
+    "run": 12,
+    "clip": "left-turn",
+    "reconstruct_s": 3.22,
+    "top_leaf_stacks": [
+     {
+      "stack": "threading.py:327:wait < _base.py:451:result < from_thread.py:347:call",
+      "samples": 724
+     },
+     {
+      "stack": "threading.py:1139:_wait_for_tstate_lock < threading.py:1119:join < from_thread.py:667:start_blocking_portal",
+      "samples": 2
+     },
+     {
+      "stack": "_function_base_impl.py:1675:interp < eval_samples.py:53:<dictcomp> < eval_samples.py:53:interp_pose",
+      "samples": 1
+     }
+    ]
+   }
+  }
+ ]
+}
