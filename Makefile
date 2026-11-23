@@ -10,7 +10,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test eval eval-sweep eval-kitti eval-obd kitti-download
+.PHONY: setup demo dev test eval eval-sweep bench profile eval-kitti eval-obd kitti-download
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -44,3 +44,15 @@ eval-obd:
 
 eval-sweep:
 	cd backend && for n in 1.5 3; do for s in 1 2 3; do .venv/bin/python scripts/eval_samples.py --noise $$n --seed $$s || exit 1; done; done
+
+# make bench [LABEL=baseline] [FLAGS="CRASHLENS_DEVICE=mps ..."] [RUNS=5]
+LABEL ?= baseline
+RUNS ?= 5
+bench:
+	cd backend && .venv/bin/python scripts/bench.py --label $(LABEL) --runs $(RUNS) $(FLAGS)
+
+# py-spy flame graph of one full pipeline run (macOS needs sudo for py-spy to sample a process)
+profile:
+	mkdir -p results
+	cd backend && sudo .venv/bin/py-spy record --rate 200 --subprocesses -o ../results/profile_$$(git rev-parse --short HEAD)$(if $(LABEL:baseline=),_$(LABEL)).svg -- \
+		env $(FLAGS) .venv/bin/python scripts/bench.py --child left-turn --runs 1

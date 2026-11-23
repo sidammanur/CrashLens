@@ -8,7 +8,7 @@ from pathlib import Path
 from ..schemas import CropInfo, ImpactCandidate, ImpactInfo, ImpactSignal, ImpactSignals, VideoInfo
 from . import impact as imp
 from . import video
-from .status import write_json_atomic, write_status
+from .status import timed, write_json_atomic, write_status
 
 
 LONG_VIDEO_S = 45.0  # longer than this: crop an excerpt around the crash
@@ -24,6 +24,11 @@ def find_original(case_dir: Path) -> Path:
 
 def run_ingest(case_dir: Path, evidence_sha256: str) -> None:
     """Analyze an uploaded clip. Ends in `awaiting_impact`, or `failed` with a message."""
+    with timed(case_dir, "ingest"):
+        _run_ingest(case_dir, evidence_sha256)
+
+
+def _run_ingest(case_dir: Path, evidence_sha256: str) -> None:
     try:
         write_status(case_dir, "analyzing", 0, "Reading video")
         src = find_original(case_dir)

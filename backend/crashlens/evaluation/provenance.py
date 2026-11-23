@@ -54,6 +54,8 @@ def machine() -> dict:
         cores = [ln.split(":")[1].strip() for ln in gpu.splitlines() if "Total Number of Cores" in ln]
         info["gpu_cores"] = int(cores[0]) if cores and cores[0].isdigit() else None
         info["os_version"] = _run(["sw_vers", "-productVersion"])
+        batt = _run(["pmset", "-g", "batt"]).splitlines()
+        info["power"] = batt[0].split("'")[1] if batt and "'" in batt[0] else None  # "AC Power" / "Battery Power"
     else:
         model = ""
         try:
