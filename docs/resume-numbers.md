@@ -1,0 +1,56 @@
+# Resume numbers
+
+Every number that could go on a resume, where it came from, and whether it's safe to quote. Rule: if the "Quote?"
+column says no, don't use it yet. Rerun the command on the same machine before an interview if the code has changed.
+
+Machine for all rows unless noted: **Apple M5 (4P+6E CPU, 10-core GPU, 24 GB), macOS 26.6.2, Python 3.11.18,
+torch 2.15.0, OpenCV 4.11.0**. Date: **2026-11-23**. Power: noted where it matters (timings only).
+
+## Accuracy
+
+| Number | Value | File | Command | Quote? |
+|---|---|---|---|---|
+| Synthetic verdicts, normal clicking (±1.5 px) | 9/9 correct | `results/eval_synthetic_noise1.5_seed{1,2,3}_a9beb29.json` | `make eval-sweep` @ `a9beb29` | Yes, always say "on 3 synthetic rendered clips" |
+| Synthetic verdicts, sloppy clicking (±3 px) | 7/9 correct; 2 "insufficient evidence", 0 wrong driver | `results/eval_synthetic_noise3_seed{1,2,3}_a9beb29.json` | `make eval-sweep` @ `a9beb29` | Yes, with "synthetic" |
+| Synthetic own-speed median error (±1.5 px) | 2.5 % (median of 9 runs; range 0.5–6.8 %) | same as row 1 | same | Yes, with "synthetic" |
+| Synthetic own-speed MAE (±1.5 px) | 0.76–2.77 mph per run | same as row 1 | same | Yes, with "synthetic" |
+| Synthetic other-car position error at 20–40 m (±1.5 px) | 0.78–2.26 m (median per run) | same as row 1 | same | Yes, with "synthetic" |
+| Real-world own-speed error vs KITTI OXTS | [PENDING] | `results/eval_kitti_<sha>.md` | `make kitti-download ARGS=--accept-license && make eval-kitti` | No: not measured |
+| Real-world own-speed error vs OBD-II | [PENDING] | `results/eval_obd_<sha>.md` | `make eval-obd` (needs your drives) | No: not measured |
+| Real-world crash-type / verdict accuracy | [PENDING] | n/a | needs footage you have rights to, with known outcomes | No: not measured |
+
+## Performance (Apple M5)
+
+| Number | Value | File | Command | Power | Quote? |
+|---|---|---|---|---|---|
+| Baseline pipeline time per clip | ≈ 7.2 s (21.55 s for 3 clips × 70 frames) | `results/bench_baseline_a41d100.md` | `make bench LABEL=baseline` @ `a41d100` | Battery | Yes as "≈ 7 s per clip"; rerun on AC to firm up |
+| GPU (MPS) vs CPU, end to end | 2.71× | `results/bench_b-{mps,cpu}_589ec4a.md` | `make bench` with `CRASHLENS_DEVICE=mps/cpu` @ `589ec4a` | Battery (both) | Yes |
+| GPU (MPS) vs CPU, detection stage | 3.89× | same | same | Battery (both) | Yes |
+| YOLO11s per frame, MPS vs CPU (isolated) | 25.7 ms vs 103.5 ms | n/a (printed) | `backend/scripts/microbench/yolo_device.py` | n/a | Yes, as a microbenchmark |
+| Single YOLO pass instead of two, detection stage | 1.6–1.9× (three run sets: 1.84×, 1.57×, 1.87×) | `results/bench_c-batch1_acc92f7.md`, `results/bench_L*_fb9e31a.md`, `results/bench_rr_2bd567b.md` | `make bench`, `make bench-ladder`, `make bench-rr` | mixed; see perf-notes | Yes as "≈ 1.6–1.9×"; never a single figure |
+| Batch size curve | batching 4–16 slower than batch 1 | `results/bench_c-batch{1,4,8,16}_acc92f7.md` | `make bench` with `CRASHLENS_YOLO_BATCH` | AC | Yes (as a finding) |
+| Core ML Neural Engine per frame (isolated) | 12.3 ms vs 25.7 ms PyTorch-MPS, 19/19 boxes agree | n/a (printed) | `backend/scripts/microbench/coreml_units.py` | n/a | Yes, as a microbenchmark |
+| Core ML Neural Engine, detection stage | 1.15–1.46× over single-pass MPS | `results/bench_d-coreml-ane_926d778.md`, ladder, interleaved | as above | AC | Only with its accuracy cost (one extra abstention) |
+| Own-motion at half resolution, reconstruction stage | 1.5–1.6× (1.60×, 1.59×, 1.54×) | `results/bench_f-ego0.5_e595eff.md`, ladder, interleaved | as above | AC | Yes, with the ±3 px accuracy note |
+| Vectorised projection (isolated) | 60× (677 µs → 11 µs per 70 boxes); no end-to-end effect | n/a (printed) | `backend/scripts/microbench/projection_and_ego_scale.py` | n/a | Only as "and why it didn't matter" |
+| End-to-end speedup, baseline → all optimisations | ≈ 1.5–1.8× (interleaved median 1.82×, range 0.90–2.69; ladder lower bound 1.50×) | `results/bench_rr_2bd567b.md`, `results/bench_L*_fb9e31a.md` | `make bench-rr` | AC | **No: [PENDING clean `make bench-rr` on AC, nothing else running]** |
+| Per-clip time after optimisation | [PENDING, same run] | `results/bench_rr_<sha>.md` | `make bench-rr` | AC | No |
+| Peak memory, baseline | 1.58 GB | `results/bench_baseline_a41d100.md` | `make bench` | Battery | Yes |
+| Flame graph before/after | [PENDING] | `results/profile_<sha>.svg` | `make profile` (needs sudo) | AC | No: not generated |
+
+## Engineering
+
+| Number | Value | File | Command | Quote? |
+|---|---|---|---|---|
+| Automated tests | 131 backend + 48 frontend, passing | n/a | `make test` @ `23ad8bd` | Yes (recount before quoting) |
+| Optimisations measured with predicted vs measured speedup | 7 (a–g) | `docs/perf-notes.md` | n/a | Yes |
+| Correctness bug found by an optimisation | the original detector updated ByteTrack twice per frame | `docs/perf-notes.md`, entry (c) | n/a | Yes (a good interview story) |
+
+## Resume bullet status
+
+- **General SWE / ML bullet** ("validated speed estimates within __ % of OBD-II ground truth across __ drives"):
+  **blocked** on OBD-II drives. A synthetic-only version is possible but must say "on synthetic rendered clips".
+- **Systems / performance bullet** ("cutting per-clip processing from __ s to __ s"): **blocked** on the clean
+  interleaved run. Usable now: "3.9× detection speedup on the Apple GPU vs CPU", "1.6–1.9× by removing a duplicate
+  network pass (and fixing a tracker bug it hid)", "Amdahl's-law predictions checked against measurements for 7
+  optimisations, including 3 that didn't pay off and why".
