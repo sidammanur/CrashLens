@@ -83,10 +83,23 @@ def machine_key(m: dict) -> str:
                                             "gpu_cores", "ram_gb", "arch"))
 
 
+PERF_FLAGS = ("CRASHLENS_FRAMES", "CRASHLENS_DEVICE", "CRASHLENS_YOLO_BATCH", "CRASHLENS_COREML", "CRASHLENS_VEC_PROJ",
+              "CRASHLENS_EGO_SCALE", "CRASHLENS_PIPELINE")
+
+
+def perf_flags() -> dict[str, str]:
+    """The performance switches set for this run (crashlens/perf.py); empty = original behaviour."""
+    return {k: os.environ[k] for k in PERF_FLAGS if os.environ.get(k)}
+
+
+def flags_tag(flags: dict[str, str]) -> str:
+    return "_".join(f"{k.removeprefix('CRASHLENS_').lower()}-{v}" for k, v in sorted(flags.items()))
+
+
 def header(command: str) -> dict:
     sha, dirty = git_sha()
     return {"git_sha": sha, "dirty": dirty, "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "command": command, "machine": machine()}
+            "command": command, "perf_flags": perf_flags(), "machine": machine()}
 
 
 def write_results(name: str, payload: dict, markdown: str | None = None) -> Path:
