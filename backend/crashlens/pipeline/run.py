@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import json
 import logging
+import platform
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from .. import db
@@ -20,6 +23,24 @@ log = logging.getLogger(__name__)
 # Outputs that depend on the frames; cleared whenever frames are re-extracted.
 DERIVED = ("static_mask.png", "detections.json", "calibration.json", "scene.json", "recon.json", "facts.json", "lights.json",
            "render.json", "render.mp4")
+
+
+@contextmanager
+def timed(case_dir: Path, stage: str):
+    """Wall-clock time of one pipeline stage, merged into timings.json (the performance baseline)."""
+    t0 = time.perf_counter()
+    try:
+        yield
+    finally:
+        path = case_dir / "timings.json"
+        try:
+            data = json.loads(path.read_text()) if path.is_file() else {}
+        except (OSError, ValueError):
+            data = {}
+        data.setdefault("stages", {})[stage] = round(time.perf_counter() - t0, 4)
+        data["machine"] = {"platform": platform.platform(), "processor": platform.processor() or platform.machine(),
+                           "python": platform.python_version()}
+        write_json_atomic(path, data)
 
 
 def clear_derived(case_dir: Path, keep_detections: bool = False) -> None:
@@ -50,12 +71,16 @@ def recrop_if_needed(case_dir: Path) -> None:
 
 
 def extract_and_detect(case_dir: Path) -> None:
-    if frames_stage.run_extract(case_dir):
+    with timed(case_dir, "extract_frames"):
+        ok = frames_stage.run_extract(case_dir)
+    if ok:
         try:
-            recrop_if_needed(case_dir)
+            with timed(case_dir, "crop_excerpt"):
+                recrop_if_needed(case_dir)
         except Exception:  # noqa: BLE001 - the excerpt is a convenience; analysis doesn't depend on it
             log.exception("re-crop failed")
-        perception.run_detect(case_dir)
+        with timed(case_dir, "detect_track"):
+            perception.run_detect(case_dir)
 
 
 def reconstruct_and_judge(case_dir: Path) -> None:
@@ -82,20 +107,22 @@ def reconstruct_and_judge(case_dir: Path) -> None:
         def progress(pct: float, msg: str) -> None:
             write_status(case_dir, "reconstructing", pct, msg)
 
-        rec = reconstruct(
-            case_id=meta.case_id, sha=meta.evidence_sha256, location_type=meta.location_type, fps=manifest.fps,
-            clip_start_s=manifest.clip_start_s, impact_t_clip=manifest.impact_t_clip,
-            frame_paths=[case_dir / manifest.dir / f.file for f in manifest.frames], dets=dets,
-            points=calib.points, width_m=calib.width_m, length_m=calib.length_m,
-            tap=(calib.other.frame, calib.other.u, calib.other.v) if calib.other else None,
-            calib_frame=calib.frame, progress=progress,
-            static_mask=_load_mask(case_dir), length_assumed=calib.mode == "width_only", hfov_deg=calib.hfov_deg,
-            video_path=_original(case_dir), src_fps=manifest.source_fps,
-        )
+        with timed(case_dir, "reconstruct"):
+            rec = reconstruct(
+                case_id=meta.case_id, sha=meta.evidence_sha256, location_type=meta.location_type, fps=manifest.fps,
+                clip_start_s=manifest.clip_start_s, impact_t_clip=manifest.impact_t_clip,
+                frame_paths=[case_dir / manifest.dir / f.file for f in manifest.frames], dets=dets,
+                points=calib.points, width_m=calib.width_m, length_m=calib.length_m,
+                tap=(calib.other.frame, calib.other.u, calib.other.v) if calib.other else None,
+                calib_frame=calib.frame, progress=progress,
+                static_mask=_load_mask(case_dir), length_assumed=calib.mode == "width_only", hfov_deg=calib.hfov_deg,
+                video_path=_original(case_dir), src_fps=manifest.source_fps,
+            )
         scene = Scene.model_validate(rec.scene)
         report = ReconReport.model_validate(rec.report)
         write_status(case_dir, "judging", 0, "Extracting facts and applying the rules")
-        facts = facts_stage.extract(scene.model_dump(), meta, report.model_dump(), rec.light_states)
+        with timed(case_dir, "facts"):
+            facts = facts_stage.extract(scene.model_dump(), meta, report.model_dump(), rec.light_states)
         write_json_atomic(case_dir / "scene.json", scene.model_dump())
         write_json_atomic(case_dir / "recon.json", report.model_dump())
         write_json_atomic(case_dir / "lights.json", {"evidence_sha256": meta.evidence_sha256, "fps": manifest.fps,
