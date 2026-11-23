@@ -262,6 +262,8 @@ def main() -> None:
     ap.add_argument("names", nargs="*")
     ap.add_argument("--noise", type=float, default=1.5)
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--update-samples", action="store_true",
+                    help="also overwrite samples/<name>/eval.json (results/ is the provenance-stamped record)")
     ap.add_argument("--keep", default=None, help="keep case data in this directory instead of a temp dir")
     a = ap.parse_args()
     names = a.names or sorted(p.name for p in (ROOT / "samples").iterdir() if (p / "dashcam.mp4").is_file())
@@ -276,7 +278,8 @@ def main() -> None:
         for name in names:
             res = evaluate(name, a.noise, a.seed)
             results.append(res)
-            (ROOT / "samples" / name / "eval.json").write_text(json.dumps(res, indent=1, default=str))
+            if a.update_samples:
+                (ROOT / "samples" / name / "eval.json").write_text(json.dumps(res, indent=1, default=str))
             print(json.dumps({k: res.get(k) for k in ("sample", "a_speed", "split", "verdict_correct", "impact_t_err_s")}, default=str))
         print(f"wrote {write_synthetic_results(results, header, f'noise{a.noise:g}_seed{a.seed}')}")
 
