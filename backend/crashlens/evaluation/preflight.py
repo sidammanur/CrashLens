@@ -40,6 +40,13 @@ def parse_therm(out: str) -> list[str]:
     return bad
 
 
+def parse_pressure(out: str) -> int | None:
+    """Latest macOS thermal-pressure level from thermalmonitord's "mTPL = N" log lines (0 nominal .. 4 critical).
+    `pmset -g therm` does not report this level; it is what throttles the CPU before any warning is recorded."""
+    levels = re.findall(r"mTPL = (\d)", out)
+    return int(levels[-1]) if levels else None
+
+
 def parse_ps(out: str, skip_pids: set[int], n: int = 5) -> list[tuple[float, int, str]]:
     rows = []
     for line in out.splitlines():
@@ -77,6 +84,11 @@ def check() -> tuple[list[str], list[str]]:
     therm = parse_therm(_sh("pmset", "-g", "therm"))
     lines.append(f"thermal:      {'; '.join(therm) if therm else 'no thermal or performance warning recorded'}")
     warn += [f"thermal: {t}" for t in therm]
+    tp = parse_pressure(_sh("/usr/bin/log", "show", "--last", "1h", "--style", "compact", "--predicate",
+                            'process == "thermalmonitord" AND eventMessage BEGINSWITH "mTPL"'))
+    lines.append("thermal pressure: " + (str(tp) if tp is not None else "no level change logged in the last hour (most likely nominal)"))
+    if tp:
+        warn.append(f"thermal pressure level {tp} (0 = nominal): the CPU may be throttled; let the machine cool")
     skip = {os.getpid(), os.getppid()}
     top = parse_ps(_sh("ps", "-Ao", "pcpu=,pid=,comm=", "-r"), skip)
     lines.append("top CPU:      " + ", ".join(f"{name} ({pid}) {p:.0f} %" for p, pid, name in top))

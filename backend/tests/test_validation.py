@@ -135,6 +135,8 @@ def test_preflight_parsers_flag_battery_heat_and_busy_processes():
         "thermal warning level 2", "CPU speed limited to 70 %"]
     top = pf.parse_ps(" 95.0 11 /Apps/Chrome Helper\n 3.0 12 /bin/zsh\n 50.0 99 python\n", skip_pids={99})
     assert top == [(95.0, 11, "Chrome Helper"), (3.0, 12, "zsh")]
+    assert pf.parse_pressure("x thermalmonitord[1:2] mTPL = 1\ny thermalmonitord[1:2] mTPL = 2\n") == 2
+    assert pf.parse_pressure("Timestamp Ty Process\n") is None
     assert pf.parse_free_pct("System-wide memory free percentage: 48%") == 48
     assert pf.parse_swap_used_mb("total = 2048.00M  used = 1299.62M  free = 748.38M") == 1299.62
     assert "WARNING" in pf.banner(["power: x"], ["not on AC power"]) and "clean" in pf.banner(["power: x"], [])
