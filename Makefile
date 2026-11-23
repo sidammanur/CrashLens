@@ -1,0 +1,33 @@
+# CrashLens: one-command setup, demo, tests and evaluation.
+#   make setup   install backend (Python 3.11) and frontend dependencies
+#   make demo    run the app with the cached demo case (no GPU, no video processing, no API key)
+#   make dev     run the app for real uploads
+#   make test    backend + frontend tests
+#   make eval    end-to-end accuracy against the rendered ground-truth samples
+
+PY ?= python3.11
+VENV := backend/.venv
+BIN := $(VENV)/bin
+
+.PHONY: setup demo dev test eval
+
+setup:
+	test -d $(VENV) || $(PY) -m venv $(VENV)
+	$(BIN)/pip install -q -r backend/requirements.txt
+	cd frontend && npm ci
+
+demo:
+	@echo "Open http://localhost:5173 and pick the demo case under 'Earlier cases'."
+	CRASHLENS_INCLUDE_FIXTURES=1 $(BIN)/uvicorn crashlens.api:app --app-dir backend --port 8000 & \
+	cd frontend && npx vite --port 5173; kill %1
+
+dev:
+	$(BIN)/uvicorn crashlens.api:app --app-dir backend --reload --port 8000 & \
+	cd frontend && npx vite --port 5173; kill %1
+
+test:
+	cd backend && .venv/bin/python -m pytest -q
+	cd frontend && npx vitest run
+
+eval:
+	$(BIN)/python backend/scripts/eval_samples.py --noise 1.5
