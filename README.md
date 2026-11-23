@@ -95,6 +95,11 @@ flat-road rectangle in front of a level camera 1.65 m up), not from painted line
 not used on KITTI. On the rendered clips the same setup measured 9.4 % and 15.9 % median own-speed error versus
 4–6 % with lane-line clicks (harness self-test, not a KITTI result).
 
+Cost of the 10 manifest drives: **8.84 GB to download** (sizes from HTTP HEAD, `make kitti-download ARGS=--dry-run`),
+≈ 17.7 GB of disk with the zips kept. `make eval-kitti` caps each drive at 60 s (600 frames); one capped
+KITTI-format drive took **15.9 s** on the M5 (battery power, 0.92 GB peak RSS, rendered frames repackaged at
+1242×375 / 10 Hz), so the full manifest is at most ≈ 3 minutes.
+
 **OBD-II**: record a drive with the dashcam while a passenger runs a Bluetooth OBD-II logger (drive normally;
 never stage anything), analyse the clip in the app, then add it to `validation/obd_manifest.json` (copy the
 `.example`). Alignment uses one event visible in both records, e.g. the moment the car starts rolling from a full
