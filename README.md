@@ -27,6 +27,21 @@ fact and a Texas traffic statute, with a live dispute flow. Engineering project;
 | 5 | Facts | Each fact carries a confidence and the method that produced it |
 | 6 | Fault | `backend/crashlens/fault/rules.yaml` → split, uncertainty band, rule cards, disputes |
 
+```mermaid
+flowchart LR
+    V[Dashcam video] --> I[1 Ingest<br/>SHA-256, jolt scan,<br/>crop long clips]
+    I --> F[2 Frames<br/>10 fps around impact,<br/>hood mask]
+    F --> D[3 Detection<br/>YOLO11 + ByteTrack,<br/>light colour]
+    D --> C{{User: 4 lane corners<br/>+ tap other car}}
+    C --> R[4 Reconstruction<br/>homography, own-motion,<br/>Kalman/RTS, impact]
+    R --> X[5 Facts<br/>value + confidence<br/>+ method]
+    X --> K[6 Fault rules<br/>rules.yaml, Texas statutes]
+    K --> O[Split + range,<br/>rule cards, disputes]
+    R --> S[(scene.json)]
+    S --> W[3D replay<br/>three.js / Blender]
+    O -. dispute a fact .-> K
+```
+
 A Blender renderer (`blender/`) produces a realistic replay on request.
 
 **Pixels to metres.** A flat-road homography from the four lane corners maps the *bottom centre* of each
@@ -92,9 +107,23 @@ a Linux/Windows machine with an NVIDIA GPU and has not been set up, so there is 
 
 ## Performance
 
-Every analysis writes per-stage wall-clock times to `timings.json` in the case folder (frame extraction, crop,
-detection and tracking, reconstruction, facts), with the machine and Python version. A baseline and speedup
-table will go here once measured (fixed 5-clip set, median of 5 runs).
+Profiled and optimised on an Apple M5 (10-core CPU, 10-core GPU, 24 GB). Every step has a hardware hypothesis,
+an Amdahl's-law prediction made before measuring, the measured result, and the accuracy afterwards:
+**[docs/perf-notes.md](docs/perf-notes.md)**. `make bench` (one configuration), `make bench-rr` (all, interleaved),
+`make profile` (py-spy flame graph; needs sudo on macOS).
+
+Stage-level effects, consistent across three independent run sets:
+
+| Change | Stage speedup | Accuracy |
+|---|---|---|
+| YOLO on the Apple GPU (MPS) vs CPU | detection 3.9× | unchanged |
+| One YOLO pass feeding ByteTrack instead of two (also fixed a double tracker update) | detection 1.6–1.9× | unchanged or better |
+| Own-motion tracking at half resolution | reconstruction 1.5–1.6× | one extra abstention at ±3 px clicks |
+| Core ML on the Neural Engine (FP16) | detection 1.15–1.5× | one extra abstention at ±1.5 px |
+| Batched inference (4–16 frames) | slower | rejected: one 1280-px frame already fills the GPU |
+
+End to end: ≈ 1.5–1.8×; a single number is pending a clean interleaved run (intermittent ~10 s stalls on this
+machine are an open finding, see the notes). Per-stage times for every analysis go to `timings.json`.
 
 ## Run it
 
