@@ -1,12 +1,12 @@
 # Sample dashcam clips with ground truth
 
-Three synthetic crashes rendered in Blender from a camera mounted on vehicle A's windshield. Each folder has:
+Three synthetic crashes rendered in Blender from a camera mounted on vehicle A's windshield. Each folder has the two
+files below. Pipeline scores live in `results/eval_synthetic_*` (stamped with git SHA and machine; `make eval`).
 
 | File | What it is |
 |---|---|
 | `dashcam.mp4` | 8 s, 1280×720, 30 fps clip, as a dashcam would record it (impact at 5.0 s, with a camera jolt) |
 | `truth.json` | The exact kinematics used to animate the clip (Scene schema + `meta`): the reference answer |
-| `eval.json` | The latest score of the real pipeline on this clip (`backend/scripts/eval_samples.py`) |
 
 | Clip | What happens | Law that should apply |
 |---|---|---|
