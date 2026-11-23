@@ -165,3 +165,25 @@ def test_snap_corners_moves_a_sloppy_click_onto_the_dash_edge():
 def test_front_to_rear_contact_is_rear_end_even_when_skewed():
     kind, contact = rc.classify_impact(math.radians(85), math.radians(110), np.array([0, 0]), np.array([0.3, 5.0]))
     assert kind == "rear_end" and contact == {"A": "front", "B": "rear"}
+
+
+def test_vectorised_box_projection_matches_the_loop(monkeypatch):
+    """(e) CRASHLENS_VEC_PROJ=1 projects all boxes in one call; the measurements are the same as the per-box loop."""
+    import numpy as np
+
+    from crashlens.pipeline import reconstruct as rc
+    from crashlens.schemas import DetObject
+
+    H = rc.homography([[400, 600], [880, 600], [760, 420], [520, 420]], 3.66, 12.19)
+    cam = rc.solve_camera(H, 1280, 720)
+    boxes = {i: DetObject(track=1, cls="car", bbox=(500 + 3 * i, 400 + i, 620 + 3 * i, 470 + 2 * i), conf=0.9)
+             for i in range(0, 40)}
+    poses = np.c_[np.zeros(40), np.arange(40) * 1.2, np.full(40, np.pi / 2)]
+    runs = []
+    for flag in ("0", "1"):
+        monkeypatch.setenv("CRASHLENS_VEC_PROJ", flag)
+        runs.append(rc.measure_other(boxes, cam, poses, 40, (4.5, 1.8), None, 35))
+    (z0, s0), (z1, s1) = runs
+    assert [v is None for v in z0] == [v is None for v in z1] and sum(v is not None for v in z0) > 20
+    assert all(np.allclose(a, b, atol=1e-9) for a, b in zip(z0, z1) if a is not None)
+    assert np.allclose(s0, s1, atol=1e-12)

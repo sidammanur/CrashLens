@@ -224,3 +224,28 @@ where throughput matters more.
 networks with half-precision numbers. Converting the detector to Apple's format lets it run there, about twice as
 fast per frame as on the GPU, with the same detections. The GPU option in Core ML crashed inside Apple's framework
 on this macOS version, which is itself a finding: the export path is less mature than PyTorch's.
+
+---
+
+## (e) Vectorised homography projection (`CRASHLENS_VEC_PROJ=1`)
+
+**Change.** `measure_other` projected each frame's box (its bottom-centre, where the tyres meet the road) through
+the homography with its own NumPy call. Now all boxes go through one call. The own-motion code already projected
+whole point arrays at once, so this was the only per-point loop left. Output is identical (test: same
+measurements to 1e-9 m).
+
+**Hypothesis.** A 3×3 homography applied to one point is a few dozen flops wrapped in microseconds of Python and
+NumPy call overhead (argument parsing, array allocation, dispatch). Batching 70 points into one call amortises that
+overhead and lets NumPy run the arithmetic as a tight SIMD loop.
+
+**Prediction.** Microbenchmark (70 points, median of 200, same machine): **677 µs looped vs 11 µs vectorised
+(60×)**. But `measure_other` runs twice per clip, so it saves ≈ 6 × 0.67 ms = 4 ms out of 15.73 s: p = 0.00025,
+**predicted total speedup 1.0003×, below what the benchmark can resolve** (run-to-run jitter is ±0.1–0.3 s per
+clip). The profile never showed projection as a hotspot; this entry exists because it's on the plan's ladder, and
+the honest prediction is "no measurable change".
+
+**Measured.** PENDING (next commit).
+
+**In plain English.** We turned seventy small calculations into one big one, which is 60 times faster for that
+step. But that step only ever took about a millisecond of a fifteen-second run, so the whole pipeline doesn't get
+noticeably faster. Making a fast thing faster doesn't help; you have to find where the time actually goes.
