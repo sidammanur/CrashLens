@@ -39,13 +39,18 @@ facts only use samples the tracker is confident about.
 
 Measured on **3 synthetic rendered clips** (left turn, red light, rear-end; `samples/`), each scored with 3
 click-noise seeds per noise level, so 9 runs per row. These are clean Blender renders with exact ground truth,
-**not real-world accuracy**: no rain, glare, night, blur, rolling shutter, compression or lens distortion. Full
-method and per-clip numbers in [samples/README.md](samples/README.md).
+**not real-world accuracy**: no rain, glare, night, blur, rolling shutter, compression or lens distortion.
 
-| Simulated click noise | Correct verdicts | A speed error (median per clip) | Impact time error | Fact mismatches |
+Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_a9beb29.json` (`make eval-sweep`, commit `a9beb29`,
+Apple M5, 24 GB, macOS 26.6.2).
+
+| Simulated click noise | Correct verdicts | Own-speed median error per run | Own-speed MAE per run | Other-car position error, 20–40 m (median per run) |
 |---|---|---|---|---|
-| ±1.5 px | 9/9 | 4.0–6.2 % | 0.04–0.05 s | 0 |
-| ±3.0 px | 9/9 | 6.4–8.4 % | 0.05–0.24 s | 2 minor |
+| ±1.5 px | 9/9 | 0.5–6.8 % (median 2.5 %) | 0.76–2.77 mph | 0.78–2.26 m |
+| ±3.0 px | 7/9 (2 "insufficient evidence", none charged the wrong driver) | 0.5–14.4 % (median 5.1 %) | 0.71–5.45 mph | 2.44–3.57 m |
+
+Position error stays around 1–3.5 m out to 40 m and jumps to 2–14 m beyond 40 m (plots:
+`results/*_distance.png`). Method and per-clip detail: [samples/README.md](samples/README.md).
 
 ### Real-world (pending)
 
