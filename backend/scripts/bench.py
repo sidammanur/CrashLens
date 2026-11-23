@@ -104,7 +104,7 @@ def _child_once(clip: str, flags: dict[str, str]) -> dict:
     return {**c["runs"][0], "peak_rss_mb": c["peak_rss_mb"]}
 
 
-def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int) -> Path:
+def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int, preflight: dict | None = None) -> Path:
     """Interleaved benchmark: every round runs every configuration once on every clip, in rotation. Each speedup is
     the median over rounds of (baseline time / config time) within the same round, so slow drift of the machine
     (heat, charging, background work) affects both sides of every ratio equally. The first config is the baseline."""
@@ -133,12 +133,13 @@ def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int) -> Path:
                         "a_speed_median_pct": per[label][0]["a_speed_median_pct"],
                         "verdicts_correct_all_rounds": all(x["verdicts_correct"] for x in per[label])})
     payload = {**header, "kind": "round-robin", "rounds": rounds, "clips": list(CLIPS), "baseline": base,
-               "summary": summary, "raw": per}
+               "preflight": preflight, "summary": summary, "raw": per}
     m = header["machine"]
     md = [f"# Interleaved benchmark ({rounds} rounds)", "",
           f"- git `{header['git_sha']}`{' (dirty tree)' if header.get('dirty') else ''} · {header['created_at']} · `{header['command']}`",
           f"- machine: {m.get('chip')} ({m.get('cpu_cores_performance')}P+{m.get('cpu_cores_efficiency')}E CPU, "
           f"{m.get('gpu_cores')}-core GPU, {m.get('ram_gb')} GB, {m.get('power')}) · {m.get('os')}",
+          *([f"- preflight warnings: {'; '.join(preflight['warnings'])}"] if preflight and preflight["warnings"] else []),
           "- each round runs every config once per clip (fresh process: 1 warm-up + 1 timed run); totals are the sum over "
           f"the {len(CLIPS)} clips; speedup = median over rounds of baseline/config within a round", "",
           "| Config | Median total (s) | Speedup vs baseline (median, range) | detect_track | reconstruct | extract_frames | Peak RSS (MB) | Own-speed error | Verdicts |",
@@ -149,6 +150,17 @@ def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int) -> Path:
                   f"{st['detect_track']} | {st['reconstruct']} | {st['extract_frames']} | {x['peak_rss_mb']} | "
                   f"{' / '.join(f'{v} %' for v in x['a_speed_median_pct'])} | {'all correct' if x['verdicts_correct_all_rounds'] else 'NOT all correct'} |")
     return provenance.write_results("bench_rr", payload, "\n".join(md) + "\n")
+
+
+def headline(payload: dict, label: str, path: Path) -> str:
+    """The one line to quote: baseline -> <label>, median speedup over rounds and its spread."""
+    x = next(s for s in payload["summary"] if s["label"] == label)
+    lo, hi = x["speedup_range"]
+    warn = payload.get("preflight") and payload["preflight"]["warnings"]
+    return (f"END-TO-END {payload['baseline']} -> {label}: median {x['speedup_vs_baseline_median']}x "
+            f"(range {lo}-{hi}x over {payload['rounds']} rounds; {payload['summary'][0]['total_s_median']} s -> "
+            f"{x['total_s_median']} s for {len(payload['clips'])} clips) · {path}"
+            + (f" · NOT CLEAN: {len(warn)} preflight warning(s)" if warn else ""))
 
 
 def markdown(b: dict) -> str:
@@ -200,6 +212,8 @@ def main() -> None:
     ap.add_argument("--compare", nargs=2, type=Path, default=None)
     ap.add_argument("--round-robin", nargs="+", default=None, metavar="LABEL=FLAGS",
                     help='interleaved configs, first = baseline, e.g. "base=" "mem=CRASHLENS_FRAMES=memory"')
+    ap.add_argument("--preflight", action="store_true", help="check power, thermal, load and memory first; warn loudly")
+    ap.add_argument("--headline", default=None, help="round-robin config for the one-line end-to-end result (default: last)")
     a = ap.parse_args()
     if a.child:
         child(a.child, a.runs)
@@ -212,9 +226,20 @@ def main() -> None:
         for spec in a.round_robin:
             label, _, flags = spec.partition("=")
             configs.append((label, dict(f.split("=", 1) for f in flags.split())))
-        path = round_robin(configs, a.runs)
+        pre = None
+        if a.preflight:
+            from crashlens.evaluation import preflight
+
+            lines, warn = preflight.check()
+            print(preflight.banner(lines, warn), flush=True)
+            if warn:
+                print("starting in 15 s anyway; Ctrl-C to abort and fix the above", flush=True)
+                time.sleep(15)
+            pre = {"report": lines, "warnings": warn}
+        path = round_robin(configs, a.runs, pre)
         print(path.with_suffix(".md").read_text())
         print(f"wrote {path}")
+        print(headline(json.loads(path.read_text()), a.headline or configs[-1][0], path))
         return
     if a.runs < 5:
         sys.exit("use at least 5 runs per clip")
