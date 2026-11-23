@@ -55,7 +55,17 @@ predict pass) and the mask and light code decode some again.
 = 3.5 %, removed entirely: **1 / (1 − 0.035) = 1.036×** (≈ 21.55 → 20.8 s). Accuracy may move slightly: the
 detector now sees the original frame instead of a JPEG-compressed copy.
 
-**Measured.** PENDING (next commit).
+**Measured.** `results/bench_a-memframes_a8c7ab3.md` vs baseline, same machine and power state:
+total **21.55 → 21.11 s = 1.021×** (predicted 1.036×). Detection 12.73 → 12.14 s (−0.59 s; predicted −0.75 s);
+the per-run detection ranges no longer overlap on two of three clips, so that part is real. The total gain is the
+same size as the run-to-run jitter in reconstruction (±0.1–0.3 s per clip), so treat 1.02× as "small but real in
+detection", not as a precise number. Cost: peak RSS **1583 → 1866 MB** (+283 MB: 70 frames × 2.7 MB stay resident,
+plus allocator slack). Accuracy (`results/eval_synthetic_noise1.5_seed1_frames-memory_a8c7ab3.md`): 3/3 verdicts
+correct; own-speed median error 2.5 / 1.2 / 3.3 % vs 2.5 / 1.2 / 3.2 % (left turn / red light / rear-end).
+
+**Why less than predicted.** cProfile attributes C-call time well, but some of the decode overlapped with GPU work
+already in flight (the CPU decodes the next frame while the GPU is still busy), so removing it saves less wall time
+than its CPU time.
 
 **In plain English.** We were saving each photo to disk as a JPEG and then opening it again for the detector, twice.
 Handing the detector the picture we already had in memory skips that. It's a small win because decoding a JPEG
