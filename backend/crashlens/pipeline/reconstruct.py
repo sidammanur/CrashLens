@@ -21,7 +21,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import cv2
 import numpy as np
@@ -577,6 +577,13 @@ def line_scan_speeds(grays: list[np.ndarray], cam: "Camera", width_m: float, hoo
     return speeds, conf
 
 
+def scaled_camera(cam: Camera, s: float) -> Camera:
+    """The same camera for an image resized by s: pixel p_s = s * p, so H_s = H @ diag(1/s, 1/s, 1). Road
+    coordinates (and the sign of w) are unchanged, so everything measured in metres is directly comparable."""
+    return replace(cam, H=cam.H @ np.diag([1.0 / s, 1.0 / s, 1.0]), width=int(round(cam.width * s)),
+                   height=int(round(cam.height * s)), f=cam.f * s)
+
+
 def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: int, cam: "Camera", bev: "Bev",
                    static_mask: np.ndarray | None, dets: Detections, impact_t_clip: float,
                    progress=lambda f, msg: None, line_width_m: float = 3.66,
@@ -597,6 +604,10 @@ def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: i
         if (w, h) != (cam.width, cam.height):
             return None
         roi = ground_roi(cam)
+        scale = perf.ego_scale()  # (f) feature tracking on downscaled frames; geometry rescaled exactly
+        if scale < 1.0:
+            cam_s = scaled_camera(cam, scale)
+            roi_s = ground_roi(cam_s)
         grays = [cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)]
         for _ in range(total):
             ok, frame = cap.read()
@@ -618,7 +629,12 @@ def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: i
                     x1, y1, x2, y2 = (int(c) for c in o.bbox)
                     pad, shadow = 16, int(0.25 * (y2 - y1))
                     m[max(0, y1 - pad):y2 + pad + shadow, max(0, x1 - pad):x2 + pad] = 0
-            st = ego_window_features(win, cam, cv2.bitwise_and(m, roi))
+            if scale < 1.0:
+                small = [cv2.resize(g, (cam_s.width, cam_s.height), interpolation=cv2.INTER_AREA) for g in win]
+                m_s = cv2.resize(m, (cam_s.width, cam_s.height), interpolation=cv2.INTER_NEAREST)
+                st = ego_window_features(small, cam_s, cv2.bitwise_and(m_s, roi_s))
+            else:
+                st = ego_window_features(win, cam, cv2.bitwise_and(m, roi))
             if not st.ok:  # fall back to bird's-eye alignment over the same window
                 st = ego_step(win[0], win[-1], cam, bev, m)
             nstep = len(win) - 1

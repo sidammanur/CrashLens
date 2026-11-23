@@ -256,3 +256,31 @@ reported as "no measurable change". Accuracy identical (`results/eval_synthetic_
 **In plain English.** We turned seventy small calculations into one big one, which is 60 times faster for that
 step. But that step only ever took about a millisecond of a fifteen-second run, so the whole pipeline doesn't get
 noticeably faster. Making a fast thing faster doesn't help; you have to find where the time actually goes.
+
+---
+
+## (f) Own-motion feature tracking on downscaled frames (`CRASHLENS_EGO_SCALE=0.5`)
+
+**Change.** The windowed feature tracker (CLAHE contrast equalisation → corner detection → chained Lucas-Kanade
+optical flow, ~1.5 s of the ~2.5 s own-motion time per clip) runs on frames resized by the scale factor, with a
+camera whose homography is rescaled exactly (`H_s = H · diag(1/s, 1/s, 1)`, tested to map the same road point).
+The line-scan speedometer and the bird's-eye ECC fallback stay at full resolution. (The tracker works on the
+perspective image restricted to a road band, not on the bird's-eye view; the bird's-eye path is only the fallback.)
+
+**Hypothesis.** CLAHE, corner detection and the image pyramids behind Lucas-Kanade are memory-bound: a few
+operations per pixel, streamed through the caches once per frame. Half the width and height is a quarter of the
+pixels, so those parts should cost about a quarter. The per-corner tracking cost doesn't shrink.
+
+**Prediction.** Microbenchmark (9 windows of 0.2 s, left-turn clip, best of 3): **21.9 → 10.1 ms per window at
+scale 0.5** (2.2×). At ~35 windows per clip that is ≈ 0.41 s per clip, ≈ 1.2 s over the benchmark:
+p = 1.2 / 15.8 = 0.078 removed, **1.08× if nothing else changes**. But the same microbenchmark found the
+half-resolution tracker accepted **0 of 9 windows vs 2 of 9 at full resolution**: pixel quantisation doubles the
+metric error of each corner, and fewer survive the 0.12 m RANSAC threshold. Every rejected window falls back to
+ECC alignment on the full-resolution bird's-eye view (~17 ms per call in the profile), which would eat the saving.
+Net prediction: **≈ 1.0×, with a real risk to own-speed accuracy**; scale 0.75 is measured as a middle point.
+
+**Measured.** PENDING (next commit).
+
+**In plain English.** Measuring the car's own motion means following little cracks and marks on the road from
+frame to frame. Doing it on half-size pictures should be about twice as fast, but small pictures blur those
+marks, so the tracker gives up more often and the slower backup method takes over.
