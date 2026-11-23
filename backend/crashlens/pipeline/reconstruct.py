@@ -30,6 +30,7 @@ from scipy.interpolate import CubicSpline
 from shapely.affinity import rotate, translate
 from shapely.geometry import box as shp_box
 
+from .. import perf
 from ..schemas import Detections, DetObject
 
 DEFAULT_HFOV_DEG = 110.0  # typical dashcam (plan: 120-140 diagonal-ish); used when H can't give the focal length
@@ -856,6 +857,13 @@ def measure_other(boxes: dict[int, DetObject], cam: Camera, poses: np.ndarray, n
     z: list[np.ndarray | None] = [None] * n
     sig = [5.0] * n
     hcam = cam.cam_height or 1.3
+    pre: dict[int, tuple[np.ndarray, np.ndarray]] | None = None
+    if perf.vec_proj():  # (e) every box's road-contact point through the homography in one call
+        keys = [i for i in boxes if i < n and i < impact_frame]
+        if keys:
+            pts = np.array([[(boxes[i].bbox[0] + boxes[i].bbox[2]) / 2, boxes[i].bbox[3]] for i in keys])
+            e_all, v_all = cam.pix_to_ego(pts)
+            pre = {i: (e_all[k:k + 1], v_all[k:k + 1]) for k, i in enumerate(keys)}
     for i, o in boxes.items():
         # From the impact frame on, the camera is being jolted (the flat-road projection no longer holds) and the
         # motion is replaced by the post-impact model anyway: only measure up to the frame before impact.
@@ -864,7 +872,7 @@ def measure_other(boxes: dict[int, DetObject], cam: Camera, poses: np.ndarray, n
         x1, y1, x2, y2 = o.bbox
         if y2 >= cam.height - 3 or x1 <= 2 or x2 >= cam.width - 3:
             continue  # box cut off by the frame edge: its bottom isn't the road contact
-        ego, valid = cam.pix_to_ego(np.array([[(x1 + x2) / 2, y2]]))
+        ego, valid = pre[i] if pre is not None else cam.pix_to_ego(np.array([[(x1 + x2) / 2, y2]]))
         if not valid[0] or ego[0, 1] < 0.5 or ego[0, 1] > 120:
             continue
         near = ego_to_world(poses[i], ego[0])[0]
