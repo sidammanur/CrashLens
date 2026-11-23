@@ -117,6 +117,9 @@ def compare(a_path: Path, b_path: Path) -> str:
     ka, kb = provenance.machine_key(a["machine"]), provenance.machine_key(b["machine"])
     if ka != kb:
         sys.exit(f"refusing to compare runs from different machines:\n  {a_path.name}: {ka}\n  {b_path.name}: {kb}")
+    pa, pb = a["machine"].get("power"), b["machine"].get("power")
+    if pa != pb:  # laptops throttle differently on battery: same chip, different machine for timing purposes
+        sys.exit(f"refusing to compare runs on different power sources: {a_path.name} on {pa}, {b_path.name} on {pb}")
     lines = [f"# {a['label']} -> {b['label']}", "", f"machine: {a['machine'].get('chip')} · git {a['git_sha']} -> {b['git_sha']}", "",
              "| Stage | Before (s) | After (s) | Speedup |", "|---|---|---|---|"]
     for s in (*STAGES, "total"):
