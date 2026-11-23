@@ -38,3 +38,4 @@ dashcam-rear-end.mp4
 # Personal validation drives (logs and manifest stay local)
 validation/obd_manifest.json
 validation/logs/
+backend/.export-venv/

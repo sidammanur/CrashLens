@@ -49,6 +49,11 @@ def yolo_detector(paths: list[Path]) -> Iterable[list[RawObject]]:
         Path(MODEL_NAME).replace(weights)
     device = perf.device()  # (b) CRASHLENS_DEVICE; auto = MPS when available
     args = dict(classes=list(KEEP), conf=0.25, imgsz=1280, device=device, verbose=False, agnostic_nms=True)
+    unit = perf.coreml_unit()
+    if unit is not None:  # (d) the exported model takes one image of a fixed size
+        cm = _coreml_model(unit)
+        yield from _batched_single_pass(cm, paths, {**args, "imgsz": list(COREML_IMGSZ), "device": "cpu"}, 1)
+        return
     if perf.yolo_batch() > 0:
         yield from _batched_single_pass(model, paths, args, perf.yolo_batch())
         return
@@ -67,6 +72,33 @@ def yolo_detector(paths: list[Path]) -> Iterable[list[RawObject]]:
                 tid = max(((iou(box, tb), t) for tb, t in tracked), default=(0.0, None))
                 objs.append((tid[1] if tid[0] >= 0.6 else None, KEEP[cls], tuple(float(c) for c in box), float(conf)))  # type: ignore[arg-type]
         yield objs
+
+
+COREML_IMGSZ = (736, 1280)  # (h, w): 1280-wide frames letterboxed like the PyTorch path (720 -> 736, stride 32)
+COREML_UNITS = {"cpu": "CPU_ONLY", "gpu": "CPU_AND_GPU", "ane": "CPU_AND_NE"}
+
+
+def _coreml_model(unit: str):
+    """(d) YOLO11s exported to Core ML (FP16, `make coreml-export`), loaded on the requested compute unit.
+
+    Ultralytics opens Core ML models with coremltools' default (all units), so the constructor is wrapped while the
+    backend is built (on the first prediction, a warm-up on a blank frame)."""
+    import functools
+
+    import coremltools as ct
+    from ultralytics import YOLO
+
+    pkg = MODELS_DIR / "yolo11s.mlpackage"
+    if not pkg.exists():
+        raise FileNotFoundError(f"{pkg} is missing: run `make coreml-export` first")
+    model = YOLO(str(pkg), task="detect")
+    original = ct.models.MLModel
+    ct.models.MLModel = functools.partial(original, compute_units=getattr(ct.ComputeUnit, COREML_UNITS[unit]))
+    try:
+        model.predict(np.zeros((720, 1280, 3), np.uint8), imgsz=list(COREML_IMGSZ), verbose=False)
+    finally:
+        ct.models.MLModel = original
+    return model
 
 
 def _objects(boxes, tracked) -> list[RawObject]:
