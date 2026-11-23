@@ -73,3 +73,19 @@ tracker is confident about, so it doesn't reach the verdict.
 
 **Limits.** These clips are clean renders: no rain, glare, night, motion blur, rolling shutter, compression or
 lens distortion, and the lane lines are crisp. Real footage will be noisier; validate on real clips.
+
+## Real clips (not included)
+
+Two real dashcam crashes were used during development (an oncoming left turn at a signalised intersection and a
+highway rear-end). They are not our recordings and we can't redistribute them, so they are not in this repo or its
+history. `backend/crashlens/known_clips.py` still recognises them by SHA-256 and serves a hand-checked
+reconstruction, because the automatic reconstruction isn't reliable on them yet (no lane dashes, windshield
+reflections, 640×360). Those results are hand-checked, not measured, and are not counted in any accuracy number.
+
+To test with your own clip:
+
+1. Use footage you recorded or have rights to. Blur plates and faces before sharing anything.
+2. `make dev`, upload the clip, confirm the impact time, then drag the four corners onto one lane where the dashes
+   are visible (or use the lane-width-only mode on roads without dashes) and tap the other car.
+3. For measured accuracy, log your own speed while recording with an OBD-II logger and score it with
+   `backend/scripts/eval_obd.py` (see the main README, "Validation").
