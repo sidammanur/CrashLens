@@ -151,7 +151,8 @@ def write_synthetic_results(results: list[dict], header: dict, tag: str) -> Path
         f"| {r['clip']} | {r['verdict_correct']} | {r['split']} |\n" for r in rows)
     md += "\n## Other-vehicle position error vs distance\n\n| Distance | Samples | Median (m) | p90 (m) |\n|---|---|---|---|\n" + "".join(
         f"| {k} | {v['n']} | {v['median_m']} | {v['p90_m']} |\n" for k, v in by_dist.items())
-    path = provenance.write_results(f"eval_synthetic_{tag}", payload, md)
+    ft = provenance.flags_tag(header["perf_flags"])
+    path = provenance.write_results(f"eval_synthetic_{tag}" + (f"_{ft}" if ft else ""), payload, md)
     if pairs:
         import matplotlib
 

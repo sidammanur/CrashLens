@@ -115,3 +115,11 @@ def test_machine_fingerprint_and_results_file(tmp_path, monkeypatch):
     assert path.name == "x_abc1234-dirty.json"
     assert json.loads(path.read_text())["git_sha"] == "abc1234"
     assert path.with_suffix(".md").read_text() == "# md\n"
+
+
+def test_perf_flags_are_recorded_and_tagged(monkeypatch):
+    monkeypatch.setenv("CRASHLENS_FRAMES", "memory")
+    monkeypatch.setenv("CRASHLENS_YOLO_BATCH", "8")
+    flags = provenance.perf_flags()
+    assert flags == {"CRASHLENS_FRAMES": "memory", "CRASHLENS_YOLO_BATCH": "8"}
+    assert provenance.flags_tag(flags) == "frames-memory_yolo_batch-8"
