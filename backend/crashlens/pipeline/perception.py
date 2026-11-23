@@ -49,6 +49,9 @@ def yolo_detector(paths: list[Path]) -> Iterable[list[RawObject]]:
         Path(MODEL_NAME).replace(weights)
     device = perf.device()  # (b) CRASHLENS_DEVICE; auto = MPS when available
     args = dict(classes=list(KEEP), conf=0.25, imgsz=1280, device=device, verbose=False, agnostic_nms=True)
+    if perf.yolo_batch() > 0:
+        yield from _batched_single_pass(model, paths, args, perf.yolo_batch())
+        return
     for p in paths:
         # ByteTrack ids, plus the plain detections: the tracker drops boxes it can't match yet (e.g. a car
         # filling the frame as it turns across the camera), and those are the frames that matter most.
@@ -64,6 +67,40 @@ def yolo_detector(paths: list[Path]) -> Iterable[list[RawObject]]:
                 tid = max(((iou(box, tb), t) for tb, t in tracked), default=(0.0, None))
                 objs.append((tid[1] if tid[0] >= 0.6 else None, KEEP[cls], tuple(float(c) for c in box), float(conf)))  # type: ignore[arg-type]
         yield objs
+
+
+def _objects(boxes, tracked) -> list[RawObject]:
+    """Plain detections, each given the id of the tracked box it overlaps (IoU >= 0.6), if any."""
+    objs: list[RawObject] = []
+    if boxes is not None and len(boxes):
+        for box, cls, conf in zip(boxes.xyxy.tolist(), boxes.cls.int().tolist(), boxes.conf.tolist()):
+            tid = max(((iou(box, tb), t) for tb, t in tracked), default=(0.0, None))
+            objs.append((tid[1] if tid[0] >= 0.6 else None, KEEP[cls], tuple(float(c) for c in box), float(conf)))  # type: ignore[arg-type]
+    return objs
+
+
+def _batched_single_pass(model, sources, args: dict, batch: int) -> Iterable[list[RawObject]]:
+    """(c) One YOLO pass per frame, `batch` frames per call, with ByteTrack fed from those same detections.
+
+    The original loop ran the network twice per frame: once inside model.track() and once in model.predict(),
+    with identical arguments, so both passes produce the same boxes. Here the boxes from a single (batched) pass go
+    straight into a ByteTrack instance configured exactly like Ultralytics' own (bytetrack.yaml, frame_rate=30,
+    no update on frames without detections)."""
+    from ultralytics.trackers.byte_tracker import BYTETracker
+    from ultralytics.utils import IterableSimpleNamespace, yaml_load
+    from ultralytics.utils.checks import check_yaml
+
+    tracker = BYTETracker(args=IterableSimpleNamespace(**yaml_load(check_yaml("bytetrack.yaml"))), frame_rate=30)
+    srcs = [p if isinstance(p, np.ndarray) else str(p) for p in sources]
+    for i0 in range(0, len(srcs), batch):
+        for rp in model.predict(srcs[i0:i0 + batch], batch=batch, **args):
+            tracked = []
+            det = rp.boxes.cpu().numpy() if rp.boxes is not None else []
+            if len(det):
+                tracks = tracker.update(det, rp.orig_img)
+                if len(tracks):
+                    tracked = list(zip(tracks[:, :4].tolist(), tracks[:, 4].astype(int).tolist()))
+            yield _objects(rp.boxes, tracked)
 
 
 def iou(a, b) -> float:
