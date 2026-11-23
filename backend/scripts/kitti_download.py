@@ -1,17 +1,22 @@
 """Download KITTI raw drives (synced + rectified) and their calibration into backend/data/kitti (gitignored).
 
 KITTI raw is CC BY-NC-SA 3.0: noncommercial use, with attribution. Read the terms at
-https://www.cvlibs.net/datasets/kitti/raw_data.php and pass --accept-license to confirm you have.
+https://www.cvlibs.net/datasets/kitti/index.php ("Copyright") and pass --accept-license to confirm you have.
 Cite: A. Geiger, P. Lenz, C. Stiller, R. Urtasun, "Vision meets Robotics: The KITTI Dataset", IJRR 2013.
 
+  python scripts/kitti_download.py                                  # prints the license terms and stops
+  python scripts/kitti_download.py --dry-run                        # + file sizes (HTTP HEAD only) and disk check
   python scripts/kitti_download.py --accept-license                 # drives listed in validation/kitti_drives.json
   python scripts/kitti_download.py --accept-license 2011_09_26_drive_0001
+
+Nothing touches the network until the license text has been printed.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 import urllib.request
 import zipfile
@@ -21,6 +26,57 @@ BASE = "https://s3.eu-central-1.amazonaws.com/avg-kitti/raw_data"
 BACKEND = Path(__file__).resolve().parents[1]
 DEST = BACKEND / "data" / "kitti"
 MANIFEST = BACKEND.parent / "validation" / "kitti_drives.json"
+
+
+LICENSE_URL = "https://www.cvlibs.net/datasets/kitti/index.php"  # "Copyright" section states the license
+DATA_URL = "https://www.cvlibs.net/datasets/kitti/raw_data.php"
+CC_URL = "https://creativecommons.org/licenses/by-nc-sa/3.0/"
+LICENSE = f"""\
+========================================================================================================
+KITTI raw data license: read before passing --accept-license
+  Terms:   {LICENSE_URL}  ("Copyright" section; covers all KITTI datasets)
+  Data:    {DATA_URL}
+  License: Creative Commons Attribution-NonCommercial-ShareAlike 3.0  {CC_URL}
+By passing --accept-license you state that you have read those pages and agree, in short, to:
+  1. Attribution: credit KITTI and cite Geiger, Lenz, Stiller, Urtasun, "Vision meets Robotics: The KITTI
+     Dataset", IJRR 2013, wherever you publish results computed from it (the README's Validation section does).
+  2. NonCommercial: use it only for non-commercial purposes (research, education, a portfolio project).
+     No use in a product or service you sell, and no results from it in commercial material.
+  3. ShareAlike: anything you redistribute that is built from the data (e.g. derived frames or videos) must be
+     under the same license. CrashLens never commits the data (backend/data/ is gitignored).
+This summary is not the license; the pages above are.
+========================================================================================================"""
+
+
+def remote_size(url: str) -> int | None:
+    req = urllib.request.Request(url, method="HEAD")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310 - fixed https host
+            return int(r.headers.get("Content-Length", 0)) or None
+    except OSError:
+        return None
+
+
+def plan(drives: list[str]) -> list[tuple[str, int | None]]:
+    """(url, bytes) per file, from HTTP HEAD; prints the size, disk and time budget."""
+    files = []
+    for date in sorted({d[:10] for d in drives}):
+        files.append(f"{BASE}/{date}_calib.zip")
+    files += [f"{BASE}/{d}/{d}_sync.zip" for d in drives]
+    sized = [(u, remote_size(u)) for u in files]
+    total = sum(n or 0 for _, n in sized)
+    for u, n in sized:
+        print(f"  {u.rsplit('/', 1)[1]:42s} {n / 1e6:9.1f} MB" if n else f"  {u.rsplit('/', 1)[1]:42s}   size unknown")
+    DEST.mkdir(parents=True, exist_ok=True)
+    free = shutil.disk_usage(DEST).free
+    need = 2 * total  # zips are kept (re-runs skip them) + extracted PNG/binary data of about the same size
+    print(f"download total: {total / 1e9:.2f} GB · disk needed ≈ {need / 1e9:.1f} GB (zips + extracted) · "
+          f"free at {DEST}: {free / 1e9:.0f} GB")
+    print(f"download time at 50 / 100 / 500 Mbit/s: {total * 8 / 50e6 / 60:.0f} / {total * 8 / 100e6 / 60:.0f} / "
+          f"{total * 8 / 500e6 / 60:.0f} min (arithmetic from the sizes above, not a measurement)")
+    if free < need:
+        sys.exit(f"not enough disk: need ≈ {need / 1e9:.1f} GB, have {free / 1e9:.1f} GB")
+    return sized
 
 
 def fetch(url: str, out: Path) -> None:
@@ -45,11 +101,17 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("drives", nargs="*", help="e.g. 2011_09_26_drive_0001 (default: the validation manifest)")
     ap.add_argument("--accept-license", action="store_true", help="you have read and accept the KITTI terms")
+    ap.add_argument("--dry-run", action="store_true", help="print sizes and the disk check (HTTP HEAD only); download nothing")
     a = ap.parse_args()
-    if not a.accept_license:
-        sys.exit("KITTI raw is CC BY-NC-SA 3.0 (noncommercial). Read the terms, then rerun with --accept-license.")
+    print(LICENSE, flush=True)
+    if not (a.accept_license or a.dry_run):
+        sys.exit("Not downloading. Read the terms above, then rerun with --accept-license (or --dry-run for sizes).")
     drives = a.drives or [d["drive"] for d in json.loads(MANIFEST.read_text())["drives"]]
-    DEST.mkdir(parents=True, exist_ok=True)
+    print(f"{len(drives)} drive(s): {', '.join(drives)}")
+    plan(drives)
+    if a.dry_run:
+        print("dry run: nothing downloaded")
+        return
     for drive in drives:
         date = drive[:10]
         for name in (f"{date}_calib.zip", f"{drive}/{drive}_sync.zip"):
