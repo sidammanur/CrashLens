@@ -35,17 +35,26 @@ facts only use samples the tracker is confident about.
 
 ## Results
 
-Measured on rendered dashcam clips with exact ground truth (`samples/`); full method in
-[samples/README.md](samples/README.md). Calibration clicks carry simulated human pixel noise.
+### Synthetic (measured)
 
-| Clicks | Correct verdicts | A speed error (median) | Impact time error | Fact mismatches |
+Measured on **3 synthetic rendered clips** (left turn, red light, rear-end; `samples/`), each scored with 3
+click-noise seeds per noise level, so 9 runs per row. These are clean Blender renders with exact ground truth,
+**not real-world accuracy**: no rain, glare, night, blur, rolling shutter, compression or lens distortion. Full
+method and per-clip numbers in [samples/README.md](samples/README.md).
+
+| Simulated click noise | Correct verdicts | A speed error (median per clip) | Impact time error | Fact mismatches |
 |---|---|---|---|---|
 | ±1.5 px | 9/9 | 4.0–6.2 % | 0.04–0.05 s | 0 |
 | ±3.0 px | 9/9 | 6.4–8.4 % | 0.05–0.24 s | 2 minor |
 
-Real footage is noisier (see Limitations). The two included real clips (`samples/real/`) use a hand-checked
-reconstruction (`backend/crashlens/known_clips.py`), because their automatic reconstruction isn't reliable yet
-(no lane dashes, windshield reflections, 640×360). The app labels those results as hand-checked.
+### Real-world (pending)
+
+No real-world accuracy number exists yet. The harness is ready (see Validation): own-speed error against KITTI
+raw GPS/IMU and against an OBD-II speed log. Results will be written to `results/` with the git SHA they came
+from. Until then, treat the synthetic numbers as an upper bound on accuracy.
+
+The development real clips are not in this repo (no redistribution rights, see
+[samples/README.md](samples/README.md)); their results were hand-checked, not measured.
 
 ## Performance
 
