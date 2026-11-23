@@ -183,3 +183,18 @@ def test_drifting_within_own_half_is_not_a_left_turn_but_crossing_the_centre_is(
     assert not any(f.type == "turning_left" for f in within)
     across = facts_stage.extract(_straight_scene(3.5), meta, {"confidence": 0.8})
     assert any(f.type == "turning_left" and f.actor == "A" for f in across)
+
+
+def test_stage_timings_are_recorded(tmp_path):
+    import json
+
+    from crashlens.pipeline.run import timed
+
+    with timed(tmp_path, "detect_track"):
+        pass
+    with timed(tmp_path, "reconstruct"):
+        pass
+    data = json.loads((tmp_path / "timings.json").read_text())
+    assert set(data["stages"]) == {"detect_track", "reconstruct"}
+    assert all(v >= 0 for v in data["stages"].values())
+    assert data["machine"]["python"]
