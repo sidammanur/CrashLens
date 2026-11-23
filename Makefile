@@ -10,7 +10,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-kitti eval-obd kitti-download
+.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-kitti eval-obd kitti-download diagnose-stall
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -99,3 +99,8 @@ bench-rr:
 		"f-ego05=$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1 CRASHLENS_EGO_SCALE=0.5" \
 		"g-pipeline=$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1 CRASHLENS_PIPELINE=1" \
 		"all-but-d=$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1 CRASHLENS_EGO_SCALE=0.5 CRASHLENS_PIPELINE=1"
+
+# Catch the intermittent ~10-25 s stall with py-spy attached (see docs/perf-notes.md, "Open finding"). Run on AC
+# power: every stall so far was on AC. Needs sudo for py-spy only. ~6 minutes. RUNS=40 by default.
+diagnose-stall:
+	backend/scripts/diagnose_stall.sh
