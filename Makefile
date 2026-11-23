@@ -10,7 +10,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export bench-ladder eval-kitti eval-obd kitti-download
+.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-kitti eval-obd kitti-download
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)

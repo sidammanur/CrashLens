@@ -135,7 +135,12 @@ batch 8 relative to batch 1. The launch-overhead hypothesis is rejected before t
 frame already fills the GPU, so there is little idle time for batching to recover, and larger batches add memory
 traffic (letterboxing and stacking N 1280-px tensors) without adding parallelism the GPU can use.
 
-**Measured.** Commit `acc92f7`, same machine and power state, (a) on, compared with (b)'s MPS run on `589ec4a`:
+**Correction (found later).** The machine was plugged in between (b)'s runs (battery) and these (AC), so the
+1.32× below compares different power states; `bench.py --compare` now refuses that. The batch-size curve itself is
+all on AC and stands. The single-pass effect is re-measured on one power state in the ladder and interleaved runs
+at the end: detection 1.6–1.9× faster, consistently.
+
+**Measured.** Commit `acc92f7`, (a) on, compared with (b)'s MPS run on `589ec4a` (battery, see correction):
 
 | Config | Total (s) | Detection (s) | Peak RSS (MB) | Speedup vs (b) |
 |---|---|---|---|---|
@@ -279,7 +284,26 @@ metric error of each corner, and fewer survive the 0.12 m RANSAC threshold. Ever
 ECC alignment on the full-resolution bird's-eye view (~17 ms per call in the profile), which would eat the saving.
 Net prediction: **≈ 1.0×, with a real risk to own-speed accuracy**; scale 0.75 is measured as a middle point.
 
-**Measured.** PENDING (next commit).
+**Measured.** Commit `e595eff`, AC power, (a)+(c) on, vs the same configuration at scale 1.0 on `25a3845` (AC):
+reconstruction **7.36 → 4.59 s (1.60×)**, total **15.81 → 12.66 s (1.25×)** (`results/bench_f-ego0.5_e595eff.md`).
+Scale 0.75: no gain (reconstruction 7.65 s; `results/bench_f-ego0.75_e595eff.md`, the rerun; the first run had 17–27 s
+outlier runs and is kept as `…-run1-outliers…`). The ladder (1.59×) and interleaved run (1.54×) agree on the
+reconstruction speedup at 0.5.
+
+**The prediction was wrong, and why.** Predicted ≈ 1.0×; measured 1.25× total. Profile at scale 1.0 vs 0.5 (one
+clip): Lucas-Kanade 0.80 → 0.22 s (3.6×), CLAHE 0.56 → 0.13 s (4.3×), corner detection 0.14 → 0.035 s (4×), ECC
+fallback calls only 16 → 21. Two assumptions failed: (1) Lucas-Kanade's cost is dominated by building image pyramids
+and gradients (per pixel), not by per-corner iterations, so it scales with area too; (2) the microbenchmark's 0/9
+window acceptance was unrepresentative (no hood mask, different clicks); in the pipeline almost all windows still
+pass. Lesson: measure the hotspot inside the real pipeline before trusting a microbenchmark of it in isolation.
+
+**Accuracy.** Full sweep (`results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_ego_scale-0.5_frames-memory_yolo_batch-1_e595eff.md`):
+own-speed error **identical** to scale 1.0 at both noise levels (the line-scan sets forward speed where confident);
+±1.5 px 9/9 verdicts; ±3 px **7/9 vs 8/9** (one more left-turn abstention, not a wrong charge). The tracker's
+lateral and yaw motion feed the left-turn and time-to-collision facts, and those get noisier at half resolution.
+
+**Decision.** Worth it for batch throughput; for single-case use, the extra abstention under sloppy clicking is a
+judgement call. Off by default.
 
 **In plain English.** Measuring the car's own motion means following little cracks and marks on the road from
 frame to frame. Doing it on half-size pictures should be about twice as fast, but small pictures blur those
@@ -304,7 +328,10 @@ benchmark. Relative to (a)+(c)+(e)+(f) at 12.66 s: ceiling **1 / (1 − 0.79 / 1
 extraction also writes JPEGs (CPU work that competes with detection's CPU side: letterboxing, NMS, ByteTrack), and
 the first frames can't overlap with anything.
 
-**Measured.** PENDING (ladder run).
+**Measured.** Only in the ladder and interleaved runs (below), where stalls and drift dominate a sub-second effect:
+ladder (g) on top of (a)+(c)+(e): 17.86 → 17.28 s; interleaved median 15.81 → 15.48 s. Both are inside the ±3 %
+noise floor measured in (e), so: **no gain that this benchmark can resolve**, consistent with the 1.067× ceiling.
+Accuracy unchanged (3/3 verdicts, 2.5 / 1.2 / 3.3 % in every run).
 
 **In plain English.** Before, we unpacked every frame of the video and only then started the detector. Now the
 detector starts on frame 1 while frame 2 is still being unpacked, like an assembly line. It can only save as much
@@ -312,6 +339,49 @@ time as the unpacking took, which was under a second for the whole benchmark.
 
 ---
 
-## Ladder run (all configurations, one commit, back to back)
+## Ladder and interleaved runs: what's robust and what isn't
 
-PENDING: `make bench-ladder`.
+**Sequential ladder** (`make bench-ladder`, commit `fb9e31a`, AC, `results/bench_L*_fb9e31a.md`): every
+configuration back to back, bracketed by baselines. The closing baseline was **22 % slower** than the opening one
+(26.55 vs 21.74 s, identical code and flags): the machine slowed over 35 minutes, so later configurations look worse
+than they are. Several runs also had single-run stalls of 10–20 s.
+
+**Interleaved** (`make bench-rr`, commit `2bd567b`, AC, `results/bench_rr_2bd567b.md`): every configuration once
+per round, rotated, 5 rounds; speedup = median over rounds of baseline / config in the same round, so drift cancels.
+Stalls still landed at random: the baseline's per-round totals ranged 21.1–37.8 s, and speedup ranges are wide.
+
+**Open finding: intermittent ~10 s stalls.** Reproduced in the foreground on a plain baseline (3 runs in one
+process: 7.37, 7.47, **17.11 s**, the extra ~9.5 s all inside reconstruction). Not priority (foreground), not power
+(AC), not memory (peak < 2 GB of 24 GB). Unconfirmed hypothesis: thread-pool contention between OpenCV's worker
+threads and PyTorch's after inference. Next step: rerun with `cv2.setNumThreads(4)` and `torch.set_num_threads(4)`
+and see whether the stalls disappear. Until then, end-to-end totals carry this noise.
+
+**Stage-level effects are consistent across all three run sets** (each optimisation only touches one stage, and the
+stall rarely hits the same stage in both configurations being compared):
+
+| Optimisation | Stage | Per-commit runs | Sequential ladder | Interleaved median |
+|---|---|---|---|---|
+| (b) MPS vs CPU | detection | 3.89× (battery) | 4.37× (drift) | not run |
+| (c) single pass vs two passes | detection | 1.84× (12.01 → 6.53 s; crosses power) | 1.57× (13.35 → 8.50) | 1.87× (13.02 → 6.95) |
+| (d) Neural Engine vs (c) | detection | 1.15× (6.53 → 5.69) | 1.46× (8.50 → 5.83) | 1.22× (6.95 → 5.67) |
+| (f) own-motion at 0.5 scale | reconstruction | 1.60× (7.36 → 4.59) | 1.59× (7.88 → 4.96) | 1.54× (7.51 → 4.89) |
+| (a), (e), (g) | | within noise | within noise | within noise |
+
+**End-to-end.** Baseline → everything except Core ML ((a)+(c)+(e)+(f)+(g)): interleaved median **1.82×** (range
+0.90–2.69 across rounds); sequential ladder **≥ 1.50×** (21.74 s at the start → 14.46 s near the end, a lower bound
+because of the drift). **PENDING: a clean interleaved run on Sid's Mac (AC, nothing else running) before quoting a
+single end-to-end number.** Until then, the honest statement is "≈ 1.5–1.8× end to end; detection 1.6–1.9× from
+removing a duplicate network pass; own-motion 1.5–1.6× from downscaling".
+
+## Summary
+
+| Step | Predicted | Measured | Accuracy after | Status |
+|---|---|---|---|---|
+| (a) in-memory frames | 1.036× | 1.021× (detection −0.59 s) | unchanged | small, real in detection |
+| (b) MPS vs CPU | 2.55× | 2.71× end to end, 3.89× detection | unchanged | the biggest factor (already the default) |
+| (c) single YOLO pass | 1.35× | detection 1.6–1.9× | sweep 9/9 and 8/9 (baseline 9/9, 7/9) | adopt; fixed a double tracker update |
+| (c) batching 4–16 | slower | slower at every size | unchanged | rejected (GPU already full) |
+| (d) Core ML Neural Engine | 1.22× | detection 1.15–1.46× | one extra abstention at ±1.5 px | optional; GPU unit crashes |
+| (e) vectorised projection | 1.0003× | within noise | identical | no-op, as predicted |
+| (f) own-motion at 0.5× | ≈ 1.0× | reconstruction 1.5–1.6× | one extra abstention at ±3 px | optional; prediction was wrong |
+| (g) pipelined stages | ≤ 1.067× | within noise | unchanged | no measurable gain |
