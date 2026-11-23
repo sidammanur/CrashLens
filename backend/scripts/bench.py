@@ -94,6 +94,63 @@ def run(label: str, runs: int, flags: dict[str, str]) -> Path:
     return provenance.write_results(f"bench_{label}", payload, markdown(payload))
 
 
+def _child_once(clip: str, flags: dict[str, str]) -> dict:
+    p = subprocess.run([sys.executable, __file__, "--child", clip, "--runs", "1"], env={**os.environ, **flags},
+                       cwd=BACKEND, capture_output=True, text=True, check=False)
+    line = next((ln for ln in reversed(p.stdout.splitlines()) if ln.startswith("{")), None)
+    if p.returncode != 0 or line is None:
+        sys.exit(f"{clip} {flags} failed:\n{p.stderr[-3000:]}")
+    c = json.loads(line)
+    return {**c["runs"][0], "peak_rss_mb": c["peak_rss_mb"]}
+
+
+def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int) -> Path:
+    """Interleaved benchmark: every round runs every configuration once on every clip, in rotation. Each speedup is
+    the median over rounds of (baseline time / config time) within the same round, so slow drift of the machine
+    (heat, charging, background work) affects both sides of every ratio equally. The first config is the baseline."""
+    header = provenance.header(" ".join(["python", "scripts/bench.py", *sys.argv[1:]]))
+    per: dict[str, list[dict]] = {label: [] for label, _ in configs}
+    for r in range(rounds):
+        order = configs[r % len(configs):] + configs[:r % len(configs)]  # rotate who goes first each round
+        for label, flags in order:
+            runs = [_child_once(clip, flags) for clip in CLIPS]
+            per[label].append({"round": r, "total_s": round(sum(x["total_s"] for x in runs), 4),
+                               "stages_s": {st: round(sum(x["stages"].get(st, 0) for x in runs), 4) for st in STAGES},
+                               "peak_rss_mb": max(x["peak_rss_mb"] for x in runs),
+                               "a_speed_median_pct": [(x["a_speed"] or {}).get("median_pct") for x in runs],
+                               "verdicts_correct": all(x["verdict_correct"] for x in runs)})
+            print(f"round {r + 1}/{rounds} {label}: {per[label][-1]['total_s']} s", flush=True)
+    base = configs[0][0]
+    summary = []
+    for label, flags in configs:
+        ratios = [b["total_s"] / x["total_s"] for b, x in zip(per[base], per[label])]
+        summary.append({"label": label, "flags": flags,
+                        "total_s_median": _median([x["total_s"] for x in per[label]]),
+                        "stages_s_median": {st: _median([x["stages_s"][st] for x in per[label]]) for st in STAGES},
+                        "speedup_vs_baseline_median": round(statistics.median(ratios), 3),
+                        "speedup_range": [round(min(ratios), 3), round(max(ratios), 3)],
+                        "peak_rss_mb": max(x["peak_rss_mb"] for x in per[label]),
+                        "a_speed_median_pct": per[label][0]["a_speed_median_pct"],
+                        "verdicts_correct_all_rounds": all(x["verdicts_correct"] for x in per[label])})
+    payload = {**header, "kind": "round-robin", "rounds": rounds, "clips": list(CLIPS), "baseline": base,
+               "summary": summary, "raw": per}
+    m = header["machine"]
+    md = [f"# Interleaved benchmark ({rounds} rounds)", "",
+          f"- git `{header['git_sha']}`{' (dirty tree)' if header.get('dirty') else ''} · {header['created_at']} · `{header['command']}`",
+          f"- machine: {m.get('chip')} ({m.get('cpu_cores_performance')}P+{m.get('cpu_cores_efficiency')}E CPU, "
+          f"{m.get('gpu_cores')}-core GPU, {m.get('ram_gb')} GB, {m.get('power')}) · {m.get('os')}",
+          "- each round runs every config once per clip (fresh process: 1 warm-up + 1 timed run); totals are the sum over "
+          f"the {len(CLIPS)} clips; speedup = median over rounds of baseline/config within a round", "",
+          "| Config | Median total (s) | Speedup vs baseline (median, range) | detect_track | reconstruct | extract_frames | Peak RSS (MB) | Own-speed error | Verdicts |",
+          "|---|---|---|---|---|---|---|---|---|"]
+    for x in summary:
+        st = x["stages_s_median"]
+        md.append(f"| {x['label']} | {x['total_s_median']} | {x['speedup_vs_baseline_median']}× ({x['speedup_range'][0]}–{x['speedup_range'][1]}) | "
+                  f"{st['detect_track']} | {st['reconstruct']} | {st['extract_frames']} | {x['peak_rss_mb']} | "
+                  f"{' / '.join(f'{v} %' for v in x['a_speed_median_pct'])} | {'all correct' if x['verdicts_correct_all_rounds'] else 'NOT all correct'} |")
+    return provenance.write_results("bench_rr", payload, "\n".join(md) + "\n")
+
+
 def markdown(b: dict) -> str:
     m = b["machine"]
     lines = [f"# Benchmark: {b['label']}", "",
@@ -141,12 +198,23 @@ def main() -> None:
     ap.add_argument("--runs", type=int, default=5)
     ap.add_argument("--child", default=None, help=argparse.SUPPRESS)
     ap.add_argument("--compare", nargs=2, type=Path, default=None)
+    ap.add_argument("--round-robin", nargs="+", default=None, metavar="LABEL=FLAGS",
+                    help='interleaved configs, first = baseline, e.g. "base=" "mem=CRASHLENS_FRAMES=memory"')
     a = ap.parse_args()
     if a.child:
         child(a.child, a.runs)
         return
     if a.compare:
         print(compare(*a.compare))
+        return
+    if a.round_robin:
+        configs = []
+        for spec in a.round_robin:
+            label, _, flags = spec.partition("=")
+            configs.append((label, dict(f.split("=", 1) for f in flags.split())))
+        path = round_robin(configs, a.runs)
+        print(path.with_suffix(".md").read_text())
+        print(f"wrote {path}")
         return
     if a.runs < 5:
         sys.exit("use at least 5 runs per clip")

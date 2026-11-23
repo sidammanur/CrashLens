@@ -1,0 +1,382 @@
+{
+ "git_sha": "fb9e31a",
+ "dirty": false,
+ "created_at": "2026-11-23T10:41:46+00:00",
+ "command": "python scripts/bench.py --label Lz-baseline-end --runs 5",
+ "perf_flags": {},
+ "machine": {
+  "os": "macOS-26.6.2-arm64-arm-64bit",
+  "arch": "arm64",
+  "python": "3.11.18",
+  "chip": "Apple M5",
+  "cpu_cores_total": 10,
+  "cpu_cores_performance": 4,
+  "cpu_cores_efficiency": 6,
+  "ram_gb": 24.0,
+  "gpu_cores": 10,
+  "os_version": "26.6.2",
+  "power": "AC Power",
+  "versions": {
+   "numpy": "2.4.6",
+   "opencv": "4.11.0",
+   "torch": "2.15.0",
+   "ultralytics": "8.3.120",
+   "coremltools": "9.0"
+  }
+ },
+ "label": "Lz-baseline-end",
+ "flags": {},
+ "runs_per_clip": 5,
+ "warmup_runs_discarded": 1,
+ "clips": [
+  {
+   "clip": "left-turn",
+   "runs": 5,
+   "peak_rss_mb": 1579.4,
+   "total_s": 8.8368,
+   "stages_s": {
+    "ingest": 0.1902,
+    "extract_frames": 0.3387,
+    "crop_excerpt": 0.0001,
+    "detect_track": 5.5383,
+    "reconstruct": 2.7086,
+    "facts": 0.0011
+   },
+   "a_speed_median_pct": 2.5,
+   "verdict_correct": true,
+   "raw": [
+    {
+     "total_s": 8.8419,
+     "stages": {
+      "ingest": 0.1902,
+      "extract_frames": 0.3399,
+      "crop_excerpt": 0.0001,
+      "detect_track": 5.5383,
+      "reconstruct": 2.7174,
+      "facts": 0.0011
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.13,
+      "median_pct": 2.5,
+      "max_abs_mph": 4.06
+     },
+     "verdict_correct": true
+    },
+    {
+     "total_s": 8.8804,
+     "stages": {
+      "ingest": 0.1921,
+      "extract_frames": 0.3408,
+      "crop_excerpt": 0.0001,
+      "detect_track": 5.5421,
+      "reconstruct": 2.7492,
+      "facts": 0.0011
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.13,
+      "median_pct": 2.5,
+      "max_abs_mph": 4.06
+     },
+     "verdict_correct": true
+    },
+    {
+     "total_s": 8.8368,
+     "stages": {
+      "ingest": 0.1933,
+      "extract_frames": 0.3387,
+      "crop_excerpt": 0.0001,
+      "detect_track": 5.5408,
+      "reconstruct": 2.7086,
+      "facts": 0.0011
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.13,
+      "median_pct": 2.5,
+      "max_abs_mph": 4.06
+     },
+     "verdict_correct": true
+    },
+    {
+     "total_s": 8.7619,
+     "stages": {
+      "ingest": 0.1841,
+      "extract_frames": 0.332,
+      "crop_excerpt": 0.0001,
+      "detect_track": 5.4929,
+      "reconstruct": 2.6977,
+      "facts": 0.0011
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.13,
+      "median_pct": 2.5,
+      "max_abs_mph": 4.06
+     },
+     "verdict_correct": true
+    },
+    {
+     "total_s": 8.7843,
+     "stages": {
+      "ingest": 0.1841,
+      "extract_frames": 0.3319,
+      "crop_excerpt": 0.0001,
+      "detect_track": 5.5092,
+      "reconstruct": 2.7041,
+      "facts": 0.0011
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.13,
+      "median_pct": 2.5,
+      "max_abs_mph": 4.06
+     },
+     "verdict_correct": true
+    }
+   ]
+  },
+  {
+   "clip": "red-light",
+   "runs": 5,
+   "peak_rss_mb": 1580.6,
+   "total_s": 8.9122,
+   "stages_s": {
+    "ingest": 0.1842,
+    "extract_frames": 0.341,
+    "crop_excerpt": 0.0001,
+    "detect_track": 5.6367,
+    "reconstruct": 2.6881,
+    "facts": 0.001
+   },
+   "a_speed_median_pct": 1.2,
+   "verdict_correct": true,
+   "raw": [
+    {
+     "total_s": 8.7985,
+     "stages": {
+      "ingest": 0.1838,
+      "extract_frames": 0.336,
+      "crop_excerpt": 0.0002,
+      "detect_track": 5.5569,
+      "reconstruct": 2.6654,
+      "facts": 0.001
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.05,
+      "median_pct": 1.2,
+      "max_abs_mph": 8.99
+     },
+     "verdict_correct": true
+    },
+    {
+     "total_s": 9.2772,
+     "stages": {
+      "ingest": 0.1842,
+      "extract_frames": 0.3417,
+      "crop_excerpt": 0.0001,
+      "detect_track": 6.0195,
+      "reconstruct": 2.6748,
+      "facts": 0.001
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.05,
+      "median_pct": 1.2,
+      "max_abs_mph": 8.99
+     },
+     "verdict_correct": true
+    },
+    {
+     "total_s": 8.9122,
+     "stages": {
+      "ingest": 0.1837,
+      "extract_frames": 0.3462,
+      "crop_excerpt": 0.0001,
+      "detect_track": 5.6367,
+      "reconstruct": 2.6881,
+      "facts": 0.001
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.05,
+      "median_pct": 1.2,
+      "max_abs_mph": 8.99
+     },
+     "verdict_correct": true
+    },
+    {
+     "total_s": 8.8615,
+     "stages": {
+      "ingest": 0.1866,
+      "extract_frames": 0.3365,
+      "crop_excerpt": 0.0001,
+      "detect_track": 5.5679,
+      "reconstruct": 2.7137,
+      "facts": 0.001
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.05,
+      "median_pct": 1.2,
+      "max_abs_mph": 8.99
+     },
+     "verdict_correct": true
+    },
+    {
+     "total_s": 8.9398,
+     "stages": {
+      "ingest": 0.1883,
+      "extract_frames": 0.341,
+      "crop_excerpt": 0.0001,
+      "detect_track": 5.6632,
+      "reconstruct": 2.6897,
+      "facts": 0.0011
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.05,
+      "median_pct": 1.2,
+      "max_abs_mph": 8.99
+     },
+     "verdict_correct": true
+    }
+   ]
+  },
+  {
+   "clip": "rear-end",
+   "runs": 5,
+   "peak_rss_mb": 1577.7,
+   "total_s": 8.8,
+   "stages_s": {
+    "ingest": 0.1853,
+    "extract_frames": 0.3344,
+    "crop_excerpt": 0.0001,
+    "detect_track": 5.5206,
+    "reconstruct": 2.7072,
+    "facts": 0.0009
+   },
+   "a_speed_median_pct": 3.2,
+   "verdict_correct": true,
+   "raw": [
+    {
+     "total_s": 8.7478,
+     "stages": {
+      "ingest": 0.1847,
+      "extract_frames": 0.3344,
+      "crop_excerpt": 0.0001,
+      "detect_track": 5.4532,
+      "reconstruct": 2.719,
+      "facts": 0.0009
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.3,
+      "median_pct": 3.2,
+      "max_abs_mph": 2.97
+     },
+     "verdict_correct": true
+    },
+    {
+     "total_s": 8.78,
+     "stages": {
+      "ingest": 0.1853,
+      "extract_frames": 0.3321,
+      "crop_excerpt": 0.0001,
+      "detect_track": 5.5209,
+      "reconstruct": 2.6856,
+      "facts": 0.0009
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.3,
+      "median_pct": 3.2,
+      "max_abs_mph": 2.97
+     },
+     "verdict_correct": true
+    },
+    {
+     "total_s": 8.8186,
+     "stages": {
+      "ingest": 0.1849,
+      "extract_frames": 0.3344,
+      "crop_excerpt": 0.0001,
+      "detect_track": 5.5362,
+      "reconstruct": 2.7072,
+      "facts": 0.0009
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.3,
+      "median_pct": 3.2,
+      "max_abs_mph": 2.97
+     },
+     "verdict_correct": true
+    },
+    {
+     "total_s": 8.8011,
+     "stages": {
+      "ingest": 0.1854,
+      "extract_frames": 0.3346,
+      "crop_excerpt": 0.0001,
+      "detect_track": 5.4987,
+      "reconstruct": 2.7265,
+      "facts": 0.0013
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.3,
+      "median_pct": 3.2,
+      "max_abs_mph": 2.97
+     },
+     "verdict_correct": true
+    },
+    {
+     "total_s": 8.8,
+     "stages": {
+      "ingest": 0.1853,
+      "extract_frames": 0.334,
+      "crop_excerpt": 0.0001,
+      "detect_track": 5.5206,
+      "reconstruct": 2.7028,
+      "facts": 0.0009
+     },
+     "stage": "done",
+     "a_speed": {
+      "n": 142,
+      "mae_mph": 1.3,
+      "median_pct": 3.2,
+      "max_abs_mph": 2.97
+     },
+     "verdict_correct": true
+    }
+   ]
+  }
+ ],
+ "sum_of_median_totals_s": 26.549,
+ "stages_sum_s": {
+  "ingest": 0.5597,
+  "extract_frames": 1.0141,
+  "crop_excerpt": 0.0003,
+  "detect_track": 16.6956,
+  "reconstruct": 8.1039,
+  "facts": 0.003
+ },
+ "peak_rss_mb": 1580.6
+}
