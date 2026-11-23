@@ -160,3 +160,40 @@ loop rather than inside Ultralytics' callback, and NMS still runs once per frame
 the second run was secretly messing with the tracker). Running it once and handing those same boxes to the
 tracker should cut detection time roughly in half. Feeding the GPU several frames at once usually helps, but here
 one big frame already keeps it fully busy, so it doesn't.
+
+---
+
+## (d) Core ML on CPU / GPU / Neural Engine, FP16 (`CRASHLENS_COREML=cpu|gpu|ane`)
+
+**Change.** YOLO11s exported to Core ML with FP16 weights at the pipeline's real input size (736×1280), run
+through Ultralytics with the compute unit chosen by the switch. The exported model takes one image at a time, so
+this uses (c)'s single pass at batch 1. Export (`make coreml-export`) runs in a separate venv with torch 2.7:
+coremltools 9.0 fails to convert YOLO11's attention block under the project's pinned torch 2.15
+(`TypeError: only 0-dimensional arrays can be converted to Python scalars`); running the exported model doesn't
+need torch, so the project's stack is unchanged.
+
+**Hypothesis.** The Neural Engine is a fixed-function matrix-multiply array built for exactly this kind of FP16
+convolution network: more operations per watt and per cycle than the GPU's general-purpose shaders, and FP16 halves
+the bytes moved per weight and activation compared with FP32. The CPU unit should be slower than the GPU (10 cores
+vs a parallel array).
+
+**Prediction.** Microbenchmark (30 frames of the left-turn clip, median, same machine; agreement = share of
+PyTorch-MPS boxes matched by the Core ML model at IoU ≥ 0.7 with the same class):
+
+| Backend | ms / frame | Agreement |
+|---|---|---|
+| PyTorch MPS (FP32), from (b) | 25.7 | reference |
+| Core ML CPU only | 41.4 | 19/19 |
+| Core ML CPU + GPU | **crashes**: `MPSGraphExecutable.mm: failed assertion 'Error: MLIR pass manager failed'` (reproducible; macOS 26.6.2, coremltools 9.0) | n/a |
+| Core ML CPU + Neural Engine | **12.3** | 19/19 |
+
+From (c) batch 1 (15.73 s): YOLO is 210 passes × 25.7 ms ≈ 5.4 s, p = 0.343. Neural Engine, s = 25.7 / 12.3 = 2.09:
+**1 / (0.657 + 0.343 / 2.09) = 1.22×** (≈ 12.9 s). CPU only, s = 25.7 / 41.4 = 0.62: **0.83×** (slower).
+GPU: not measurable on this machine.
+
+**Measured.** PENDING (next commit).
+
+**In plain English.** Apple chips have a third processor, the Neural Engine, built only for running neural
+networks with half-precision numbers. Converting the detector to Apple's format lets it run there, about twice as
+fast per frame as on the GPU, with the same detections. The GPU option in Core ML crashed inside Apple's framework
+on this macOS version, which is itself a finding: the export path is less mature than PyTorch's.

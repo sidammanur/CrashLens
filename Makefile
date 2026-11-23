@@ -10,7 +10,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test eval eval-sweep bench profile eval-kitti eval-obd kitti-download
+.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export eval-kitti eval-obd kitti-download
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -56,3 +56,10 @@ profile:
 	mkdir -p results
 	cd backend && sudo .venv/bin/py-spy record --rate 200 --subprocesses -o ../results/profile_$$(git rev-parse --short HEAD)$(if $(LABEL:baseline=),_$(LABEL)).svg -- \
 		env $(FLAGS) .venv/bin/python scripts/bench.py --child left-turn --runs 1
+
+# (d) Core ML export. coremltools 9.0 can't convert YOLO11 under the pinned torch 2.15, so the export runs in a
+# separate venv with torch 2.7 (the exported model doesn't need torch to run). Output: backend/models/yolo11s.mlpackage
+coreml-export:
+	test -d backend/.export-venv || $(PY) -m venv backend/.export-venv
+	backend/.export-venv/bin/pip install -q "torch==2.7.0" "torchvision==0.22.0" "ultralytics==8.3.120" "coremltools==9.0" "numpy<2.3"
+	cd backend/models && ../.export-venv/bin/python -c "from ultralytics import YOLO; YOLO('yolo11s.pt').export(format='coreml', imgsz=[736, 1280], half=True, nms=False)"

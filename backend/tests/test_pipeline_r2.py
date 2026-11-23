@@ -258,3 +258,20 @@ def test_batched_single_pass_tracks_one_car_across_batches():
     ids = {objs[0][0] for objs in out}
     assert len(ids) == 1 and None not in ids
     assert out[0][0][1] == "car"
+
+
+def test_coreml_switch_values_and_missing_model(monkeypatch, tmp_path):
+    """(d) CRASHLENS_COREML: off by default, only cpu/gpu/ane accepted, and a clear error when not exported."""
+    from crashlens import perf
+
+    monkeypatch.delenv("CRASHLENS_COREML", raising=False)
+    assert perf.coreml_unit() is None
+    monkeypatch.setenv("CRASHLENS_COREML", "ane")
+    assert perf.coreml_unit() == "ane"
+    monkeypatch.setenv("CRASHLENS_COREML", "npu")
+    with pytest.raises(ValueError):
+        perf.coreml_unit()
+    pytest.importorskip("coremltools")
+    monkeypatch.setattr(pc, "MODELS_DIR", tmp_path)
+    with pytest.raises(FileNotFoundError, match="coreml-export"):
+        pc._coreml_model("ane")
