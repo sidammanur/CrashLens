@@ -24,6 +24,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
+from crashlens.evaluation import metrics, provenance  # noqa: E402
+
 # Must match blender/render_dashcam.py
 MOUNT = (0.9, 0.0, 1.32)
 PITCH_DOWN_DEG = 1.5
@@ -109,6 +111,69 @@ def fact_check(truth: dict, facts: list[dict], clip_start: float) -> dict:
     return {"compared": rows, "missing": missing, "spurious": spurious}
 
 
+STATUTE_RULE = {"545.152": "left_turn_yield", "544.007": "red_light", "545.062": "follow_too_close"}
+
+
+def _verdict_correct(expect: str, verdict: dict) -> bool | None:
+    """expect looks like "B (ran a red light, § 544.007)": that driver carries the larger share and that statute's
+    rule fired against them."""
+    split, fired = verdict.get("split"), {(f["rule_id"], f["charges"]) for f in verdict.get("fired_rules", [])}
+    if not split:
+        return False
+    d = expect.strip()[0]
+    rule = next((r for st, r in STATUTE_RULE.items() if st in expect), None)
+    return split[d] > 0.5 and (rule is None or (rule, d) in fired)
+
+
+BUCKETS = ((0, 10), (10, 20), (20, 40), (40, 60))
+
+
+def write_synthetic_results(results: list[dict], header: dict) -> Path:
+    rows = []
+    for r in results:
+        a = r.get("a_speed") or {"n": 0, "mae_mph": None, "median_pct": None, "max_abs_mph": None}
+        ok = r.get("ego_frames_ok", "")
+        rows.append({"clip": r["sample"], "conditions": {"light": "day", "surface": "dry", "road": r.get("location_type")},
+                     **a, "verdict_correct": r.get("verdict_correct"), "split": r.get("split"),
+                     "reason": f"stage {r['status']['stage']}" if r["status"]["stage"] != "done" else f"ego frames measured {ok}"})
+    pairs = [p for r in results for p in r.get("b_pos_err_by_distance", [])]
+    by_dist = {}
+    for lo, hi in BUCKETS:
+        e = [err for d, err in pairs if lo <= d < hi]
+        by_dist[f"{lo}-{hi} m"] = {"n": len(e), "median_m": round(float(np.median(e)), 2) if e else None,
+                                   "p90_m": round(float(np.percentile(e, 90)), 2) if e else None}
+    summary = metrics.summarize(rows)
+    payload = {**header, "kind": "synthetic rendered samples (exact ground truth)", "rows": rows, "summary": summary,
+               "b_position_error_by_distance": by_dist,
+               "verdicts_correct": f"{sum(1 for r in rows if r['verdict_correct'])}/{len(rows)}"}
+    md = metrics.markdown_table("Synthetic samples: own-speed error", header, rows, summary)
+    md += "\n## Verdicts\n\n| Clip | Correct | Split |\n|---|---|---|\n" + "".join(
+        f"| {r['clip']} | {r['verdict_correct']} | {r['split']} |\n" for r in rows)
+    md += "\n## Other-vehicle position error vs distance\n\n| Distance | Samples | Median (m) | p90 (m) |\n|---|---|---|---|\n" + "".join(
+        f"| {k} | {v['n']} | {v['median_m']} | {v['p90_m']} |\n" for k, v in by_dist.items())
+    path = provenance.write_results("eval_synthetic", payload, md)
+    if pairs:
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+
+        d, e = np.array(pairs).T
+        fig, ax = plt.subplots(figsize=(6, 4))
+        ax.scatter(d, e, s=8, alpha=0.5, label="per frame")
+        mids = [(lo + hi) / 2 for lo, hi in BUCKETS if by_dist[f"{lo}-{hi} m"]["n"]]
+        meds = [by_dist[f"{lo}-{hi} m"]["median_m"] for lo, hi in BUCKETS if by_dist[f"{lo}-{hi} m"]["n"]]
+        ax.plot(mids, meds, "o-", color="black", label="bucket median")
+        ax.set_xlabel("true distance to the other vehicle (m)")
+        ax.set_ylabel("position error (m)")
+        ax.set_title(f"Position error vs distance (synthetic, {header['git_sha']})")
+        ax.legend()
+        fig.tight_layout()
+        fig.savefig(path.with_name(path.stem + "_distance.png"), dpi=130)
+        plt.close(fig)
+    return path
+
+
 def evaluate(name: str, noise: float, seed: int) -> dict:
     from fastapi.testclient import TestClient
 
@@ -140,7 +205,7 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
     r = client.post(f"/cases/{case}/calibration", json={"points": pts, "width_m": w, "length_m": length, "other": None})
     r.raise_for_status()
     st = client.get(f"/cases/{case}/status").json()
-    out: dict = {"sample": name, "case_id": case, "auto_impact_t": auto_t, "truth_impact_t": truth["impact"]["t"],
+    out: dict = {"sample": name, "location_type": meta["location_type"], "case_id": case, "auto_impact_t": auto_t, "truth_impact_t": truth["impact"]["t"],
                  "status": st, "vehicle_tracks": len(dets["tracks"]), "click_noise_px": noise}
     if st["stage"] != "done":
         return out
@@ -152,12 +217,15 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
     ra, rb = scene["vehicles"][0]["track"], scene["vehicles"][1]["track"]
     t_imp_true = truth["impact"]["t"] - off
     sa, sb, pos = [], [], []
+    a_est, a_tru, dist_err = [], [], []
     for p in ra:
         t = p["t"]
         if t > t_imp_true - 0.3:
             break
         q = interp_pose(ta, t + off)
         sa.append(abs(p["speed"] - q["speed"]))
+        a_est.append(p["speed"])
+        a_tru.append(q["speed"])
         rp = interp_pose(rb, t)
         qb = interp_pose(tb, t + off)
         # relative position of B in A's frame, reconstruction vs truth (alignment-invariant)
@@ -166,6 +234,7 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
         dist = math.hypot(*tr)
         if dist < 60:  # only where B is reasonably in view
             pos.append(math.hypot(rr[0] - tr[0], rr[1] - tr[1]))
+            dist_err.append((round(dist, 2), round(pos[-1], 3)))
             sb.append(abs(rp["speed"] - qb["speed"]))
     a_true = float(np.mean([interp_pose(ta, p["t"] + off)["speed"] for p in ra if p["t"] < t_imp_true - 0.3]))
     out.update({
@@ -181,6 +250,8 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
         "facts": [(f["id"], f["actor"], f["type"], f["value"], f["confidence"]) for f in verdict["facts"]],
         "expect": meta["expect"], "warnings": recon["warnings"], "confidence": recon["confidence"],
         "fact_check": fact_check(truth, verdict["facts"], frames["clip_start_s"]),
+        "a_speed": metrics.speed_errors(a_est, a_tru), "b_pos_err_by_distance": dist_err,
+        "verdict_correct": _verdict_correct(meta["expect"], verdict),
     })
     del store
     return out
@@ -200,10 +271,14 @@ def main() -> None:
         from crashlens import store
 
         store.DATA_DIR = Path(tmp)
+        header = provenance.header(" ".join(["python", "scripts/eval_samples.py", *sys.argv[1:]]))
+        results = []
         for name in names:
             res = evaluate(name, a.noise, a.seed)
+            results.append(res)
             (ROOT / "samples" / name / "eval.json").write_text(json.dumps(res, indent=1, default=str))
-            print(json.dumps(res, indent=1, default=str))
+            print(json.dumps({k: res.get(k) for k in ("sample", "a_speed", "split", "verdict_correct", "impact_t_err_s")}, default=str))
+        print(f"wrote {write_synthetic_results(results, header)}")
 
 
 if __name__ == "__main__":

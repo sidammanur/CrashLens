@@ -56,6 +56,35 @@ from. Until then, treat the synthetic numbers as an upper bound on accuracy.
 The development real clips are not in this repo (no redistribution rights, see
 [samples/README.md](samples/README.md)); their results were hand-checked, not measured.
 
+## Validation
+
+| Command | Ground truth | Output |
+|---|---|---|
+| `make eval` | 3 rendered clips with exact kinematics | `results/eval_synthetic_<sha>.{json,md}` + error-vs-distance plot |
+| `make kitti-download ARGS=--accept-license` then `make eval-kitti` | KITTI raw OXTS (GPS/IMU) forward speed | `results/eval_kitti_<sha>.{json,md}` |
+| `make eval-obd` | Your own drives with an OBD-II speed log | `results/eval_obd_<sha>.{json,md}` |
+
+Every results file records the git SHA (a `-dirty` suffix if the tree had uncommitted changes), the command and a
+machine fingerprint. Tables report MAE in mph, median % error and the worst clip with its reason, overall and split
+by conditions (light, surface, road) taken from the manifests in `validation/`.
+
+**KITTI raw** is licensed CC BY-NC-SA 3.0 (noncommercial, attribution). The data is downloaded to
+`backend/data/kitti/` and never committed. Cite: A. Geiger, P. Lenz, C. Stiller, R. Urtasun, *Vision meets
+Robotics: The KITTI Dataset*, IJRR 2013. The four calibration points come from KITTI's camera matrix (a 3.5 × 12 m
+flat-road rectangle in front of a level camera 1.65 m up), not from painted lines, so the line-scan speed cue is
+not used on KITTI. On the rendered clips the same setup measured 9.4 % and 15.9 % median own-speed error versus
+4–6 % with lane-line clicks (harness self-test, not a KITTI result).
+
+**OBD-II**: record a drive with the dashcam while a passenger runs a Bluetooth OBD-II logger (drive normally;
+never stage anything), analyse the clip in the app, then add it to `validation/obd_manifest.json` (copy the
+`.example`). Alignment uses one event visible in both records, e.g. the moment the car starts rolling from a full
+stop: `video_time = log_time - log_t_event + video_t_event`. A fixed clock offset is also supported. The alignment
+is never fitted to the pipeline's own estimate (that would hide the error being measured). OBD speed is
+quantised to 1 km/h, updates at 1-5 Hz and can lag by 0.1-0.5 s, which sets a floor on the measurable error.
+
+**CARLA** (exact positions of every vehicle, so the error-vs-distance plot on realistic crashes): TODO. It needs
+a Linux/Windows machine with an NVIDIA GPU and has not been set up, so there is no CARLA code in the repo yet.
+
 ## Performance
 
 Every analysis writes per-stage wall-clock times to `timings.json` in the case folder (frame extraction, crop,
