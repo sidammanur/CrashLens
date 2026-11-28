@@ -103,6 +103,27 @@ def check() -> tuple[list[str], list[str]]:
     return lines, warn
 
 
+def require_ac(src: str | None = None, ask=input, out=print) -> bool:
+    """Stall-hunting and speedup numbers are only comparable on AC power. Off AC, print a loud warning and continue
+    only if the user types exactly "yes" (EOF, e.g. no terminal, counts as no)."""
+    if src is None:
+        src = parse_batt(_sh("pmset", "-g", "batt"))[0]
+    if src == "AC Power":
+        return True
+    out("\n".join(["", "!" * 72, f"!!! NOT ON AC POWER (power source: {src or 'unknown'})",
+                    "!!! Every recorded stall happened on AC; on battery the machine is throttled differently, so",
+                    "!!! these timings won't compare with AC runs. Plug in and re-run unless this is deliberate.",
+                    "!" * 72]))
+    try:
+        answer = ask('Type "yes" to continue anyway: ')
+    except EOFError:
+        answer = ""
+    if answer.strip() != "yes":
+        out("aborted: not on AC power")
+        return False
+    return True
+
+
 def banner(lines: list[str], warn: list[str]) -> str:
     out = ["", "=" * 72, "BENCHMARK PREFLIGHT", "=" * 72, *lines]
     if warn:

@@ -266,6 +266,7 @@ def main() -> None:
     ap.add_argument("--round-robin", nargs="+", default=None, metavar="LABEL=FLAGS",
                     help='interleaved configs, first = baseline, e.g. "base=" "mem=CRASHLENS_FRAMES=memory"')
     ap.add_argument("--preflight", action="store_true", help="check power, thermal, load and memory first; warn loudly")
+    ap.add_argument("--require-ac", action="store_true", help='off AC power, warn and continue only on typed "yes"')
     ap.add_argument("--headline", default=None, help="round-robin config for the one-line end-to-end result (default: last)")
     a = ap.parse_args()
     if a.child:
@@ -274,6 +275,11 @@ def main() -> None:
     if a.compare:
         print(compare(*a.compare))
         return
+    if a.require_ac:
+        from crashlens.evaluation import preflight
+
+        if not preflight.require_ac():
+            sys.exit(1)
     if a.round_robin:
         configs = []
         for spec in a.round_robin:

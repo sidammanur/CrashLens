@@ -14,6 +14,8 @@ SHA=$(git rev-parse --short HEAD)
 RUNS=${RUNS:-40}
 RAW=$(mktemp -d)/stall_raw
 OUT=../results/stall_${SHA}
+# Off AC power: loud warning, continue only on a typed "yes" (before sudo is asked for).
+.venv/bin/python -c "import sys; from crashlens.evaluation import preflight; sys.exit(0 if preflight.require_ac() else 1)" || exit 1
 echo "sudo will be asked for once, for py-spy only. Outputs: ${OUT}.{md,json,speedscope.json}, ${OUT}_dump.txt, ${OUT}_monitor.log"
 sudo -v || exit 1
 .venv/bin/python scripts/diagnose_stall.py --runs "$RUNS" --pause 3 --out "$RAW" > "$RAW.log" 2>&1 &
