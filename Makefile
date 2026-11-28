@@ -87,12 +87,12 @@ bench-ladder:
 	$(MAKE) bench LABEL=Lz-baseline-end FLAGS=""
 
 # Interleaved version of the ladder (drift-proof speedups): every config once per round, 5 rounds. ~35 minutes.
-# Prints a preflight check first (power, thermal, top CPU users, memory) and, at the end, one END-TO-END line:
+# Off AC power it stops until you type "yes". Prints a preflight check first (power, thermal, top CPU users, memory) and, at the end, one END-TO-END line:
 # baseline -> all-but-d (every optimisation except Core ML, which costs accuracy and isn't default).
 # Stalls (a clip run > 2x its median) are counted and shown with the stall-excluded median; every second the top 10
 # other processes by CPU and Low Power Mode are logged, and each stall lists the background suspects active during it.
 bench-rr:
-	cd backend && .venv/bin/python scripts/bench.py --runs 5 --preflight --headline all-but-d --round-robin \
+	cd backend && .venv/bin/python scripts/bench.py --runs 5 --require-ac --preflight --headline all-but-d --round-robin \
 		"baseline=" \
 		"a-memframes=$(L)" \
 		"c-single-pass=$(L) CRASHLENS_YOLO_BATCH=1" \
@@ -103,6 +103,6 @@ bench-rr:
 		"all-but-d=$(L) CRASHLENS_YOLO_BATCH=1 CRASHLENS_VEC_PROJ=1 CRASHLENS_EGO_SCALE=0.5 CRASHLENS_PIPELINE=1"
 
 # Catch the intermittent ~10-25 s stall with py-spy attached (see docs/perf-notes.md). Run on AC power: every stall
-# so far was on AC. Needs sudo for py-spy only (kept fresh during the ~6 min run). RUNS=40 by default.
+# so far was on AC; off AC it stops until you type "yes". Needs sudo for py-spy only (kept fresh during the ~6 min run). RUNS=40 by default.
 diagnose-stall:
 	backend/scripts/diagnose_stall.sh

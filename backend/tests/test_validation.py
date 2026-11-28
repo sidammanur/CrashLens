@@ -209,3 +209,18 @@ def test_procmon_per_second_cpu_excludes_own_tree_and_attributes_suspects_to_sta
     assert rep["suspects_in_clean_runs"] == {"cloudd": "1/1"} and rep["thermal_in_clean_runs_max"] == 2
     md = "\n".join(pm.markdown(rep))
     assert "mds_stores (Spotlight: 60 %, 1 s)" in md and "| 1 · 2 | off |" in md and "cloudd 1/1" in md
+
+
+def test_require_ac_passes_on_ac_and_needs_a_typed_yes_otherwise():
+    from crashlens.evaluation import preflight as pf
+
+    said = []
+    assert pf.require_ac("AC Power", ask=lambda _: "no", out=said.append) and not said
+    assert pf.require_ac("Battery Power", ask=lambda _: "yes", out=said.append)
+    assert "NOT ON AC POWER (power source: Battery Power)" in said[0]
+    assert not pf.require_ac("Battery Power", ask=lambda _: "y", out=said.append)
+
+    def eof(_):
+        raise EOFError
+
+    assert not pf.require_ac("Battery Power", ask=eof, out=said.append)
