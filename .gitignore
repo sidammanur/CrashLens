@@ -39,3 +39,7 @@ dashcam-rear-end.mp4
 validation/obd_manifest.json
 validation/logs/
 backend/.export-venv/
+
+# Large raw profiling output (py-spy speedscope, stall monitor logs); summaries in results/*.md and *.json are kept
+results/*.speedscope.json
+results/*_monitor.log
