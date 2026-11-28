@@ -125,8 +125,12 @@ def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int, prefligh
     """Interleaved benchmark: every round runs every configuration once on every clip, in rotation. Each speedup is
     the median over rounds of (baseline time / config time) within the same round, so slow drift of the machine
     (heat, charging, background work) affects both sides of every ratio equally. The first config is the baseline."""
+    from crashlens.evaluation import procmon
+
     header = provenance.header(" ".join(["python", "scripts/bench.py", *sys.argv[1:]]))
     per: dict[str, list[dict]] = {label: [] for label, _ in configs}
+    mon = procmon.ProcMonitor({os.getpid()}).start()  # other processes' CPU every second; children excluded
+    t_start = time.time()
     for r in range(rounds):
         order = configs[r % len(configs):] + configs[:r % len(configs)]  # rotate who goes first each round
         for label, flags in order:
@@ -139,8 +143,12 @@ def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int, prefligh
                                "clip_runs": [{"clip": c, "total_s": x["total_s"], "t0": x["t0"], "t1": x["t1"]}
                                              for c, x in zip(CLIPS, runs)]})
             print(f"round {r + 1}/{rounds} {label}: {per[label][-1]['total_s']} s", flush=True)
+    samples = mon.stop()
     base = configs[0][0]
     flag_stalls(per)
+    background = procmon.attribute(
+        [{"label": f"{label} round {x['round'] + 1} {c['clip']}", **c} for label, v in per.items() for x in v
+         for c in x["clip_runs"]], samples, procmon.thermal_levels(t_start, time.time()))
     summary = []
     for label, flags in configs:
         ratios = [b["total_s"] / x["total_s"] for b, x in zip(per[base], per[label])]
@@ -164,7 +172,8 @@ def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int, prefligh
     stalls = {"rule": f"clip run > {STALL_FACTOR:g}x the median of the same config and clip", "clip_runs": n_runs,
               "stalled": n_stall, "rate": round(n_stall / n_runs, 4) if n_runs else None}
     payload = {**header, "kind": "round-robin", "rounds": rounds, "clips": list(CLIPS), "baseline": base,
-               "preflight": preflight, "stalls": stalls, "summary": summary, "raw": per}
+               "preflight": preflight, "stalls": stalls, "summary": summary, "background": background, "raw": per,
+               "procmon": {"period_s": mon.period, "top_n": procmon.TOP_N, "samples": samples}}
     m = header["machine"]
     md = [f"# Interleaved benchmark ({rounds} rounds)", "",
           f"- git `{header['git_sha']}`{' (dirty tree)' if header.get('dirty') else ''} · {header['created_at']} · `{header['command']}`",
@@ -185,6 +194,7 @@ def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int, prefligh
                   f"{x['total_s_median_excl_stalled']} · {x['speedup_excl_stalled_median']}× ({x['speedup_excl_stalled_rounds']}) | "
                   f"{st['detect_track']} | {st['reconstruct']} | {st['extract_frames']} | {x['peak_rss_mb']} | "
                   f"{' / '.join(f'{v} %' for v in x['a_speed_median_pct'])} | {'all correct' if x['verdicts_correct_all_rounds'] else 'NOT all correct'} |")
+    md += ["", *procmon.markdown(background)]
     return provenance.write_results("bench_rr", payload, "\n".join(md) + "\n")
 
 

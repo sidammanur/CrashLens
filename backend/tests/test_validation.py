@@ -168,3 +168,44 @@ def test_bench_rr_flags_stalls_at_twice_the_median_and_reports_both_medians():
     assert "excl. stalled rounds: median 1.83x over 2 rounds" in line
     del payload["stalls"]  # results written before stall flagging still print
     assert "stalls" not in bench.headline(payload, "fast", Path("r.json"))
+
+
+def test_procmon_per_second_cpu_excludes_own_tree_and_attributes_suspects_to_stalls():
+    from datetime import datetime
+
+    from crashlens.evaluation import procmon as pm
+
+    assert pm.parse_cputime("0:01.50") == 1.5 and pm.parse_cputime("227:14.33") == 227 * 60 + 14.33
+    assert pm.parse_cputime("1-00:00:02") == 86402
+    prev = pm.parse_ps("  10   1   0:01.00 /usr/sbin/mds_stores\n  20  10 0:00.00 x\n 99 1 0:05.00 python\n"
+                       " 100  99   0:00.00 /bin/child\n  30   1   0:00.50 old\n")
+    cur = pm.parse_ps("  10   1   0:01.40 /usr/sbin/mds_stores\n 99 1 0:05.20 python\n 100 99 0:00.90 /bin/child\n"
+                      "  30   1   0:09.00 recycled\n  31   1   0:03.00 new\n")
+    top, own = pm.top_delta(prev, cur, 1.0, {99})
+    assert top == [[40.0, 10, "mds_stores"]]  # recycled pid 30 and new pid 31 have no valid delta
+    assert own == 110.0  # python + its child
+    assert pm.suspect("mdworker_shared") == "Spotlight" and pm.suspect("mdworker-x") == "Spotlight"
+    assert pm.suspect("bird") == "iCloud" and pm.suspect("zsh") is None
+    assert pm.parse_lpm(" lowpowermode         1\n") == 1
+
+    t = datetime(2026, 11, 23, 4, 14, 49, 756000).timestamp()
+    levels = pm.parse_thermal_log("Timestamp Ty Process\n"
+                                  "2026-11-23 04:14:49.756 Df thermalmonitord[375:fd5] mTPL = 1\n"
+                                  "2026-11-23 04:15:23.756 Df thermalmonitord[375:fd5] mTPL = 2\n")
+    assert levels == [(t, 1), (t + 34, 2)]
+    assert pm.level_at(levels, t - 1) is None and pm.level_at(levels, t + 10) == 1
+
+    def sample(ts, top):
+        return {"t": ts, "lpm": 0, "own": 100.0, "top": top}
+
+    samples = [sample(t + 20, [[60.0, 10, "mds_stores"], [30.0, 7, "Arc Helper"]]),
+               sample(t + 21, [[2.0, 10, "mds_stores"]]), sample(t + 60, [[8.0, 5, "cloudd"]])]
+    runs = [{"label": "stall", "t0": t + 10, "t1": t + 40, "stalled": True},
+            {"label": "ok", "t0": t + 50, "t1": t + 70, "stalled": False}]
+    rep = pm.attribute(runs, samples, levels)
+    s = rep["stalled_runs"][0]
+    assert s["suspects_active"] == {"mds_stores": {"what": "Spotlight", "max_pct": 60.0, "seconds_active": 1}}
+    assert (s["thermal_at_start"], s["thermal_max"], s["lpm"]) == (1, 2, [0])
+    assert rep["suspects_in_clean_runs"] == {"cloudd": "1/1"} and rep["thermal_in_clean_runs_max"] == 2
+    md = "\n".join(pm.markdown(rep))
+    assert "mds_stores (Spotlight: 60 %, 1 s)" in md and "| 1 · 2 | off |" in md and "cloudd 1/1" in md
