@@ -215,7 +215,8 @@ def headline(payload: dict, label: str, path: Path) -> str:
                      f" · excl. stalled rounds: median {excl_txt}")
     return (f"END-TO-END {payload['baseline']} -> {label}: median {x['speedup_vs_baseline_median']}x "
             f"(range {lo}-{hi}x over {payload['rounds']} rounds; {payload['summary'][0]['total_s_median']} s -> "
-            f"{x['total_s_median']} s for {len(payload['clips'])} clips){stall_txt} · {path}"
+            f"{x['total_s_median']} s for {len(payload['clips'])} clips){stall_txt}"
+            f" · power: {(payload.get('machine') or {}).get('power') or 'unknown'} · {path}"
             + (f" · NOT CLEAN: {len(warn)} preflight warning(s)" if warn else ""))
 
 

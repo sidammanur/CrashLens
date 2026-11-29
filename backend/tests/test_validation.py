@@ -160,12 +160,13 @@ def test_bench_rr_flags_stalls_at_twice_the_median_and_reports_both_medians():
     assert not any(r["stalled"] for r in per["fast"])
     x = {"label": "fast", "speedup_vs_baseline_median": 2.33, "speedup_range": [1.0, 3.22], "total_s_median": 9,
          "speedup_excl_stalled_median": 1.83, "speedup_excl_stalled_rounds": 2}
-    payload = {"baseline": "base", "rounds": 3, "clips": list(bench.CLIPS), "preflight": None,
+    payload = {"baseline": "base", "rounds": 3, "clips": list(bench.CLIPS), "preflight": None, "machine": {"power": "AC Power"},
                "stalls": {"stalled": 1, "clip_runs": 18, "rate": 1 / 18},
                "summary": [{"label": "base", "total_s_median": 21}, x]}
     line = bench.headline(payload, "fast", Path("r.json"))
     assert "median 2.33x" in line and "stalls 1/18 clip runs (5.6 %)" in line
     assert "excl. stalled rounds: median 1.83x over 2 rounds" in line
+    assert "power: AC Power" in line
     del payload["stalls"]  # results written before stall flagging still print
     assert "stalls" not in bench.headline(payload, "fast", Path("r.json"))
 
