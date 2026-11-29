@@ -6,9 +6,10 @@ interface Props {
   split: Split | null
   range: SplitRange | null
   recovery: Recovery | null
+  lowConfidence?: string[] // reasons the split is low confidence (T-03); empty or undefined = normal
 }
 
-export function SplitBar({ split, range, recovery }: Props) {
+export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
   const a = useTween(split ? split.A : 0.5)
 
   if (!split) {
@@ -27,6 +28,14 @@ export function SplitBar({ split, range, recovery }: Props) {
   return (
     <section aria-label="Fault split" className="rounded-lg border border-slate-800 bg-slate-900 p-4">
       <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Fault split</h2>
+      {lowConfidence && lowConfidence.length > 0 && (
+        <div role="note" className="mb-3 rounded border border-amber-700/60 bg-amber-950/30 p-2 text-sm text-amber-200">
+          <p className="font-semibold">
+            {split.B > split.A ? 'B' : 'A'} likely primarily responsible: low confidence
+          </p>
+          <ul className="ml-4 list-disc text-xs text-amber-100/80">{lowConfidence.map((r) => <li key={r}>{r}</li>)}</ul>
+        </div>
+      )}
       <div className="mb-1 flex items-baseline justify-between font-mono tabular-nums">
         <span className="text-2xl font-semibold text-driverA" data-testid="pct-a">
           A {Math.round(aPct)}%

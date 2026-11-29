@@ -29,3 +29,12 @@ describe('SplitBar', () => {
     expect(screen.queryByText(/50%/)).not.toBeInTheDocument()
   })
 })
+
+describe('SplitBar low confidence', () => {
+  it('labels a split built on weak evidence and lists why', () => {
+    render(<SplitBar split={{ A: 0, B: 1 }} range={{ A: [0, 0.5], B: [0.5, 1] }} recovery={null}
+                     lowConfidence={['the evidence for a primary violation is weak (0.19; a confident split needs 0.30)']} />)
+    expect(screen.getByText('B likely primarily responsible: low confidence')).toBeInTheDocument()
+    expect(screen.getByText(/evidence for a primary violation is weak/)).toBeInTheDocument()
+  })
+})

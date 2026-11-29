@@ -194,6 +194,9 @@ class Verdict(BaseModel):
     disputes: list[DisputeRecord]
     # every rule x driver: fired or not, and exactly why (Section 4.1)
     diagnostics: list[dict[str, Any]] = Field(default_factory=list)
+    # "low": weak primary evidence, or the outcome hinges on a fact within its own measurement error (T-03)
+    confidence_level: Literal["normal", "low"] = "normal"
+    confidence_reasons: list[str] = Field(default_factory=list)
     narrative: str | None = None
     disclaimer: str = DISCLAIMER
 

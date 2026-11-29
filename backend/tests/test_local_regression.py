@@ -101,3 +101,10 @@ def test_recalibrated_bridge_case_draws_no_invented_start_and_judges_on_measured
     for f in json.loads((dst / "facts.json").read_text()):
         s = f["evidence"].get("samples")
         assert s is None or s.get("assumed", 0) == 0, (f["type"], f["actor"], s)
+    from crashlens.fault.engine import evaluate
+    from crashlens.fault.rules import load_rules
+    from crashlens.schemas import Fact
+
+    res = evaluate([Fact.model_validate(f) for f in json.loads((dst / "facts.json").read_text())], load_rules(), "A")
+    if res.split is not None:  # never a hard 100/0 with a zero-width range on this evidence
+        assert res.confidence == "low" and res.split_range.B[0] < res.split_range.B[1]

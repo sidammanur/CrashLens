@@ -176,6 +176,8 @@ export interface Verdict {
   recovery: Recovery | null
   disputes: DisputeRecord[]
   diagnostics?: RuleDiagnostic[]
+  confidence_level?: 'normal' | 'low'
+  confidence_reasons?: string[]
   narrative: string | null
   disclaimer: string
 }
