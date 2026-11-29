@@ -519,3 +519,15 @@ def test_quad_problems_catch_order_and_perspective_mistakes():
     assert any("lower in the picture" in p for p in rc.quad_problems([(100, 100), (500, 100), (330, 250), (270, 250)]))
     assert any("closer with distance" in p for p in rc.quad_problems([(270, 300), (330, 300), (500, 150), (100, 150)]))
     assert any("left line" in p for p in rc.quad_problems([(500, 300), (100, 300), (270, 150), (330, 150)]))
+
+
+# ---------------------------------------------------------------- 2.6 lens-angle sensitivity
+def test_lens_sensitivity_gives_a_speed_range_only_when_distances_rest_on_the_lens():
+    cam = Cam()
+    pts = lane_rect_clicks(cam, (LANE / 2, 0.0, math.pi / 2), y0=6.0)
+    width_only = rc.lens_sensitivity(pts, LANE, cam.w, cam.h_px, hfov_used=110.0, speed_ms=15.0, length_assumed=True)
+    lo, hi = width_only["speed_mph_range"]
+    assert lo < 15 * 2.23694 < hi  # the 110 deg answer sits inside the 90-130 deg range
+    assert width_only["depends_on_lens"] and width_only["penalty"] > 0
+    dashes = rc.lens_sensitivity(pts, LANE, cam.w, cam.h_px, hfov_used=110.0, speed_ms=15.0, length_assumed=False)
+    assert not dashes["depends_on_lens"] and dashes["penalty"] == 0 and dashes["speed_mph_range"] is None

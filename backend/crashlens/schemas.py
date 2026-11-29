@@ -398,3 +398,4 @@ class ReconReport(BaseModel):
     overlay_check: dict[str, Any] | None = None
     impact_gap_m: float | None = None  # footprint gap at the confirmed impact (> 2 m = reconstruction failure)
     corners: list[dict[str, Any]] = Field(default_factory=list)  # per calibration corner: snapped onto paint, or why not
+    lens_sensitivity: dict[str, Any] | None = None  # speed range over plausible lens angles (Section 2.6)

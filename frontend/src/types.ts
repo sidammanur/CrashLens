@@ -374,6 +374,7 @@ export interface ReconReport {
   } | null
   impact_gap_m?: number | null // footprint gap at the confirmed impact; > 2 m = reconstruction failure
   corners?: CornerStatus[] // per calibration corner: snapped onto paint, or why not
+  lens_sensitivity?: { depends_on_lens: boolean; speed_mph_range: [number, number] | null; penalty: number; text: string } | null
 }
 
 export interface LightReadings {
