@@ -910,6 +910,53 @@ def _json(o):
     return str(o)
 
 
+def dash_check(case_dir: Path) -> Path:
+    """Calibration frame with the paint runs along both calibrated lane lines marked (start / end of each bright
+    run) and labelled with the distance the homography gives them, plus where 12.19 m and 24.38 m fall: is the far
+    pair of corners one dash cycle from the near pair, or more? Writes debug/calibration_dashes.png (zoomed)."""
+    from crashlens.schemas import Calibration, FramesManifest
+
+    calib = Calibration.model_validate_json((case_dir / "calibration.json").read_text())
+    man = FramesManifest.model_validate_json((case_dir / "frames.json").read_text())
+    img = cv2.imread(str(case_dir / man.dir / man.frames[calib.frame].file))
+    g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    H = np.array(calib.homography)
+    out = img.copy()
+    ys = np.arange(0.0, 2.6 * calib.length_m, 0.05)
+    for x_line, col in ((0.0, (0, 200, 255)), (calib.width_m, (0, 255, 0))):
+        px = rect_to_px(H, np.c_[np.full_like(ys, x_line), ys])
+        ok = (px[:, 0] > 3) & (px[:, 0] < g.shape[1] - 4) & (px[:, 1] > 3) & (px[:, 1] < g.shape[0] - 4)
+        prof = np.array([g[int(v) - 1:int(v) + 2, int(u) - 2:int(u) + 3].max() if k else np.nan
+                         for (u, v), k in zip(px, ok)])
+        base = np.nanmedian(prof)
+        bright = prof > base + 0.5 * (np.nanpercentile(prof, 98) - base)
+        edges = np.nonzero(np.diff(bright.astype(int)) != 0)[0]
+        cv2.polylines(out, [px[ok].astype(np.int32)], False, col, 1, cv2.LINE_AA)
+        for i in edges:
+            u, v = px[i]
+            if not ok[i]:
+                continue
+            start = bright[i + 1]
+            cv2.circle(out, (int(u), int(v)), 3, (255, 255, 255) if start else (0, 0, 255), -1)
+            cv2.putText(out, f"{ys[i]:.1f}", (int(u) + 6, int(v) + 3), cv2.FONT_HERSHEY_SIMPLEX, 0.32, col, 1)
+    for dist, lab in ((calib.length_m, "12.19 m (your far corners)"), (2 * calib.length_m, "24.38 m")):
+        a_, b_ = rect_to_px(H, np.array([[-0.5, dist], [calib.width_m + 0.5, dist]]))
+        cv2.line(out, tuple(a_.astype(int)), tuple(b_.astype(int)), (255, 0, 255), 1, cv2.LINE_AA)
+        cv2.putText(out, lab, (int(b_[0]) + 6, int(b_[1])), cv2.FONT_HERSHEY_SIMPLEX, 0.35, (255, 0, 255), 1)
+    for (u, v) in calib.points:
+        cv2.drawMarker(out, (int(u), int(v)), (255, 0, 255), cv2.MARKER_CROSS, 10, 1)
+    q = np.array(calib.points)
+    x0, x1 = int(max(0, q[:, 0].min() - 120)), int(min(img.shape[1], q[:, 0].max() + 160))
+    y0, y1 = int(max(0, rect_to_px(H, np.array([[0, 2.6 * calib.length_m]]))[0, 1] - 20)), int(min(img.shape[0], q[:, 1].max() + 30))
+    crop = cv2.resize(out[y0:y1, x0:x1], None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+    cv2.putText(crop, "white dot = paint run starts, red dot = ends; numbers = distance (m) from the near corners "
+                "per your calibration", (8, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+    path = case_dir / "debug" / "calibration_dashes.png"
+    path.parent.mkdir(exist_ok=True)
+    cv2.imwrite(str(path), crop)
+    return path
+
+
 def make_sample_case(name: str) -> str:
     """Run a rendered sample through the real pipeline (noise 1.5 px, seed 1, like make eval) and keep the case."""
     import eval_samples
@@ -923,6 +970,7 @@ def main() -> None:
     g.add_argument("--case", help="case id under the data directory")
     g.add_argument("--sample", help="rendered sample name: create a case from samples/<name>, then debug it with its truth")
     ap.add_argument("--data-dir", type=Path, help="data directory holding cases/ (default: the app's)")
+    ap.add_argument("--dashes", action="store_true", help="only write debug/calibration_dashes.png (dash spacing check)")
     a = ap.parse_args()
     from crashlens import store
 
@@ -935,6 +983,9 @@ def main() -> None:
         case = make_sample_case(a.sample)
         truth = ROOT / "samples" / a.sample / "truth.json"
         print(f"sample {a.sample} -> case {case}")
+    if a.dashes:
+        print(f"wrote {dash_check(store.DATA_DIR / 'cases' / case)}")
+        return
     path = debug_case(store.DATA_DIR / "cases" / case, truth)
     p = json.loads(path.read_text())
     print(f"wrote {path.parent}/debug.mp4, speeds.png, debug.json")
