@@ -339,6 +339,19 @@ time as the unpacking took, which was under a second for the whole benchmark.
 
 ---
 
+## Accuracy fixes that touched per-frame code (Section 2, after the ladder)
+
+The own-speed fixes (robust integrator `3821c52`, line-scan `bf861bc`, feature fit `edcd207`) changed code that runs
+on every source frame. Measured so far, not estimated:
+
+| Change | Measured | Source |
+|---|---|---|
+| Integrator: global bounded-acceleration fit instead of sequential outlier rejection | 8.48 ms -> 22.60 ms per call (median of 30, 207 steps; +14.1 ms, once per reconstruction) | `scripts/microbench/integrator.py`, Apple M5, macOS 26.6.2, **battery power** |
+
+The end-to-end effect (line-scan resolution floor, corner detection per strip, the extra fallback fit, the OCR stage
+at 14 frames per case) is **not measured yet**: `make bench` needs a plugged-in run to be comparable with the AC
+numbers above. Until then no end-to-end figure in this file reflects these commits.
+
 ## Ladder and interleaved runs: what's robust and what isn't
 
 **Sequential ladder** (`make bench-ladder`, commit `fb9e31a`, AC, `results/bench_L*_fb9e31a.md`): every
