@@ -80,3 +80,38 @@ describe('signalYaw', () => {
     expect(y).toBeCloseTo(0)
   })
 })
+
+// 2.1: coordinate conventions through to the 3D viewer. A mirror bug here would silently put the other vehicle
+// in the wrong lane and flip fault. Scene: x east (right of a northbound car), y north, heading = atan2(vy, vx);
+// three.js: toThree = [x, height, -y], models face local +x (blender/export_models.py), rotation.y = heading.
+describe('coordinate conventions (scene -> 3D viewer)', () => {
+  it('a car heading north faces scene +y, and a heading-south car faces scene -y', async () => {
+    const { Object3D, Vector3 } = await import('three')
+    const car = new Object3D()
+    const [x, , z] = toThree(1.83, 0)
+    car.position.set(x, 0, z)
+    car.rotation.y = Math.PI / 2
+    car.updateMatrixWorld()
+    const nose = new Vector3(1, 0, 0).applyMatrix4(car.matrixWorld)
+    expect(nose.x).toBeCloseTo(1.83)
+    expect(-nose.z).toBeCloseTo(1) // one metre north of the centre
+    const b = new Object3D()
+    b.rotation.y = -Math.PI / 2
+    const f = new Vector3(1, 0, 0).applyQuaternion(b.quaternion)
+    expect(-f.z).toBeCloseTo(-1)
+  })
+
+  it("the driver-A view puts scene x < A's x on the left of the picture and larger x on the right", async () => {
+    const { PerspectiveCamera, Vector3 } = await import('three')
+    const cam = new PerspectiveCamera(60, 16 / 9, 0.1, 500)
+    const p = { x: 1.83, y: 0, heading: Math.PI / 2 } // exactly as CameraRig sets the driver view
+    cam.up.set(0, 1, 0)
+    cam.position.set(...toThree(p.x, p.y, 1.2))
+    cam.lookAt(new Vector3(...toThree(p.x + Math.cos(p.heading) * 20, p.y + Math.sin(p.heading) * 20, 1.2)))
+    cam.updateMatrixWorld()
+    const oncomingLane = new Vector3(...toThree(-1.83, 20)).project(cam)
+    const rightLane = new Vector3(...toThree(5.49, 20)).project(cam)
+    expect(oncomingLane.x).toBeLessThan(0)
+    expect(rightLane.x).toBeGreaterThan(0)
+  })
+})
