@@ -369,6 +369,9 @@ class CalibrationRequest(BaseModel):
     # What the left line of the user's lane is: the centre line between opposing traffic enables the
     # left-of-centre fact (Tex. Transp. Code § 545.051); "unknown" leaves it out.
     left_line: Literal["lane", "centre", "unknown"] = "unknown"
+    # Opt-in: rescale distances so the camera car's speed matches the dashcam's burned-in speed overlay. The
+    # overlay is then calibration, not validation (eval-overlay leaves such cases out).
+    scale_from_overlay: bool = False
 
 
 class Calibration(CalibrationRequest):
@@ -399,3 +402,4 @@ class ReconReport(BaseModel):
     impact_gap_m: float | None = None  # footprint gap at the confirmed impact (> 2 m = reconstruction failure)
     corners: list[dict[str, Any]] = Field(default_factory=list)  # per calibration corner: snapped onto paint, or why not
     lens_sensitivity: dict[str, Any] | None = None  # speed range over plausible lens angles (Section 2.6)
+    scale_from_overlay: dict[str, Any] | None = None  # {"factor", "applied"} when the user opted in

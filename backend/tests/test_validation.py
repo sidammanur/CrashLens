@@ -300,3 +300,16 @@ def test_overlay_ocr_reads_a_rendered_overlay_when_the_engine_is_available():
     cv2.putText(img, "LIMIT 35", (540, 110), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
     boxes = ov.recognize(img)
     assert ov.parse_speed(boxes) == (40.0, "mph") and ov.parse_limit(boxes) == 35
+
+
+def test_overlay_scale_factor_is_bounded_and_needs_enough_readings():
+    import numpy as np
+
+    from crashlens.pipeline import overlay as ov
+
+    o = {"available": True, "samples": [{"t": t, "speed_mph": 40.0} for t in (0.0, 0.5, 1.0, 1.5)]}
+    t = np.linspace(0, 3, 31)
+    k = ov.scale_factor(o, t, np.full(31, 22 / 2.23694), 2.5)
+    assert k == pytest.approx(40 / 22, rel=1e-3)
+    assert ov.scale_factor(o, t, np.full(31, 10 / 2.23694), 2.5) is None  # x4: outside 0.5-2, refuse
+    assert ov.scale_factor({"available": True, "samples": o["samples"][:2]}, t, np.full(31, 9.8), 2.5) is None

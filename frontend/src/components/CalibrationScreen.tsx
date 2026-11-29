@@ -42,6 +42,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   const [mode, setMode] = useState<'dashes' | 'width_only'>('dashes')
   const [hfov, setHfov] = useState(110)
   const [leftLine, setLeftLine] = useState<'lane' | 'centre' | 'unknown'>('unknown')
+  const [scaleFromOverlay, setScaleFromOverlay] = useState(false)
   const [pick, setPick] = useState<OtherVehiclePick | null>(null)
   const [autoPicked, setAutoPicked] = useState(false)
   const [cands, setCands] = useState<Candidates | null>(null)
@@ -122,7 +123,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
     setBusy(true)
     setSubmitError(null)
     try {
-      onSubmitted(await api.postCalibration(caseId, { points, width_m: width, length_m: length, other: pick, frame, mode, hfov_deg: hfov, left_line: leftLine }))
+      onSubmitted(await api.postCalibration(caseId, { points, width_m: width, length_m: length, other: pick, frame, mode, hfov_deg: hfov, left_line: leftLine, scale_from_overlay: scaleFromOverlay }))
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : String(e))
       setBusy(false)
@@ -258,6 +259,14 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
               not sure</label>
             <span className="block text-xs text-slate-500">Needed to tell whether a vehicle crossed into oncoming traffic.</span>
           </fieldset>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" checked={scaleFromOverlay} onChange={(e) => setScaleFromOverlay(e.target.checked)} className="mt-1" />
+            <span>
+              <span className="text-slate-300">Scale distances from the video's own speed display</span>
+              <span className="block text-xs text-slate-500">Only if the dashcam shows its speed on screen. Distances are then
+                calibrated from it (labelled in the report), and that speed is no longer an independent check.</span>
+            </span>
+          </label>
           <label className="block space-y-1">
             <span className="text-slate-300">Lane width (between the two lines)</span>
             <select value={WIDTHS.some((w) => w.m === width) ? width : ''} onChange={(e) => e.target.value && setWidth(Number(e.target.value))}
