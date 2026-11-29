@@ -56,7 +56,7 @@ Measured on **3 synthetic rendered clips** (left turn, red light, rear-end; `sam
 click-noise seeds per noise level, so 9 runs per row. These are clean Blender renders with exact ground truth,
 **not real-world accuracy**: no rain, glare, night, blur, rolling shutter, compression or lens distortion.
 
-Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_67a0ae7.json` (`make eval-sweep`, commit `67a0ae7`,
+Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_f772f59.json` (`make eval-sweep`, commit `f772f59`; identical figures at `67a0ae7`,
 Apple M5, 24 GB, macOS 26.6.2). Every eval reports the wrong-driver count, which must stay 0: it is 0/18.
 
 | Simulated click noise | Correct verdicts | Own-speed median error per run | Own-speed MAE per run | Other-car position error, 20–40 m (median per run) |
@@ -177,6 +177,9 @@ Every known edge case with its severity, current tested behaviour and status: [d
   speeds come from feature tracking.
 - Burned-in speed / limit overlays are read with Apple Vision (macOS only); elsewhere they are ignored.
 - The camera-height prior depends on the user's vehicle type (car, SUV/pickup, box truck, semi).
+- Refused for now, with a reason: rear-facing cameras, footage from a camera car that wasn't in the crash, crashes
+  with a third vehicle in or near contact, and a suspected track swap near the impact that the user hasn't confirmed.
+- One case is analysed at a time; others wait with a "queued" status.
 
 ## Layout
 
@@ -210,6 +213,13 @@ brings personal-data handling. The design:
   birth and licence numbers are redacted from exported reports by default.
 - Tests on synthetic fixtures marked "SAMPLE: NOT A REAL REPORT": report agrees with the video, contradicts it, names
   the wrong unit, cites the camera car; an illegible upload, a wrong file type, a huge file.
+
+**Rear-facing cameras and witness footage (refused today).** A rear camera reverses the geometry (the scene recedes
+from the camera, the camera car is the one being approached); witness footage needs both drivers to be other
+vehicles, with the camera car's own motion only as the viewpoint. Both are refused at upload until that is built.
+
+**Multi-vehicle crashes (refused today).** Facts and rules are written for two drivers; a third vehicle in contact
+needs per-pair facts and a split across three or more parties.
 
 ## Team and contributions
 
