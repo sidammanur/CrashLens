@@ -374,3 +374,15 @@ def test_an_exception_claim_must_name_one_of_the_facts_listed_exceptions():
     validate(b, b, {"exception": "obstruction (§ 545.051(a)(2))"})
     with _pt.raises(DisputeInvalid, match="exception must be one of"):
         validate(b, b, {"exception": "it was raining"})
+
+
+def test_calibration_check_reports_each_corner_and_shape_problems_without_saving(clip):
+    case = _ready_case(clip)
+    r = client.post(f"/cases/{case}/calibration/check", json=GOOD)
+    assert r.status_code == 200
+    body = r.json()
+    assert [c["corner"] for c in body["corners"]] == ["near-left", "near-right", "far-right", "far-left"]
+    assert all("snapped" in c and "reason" in c for c in body["corners"]) and body["problems"] == []
+    flipped = {**GOOD, "points": [[200, 150], [120, 150], [60, 230], [260, 230]]}
+    assert client.post(f"/cases/{case}/calibration/check", json=flipped).json()["problems"]
+    assert client.get(f"/cases/{case}/calibration").status_code == 404  # nothing saved

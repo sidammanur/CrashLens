@@ -79,51 +79,81 @@ def _dlt4(src: np.ndarray, dst: np.ndarray) -> np.ndarray:
     return np.append(h, 1.0).reshape(3, 3)
 
 
+CORNER_NAMES = ("near-left", "near-right", "far-right", "far-left")
+
+
+def snap_one(g: np.ndarray, u: float, v: float, win: int = 8) -> tuple[tuple[float, float], bool, str | None, float | None]:
+    """One clicked corner onto the lane paint: ((u, v) refined or as clicked, moved?, why not, paint contrast)."""
+    h, w = g.shape[:2]
+    ui, vi = int(round(u)), int(round(v))
+    if not (4 * win < ui < w - 4 * win and win + 2 < vi < h - win - 2):
+        return (float(u), float(v)), False, "too close to the edge of the picture to look for paint", None
+    # Lateral search on the click's own rows only: a wider band of rows lets the corner jump to other paint
+    # (the next dash, the edge line), which measurably hurt accuracy in the sample sweep.
+    row = g[vi - 1:vi + 2, ui - win:ui + win + 1].mean(axis=0)
+    base = float(np.median(g[vi - 1:vi + 2, ui - 4 * win:ui + 4 * win + 1]))
+    contrast = float(row.max()) - base
+    if contrast < 25:
+        return (float(u), float(v)), False, f"no lane paint within {win} px of the click (contrast {contrast:.0f}, needs 25)", contrast
+    bright = np.nonzero(row > base + 0.5 * contrast)[0]
+    runs = np.split(bright, np.nonzero(np.diff(bright) > 1)[0] + 1)
+    run = min(runs, key=lambda r: abs(r.mean() - win))
+    wts = row[run] - base
+    u2 = ui - win + float((run * wts).sum() / wts.sum())
+    c = int(round(u2))
+    col = g[vi - win:vi + win + 1, max(0, c - 1):c + 2].mean(axis=1)
+    grad = col[:-2] - col[2:]  # positive where paint is above and road below
+    j = int(np.argmax(grad))
+    v2 = float(v)
+    if grad[j] > 0.5 * contrast:
+        off = 0.0
+        if 0 < j < len(grad) - 1:  # sub-pixel peak
+            a, b, d = grad[j - 1], grad[j], grad[j + 1]
+            den = a - 2 * b + d
+            off = 0.5 * (a - d) / den if abs(den) > 1e-6 else 0.0
+        v2 = vi - win + j + 1 + off
+    if abs(u2 - u) <= win and abs(v2 - v) <= win:
+        return (u2, v2), True, None, contrast
+    return (float(u), float(v)), False, f"paint found but more than {win} px away, so the click was kept", contrast
+
+
 def snap_corners(gray: np.ndarray, points: Sequence[Sequence[float]], win: int = 8) -> tuple[list[tuple[float, float]], int]:
     """Move each clicked corner onto the lane paint: sideways to the centre of the nearest bright line, and, on a
     dashed line, along it to the dash's near edge (bright above, road below). A corner only moves when the paint is
     clearly visible within `win` px; a click on a solid line keeps its position along the line.
     Returns the refined points and how many moved."""
-    h, w = gray.shape[:2]
-    out: list[tuple[float, float]] = []
-    moved = 0
     g = gray.astype(np.float32)
-    for u, v in points:
-        ui, vi = int(round(u)), int(round(v))
-        if not (4 * win < ui < w - 4 * win and win + 2 < vi < h - win - 2):
-            out.append((float(u), float(v)))
-            continue
-        # Lateral search on the click's own rows only: a wider band of rows lets the corner jump to other paint
-        # (the next dash, the edge line), which measurably hurt accuracy in the sample sweep.
-        row = g[vi - 1:vi + 2, ui - win:ui + win + 1].mean(axis=0)
-        base = float(np.median(g[vi - 1:vi + 2, ui - 4 * win:ui + 4 * win + 1]))
-        contrast = float(row.max()) - base
-        if contrast < 25:
-            out.append((float(u), float(v)))
-            continue
-        bright = np.nonzero(row > base + 0.5 * contrast)[0]
-        runs = np.split(bright, np.nonzero(np.diff(bright) > 1)[0] + 1)
-        run = min(runs, key=lambda r: abs(r.mean() - win))
-        wts = row[run] - base
-        u2 = ui - win + float((run * wts).sum() / wts.sum())
-        c = int(round(u2))
-        col = g[vi - win:vi + win + 1, max(0, c - 1):c + 2].mean(axis=1)
-        grad = col[:-2] - col[2:]  # positive where paint is above and road below
-        j = int(np.argmax(grad))
-        v2 = float(v)
-        if grad[j] > 0.5 * contrast:
-            off = 0.0
-            if 0 < j < len(grad) - 1:  # sub-pixel peak
-                a, b, d = grad[j - 1], grad[j], grad[j + 1]
-                den = a - 2 * b + d
-                off = 0.5 * (a - d) / den if abs(den) > 1e-6 else 0.0
-            v2 = vi - win + j + 1 + off
-        if abs(u2 - u) <= win and abs(v2 - v) <= win:
-            out.append((u2, v2))
-            moved += 1
-        else:
-            out.append((float(u), float(v)))
-    return out, moved
+    res = [snap_one(g, u, v, win) for u, v in points]
+    return [r[0] for r in res], sum(1 for r in res if r[1])
+
+
+def corner_report(gray: np.ndarray, points: Sequence[Sequence[float]], win: int = 8) -> list[dict]:
+    """Per corner: snapped onto paint or not, and why not."""
+    g = gray.astype(np.float32)
+    out = []
+    for name, (u, v) in zip(CORNER_NAMES, points):
+        (u2, v2), moved, why, contrast = snap_one(g, u, v, win)
+        out.append({"corner": name, "snapped": moved, "reason": why,
+                    "contrast": None if contrast is None else round(contrast, 1), "at": [round(u2, 1), round(v2, 1)]})
+    return out
+
+
+def quad_problems(points: Sequence[Sequence[float]]) -> list[str]:
+    """Shape checks of a road rectangle seen in perspective: near corners below far ones, left of right, and the
+    near edge wider than the far one (parallel lane lines converge with distance)."""
+    (nlx, nly), (nrx, nry), (frx, fry), (flx, fly) = [tuple(map(float, p)) for p in points]
+    out = []
+    if not (nly > fly and nry > fry):
+        out.append("Corners 1 and 2 (near) must be lower in the picture than 3 and 4 (far).")
+    if not (nlx < nrx and flx < frx):
+        out.append("Corners 1 and 4 must be on the left line, 2 and 3 on the right line.")
+    near_w, far_w = nrx - nlx, frx - flx
+    if near_w > 0 and far_w > 0 and far_w >= near_w:
+        out.append("The far edge is as wide as the near edge: the lines should get closer with distance.")
+    quad = np.float32(points).reshape(-1, 1, 2)
+    if not cv2.isContourConvex(quad):
+        out.append("The four corners cross over: place them in order near-left, near-right, far-right, far-left.")
+    return out
 
 
 def length_from_lens(points: Sequence[Sequence[float]], width_m: float, img_w: int, img_h: int,
@@ -1300,6 +1330,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     homography(points, width_m, length_m)  # validate the user's shape first (clear error if it's not a quad)
     ref_img = cv2.imread(str(frame_paths[min(max(0, calib_frame), n - 1)]), cv2.IMREAD_GRAYSCALE)
     snapped, n_snapped = snap_corners(ref_img, points) if ref_img is not None else (list(points), 0)
+    corners = corner_report(ref_img, points) if ref_img is not None else []
     try:
         H = homography(snapped, width_m, length_m)
     except ReconstructionError:
@@ -1307,6 +1338,9 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     cam = solve_camera(H, dets.width, dets.height, height_range=CAMERA_HEIGHT.get(vehicle_type, CAMERA_HEIGHT["car"])[:2],
                        vehicle=vehicle_type)
     warnings = list(cam.warnings)
+    for c in corners:
+        if not c["snapped"]:
+            warnings.append(f"Calibration corner {c['corner']} did not snap to lane paint: {c['reason']}.")
     if length_assumed:
         warnings.append(f"The lane has no dashes to measure, so distances along the road (and speeds) rest on an assumed "
                         f"{hfov_deg:.0f}° lens; they could be off by 15% or more. Positions across the road are unaffected.")
@@ -1501,7 +1535,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         "ego_frames_ok": ego_ok, "ego_frames_total": n - 1, "other_frames": other_frames,
         "signal_source": "detected" if known else "none", "signals_inferred": inferred,
         "confidence": round(float(np.clip(conf, 0.3, 0.95)), 2), "warnings": warnings,
-        "corners_snapped": n_snapped, "impact_gap_m": round(float(gap), 2),
+        "corners_snapped": n_snapped, "impact_gap_m": round(float(gap), 2), "corners": corners,
     }
     progress(95, "Scene built")
     return Reconstruction(scene=scene, report=report, light_states=lights, other_track=other)

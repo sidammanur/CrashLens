@@ -330,6 +330,23 @@ def get_recon(case_id: str) -> ReconReport:
     return ReconReport.model_validate(_json_file(_dir(case_id), "recon.json", "reconstruction report"))
 
 
+@app.post("/cases/{case_id}/calibration/check")
+def check_calibration(case_id: str, body: CalibrationRequest) -> dict:
+    """Live feedback while placing the corners: which corners will snap onto lane paint (and why not), and shape
+    problems with the rectangle. Nothing is saved."""
+    import cv2
+
+    from .pipeline.reconstruct import corner_report, quad_problems
+
+    d = _dir(case_id)
+    fr = FramesManifest.model_validate(_json_file(d, "frames.json", "frames"))
+    k = min(max(0, body.frame), len(fr.frames) - 1)
+    img = cv2.imread(str(d / fr.dir / fr.frames[k].file), cv2.IMREAD_GRAYSCALE)
+    if img is None:
+        raise HTTPException(status_code=404, detail="Frame not found")
+    return {"corners": corner_report(img, body.points), "problems": quad_problems(body.points)}
+
+
 @app.post("/cases/{case_id}/calibration", response_model=Status)
 def post_calibration(case_id: str, body: CalibrationRequest, background: BackgroundTasks) -> Status:
     """Save the 4-point road rectangle (+ the tap on the other vehicle) and run reconstruction -> facts."""

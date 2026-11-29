@@ -1,4 +1,5 @@
 import type {
+  CalibrationCheck,
   Candidates,
   Layout,
   RoadView,
@@ -107,6 +108,8 @@ export const api = {
   postCalibration: (id: string, body: CalibrationRequest) =>
     request<Status>('POST', `/cases/${enc(id)}/calibration`, body),
   getRecon: (id: string) => request<ReconReport>('GET', `/cases/${enc(id)}/recon`),
+  checkCalibration: (id: string, body: CalibrationRequest) =>
+    request<CalibrationCheck>('POST', `/cases/${enc(id)}/calibration/check`, body),
   getLights: (id: string) => request<LightReadings>('GET', `/cases/${enc(id)}/lights`),
   getRender: (id: string) => request<RenderInfo>('GET', `/cases/${enc(id)}/render`),
   postRender: (id: string, view: 'chase' | 'aerial' = 'chase') =>

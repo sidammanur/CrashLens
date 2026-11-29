@@ -500,3 +500,22 @@ def test_a_vehicle_ahead_in_the_right_lane_stays_on_the_right_heading_our_way(tm
     assert dx == pytest.approx(LANE, abs=1.0), "B must be one lane to A's RIGHT (scene x larger)"
     assert dy > 5
     assert math.cos(bh - math.pi / 2) > math.cos(math.radians(20)), "B heading north, our way"
+
+
+# ---------------------------------------------------------------- 2.5 which calibration corner failed, and why
+def test_corner_report_names_the_corner_off_the_paint_and_why():
+    gray = np.full((300, 600), 90, np.uint8)
+    for x0 in (200, 400):
+        gray[:, x0 - 2:x0 + 3] = 230  # two solid lane lines
+    pts = [(201.0, 250.0), (399.0, 250.0), (399.0, 120.0), (230.0, 120.0)]  # far-left clicked 30 px off its line
+    rep = rc.corner_report(gray, pts)
+    assert [c["snapped"] for c in rep] == [True, True, True, False]
+    assert rep[3]["corner"] == "far-left" and "no lane paint within 8 px" in rep[3]["reason"]
+
+
+def test_quad_problems_catch_order_and_perspective_mistakes():
+    good = [(100, 300), (500, 300), (330, 150), (270, 150)]
+    assert rc.quad_problems(good) == []
+    assert any("lower in the picture" in p for p in rc.quad_problems([(100, 100), (500, 100), (330, 250), (270, 250)]))
+    assert any("closer with distance" in p for p in rc.quad_problems([(270, 300), (330, 300), (500, 150), (100, 150)]))
+    assert any("left line" in p for p in rc.quad_problems([(500, 300), (100, 300), (270, 150), (330, 150)]))
