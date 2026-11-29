@@ -10,7 +10,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-kitti eval-obd kitti-download diagnose-stall
+.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-kitti eval-obd kitti-download diagnose-stall debug-case debug-sample
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -106,3 +106,12 @@ bench-rr:
 # so far was on AC; off AC it stops until you type "yes". Needs sudo for py-spy only (kept fresh during the ~6 min run). RUNS=40 by default.
 diagnose-stall:
 	backend/scripts/diagnose_stall.sh
+
+# Where does the chain from pixels to verdict break for one case? Re-runs reconstruction with read-only taps and
+# writes backend/data/cases/<id>/debug/{debug.mp4, speeds.png, debug.json} (gitignored; case files untouched).
+#   make debug-case CASE=<case id>          make debug-sample SAMPLE=left-turn  (with ground truth)
+debug-case:
+	cd backend && .venv/bin/python scripts/debug_case.py --case $(CASE) $(ARGS)
+
+debug-sample:
+	cd backend && .venv/bin/python scripts/debug_case.py --sample $(SAMPLE) $(ARGS)
