@@ -214,7 +214,35 @@ export interface ImpactInfo {
   confirmed_t: number | null
   candidates?: ImpactCandidate[] // strongest first
   crop?: CropInfo | null
+  road_view?: RoadView | null
 }
+
+/** The road camera's panel of an edited / broadcast video, in source pixels. */
+export interface RoadView { x: number; y: number; w: number; h: number }
+
+export interface Layout {
+  evidence_sha256: string
+  kind: 'single_view' | 'letterbox' | 'multi_view'
+  panels: { x: number; y: number; w: number; h: number; sharpness: number; blurred: boolean }[]
+  suggested_crop: RoadView | null
+  reason: string
+}
+
+/** A detected vehicle that may be the other party, ranked by approach (GET /cases/{id}/candidates). */
+export interface Candidate {
+  track: number
+  cls: string
+  plausible: boolean
+  score: number
+  closing_per_s: number
+  time_to_contact_s: number | null
+  nearness: number
+  converging_per_s: number
+  last_frame: number
+  bbox: [number, number, number, number]
+}
+
+export interface Candidates { impact_frame: number; candidates: Candidate[]; plausible: number[]; tap_required: boolean }
 
 export interface VideoInfo {
   evidence_sha256: string

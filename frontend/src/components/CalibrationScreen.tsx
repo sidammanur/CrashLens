@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, BASE } from '../api'
-import type { Detections, FramesManifest, OtherVehiclePick, Status } from '../types'
+import type { Candidates, Detections, FramesManifest, OtherVehiclePick, Status } from '../types'
 
 const WIDTHS = [
   { m: 3.66, label: 'US highway or arterial, 12 ft (3.66 m)' },
@@ -42,6 +42,8 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   const [mode, setMode] = useState<'dashes' | 'width_only'>('dashes')
   const [hfov, setHfov] = useState(110)
   const [pick, setPick] = useState<OtherVehiclePick | null>(null)
+  const [autoPicked, setAutoPicked] = useState(false)
+  const [cands, setCands] = useState<Candidates | null>(null)
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const svg = useRef<SVGSVGElement | null>(null)
@@ -64,6 +66,16 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
         } catch {
           if (alive) setPoints(initialPoints(d.width, d.height))
         }
+        try {
+          const c = await api.getCandidates(caseId) // which vehicle is plausibly the other party
+          if (!alive) return
+          setCands(c)
+          const only = c.candidates.find((x) => x.plausible)
+          if (!c.tap_required && only) {
+            setPick((p) => p ?? { frame: only.last_frame, u: (only.bbox[0] + only.bbox[2]) / 2, v: (only.bbox[1] + only.bbox[3]) / 2 })
+            setAutoPicked(true)
+          }
+        } catch { /* no ranking available: the user taps the other vehicle */ }
       })
       .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
     return () => { alive = false }
@@ -81,6 +93,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
 
   const move = (k: number, p: Pt) => setPoints((ps) => (ps ? ps.map((q, i) => (i === k ? p : q)) : ps))
 
+  const plausible = useMemo(() => new Map((cands?.candidates ?? []).filter((c) => c.plausible).map((c, k) => [c.track, k + 1])), [cands])
   const vehicleBoxes = useMemo(() => {
     if (!dets) return []
     const tracked = new Set(dets.tracks.map((t) => t.track))
@@ -167,10 +180,11 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                       className="cursor-pointer"
                       role="button"
                       aria-label={`Vehicle track ${o.track} (${o.cls}): mark as the other vehicle`}
-                      onClick={() => setPick({ frame, u: (o.bbox[0] + o.bbox[2]) / 2, v: (o.bbox[1] + o.bbox[3]) / 2 })}
+                      strokeDasharray={!sel && plausible.has(o.track) ? '8 5' : undefined}
+                      onClick={() => { setPick({ frame, u: (o.bbox[0] + o.bbox[2]) / 2, v: (o.bbox[1] + o.bbox[3]) / 2 }); setAutoPicked(false) }}
                     />
-                    <text x={o.bbox[0] + 4} y={o.bbox[1] - 6} fill={sel ? '#fca5a5' : '#cbd5e1'} fontSize={dets.height / 36}
-                          className="pointer-events-none font-mono">{sel ? 'B' : `#${o.track}`}</text>
+                    <text x={o.bbox[0] + 4} y={o.bbox[1] - 6} fill={sel ? '#fca5a5' : plausible.has(o.track) ? '#fde68a' : '#cbd5e1'} fontSize={dets.height / 36}
+                          className="pointer-events-none font-mono">{sel ? 'B' : plausible.has(o.track) ? `#${o.track} suggested ${plausible.get(o.track)}` : `#${o.track}`}</text>
                   </g>
                 )
               })}
@@ -262,15 +276,32 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
             <p className="font-medium text-slate-200">Other vehicle (B)</p>
             <p className="text-slate-400" aria-live="polite">
               {pick
-                ? `Tapped on frame ${pick.frame}.`
-                : 'Not picked. The vehicle largest in frame just before impact will be used.'}
+                ? autoPicked
+                  ? `Suggested: the only vehicle approaching yours (frame ${pick.frame}). Confirm it, or tap another vehicle.`
+                  : `Tapped on frame ${pick.frame}.`
+                : cands?.tap_required
+                  ? (cands.plausible.length
+                    ? `Tap the other vehicle: ${cands.plausible.length} could be it (dashed boxes, best first).`
+                    : 'Tap the other vehicle: none is clearly approaching yours before the impact.')
+                  : 'Not picked yet: tap the other vehicle on any frame.'}
             </p>
+            {cands && cands.candidates.some((c) => c.plausible) && (
+              <ul className="mt-1 space-y-0.5">
+                {cands.candidates.filter((c) => c.plausible).slice(0, 4).map((c, k) => (
+                  <li key={c.track}>
+                    <button type="button" onClick={() => setFrame(c.last_frame)} className="text-amber-300 underline underline-offset-2">
+                      Show suggestion {k + 1}: #{c.track} ({c.cls}{c.time_to_contact_s != null ? `, contact in ~${c.time_to_contact_s.toFixed(1)} s` : ''})
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             {pick && (
-              <button type="button" onClick={() => setPick(null)} className="mt-1 text-amber-300 underline underline-offset-2">Clear</button>
+              <button type="button" onClick={() => { setPick(null); setAutoPicked(false) }} className="mt-1 text-amber-300 underline underline-offset-2">Clear</button>
             )}
           </div>
           {submitError && <p role="alert" className="text-red-300">{submitError}</p>}
-          <button type="button" onClick={() => void submit()} disabled={busy}
+          <button type="button" onClick={() => void submit()} disabled={busy || (!pick && cands?.tap_required === true)}
                   className="w-full rounded bg-amber-400 px-3 py-2 font-semibold text-slate-950 disabled:opacity-60">
             {busy ? 'Starting…' : 'Reconstruct the crash'}
           </button>

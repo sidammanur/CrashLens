@@ -1,4 +1,7 @@
 import type {
+  Candidates,
+  Layout,
+  RoadView,
   Calibration, CalibrationRequest, CaseMeta, Detections, DisputeRequest, DisputeResponse, FramesManifest, LightReadings,
   ReconReport, RenderInfo, Scene, Status, UploadResponse, Verdict, VideoInfo,
 } from './types'
@@ -86,7 +89,10 @@ export const api = {
   getVideoInfo: (id: string) => request<VideoInfo>('GET', `/cases/${enc(id)}/video-info`),
   getFramesInfo: (id: string) => request<FramesManifest>('GET', `/cases/${enc(id)}/frames-info`),
   reingest: (id: string) => request<Status>('POST', `/cases/${enc(id)}/reingest`),
-  postImpact: (id: string, t: number) => request<Status>('POST', `/cases/${enc(id)}/impact`, { t }),
+  postImpact: (id: string, t: number, roadView?: RoadView | null) =>
+    request<Status>('POST', `/cases/${enc(id)}/impact`, roadView ? { t, road_view: roadView } : { t }),
+  getLayout: (id: string) => request<Layout>('GET', `/cases/${enc(id)}/layout`),
+  getCandidates: (id: string) => request<Candidates>('GET', `/cases/${enc(id)}/candidates`),
 
   getCase: (id: string) => request<CaseMeta>('GET', `/cases/${enc(id)}`),
   getScene: (id: string) => request<Scene>('GET', `/cases/${enc(id)}/scene`),

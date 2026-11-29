@@ -34,6 +34,8 @@ let longInfo: VideoInfo | null = null
 let noAnalysis = false
 let hasDetections = true
 let calls: { method: string; url: string; body?: string }[]
+let layout: unknown = null
+let candidates: unknown = null
 
 beforeEach(() => {
   window.history.replaceState({}, '', '/?case=abc123')
@@ -45,6 +47,8 @@ beforeEach(() => {
   noAnalysis = false
   hasDetections = true
   calls = []
+  layout = null
+  candidates = null
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
     calls.push({ method: init?.method ?? 'GET', url, body: init?.body as string | undefined })
@@ -52,6 +56,8 @@ beforeEach(() => {
     if (url.endsWith('/status')) return json(stage)
     if (url.endsWith('/video-info')) return noAnalysis ? json({ detail: 'x' }, 404) : json(longInfo ?? videoInfo(auto))
     if (url.endsWith('/frames-info')) return json(frames)
+    if (url.endsWith('/layout')) return layout ? json(layout) : json({ detail: 'x' }, 404)
+    if (url.endsWith('/candidates')) return candidates ? json(candidates) : json({ detail: 'x' }, 404)
     if (url.endsWith('/reingest')) { stage = st('analyzing', 0); return json(stage) }
     if (url.endsWith('/impact')) { stage = st('extracting', 0); return json(stage) }
     if (url.endsWith('/detections')) return hasDetections ? json(detections) : json({ detail: 'x' }, 404)
@@ -132,6 +138,31 @@ describe('screen selection by status', () => {
     expect(body.other).toEqual({ frame: 0, u: 120, v: 90 })
   })
 
+  it('with several plausible other vehicles, a tap is required and the suggestions are listed', async () => {
+    stage = st('awaiting_calibration', 100)
+    const c = (track: number) => ({ track, cls: 'car', plausible: true, score: 3, closing_per_s: 1, time_to_contact_s: 1.2,
+                                     nearness: 0.8, converging_per_s: 0, last_frame: 0, bbox: [100, 80, 140, 100] })
+    candidates = { impact_frame: 50, candidates: [c(7), c(9)], plausible: [7, 9], tap_required: true }
+    render(<App />)
+    expect(await screen.findByText(/Tap the other vehicle: 2 could be it/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reconstruct the crash' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Show suggestion 1: #7/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Vehicle track 7 \(car\)/ }))
+    expect(screen.getByRole('button', { name: 'Reconstruct the crash' })).toBeEnabled()
+  })
+
+  it('with exactly one plausible other vehicle, it is pre-selected for confirmation', async () => {
+    stage = st('awaiting_calibration', 100)
+    candidates = { impact_frame: 50, plausible: [7], tap_required: false, candidates: [{ track: 7, cls: 'car', plausible: true, score: 3,
+                   closing_per_s: 1, time_to_contact_s: 1.2, nearness: 0.8, converging_per_s: 0, last_frame: 0, bbox: [100, 80, 140, 100] }] }
+    render(<App />)
+    expect(await screen.findByText(/Suggested: the only vehicle approaching yours/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
+    await waitFor(() => expect(calls.some((x) => x.method === 'POST' && x.url.endsWith('/calibration'))).toBe(true))
+    const body = JSON.parse(calls.find((x) => x.method === 'POST' && x.url.endsWith('/calibration'))!.body!)
+    expect(body.other).toEqual({ frame: 0, u: 120, v: 90 })
+  })
+
   it('a failed reconstruction offers "Adjust the calibration", which reopens the tool', async () => {
     stage = st('failed', 0, 'Reconstruction failed: no other vehicle')
     render(<App />)
@@ -207,6 +238,19 @@ describe('impact confirmation', () => {
     const post = calls.find((c) => c.method === 'POST')!
     expect(post.url).toBe('/api/cases/abc123/impact')
     expect(JSON.parse(post.body!)).toEqual({ t: 4.3 })
+  })
+
+  it('a broadcast composite asks for the road camera view and posts the crop with the impact', async () => {
+    stage = st('awaiting_impact', 100)
+    layout = { evidence_sha256: SHA, kind: 'multi_view', reason: '2 sharp panel(s) and 2 blurred fill band(s) detected',
+               panels: [], suggested_crop: { x: 80, y: 120, w: 160, h: 120 } }
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: /edited or broadcast video/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Road view x')).toHaveValue(80)
+    fireEvent.change(screen.getByLabelText('Road view y'), { target: { value: '110' } })
+    fireEvent.click(screen.getByRole('button', { name: /Use detected impact/ }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true))
+    expect(JSON.parse(calls.find((c) => c.method === 'POST')!.body!)).toEqual({ t: 4.3, road_view: { x: 80, y: 110, w: 160, h: 120 } })
   })
 
   it('"Set impact to current time" posts the video currentTime', async () => {
