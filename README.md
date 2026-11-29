@@ -56,8 +56,11 @@ Measured on **3 synthetic rendered clips** (left turn, red light, rear-end; `sam
 click-noise seeds per noise level, so 9 runs per row. These are clean Blender renders with exact ground truth,
 **not real-world accuracy**: no rain, glare, night, blur, rolling shutter, compression or lens distortion.
 
-Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_f772f59.json` (`make eval-sweep`, commit `f772f59`; identical figures at `67a0ae7`,
-Apple M5, 24 GB, macOS 26.6.2). Every eval reports the wrong-driver count, which must stay 0: it is 0/18.
+Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_fe83292.json` (`make eval-sweep`, commit `fe83292`; identical figures at `f772f59` and `67a0ae7`,
+Apple M5, 24 GB, macOS 26.6.2). Every eval reports the wrong-driver count, which must stay 0: it is 0/18. Since `ed121b8`
+facts use only measured samples and short (<= 0.3 s) interpolated gaps; the figures did not move. An intermediate sweep
+at `45aa510` gave 16/18 (two +-3 px red-light runs abstained) because the pre-detection prior parked cross traffic off
+its road; fixed in `fe83292`.
 
 | Simulated click noise | Correct verdicts | Own-speed median error per run | Own-speed MAE per run | Other-car position error, 20–40 m (median per run) |
 |---|---|---|---|---|
@@ -180,6 +183,13 @@ Every known edge case with its severity, current tested behaviour and status: [d
 - Refused for now, with a reason: rear-facing cameras, footage from a camera car that wasn't in the crash, crashes
   with a third vehicle in or near contact, and a suspected track swap near the impact that the user hasn't confirmed.
 - One case is analysed at a time; others wait with a "queued" status.
+- Facts use only what was measured: samples are typed measured / interpolated (gap <= 0.3 s) / assumed, and a fact
+  whose window needs an assumed sample is not produced. Before a vehicle is first seen, or when the camera car's own
+  motion can't be measured, the replay shows a labelled ghost on a lane-following prior; on clips where own motion
+  is measured on few frames (the bridge clip: 15 of 69), fewer facts are available and verdicts are more often low
+  confidence or abstentions.
+- A verdict resting on one weak primary rule (evidence < 0.30) or on a fact that stops holding within 2 sigma is
+  labelled low confidence with a widened range; the 0.30 threshold comes from 3 synthetic clips only.
 
 ## Layout
 
