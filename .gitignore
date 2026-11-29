@@ -46,3 +46,6 @@ results/*_monitor.log
 # Raw stall-diagnosis JSON and per-process samples (they name the user's apps); the .md summaries are kept
 results/stall_*.json
 results/*_procs.json
+
+# Local clips used by make eval-overlay (never committed)
+validation/overlay_clips.json
