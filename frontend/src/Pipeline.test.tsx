@@ -128,6 +128,7 @@ describe('screen selection by status', () => {
     fireEvent.click(screen.getByRole('button', { name: /Vehicle track 7 \(car\)/ }))
     expect(screen.getByText('Tapped on frame 0.')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Lane width'), { target: { value: '3.35' } })
+    fireEvent.click(screen.getByLabelText(/the centre line: traffic beyond it comes the other way/))
     fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
     expect(await screen.findByText('Reconstructing the crash in 3D…')).toBeInTheDocument()
     const post = calls.find((c) => c.method === 'POST' && c.url.endsWith('/calibration'))!
@@ -136,6 +137,7 @@ describe('screen selection by status', () => {
     expect(body.width_m).toBe(3.35)
     expect(body.length_m).toBe(12.19)
     expect(body.other).toEqual({ frame: 0, u: 120, v: 90 })
+    expect(body.left_line).toBe('centre')
   })
 
   it('with several plausible other vehicles, a tap is required and the suggestions are listed', async () => {

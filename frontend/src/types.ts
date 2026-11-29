@@ -36,6 +36,7 @@ export interface Road {
     | 't_junction'
     | 'parking_aisle'
   lanes_per_dir: number
+  centre_line_x?: number | null // user-confirmed centre line (scene x)
   lane_width_m: number
   stop_line_offset_m: number
 }
@@ -323,6 +324,7 @@ export interface CalibrationRequest {
   frame?: number // the frame the corners were placed on
   mode?: 'dashes' | 'width_only'
   hfov_deg?: number
+  left_line?: 'lane' | 'centre' | 'unknown' // what the left line of the user's lane is
 }
 
 export interface Calibration extends CalibrationRequest {

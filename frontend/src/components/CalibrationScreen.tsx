@@ -41,6 +41,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   const [length, setLength] = useState(12.19)
   const [mode, setMode] = useState<'dashes' | 'width_only'>('dashes')
   const [hfov, setHfov] = useState(110)
+  const [leftLine, setLeftLine] = useState<'lane' | 'centre' | 'unknown'>('unknown')
   const [pick, setPick] = useState<OtherVehiclePick | null>(null)
   const [autoPicked, setAutoPicked] = useState(false)
   const [cands, setCands] = useState<Candidates | null>(null)
@@ -63,6 +64,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
           setWidth(prev.width_m)
           setLength(prev.length_m)
           setPick(prev.other)
+          if (prev.left_line) setLeftLine(prev.left_line)
         } catch {
           if (alive) setPoints(initialPoints(d.width, d.height))
         }
@@ -110,7 +112,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
     setBusy(true)
     setSubmitError(null)
     try {
-      onSubmitted(await api.postCalibration(caseId, { points, width_m: width, length_m: length, other: pick, frame, mode, hfov_deg: hfov }))
+      onSubmitted(await api.postCalibration(caseId, { points, width_m: width, length_m: length, other: pick, frame, mode, hfov_deg: hfov, left_line: leftLine }))
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : String(e))
       setBusy(false)
@@ -234,6 +236,16 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
               At least one is dashed</label>
             <label className="flex items-center gap-2"><input type="radio" name="mode" checked={mode === 'width_only'} onChange={() => setMode('width_only')} />
               Solid lines or a curb (no dashes)</label>
+          </fieldset>
+          <fieldset className="space-y-1">
+            <legend className="text-slate-300">The left line of your lane (corners 1 and 4) is</legend>
+            <label className="flex items-center gap-2"><input type="radio" name="left_line" checked={leftLine === 'centre'} onChange={() => setLeftLine('centre')} />
+              the centre line: traffic beyond it comes the other way</label>
+            <label className="flex items-center gap-2"><input type="radio" name="left_line" checked={leftLine === 'lane'} onChange={() => setLeftLine('lane')} />
+              a lane line: traffic beyond it goes my way</label>
+            <label className="flex items-center gap-2"><input type="radio" name="left_line" checked={leftLine === 'unknown'} onChange={() => setLeftLine('unknown')} />
+              not sure</label>
+            <span className="block text-xs text-slate-500">Needed to tell whether a vehicle crossed into oncoming traffic.</span>
           </fieldset>
           <label className="block space-y-1">
             <span className="text-slate-300">Lane width (between the two lines)</span>

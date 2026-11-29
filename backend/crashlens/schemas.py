@@ -52,6 +52,7 @@ class Road(BaseModel):
         "parking_aisle",
     ]
     lanes_per_dir: int = Field(ge=1)
+    centre_line_x: float | None = None  # scene x of the centre line (user-confirmed), None if unknown
     lane_width_m: float = Field(gt=0)
     stop_line_offset_m: float = 7.5
 
@@ -362,6 +363,9 @@ class CalibrationRequest(BaseModel):
     # the distance between the near and far points is computed from the lane width and an assumed lens angle.
     mode: Literal["dashes", "width_only"] = "dashes"
     hfov_deg: float = Field(default=110.0, ge=60.0, le=170.0)
+    # What the left line of the user's lane is: the centre line between opposing traffic enables the
+    # left-of-centre fact (Tex. Transp. Code § 545.051); "unknown" leaves it out.
+    left_line: Literal["lane", "centre", "unknown"] = "unknown"
 
 
 class Calibration(CalibrationRequest):

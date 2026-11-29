@@ -66,6 +66,32 @@ rules:
             - {fact: could_avoid, field: could_avoid, eq: true}
     explain: "{driver} struck the vehicle ahead without keeping a safe following distance."
 
+  # Left of the centre line. § 545.051(a): "An operator on a roadway of sufficient width shall drive on the right
+  # half of the roadway, unless" (1) passing, (2) an obstruction (and yielding to a vehicle that is an immediate
+  # hazard), (3) three marked lanes, (4) one-way; (c) adds, for four or more lanes, a traffic-control device and a
+  # left turn into or out of an alley, private road or driveway. Full text: crashlens/fault/statutes/tx_transp_545.md.
+  # Only evaluated when the user marked the left line of their lane as the centre line (calibration left_line).
+  # Fires when the driver's footprint was >= 0.5 m into the opposing half at the impact: more than a wheel on the
+  # line, and beyond the lateral position noise the fact's confidence already accounts for (P(over) from sigma).
+  # The exceptions are not conditions here: the fact's confidence carries them (passing and obstruction can't be
+  # seen in a two-vehicle reconstruction: x0.85 and x0.9; a left turn before impact: x0.5), and the user can raise
+  # them through a dispute, which lowers the confidence further instead of switching the rule off.
+  # Weight 0.85: a duty stated as "shall", with narrow, enumerated exceptions; the same tier as failing to stop at a
+  # stop sign (0.85), above an unsafe lane change (0.75, where § 545.060(a)(2)'s "safely" is a judgement), below
+  # running a red light (0.90). Causation 1.0: a collision while in the opposing half is caused by being there.
+  - id: left_of_center
+    title: Drove left of the centre line
+    statute: "Tex. Transp. Code § 545.051"
+    statute_url: "https://statutes.capitol.texas.gov/Docs/TN/htm/TN.545.htm#545.051"
+    primary: true
+    weight: 0.85
+    causation: 1.0
+    when:
+      all:
+        - {fact: left_of_center, field: over_at_impact, eq: true}
+        - {fact: left_of_center, field: over_at_impact_m, gte: 0.5}
+    explain: "{driver} was {over_at_impact_m:.1f} m over the centre line, in the opposing half of the road, at the impact."
+
   - id: unsafe_lane_change
     title: Unsafe lane change
     statute: "Tex. Transp. Code § 545.060"

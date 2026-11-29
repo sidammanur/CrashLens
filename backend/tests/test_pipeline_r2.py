@@ -293,3 +293,84 @@ def test_pipelined_extraction_and_detection(clip, monkeypatch):
     dets = client.get(f"/cases/{case}/detections").json()
     assert len(seen) == len(frames["frames"]) == len(dets["frames"]) and set(seen) == {"ndarray"}
     assert client.post(f"/cases/{case}/calibration", json=GOOD).status_code in (200, 202, 422)
+
+
+# ---------------------------------------------------------------- left of the centre line (§ 545.051)
+def _two_way_scene(b_x) -> dict:
+    """Straight two-way road, centre line at x = 0 (user-confirmed). A northbound in its lane at x = +1.83; B
+    southbound, lateral position b_x(t). Impact at t = 5 s where they meet."""
+    tr_a, tr_b = [], []
+    for k in range(61):
+        t = k / 10
+        tr_a.append({"t": t, "x": 1.83, "y": -60 + 12 * t, "heading": math.pi / 2, "speed": 12.0, "sigma": 0.2})
+        x = b_x(t)
+        dx = b_x(t + 0.05) - b_x(t - 0.05)
+        tr_b.append({"t": t, "x": x, "y": 60 - 12 * t, "heading": math.atan2(-1.2, dx) if dx else -math.pi / 2,
+                     "speed": 12.0, "sigma": 0.25})
+    return {"case_id": "x", "evidence_sha256": "0" * 64, "fps": 10, "duration_s": 6.0, "clip_offset_s": 0.0,
+            "road": {"template": "straight_multilane", "lanes_per_dir": 1, "lane_width_m": 3.66, "stop_line_offset_m": 7.5,
+                     "centre_line_x": 0.0},
+            "signals": [], "vehicles": [{"id": "A", "type": "car", "size": [4.5, 1.8], "color": "#000", "track": tr_a},
+                                        {"id": "B", "type": "car", "size": [4.5, 1.8], "color": "#000", "track": tr_b}],
+            "impact": {"t": 5.0, "pos": [1.0, 0.0], "type": "sideswipe", "closing_speed": 24.0, "contact": {"A": "left_side", "B": "left_side"}}}
+
+
+def _verdict(scene, disputes=()):
+    from crashlens.disputes import replay
+    from crashlens.fault.engine import evaluate
+    from crashlens.fault.rules import load_rules
+
+    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-29T00:00:00Z", location_type="multilane_road")
+    facts = facts_stage.extract(scene, meta, {"confidence": 0.8})
+    eff, _ = replay(facts, list(disputes))
+    return facts, evaluate(eff, load_rules(), "A")
+
+
+def _drift(t0, t1, x0, x1):
+    return lambda t: x0 + (x1 - x0) * min(1.0, max(0.0, (t - t0) / (t1 - t0)))
+
+
+def test_crossing_the_centre_line_into_oncoming_traffic_charges_that_driver():
+    facts, v = _verdict(_two_way_scene(_drift(3.0, 4.8, -1.83, 1.2)))
+    b = next(f for f in facts if f.type == "left_of_center" and f.actor == "B")
+    a = next(f for f in facts if f.type == "left_of_center" and f.actor == "A")
+    assert b.value["over_at_impact"] and b.value["over_at_impact_m"] > 1.5 and b.value["over_duration_s"] > 0.5
+    assert not a.value["over_at_impact"] and a.value["max_over_m"] < 0
+    fired = {(r.rule_id, r.charges) for r in v.fired_rules}
+    assert ("left_of_center", "B") in fired and ("left_of_center", "A") not in fired
+    assert v.split is not None and v.split.B > 0.5
+
+
+def test_a_completed_pass_is_recorded_but_not_charged():
+    # B pulls out to pass between 1 s and 2.5 s, is back in its own half from 3.5 s; impact at 5 s
+    b_x = lambda t: _drift(1.0, 1.8, -1.83, 1.0)(t) if t < 2.5 else _drift(2.5, 3.5, 1.0, -1.83)(t)  # noqa: E731
+    facts, v = _verdict(_two_way_scene(b_x))
+    b = next(f for f in facts if f.type == "left_of_center" and f.actor == "B")
+    assert b.value["max_over_m"] > 1.5 and not b.value["over_at_impact"]
+    assert ("left_of_center", "B") not in {(r.rule_id, r.charges) for r in v.fired_rules}
+
+
+def test_an_obstruction_claim_lowers_the_charge_but_never_moves_fault_to_the_other_driver():
+    from crashlens.disputes import Dispute
+
+    scene = _two_way_scene(_drift(3.0, 4.8, -1.83, 1.2))
+    facts, plain = _verdict(scene)
+    b = next(f for f in facts if f.type == "left_of_center" and f.actor == "B")
+    claim = Dispute(fact_id=b.id, new_value={"exception": "obstruction (§ 545.051(a)(2))"}, evidence_type="witness")
+    _, claimed = _verdict(scene, [claim])
+    hit = lambda v: next(r for r in v.fired_rules if r.rule_id == "left_of_center" and r.charges == "B")  # noqa: E731
+    assert hit(claimed).contribution < hit(plain).contribution  # the exception lowers confidence ...
+    assert hit(claimed).contribution > 0.5 * hit(plain).contribution  # ... at most by half: § 545.051(a)(2) still requires yielding
+    assert claimed.split is None or claimed.split.A < 0.5  # and never shifts the fault onto A
+
+
+def test_an_exception_claim_must_name_one_of_the_facts_listed_exceptions():
+    import pytest as _pt
+
+    from crashlens.disputes import DisputeInvalid, validate
+
+    facts, _ = _verdict(_two_way_scene(_drift(3.0, 4.8, -1.83, 1.2)))
+    b = next(f for f in facts if f.type == "left_of_center" and f.actor == "B")
+    validate(b, b, {"exception": "obstruction (§ 545.051(a)(2))"})
+    with _pt.raises(DisputeInvalid, match="exception must be one of"):
+        validate(b, b, {"exception": "it was raining"})

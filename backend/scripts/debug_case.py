@@ -550,7 +550,8 @@ def debug_case(case_dir: Path, truth_path: Path | None = None) -> Path:
             tap=(calib.other.frame, calib.other.u, calib.other.v) if calib.other else None, calib_frame=calib.frame,
             static_mask=static_mask, length_assumed=calib.mode == "width_only", hfov_deg=calib.hfov_deg,
             video_path=video_path, src_fps=manifest.source_fps,
-            crop=None if impact.road_view is None else (impact.road_view.x, impact.road_view.y, impact.road_view.w, impact.road_view.h))
+            crop=None if impact.road_view is None else (impact.road_view.x, impact.road_view.y, impact.road_view.w, impact.road_view.h),
+            left_line=calib.left_line)
     except R.ReconstructionError as e:
         rec, error = None, str(e)
     finally:
