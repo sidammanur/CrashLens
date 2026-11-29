@@ -44,13 +44,14 @@ describe('UploadScreen', () => {
     fireEvent.change(screen.getByLabelText('Where did it happen?'), { target: { value: 'parking_lot' } })
     fireEvent.change(screen.getByLabelText('What happened, in your words?'), { target: { value: 'rear ended' } })
     fireEvent.change(screen.getByLabelText(/Posted limit/), { target: { value: '35' } })
+    fireEvent.change(screen.getByLabelText('Camera vehicle type'), { target: { value: 'semi' } })
     fireEvent.click(screen.getByRole('button', { name: 'Upload and analyze' }))
 
     const xhr = FakeXHR.last
     expect(xhr.method).toBe('POST')
     expect(xhr.url).toBe('/api/cases')
     expect(Object.fromEntries([...xhr.body!.entries()].filter(([k]) => k !== 'video'))).toEqual({
-      location_type: 'parking_lot', user_vehicle: 'B', description: 'rear ended', posted_limit_mph: '35',
+      location_type: 'parking_lot', user_vehicle: 'B', description: 'rear ended', posted_limit_mph: '35', vehicle_type: 'semi',
     })
     expect((xhr.body!.get('video') as File).name).toBe('crash.mp4')
 

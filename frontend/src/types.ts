@@ -86,6 +86,7 @@ export interface CaseMeta {
   posted_limit_mph: number | null
   weather: string | null
   surface: 'dry' | 'wet' | null
+  vehicle_type?: 'car' | 'suv_pickup' | 'box_truck' | 'semi' // the camera car: sets its camera-height prior
   sample: boolean
 }
 

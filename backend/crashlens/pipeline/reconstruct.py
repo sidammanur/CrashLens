@@ -33,6 +33,12 @@ from shapely.geometry import box as shp_box
 from .. import perf
 from ..schemas import Detections, DetObject
 
+# Dashcam height above the road by the camera car's type (user-stated at upload): (min, max, typical) metres.
+# A semi or box truck cab camera can sit up to ~4 m; a car's is ~1.1-1.5 m.
+CAMERA_HEIGHT = {"car": (0.9, 1.8, 1.3), "suv_pickup": (1.1, 2.3, 1.6), "box_truck": (1.6, 4.0, 2.6),
+                 "semi": (1.8, 4.0, 2.8)}
+VEHICLE_LABEL = {"car": "car", "suv_pickup": "SUV or pickup", "box_truck": "box truck", "semi": "semi truck"}
+HEIGHT_EDGE = 0.1  # within this share of the range from either end = "near the edge of the prior"
 DEFAULT_HFOV_DEG = 110.0  # typical dashcam (plan: 120-140 diagonal-ish); used when H can't give the focal length
 CAM_AHEAD_OF_CENTRE_M = 0.9  # windshield-mounted dashcam sits ~0.9 m ahead of the car's centre
 PIXEL_ERR = 1.5  # px: how far a box's bottom edge wobbles
@@ -181,6 +187,7 @@ class Camera:
     cam_height: float | None
     w_sign: float  # sign of H's w for road pixels (below the horizon)
     warnings: list[str] = field(default_factory=list)
+    height_edge: bool = False  # recovered height near the edge of the vehicle type's plausible range
 
     @property
     def right(self) -> np.ndarray:
@@ -214,8 +221,12 @@ def _pose_from_h(H: np.ndarray, f: float, cx: float, cy: float) -> tuple[np.ndar
     return None
 
 
-def solve_camera(H: np.ndarray, width: int, height: int) -> Camera:
-    """Recover focal length and camera pose from H (principal point at the image centre)."""
+def solve_camera(H: np.ndarray, width: int, height: int, height_range: tuple[float, float] = (0.9, 3.0),
+                 vehicle: str | None = None) -> Camera:
+    """Recover focal length and camera pose from H (principal point at the image centre). A focal length is only
+    accepted if the camera height it implies is plausible for the camera car (height_range)."""
+    h_lo, h_hi = height_range
+    who = f"a {VEHICLE_LABEL.get(vehicle, vehicle)}" if vehicle else "a dashcam"
     cx, cy = width / 2, height / 2
     warnings: list[str] = []
     G = np.linalg.inv(H)
@@ -238,7 +249,7 @@ def solve_camera(H: np.ndarray, width: int, height: int) -> Camera:
     for fc in cands:
         if 0.2 * width < fc < 3.0 * width:
             p = _pose_from_h(H, fc, cx, cy)
-            if p is not None and 0.9 < p[1][2] < 3.0:  # dashcam height: passenger car ~1.1-1.5 m, truck up to ~2.8 m
+            if p is not None and h_lo < p[1][2] < h_hi:  # camera height plausible for this vehicle type
                 f, source, pose = fc, "homography", p
                 break
     if pose is None:
@@ -247,6 +258,7 @@ def solve_camera(H: np.ndarray, width: int, height: int) -> Camera:
     # Which side of the horizon is road: the bottom-centre pixel is road.
     _, w = apply_h(H, np.array([[cx, height - 1]]))
     w_sign = float(np.sign(w[0])) or 1.0
+    edge = False
     if pose is not None:
         R, C = pose
         axis = R.T @ np.array([0.0, 0.0, 1.0])  # optical axis in road coordinates
@@ -258,15 +270,20 @@ def solve_camera(H: np.ndarray, width: int, height: int) -> Camera:
         if abs(yaw_deg) > 12:
             warnings.append(f"The camera looks {abs(yaw_deg):.0f}° off the calibrated lane's direction; check the corners.")
         foot, cam_h = C[:2].copy(), float(C[2])
-        if not 0.9 < cam_h < 3.0:
-            warnings.append(f"Recovered camera height {cam_h:.2f} m is implausible for a dashcam; the corners are "
-                            "probably off. Adjust the calibration.")
+        edge = False
+        if not h_lo < cam_h < h_hi:
+            warnings.append(f"Recovered camera height {cam_h:.2f} m is implausible for {who} ({h_lo:.1f}-{h_hi:.1f} m); "
+                            "the corners are probably off. Adjust the calibration.")
+        elif min(cam_h - h_lo, h_hi - cam_h) < HEIGHT_EDGE * (h_hi - h_lo):
+            edge = True
+            warnings.append(f"Recovered camera height {cam_h:.2f} m is near the edge of the plausible range for {who} "
+                            f"({h_lo:.1f}-{h_hi:.1f} m): distances may be off; check the corners.")
     else:
         g, _ = apply_h(H, np.array([[cx, height - 1]]))
         fwd, foot, cam_h = np.array([0.0, 1.0]), g[0] - np.array([0.0, 2.5]), None
         warnings.append("Camera pose could not be recovered; using a rough fallback (low confidence).")
     return Camera(H=H, width=width, height=height, f=float(f), focal_source=source, foot=foot, fwd=fwd,
-                  cam_height=cam_h, w_sign=w_sign, warnings=warnings)
+                  cam_height=cam_h, w_sign=w_sign, warnings=warnings, height_edge=pose is not None and edge)
 
 
 BEV_RES = 0.05  # metres per bird's-eye pixel
@@ -1260,7 +1277,8 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
                 tap: tuple[int, float, float] | None, lanes_per_dir: int | None = None, calib_frame: int = 0,
                 progress=lambda f, msg: None, static_mask: np.ndarray | None = None, length_assumed: bool = False,
                 hfov_deg: float = 110.0, video_path=None, src_fps: float | None = None,
-                crop: tuple[int, int, int, int] | None = None, left_line: str = "unknown") -> Reconstruction:
+                crop: tuple[int, int, int, int] | None = None, left_line: str = "unknown",
+                vehicle_type: str = "car") -> Reconstruction:
     n = len(frame_paths)
     if n < 5:
         raise ReconstructionError("Need at least 5 frames to reconstruct.")
@@ -1272,7 +1290,8 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         H = homography(snapped, width_m, length_m)
     except ReconstructionError:
         H, n_snapped = homography(points, width_m, length_m), 0
-    cam = solve_camera(H, dets.width, dets.height)
+    cam = solve_camera(H, dets.width, dets.height, height_range=CAMERA_HEIGHT.get(vehicle_type, CAMERA_HEIGHT["car"])[:2],
+                       vehicle=vehicle_type)
     warnings = list(cam.warnings)
     if length_assumed:
         warnings.append(f"The lane has no dashes to measure, so distances along the road (and speeds) rest on an assumed "
@@ -1455,7 +1474,9 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     conf = 0.9
     conf -= 0.15 if cam.focal_source == "assumed" else 0
     conf -= 0.1 if length_assumed else 0
-    conf -= 0.25 if cam.cam_height is None or not 0.9 < cam.cam_height < 3.0 else 0
+    h_lo, h_hi = CAMERA_HEIGHT.get(vehicle_type, CAMERA_HEIGHT["car"])[:2]
+    conf -= 0.25 if cam.cam_height is None or not h_lo < cam.cam_height < h_hi else 0
+    conf -= 0.1 if cam.height_edge else 0
     conf -= 0.2 * max(0.0, 1 - ego_ok / max(1, n - 1) / 0.8)
     conf -= 0.1 if gap > 0.5 else 0
     conf -= 0.1 if other_frames < 10 else 0
