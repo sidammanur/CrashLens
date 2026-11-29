@@ -1406,6 +1406,24 @@ def find_impact(t: np.ndarray, a: np.ndarray, ah: np.ndarray, b: np.ndarray, bh:
 IMPACT_GAP_FAIL_M = 2.0  # footprints further apart than this at the confirmed impact: the positions are wrong
 
 
+def lane_prior(xy: np.ndarray, v: np.ndarray, head: np.ndarray, t: np.ndarray, first: int, measured: list[bool],
+               fps: float = 10.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Positions before a vehicle is first seen: it follows its own road (the scene axis, x or y, it was measured
+    travelling along in its first second), at its measured speed along that axis, with its lateral position held and
+    its heading along the road. Never its measured lateral motion run backwards."""
+    xy, v, head = xy.copy(), v.copy(), head.copy()
+    seen = [i for i in range(first, min(len(t), first + int(fps))) if measured[i]] or [first]
+    mv = v[seen].mean(axis=0)
+    ax = 0 if abs(mv[0]) > abs(mv[1]) else 1  # the road it is on
+    sp = float(mv[ax])
+    for i in range(first):
+        xy[i] = xy[first]
+        xy[i, ax] = xy[first, ax] - sp * (t[first] - t[i])
+        v[i] = [sp, 0.0] if ax == 0 else [0.0, sp]
+        head[i] = (0.0 if sp >= 0 else math.pi) if ax == 0 else (math.pi / 2 if sp >= 0 else -math.pi / 2)
+    return xy, v, head
+
+
 MAX_INTERP_GAP_S = 0.3  # a gap between measurements up to this long may be interpolated; longer is assumed
 
 
@@ -1701,12 +1719,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     # time and drew a diagonal from off the road straight at the camera car.
     fb = next((i for i in range(n) if b_meas[i]), None)
     if fb is not None and fb > 0:
-        seen_b = [i for i in range(fb, min(n, fb + int(fps))) if b_meas[i]]
-        v_al = float(np.mean(b_v[seen_b, 1]))
-        for i in range(fb):
-            b_xy[i] = [b_xy[fb, 0], b_xy[fb, 1] - v_al * (t[fb] - t[i])]
-            b_v[i] = [0.0, v_al]
-            b_head[i] = math.pi / 2 if v_al >= 0 else -math.pi / 2
+        b_xy, b_v, b_head = lane_prior(b_xy, b_v, b_head, t, fb, b_meas, fps)
 
     # --- post-impact: replace the (unobservable, jolted) motion with a shared slide to rest
     ma, mb = size_a[0] * size_a[1], size_b[0] * size_b[1]

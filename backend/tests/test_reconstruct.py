@@ -700,3 +700,21 @@ def test_readings_after_the_crash_do_not_hide_the_gap_before_contact():
     m = [True] * 8 + [False, False] + [False] + [True] * 5  # measured again after the contact at frame 10
     k = rc.sample_kinds(m, 10, contact=10)
     assert k[8:10] == ["interpolated", "interpolated"] and k[10] == "assumed"
+
+
+def test_lane_prior_follows_the_road_the_vehicle_was_measured_on():
+    import numpy as np
+
+    t = np.arange(10) / 10
+    # cross traffic: measured from frame 5 moving +x at 12 m/s, 2 m/s of drift in y
+    xy = np.zeros((10, 2)); v = np.zeros((10, 2)); hd = np.zeros(10)
+    xy[5:, 0] = -30 + 12 * (t[5:] - 0.5); xy[5:, 1] = 3.0; v[5:] = [12.0, 2.0]
+    xy2, v2, hd2 = rc.lane_prior(xy, v, hd, t, 5, [True] * 10)
+    assert np.allclose(xy2[:5, 1], 3.0)  # lateral position held
+    assert np.allclose(xy2[:5, 0], -30 - 12 * (0.5 - t[:5]))  # along its own road, at its measured speed
+    assert np.allclose(hd2[:5], 0.0) and np.allclose(v2[:5], [12.0, 0.0])
+    # oncoming traffic on the camera car's road: along y, heading -pi/2
+    xy = np.zeros((10, 2)); v = np.zeros((10, 2)); hd = np.zeros(10)
+    xy[5:, 0] = -1.8; xy[5:, 1] = 60 - 15 * (t[5:] - 0.5); v[5:] = [3.0, -15.0]
+    xy2, v2, hd2 = rc.lane_prior(xy, v, hd, t, 5, [True] * 10)
+    assert np.allclose(xy2[:5, 0], -1.8) and np.allclose(hd2[:5], -np.pi / 2)
