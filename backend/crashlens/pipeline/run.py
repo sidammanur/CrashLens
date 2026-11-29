@@ -251,10 +251,13 @@ def apply_overlay_check(report: dict, scene: dict, ov: dict, calibrated: bool = 
         chk = {**chk, "used_for_calibration": True, "flagged": False}
     out = {**report, "overlay_check": chk}
     if chk and chk["flagged"]:
+        near = chk.get("near_impact") or {}
+        use = near if (near.get("disagreement") or 0) > (chk["disagreement"] or 0) else chk
+        where = "in the 2 s before the impact" if use is near else "over the clip"
         out["warnings"] = [*report["warnings"],
-                           f"The camera car's reconstructed speed ({chk['reconstructed_mph_median']:.0f} mph) disagrees with the "
-                           f"dashcam's own speed overlay ({chk['overlay_mph_median']:.0f} mph) by {100 * chk['disagreement']:.0f} %: "
-                           "distances and speeds in the reconstruction are probably mis-scaled (check the calibration)."]
+                           f"The camera car's reconstructed speed ({use['reconstructed_mph_median']:.0f} mph) disagrees with the "
+                           f"dashcam's own speed overlay ({use['overlay_mph_median']:.0f} mph) by {100 * use['disagreement']:.0f} % "
+                           f"{where}: distances and speeds in the reconstruction are probably mis-scaled (check the calibration)."]
         out["confidence"] = round(max(0.3, float(report["confidence"]) - 0.15), 2)
     return out
 

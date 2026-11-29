@@ -164,13 +164,24 @@ def check(overlay: dict | None, track_t: np.ndarray, track_speed_ms: np.ndarray,
     pts = [(s["t"], s["speed_mph"]) for s in (overlay or {}).get("samples", []) if s["speed_mph"] is not None and s["t"] < t_end]
     if len(pts) < 3:
         return None
+    ts = np.array([t for t, _ in pts])
     ov = np.array([v for _, v in pts])
-    rec = np.interp([t for t, _ in pts], track_t, track_speed_ms) * 2.23694
+    rec = np.interp(ts, track_t, track_speed_ms) * 2.23694  # the reconstruction at the overlay's own times
     o, r = float(np.median(ov)), float(np.median(rec))
     dis = abs(r - o) / o if o > 1 else None
+    # The same comparison over the last 2 s before the impact (the window the facts use): a whole-clip median can
+    # hide a disagreement there.
+    near = ts >= t_end - 2.0
+    near_res = None
+    if near.sum() >= 2:
+        on, rn = float(np.median(ov[near])), float(np.median(rec[near]))
+        dn = abs(rn - on) / on if on > 1 else None
+        near_res = {"overlay_mph_median": round(on, 1), "reconstructed_mph_median": round(rn, 1),
+                    "readings": int(near.sum()), "disagreement": None if dn is None else round(dn, 3)}
+    worst = max([d for d in (dis, near_res and near_res["disagreement"]) if d is not None], default=None)
     return {"overlay_mph_median": round(o, 1), "reconstructed_mph_median": round(r, 1), "readings": len(pts),
-            "disagreement": None if dis is None else round(dis, 3),
-            "flagged": bool(dis is not None and dis > max_disagree), "max_disagreement": max_disagree}
+            "disagreement": None if dis is None else round(dis, 3), "near_impact": near_res,
+            "flagged": bool(worst is not None and worst > max_disagree), "max_disagreement": max_disagree}
 
 
 SCALE_LIMITS = (0.5, 2.0)

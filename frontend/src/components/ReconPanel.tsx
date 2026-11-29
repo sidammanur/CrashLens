@@ -26,6 +26,20 @@ export function ReconPanel({ report, onRecalibrate }: { report: ReconReport; onR
           {report.signal_source === 'detected' ? 'colour read from the video' : 'not visible'}
           {report.signals_inferred.length > 0 && ' · the other driver’s light is inferred from the signal phase'}
         </dd>
+        {report.overlay_check && (
+          <>
+            <dt className="text-slate-500">Own speed vs overlay</dt>
+            <dd data-testid="overlay-check" className={report.overlay_check.flagged ? 'text-red-300' : undefined}>
+              {cmp('clip', report.overlay_check)}
+              {report.overlay_check.near_impact && <> · {cmp('last 2 s before impact', report.overlay_check.near_impact)}</>}
+              {report.overlay_check.used_for_calibration
+                ? ' · used to set the scale, so not a check'
+                : report.overlay_check.flagged
+                  ? ` · over ${Math.round(report.overlay_check.max_disagreement * 100)} %: flagged`
+                  : ' · agrees'}
+            </dd>
+          </>
+        )}
       </dl>
       {report.warnings.length > 0 && (
         <ul className="list-disc space-y-0.5 pl-5 text-amber-200/90">
@@ -39,4 +53,9 @@ export function ReconPanel({ report, onRecalibrate }: { report: ReconReport; onR
       )}
     </section>
   )
+}
+
+function cmp(label: string, c: { reconstructed_mph_median: number; overlay_mph_median: number; disagreement: number | null }) {
+  const d = c.disagreement === null ? '' : ` (${Math.round(c.disagreement * 100)} %)`
+  return `${label}: ${Math.round(c.reconstructed_mph_median)} vs ${Math.round(c.overlay_mph_median)} mph${d}`
 }
