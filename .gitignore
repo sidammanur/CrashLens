@@ -43,3 +43,6 @@ backend/.export-venv/
 # Large raw profiling output (py-spy speedscope, stall monitor logs); summaries in results/*.md and *.json are kept
 results/*.speedscope.json
 results/*_monitor.log
+# Raw stall-diagnosis JSON and per-process samples (they name the user's apps); the .md summaries are kept
+results/stall_*.json
+results/*_procs.json

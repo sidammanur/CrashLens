@@ -173,7 +173,10 @@ def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int, prefligh
               "stalled": n_stall, "rate": round(n_stall / n_runs, 4) if n_runs else None}
     payload = {**header, "kind": "round-robin", "rounds": rounds, "clips": list(CLIPS), "baseline": base,
                "preflight": preflight, "stalls": stalls, "summary": summary, "background": background, "raw": per,
-               "procmon": {"period_s": mon.period, "top_n": procmon.TOP_N, "samples": samples}}
+               "procmon": {"period_s": mon.period, "top_n": procmon.TOP_N,
+                           "samples_file": f"bench_rr_{header['git_sha']}{'-dirty' if header.get('dirty') else ''}_procs.json"}}
+    # raw per-process samples name the user's apps: kept out of the committed results file (gitignored *_procs.json)
+    (provenance.RESULTS_DIR / payload["procmon"]["samples_file"]).write_text(json.dumps({"period_s": mon.period, "samples": samples}))
     m = header["machine"]
     md = [f"# Interleaved benchmark ({rounds} rounds)", "",
           f"- git `{header['git_sha']}`{' (dirty tree)' if header.get('dirty') else ''} · {header['created_at']} · `{header['command']}`",
