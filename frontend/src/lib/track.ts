@@ -68,3 +68,11 @@ export const signalYaw = (approachHeading: number): number => approachHeading - 
 
 /** Scene (x east, y north) to three.js (x, y up, z). */
 export const toThree = (x: number, y: number, h = 0): [number, number, number] => [x, h, -y]
+
+/** Seconds before contact at which the pre-impact speed is read (the contact frames themselves are jolted). */
+export const PRE_IMPACT_LEAD_S = 0.3
+
+/** A vehicle's speed (m/s) just before the impact: after contact the replay shows a modelled slide to rest. */
+export function preImpactSpeed(track: readonly TrackSample[], impactT: number): number {
+  return poseAt(track, Math.max(track[0]?.t ?? 0, impactT - PRE_IMPACT_LEAD_S)).speed
+}

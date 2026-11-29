@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { angleDelta, poseAt, signalStateAt, signalYaw, toThree } from './track'
+import { angleDelta, poseAt, preImpactSpeed, signalStateAt, signalYaw, toThree } from './track'
 import type { TrackSample } from '../types'
 
 const s = (t: number, x: number, y: number, heading = 0, speed = 10, sigma = 1): TrackSample => ({
@@ -113,5 +113,13 @@ describe('coordinate conventions (scene -> 3D viewer)', () => {
     const rightLane = new Vector3(...toThree(5.49, 20)).project(cam)
     expect(oncomingLane.x).toBeLessThan(0)
     expect(rightLane.x).toBeGreaterThan(0)
+  })
+})
+
+describe('pre-impact speed', () => {
+  it('reads the speed 0.3 s before contact, not the modelled slide after it', () => {
+    const tr = [s(0, 0, 0, 0, 15), s(4.7, 0, 70, 0, 15), s(5.0, 0, 74, 0, 14), s(6, 0, 76, 0, 0)]
+    expect(preImpactSpeed(tr, 5.0)).toBeCloseTo(15)
+    expect(poseAt(tr, 6).speed).toBe(0)
   })
 })

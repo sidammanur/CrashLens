@@ -101,7 +101,7 @@ export function ReplayCanvas({ scene, inferred = [] }: { scene: Scene; inferred?
             <Trail key={`trail-${v.id}`} vehicle={v} />
           ))}
           {scene.vehicles.map((v) => (
-            <Car key={v.id} vehicle={v} />
+            <Car key={v.id} vehicle={v} impactT={scene.impact.t} />
           ))}
           <ImpactMarker impact={scene.impact} />
           <CameraRig vehicles={scene.vehicles} />
