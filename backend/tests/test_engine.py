@@ -20,7 +20,7 @@ def demo():
 def test_rules_load_with_statutes_and_urls():
     ids = [r.id for r in RULES]
     assert ids == [
-        "red_light", "stop_sign", "left_turn_yield", "follow_too_close",
+        "red_light", "stop_sign", "left_turn_yield", "follow_too_close", "left_of_center",
         "unsafe_lane_change", "unsafe_speed", "failed_to_avoid",
     ]
     for r in RULES:
@@ -114,7 +114,7 @@ def test_recovery_text_matches_spec():
 def test_every_explain_template_renders_cleanly():
     sample = {
         "ttc_s": 2.6, "gap_s": 1.0, "over_mph": 8.0, "limit_mph": 35.0,
-        "stop_distance_m": 30.0, "gap_m": 20.0,
+        "stop_distance_m": 30.0, "gap_m": 20.0, "over_at_impact_m": 1.2,
     }
     from crashlens.fault.engine import _context
     f = fact("S", "A", "x", sample)

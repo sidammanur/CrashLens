@@ -1260,7 +1260,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
                 tap: tuple[int, float, float] | None, lanes_per_dir: int | None = None, calib_frame: int = 0,
                 progress=lambda f, msg: None, static_mask: np.ndarray | None = None, length_assumed: bool = False,
                 hfov_deg: float = 110.0, video_path=None, src_fps: float | None = None,
-                crop: tuple[int, int, int, int] | None = None) -> Reconstruction:
+                crop: tuple[int, int, int, int] | None = None, left_line: str = "unknown") -> Reconstruction:
     n = len(frame_paths)
     if n < 5:
         raise ReconstructionError("Need at least 5 frames to reconstruct.")
@@ -1378,6 +1378,12 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
             shift[1] = -(float(a_nose_imp[1]) + 30.0)
     a_xy, b_xy = a_xy + shift, b_xy + shift
     a_nose_imp = a_nose_imp + shift
+    # The calibrated lane's left line, if the user says it is the centre line: in the frame-0 world it runs along
+    # y at x = -foot_x (the rectangle's x = 0 edge relative to the camera's ground point); rotate and shift it like
+    # the tracks.
+    centre_x = None
+    if left_line == "centre":
+        centre_x = float((Rm @ np.array([0.0 - cam.foot[0], float(a_states[0, 1])]))[0] + shift[0])
 
     # --- signal state
     lights = signal_timeline(dets, cam)
@@ -1435,7 +1441,8 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     scene = {
         "case_id": case_id, "evidence_sha256": sha, "fps": 30, "duration_s": round(float(t[-1]), 3),
         "clip_offset_s": round(float(clip_start_s), 3),
-        "road": {"template": template, "lanes_per_dir": lanes, "lane_width_m": round(lw, 3), "stop_line_offset_m": 7.5},
+        "road": {"template": template, "lanes_per_dir": lanes, "lane_width_m": round(lw, 3), "stop_line_offset_m": 7.5,
+                 "centre_line_x": None if centre_x is None else round(centre_x, 3)},
         "signals": signals,
         "vehicles": [
             {"id": "A", "type": "car", "size": list(size_a), "color": COLORS["A"], "track": track(a_xy, a_v, a_head, a_sig)},

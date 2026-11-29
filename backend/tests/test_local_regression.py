@@ -59,7 +59,8 @@ def test_cropped_with_the_pickup_as_b_never_blames_a(real_detector):
     assert client.post(f"/cases/{case}/impact", json={"t": IMPACT_T, "road_view": ROAD}).status_code == 200
     assert client.get(f"/cases/{case}/status").json()["stage"] == "awaiting_calibration"
     pts = [[u - ROAD["x"], v - ROAD["y"]] for u, v in CLICKS]
-    r = client.post(f"/cases/{case}/calibration", json={"points": pts, "width_m": 3.66, "length_m": 12.19, "other": PICKUP_TAP})
+    r = client.post(f"/cases/{case}/calibration", json={"points": pts, "width_m": 3.66, "length_m": 12.19, "other": PICKUP_TAP,
+                                                         "left_line": "centre"})  # the near-left click is on the yellow line
     assert r.status_code == 200, r.text
     st = client.get(f"/cases/{case}/status").json()
     assert st["stage"] in ("done", "failed"), st
@@ -68,5 +69,6 @@ def test_cropped_with_the_pickup_as_b_never_blames_a(real_detector):
     v = client.get(f"/cases/{case}/verdict").json()
     fired = {(f["rule_id"], f["charges"]) for f in v["fired_rules"]}
     assert ("follow_too_close", "A") not in fired  # the crop experiment's wrong verdict must never come back
+    assert ("left_of_center", "A") not in fired  # A stayed in its lane
     if v["split"]:
         assert v["split"]["A"] < 0.5, (v["split"], fired)  # B over the centre line, or abstain: never A at fault

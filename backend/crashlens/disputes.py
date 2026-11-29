@@ -42,10 +42,22 @@ def _kind(v: object) -> str:
     return "bool" if isinstance(v, bool) else "num" if isinstance(v, (int, float)) else type(v).__name__
 
 
+EXCEPTION_CLAIM_MAX = 0.5  # a claimed statutory exception can at most halve a fact's confidence (see replay)
+
+
+def _is_exception_claim(fact: Fact, new_value: dict) -> bool:
+    return set(new_value) == {"exception"} and isinstance(fact.value.get("exceptions"), dict)
+
+
 def validate(original: Fact, effective: Fact, new_value: dict) -> None:
-    """Check a correction against the fact's original schema and its current (effective) value."""
+    """Check a correction against the fact's original schema and its current (effective) value. A fact that lists
+    statutory exceptions also accepts {"exception": <one of them>}: a claim that the exception applied."""
     if not new_value:
         raise DisputeInvalid("new_value must change at least one field")
+    if _is_exception_claim(original, new_value):
+        if new_value["exception"] not in original.value["exceptions"]:
+            raise DisputeInvalid(f"exception must be one of: {', '.join(original.value['exceptions'])}")
+        return
     unknown = sorted(set(new_value) - set(original.value))
     if unknown:
         raise DisputeInvalid(f"unknown field(s) for {original.type}: {', '.join(unknown)}")
@@ -75,6 +87,16 @@ def replay(originals: Sequence[Fact], disputes: Sequence[Dispute]) -> tuple[list
         fact = state[d.fact_id]
         e = EVIDENCE_CONFIDENCE[d.evidence_type]
         old_value = dict(fact.value)
+        if _is_exception_claim(fact, d.new_value):
+            # A claimed exception (passing, an obstruction, ...) never replaces what was measured: it lowers the
+            # confidence in proportion to the evidence, at most by EXCEPTION_CLAIM_MAX (§ 545.051(a)(2), for one,
+            # still requires yielding to a vehicle that is an immediate hazard).
+            name = d.new_value["exception"]
+            fact.value = {**fact.value, "exceptions": {**fact.value["exceptions"], name: f"claimed ({d.evidence_type})"}}
+            fact.confidence = fact.confidence * (1 - EXCEPTION_CLAIM_MAX * e)
+            fact.status = "contested"
+            applied.append(Applied("contested", old_value))
+            continue
         if e > base_conf[d.fact_id]:
             fact.alternative = {"value": old_value, "confidence": fact.confidence}
             fact.value = {**fact.value, **d.new_value}

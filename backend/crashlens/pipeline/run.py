@@ -146,7 +146,7 @@ def reconstruct_and_judge(case_dir: Path) -> None:
                 tap=(calib.other.frame, calib.other.u, calib.other.v) if calib.other else None,
                 calib_frame=calib.frame, progress=progress,
                 static_mask=_load_mask(case_dir), length_assumed=calib.mode == "width_only", hfov_deg=calib.hfov_deg,
-                video_path=_original(case_dir), src_fps=manifest.source_fps, crop=crop,
+                video_path=_original(case_dir), src_fps=manifest.source_fps, crop=crop, left_line=calib.left_line,
             )
         scene = Scene.model_validate(rec.scene)
         report = ReconReport.model_validate(apply_overlay_check(rec.report, rec.scene, ov))

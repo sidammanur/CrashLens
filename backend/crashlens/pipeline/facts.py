@@ -154,6 +154,62 @@ class _Ids:
         return f"F{self.n}"
 
 
+OVER_LINE_M = 0.3  # a footprint this far over the centre line counts as over (a wheel across the line)
+# Exceptions in § 545.051 lower the confidence instead of being ignored. Passing ((a)(1), § 545.053) and an
+# obstruction ((a)(2)) can't be seen when only the two vehicles involved are reconstructed: a fixed discount, and
+# the user can raise either through a dispute. A left turn into a driveway or alley ((c)(3)) is assessed from the
+# vehicle's own heading. (a)(3)/(a)(4) are excluded by the user marking a centre line between opposing traffic.
+EXC_PASSING_NOT_ASSESSED = 0.85
+EXC_OBSTRUCTION_NOT_ASSESSED = 0.9
+EXC_LEFT_TURN_POSSIBLE = 0.5
+
+
+def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: float) -> list[Fact]:
+    """Per vehicle: how far its footprint reached into the opposing half, for how long, and at the impact."""
+    out = []
+    t_imp = tr.t_imp
+    for veh in scene["vehicles"]:
+        actor = veh["id"]
+        L, W = veh["size"]
+        t, x, h, sg = tr.get(actor, "t"), tr.get(actor, "x"), tr.get(actor, "heading"), tr.get(actor, "sigma")
+        win = (t >= t_imp - 3.0) & (t <= t_imp)
+        if win.sum() < 3:
+            continue
+        north = float(np.mean(np.sin(h[win]))) > 0  # direction of travel along the road axis
+        half_x = np.abs(np.cos(h)) * L / 2 + np.abs(np.sin(h)) * W / 2  # lateral half-extent of the footprint
+        over = (centre - (x - half_x)) if north else ((x + half_x) - centre)  # metres into the opposing half
+        k = int(np.nonzero(t <= t_imp)[0][-1])
+        dt = float(np.median(np.diff(t))) if len(t) > 1 else 0.1
+        sig = max(float(sg[k]), 0.3)
+        p_over = 0.5 * (1 + math.erf(float(over[k]) / (sig * math.sqrt(2))))  # chance the footprint really was over
+        hw = np.unwrap(h[win])
+        turned_left = float(hw[-1] - hw[0]) > math.radians(25)  # counter-clockwise = to the driver's left
+        factor = EXC_PASSING_NOT_ASSESSED * EXC_OBSTRUCTION_NOT_ASSESSED * (EXC_LEFT_TURN_POSSIBLE if turned_left else 1.0)
+        exceptions = {
+            "passing (§ 545.051(a)(1), § 545.053)": "not assessed: only the two vehicles involved are reconstructed",
+            "obstruction (§ 545.051(a)(2))": "not assessed: only the two vehicles involved are reconstructed; the statute "
+                                             "still requires yielding to a vehicle that is an immediate hazard",
+            "left turn into an alley, private road or driveway (§ 545.051(c)(3))":
+                "possible: the vehicle turned left before the impact" if turned_left else "excluded: no left turn",
+            "three marked lanes or one-way roadway (§ 545.051(a)(3)-(4))":
+                "excluded: the user marked a centre line between opposing traffic",
+        }
+        ts = [i for i in np.nonzero(win)[0][::max(1, int(round(0.5 / dt)))]]
+        out.append(Fact(
+            id=nid(), actor=actor, type="left_of_center", t=round(float(t_imp), 2),
+            value={"over_at_impact": bool(over[k] > OVER_LINE_M), "over_at_impact_m": round(float(over[k]), 2),
+                   "max_over_m": round(float(over[win].max()), 2),
+                   "over_duration_s": round(float((over[win] > OVER_LINE_M).sum()) * dt, 1),
+                   "direction": "same as the camera car" if north else "opposite to the camera car",
+                   "lateral_sigma_m": round(float(sg[k]), 2), "exceptions": exceptions,
+                   "timeline": [[round(float(t[i]), 2), round(float(over[i]), 2)] for i in ts]},
+            confidence=round(float(np.clip(track_confidence(tr, actor, t_imp - 3.0, t_imp, base) * p_over * factor, 0, 1)), 3),
+            evidence={"frames": tr.frames(t_imp - 3.0, t_imp),
+                      "method": "footprint's lateral reach past the user-confirmed centre line, 3 s before impact"},
+        ))
+    return out
+
+
 OVERLAY_SPEED_CONFIDENCE = 0.9  # the dashcam's own GPS speed, read by OCR: GPS lags ~0.5-1 s and updates at ~1 Hz
 
 
@@ -195,6 +251,11 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
                 value["reconstructed_mph"] = round(rec_mph, 1)
             facts.append(Fact(id=nid(), actor=actor, type="speed_over_limit", t=round(t0, 2), value=value, confidence=conf,
                               evidence={"frames": tr.frames(t0, t1), "method": method}))
+
+    # --- left of the centre line (Tex. Transp. Code § 545.051; text in crashlens/fault/statutes/tx_transp_545.md)
+    centre = scene["road"].get("centre_line_x")
+    if centre is not None:
+        facts += left_of_center_facts(scene, tr, nid, float(centre), base)
 
     # --- light state as each vehicle crossed its stop line
     sig_by_actor = {s["faces"]: s for s in scene.get("signals", [])}
