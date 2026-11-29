@@ -1219,6 +1219,20 @@ def find_impact(t: np.ndarray, a: np.ndarray, ah: np.ndarray, b: np.ndarray, bh:
     return best
 
 
+IMPACT_GAP_FAIL_M = 2.0  # footprints further apart than this at the confirmed impact: the positions are wrong
+
+
+def impact_consistency(gap_m: float) -> tuple[float, str | None]:
+    """(confidence penalty, warning) for the gap between the two footprints at the confirmed impact. Two vehicles
+    that collided touch; more than IMPACT_GAP_FAIL_M apart means the reconstructed positions are wrong."""
+    if gap_m <= 0:
+        return 0.0, None
+    if gap_m <= IMPACT_GAP_FAIL_M:
+        return 0.1, f"The reconstructed footprints come within {gap_m:.1f} m at the impact but don't touch."
+    return 0.25, (f"The reconstructed vehicles are still {gap_m:.1f} m apart at the confirmed impact: their positions are "
+                  "wrong (reconstruction failure). Facts that depend on where the vehicles were are unreliable.")
+
+
 def classify_impact(ah: float, bh: float, a_xy: np.ndarray, b_xy: np.ndarray) -> tuple[str, dict[str, str]]:
     diff = abs((bh - ah + math.pi) % (2 * math.pi) - math.pi)
     deg = math.degrees(diff)
@@ -1360,8 +1374,9 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
 
     # --- impact
     t_imp, gap = find_impact(t, a_states, a_head, b_states, b_head, size_a, size_b, impact_t_clip)
-    if gap > 0:
-        warnings.append(f"The reconstructed footprints come within {gap:.1f} m but don't touch; impact set at closest approach.")
+    gap_penalty, gap_warning = impact_consistency(gap)
+    if gap_warning:
+        warnings.append(gap_warning)
     if abs(t_imp - impact_t_clip) > 0.6:
         warnings.append(f"Track contact ({t_imp:.1f} s) and the confirmed impact ({impact_t_clip:.1f} s) disagree.")
 
@@ -1478,7 +1493,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     conf -= 0.25 if cam.cam_height is None or not h_lo < cam.cam_height < h_hi else 0
     conf -= 0.1 if cam.height_edge else 0
     conf -= 0.2 * max(0.0, 1 - ego_ok / max(1, n - 1) / 0.8)
-    conf -= 0.1 if gap > 0.5 else 0
+    conf -= gap_penalty
     conf -= 0.1 if other_frames < 10 else 0
     report = {
         "evidence_sha256": sha, "other_track": other, "other_cls": other_cls, "focal_px": round(cam.f, 1),
@@ -1486,7 +1501,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         "ego_frames_ok": ego_ok, "ego_frames_total": n - 1, "other_frames": other_frames,
         "signal_source": "detected" if known else "none", "signals_inferred": inferred,
         "confidence": round(float(np.clip(conf, 0.3, 0.95)), 2), "warnings": warnings,
-        "corners_snapped": n_snapped,
+        "corners_snapped": n_snapped, "impact_gap_m": round(float(gap), 2),
     }
     progress(95, "Scene built")
     return Reconstruction(scene=scene, report=report, light_states=lights, other_track=other)

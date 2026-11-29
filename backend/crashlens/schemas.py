@@ -394,3 +394,4 @@ class ReconReport(BaseModel):
     corners_snapped: int = 0  # calibration corners moved onto the lane paint (0-4)
     # reconstructed own speed vs the dashcam's burned-in speed overlay (OCR), when the clip has one
     overlay_check: dict[str, Any] | None = None
+    impact_gap_m: float | None = None  # footprint gap at the confirmed impact (> 2 m = reconstruction failure)

@@ -357,6 +357,7 @@ export interface ReconReport {
     flagged: boolean
     max_disagreement: number
   } | null
+  impact_gap_m?: number | null // footprint gap at the confirmed impact; > 2 m = reconstruction failure
 }
 
 export interface LightReadings {
