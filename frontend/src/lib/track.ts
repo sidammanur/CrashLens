@@ -76,3 +76,33 @@ export const PRE_IMPACT_LEAD_S = 0.3
 export function preImpactSpeed(track: readonly TrackSample[], impactT: number): number {
   return poseAt(track, Math.max(track[0]?.t ?? 0, impactT - PRE_IMPACT_LEAD_S)).speed
 }
+
+export type SampleKind = 'measured' | 'interpolated' | 'assumed'
+
+/** Time the vehicle is first measured, or null when it is seen from the start (or the scene has no sample types). */
+export function firstSeen(track: readonly TrackSample[]): number | null {
+  if (!track.some((p) => p.kind)) return null
+  const i = track.findIndex((p) => p.kind === 'measured')
+  return i <= 0 ? null : track[i].t
+}
+
+/** Sample kind at time t (the sample at or before t); undefined in scenes without sample types. */
+export function kindAt(track: readonly TrackSample[], t: number): SampleKind | undefined {
+  if (track.length === 0) return undefined
+  return track[lowerIndex(track, t)].kind ?? undefined
+}
+
+/** Consecutive runs of one kind. A run keeps the next run's first sample, so the drawn line has no gaps. */
+export function kindRuns(track: readonly TrackSample[]): { kind: SampleKind; samples: TrackSample[] }[] {
+  const runs: { kind: SampleKind; samples: TrackSample[] }[] = []
+  for (const p of track) {
+    const kind = (p.kind ?? 'measured') as SampleKind
+    const last = runs[runs.length - 1]
+    if (last && last.kind === kind) last.samples.push(p)
+    else {
+      if (last) last.samples.push(p)
+      runs.push({ kind, samples: [p] })
+    }
+  }
+  return runs
+}

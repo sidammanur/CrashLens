@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { angleDelta, poseAt, preImpactSpeed, signalStateAt, signalYaw, toThree } from './track'
+import { angleDelta, firstSeen, kindAt, kindRuns, poseAt, preImpactSpeed, signalStateAt, signalYaw, toThree } from './track'
 import type { TrackSample } from '../types'
 
 const s = (t: number, x: number, y: number, heading = 0, speed = 10, sigma = 1): TrackSample => ({
@@ -121,5 +121,29 @@ describe('pre-impact speed', () => {
     const tr = [s(0, 0, 0, 0, 15), s(4.7, 0, 70, 0, 15), s(5.0, 0, 74, 0, 14), s(6, 0, 76, 0, 0)]
     expect(preImpactSpeed(tr, 5.0)).toBeCloseTo(15)
     expect(poseAt(tr, 6).speed).toBe(0)
+  })
+})
+
+describe('sample kinds (T-01)', () => {
+  const k = (t: number, kind: TrackSample['kind']): TrackSample => ({ ...s(t, 0, t), kind })
+  const track = [k(0, 'assumed'), k(1, 'assumed'), k(2, 'measured'), k(3, 'interpolated'), k(4, 'measured'), k(5, 'assumed')]
+
+  it('finds when a late vehicle is first seen', () => {
+    expect(firstSeen(track)).toBe(2)
+    expect(firstSeen([s(0, 0, 0), s(1, 0, 1)])).toBeNull() // scenes without sample types
+    expect(firstSeen([k(0, 'measured')])).toBeNull() // seen from the start
+  })
+
+  it('splits a trail into runs by kind that share their end points', () => {
+    const runs = kindRuns(track)
+    expect(runs.map((r) => r.kind)).toEqual(['assumed', 'measured', 'interpolated', 'measured', 'assumed'])
+    expect(runs[0].samples.map((p) => p.t)).toEqual([0, 1, 2])
+    expect(runs[2].samples.map((p) => p.t)).toEqual([3, 4])
+  })
+
+  it('reads the kind at a time', () => {
+    expect(kindAt(track, 0.5)).toBe('assumed')
+    expect(kindAt(track, 2.5)).toBe('measured')
+    expect(kindAt([s(0, 0, 0)], 0)).toBeUndefined()
   })
 })

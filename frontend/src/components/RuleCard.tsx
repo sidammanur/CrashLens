@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { formatFields } from '../lib/format'
+import { evidenceWindow, formatFields } from '../lib/format'
 import type { Fact, FiredRule } from '../types'
 import { ConfidenceBar } from './ConfidenceBar'
 import { StatusBadge } from './StatusBadge'
@@ -60,6 +60,7 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
               <StatusBadge status={f.status} />
             </div>
             <div className="mt-0.5 font-mono text-slate-300">{formatFields(f.value)}</div>
+            {evidenceWindow(f.evidence) && <div className="mt-0.5 text-[11px] text-slate-500" data-testid="fact-window">{evidenceWindow(f.evidence)}</div>}
             {f.alternative && (
               <div className="mt-0.5 text-amber-300/90">
                 {f.status === 'corrected' ? 'Previously' : 'Alternative'}:{' '}

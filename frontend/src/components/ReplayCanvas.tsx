@@ -9,7 +9,7 @@ import { Road } from './Road'
 import { Signal, StopSign } from './Signal'
 import { STATE_COLOR } from '../lib/signals'
 import { signalStateAt } from '../lib/track'
-import { Trail } from './Trails'
+import { Trail, TrailLegend } from './Trails'
 
 const STATE_LABEL: Record<SignalState, string> = {
   red: 'RED', yellow: 'YELLOW', green: 'GREEN', green_arrow: 'GREEN ARROW', unknown: 'NOT SEEN YET',
@@ -106,6 +106,7 @@ export function ReplayCanvas({ scene, inferred = [] }: { scene: Scene; inferred?
           <ImpactMarker impact={scene.impact} />
           <CameraRig vehicles={scene.vehicles} />
         </Canvas>
+        {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend />}
       </div>
     </div>
   )
