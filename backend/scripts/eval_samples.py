@@ -125,6 +125,26 @@ def _verdict_correct(expect: str, verdict: dict) -> bool | None:
     return split[d] > 0.5 and (rule is None or (rule, d) in fired)
 
 
+def verdict_outcome(expect: str, verdict: dict) -> str:
+    """correct | abstained (no split: insufficient evidence) | wrong_driver (the driver who isn't at fault carries
+    half or more) | right_driver_wrong_rule. Abstaining is acceptable; wrong_driver must stay at 0."""
+    split = verdict.get("split")
+    if not split:
+        return "abstained"
+    if _verdict_correct(expect, verdict):
+        return "correct"
+    d = expect.strip()[0]
+    other = "B" if d == "A" else "A"
+    return "wrong_driver" if split[other] >= 0.5 else "right_driver_wrong_rule"
+
+
+def outcome_counts(rows: list[dict]) -> dict:
+    keys = ("correct", "abstained", "wrong_driver", "right_driver_wrong_rule", "no_result")
+    c = {k: sum(1 for r in rows if (r.get("outcome") or "no_result") == k) for k in keys}
+    c["wrong_driver_rate"] = round(c["wrong_driver"] / len(rows), 3) if rows else None
+    return c
+
+
 BUCKETS = ((0, 10), (10, 20), (20, 40), (40, 60))
 
 
@@ -134,7 +154,7 @@ def write_synthetic_results(results: list[dict], header: dict, tag: str) -> Path
         a = r.get("a_speed") or {"n": 0, "mae_mph": None, "median_pct": None, "max_abs_mph": None}
         ok = r.get("ego_frames_ok", "")
         rows.append({"clip": r["sample"], "conditions": {"light": "day", "surface": "dry", "road": r.get("location_type")},
-                     **a, "verdict_correct": r.get("verdict_correct"), "split": r.get("split"),
+                     **a, "verdict_correct": r.get("verdict_correct"), "outcome": r.get("outcome"), "split": r.get("split"),
                      "reason": f"stage {r['status']['stage']}" if r["status"]["stage"] != "done" else f"ego frames measured {ok}"})
     pairs = [p for r in results for p in r.get("b_pos_err_by_distance", [])]
     by_dist = {}
@@ -145,10 +165,13 @@ def write_synthetic_results(results: list[dict], header: dict, tag: str) -> Path
     summary = metrics.summarize(rows)
     payload = {**header, "kind": "synthetic rendered samples (exact ground truth)", "rows": rows, "summary": summary,
                "b_position_error_by_distance": by_dist,
-               "verdicts_correct": f"{sum(1 for r in rows if r['verdict_correct'])}/{len(rows)}"}
+               "verdicts_correct": f"{sum(1 for r in rows if r['verdict_correct'])}/{len(rows)}",
+               "outcomes": outcome_counts(rows)}
     md = metrics.markdown_table("Synthetic samples: own-speed error", header, rows, summary)
-    md += "\n## Verdicts\n\n| Clip | Correct | Split |\n|---|---|---|\n" + "".join(
-        f"| {r['clip']} | {r['verdict_correct']} | {r['split']} |\n" for r in rows)
+    oc = payload["outcomes"]
+    md += (f"\n## Verdicts\n\n**Wrong driver: {oc['wrong_driver']}/{len(rows)}** (must be 0) · correct {oc['correct']} · "
+           f"abstained {oc['abstained']} · right driver, wrong rule {oc['right_driver_wrong_rule']}\n\n"
+           "| Clip | Outcome | Split |\n|---|---|---|\n" + "".join(f"| {r['clip']} | {r['outcome']} | {r['split']} |\n" for r in rows))
     md += "\n## Other-vehicle position error vs distance\n\n| Distance | Samples | Median (m) | p90 (m) |\n|---|---|---|---|\n" + "".join(
         f"| {k} | {v['n']} | {v['median_m']} | {v['p90_m']} |\n" for k, v in by_dist.items())
     ft = provenance.flags_tag(header["perf_flags"])
@@ -253,6 +276,7 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
         "fact_check": fact_check(truth, verdict["facts"], frames["clip_start_s"]),
         "a_speed": metrics.speed_errors(a_est, a_tru), "b_pos_err_by_distance": dist_err,
         "verdict_correct": _verdict_correct(meta["expect"], verdict),
+        "outcome": verdict_outcome(meta["expect"], verdict),
     })
     del store
     return out
@@ -277,8 +301,12 @@ def main() -> None:
         for name in names:
             res = evaluate(name, a.noise, a.seed)
             results.append(res)
-            print(json.dumps({k: res.get(k) for k in ("sample", "a_speed", "split", "verdict_correct", "impact_t_err_s")}, default=str))
-        print(f"wrote {write_synthetic_results(results, header, f'noise{a.noise:g}_seed{a.seed}')}")
+            print(json.dumps({k: res.get(k) for k in ("sample", "a_speed", "split", "outcome", "impact_t_err_s")}, default=str))
+        path = write_synthetic_results(results, header, f"noise{a.noise:g}_seed{a.seed}")
+        oc = json.loads(path.read_text())["outcomes"]
+        print(f"wrote {path}")
+        print(f"VERDICTS: wrong driver {oc['wrong_driver']}/{len(results)} (must be 0) · correct {oc['correct']} · "
+              f"abstained {oc['abstained']} · right driver, wrong rule {oc['right_driver_wrong_rule']}")
 
 
 if __name__ == "__main__":
