@@ -328,3 +328,16 @@ def test_eval_overlay_compares_reconstructed_speed_with_the_readings_before_impa
     c = eval_overlay.compare(scene, ov, 3.0)
     assert c["overlay_readings"] == 3 and c["mae_mph"] == 5.0 and c["median_pct"] == 20.0 and c["bias_mph"] == -5.0
     assert eval_overlay.compare(scene, {"samples": ov["samples"][:2]}, 3.0) is None
+
+
+def test_overlay_check_uses_matching_windows():
+    import numpy as np
+
+    from crashlens.pipeline import overlay as ov
+
+    # overlay 40 mph early, 35 mph in the last 2 s; reconstruction a steady 41 mph (the bridge clip's pattern)
+    o = {"available": True, "samples": [{"t": t, "speed_mph": 40.0 if t < 3.0 else 35.0} for t in np.arange(0, 5.0, 0.5)]}
+    t = np.linspace(0, 5.5, 56)
+    c = ov.check(o, t, np.full(56, 41 / 2.23694), 5.0)
+    assert c["near_impact"]["overlay_mph_median"] == 35.0 and c["near_impact"]["disagreement"] > 0.15
+    assert c["flagged"]  # the whole-clip median alone (13 %) would hide it
