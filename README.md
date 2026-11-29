@@ -189,6 +189,26 @@ make eval    # end-to-end accuracy vs ground truth on the rendered samples
 | `backend/fixtures/demo-left-turn/` | Cached demo case (shown with `make demo`) |
 | `frontend/` | React + Vite + TS + Tailwind + react-three-fiber |
 
+## Future work
+
+**External evidence upload (designed, not built).** Deferred: it can't be tested without real documents and it
+brings personal-data handling. The design:
+- An "Add evidence" button on the results page accepts a police crash report (PDF or photo), scene and damage photos,
+  witness statements and a second video. Each file is hashed with SHA-256 on upload, like the main video, and listed
+  in the report's evidence section with its type.
+- Texas police reports (Peace Officer's Crash Report, CR-3): a structured entry form for the key fields (units and
+  drivers, contributing factors, citations and statutes cited, the officer's narrative, the diagram), with field names
+  and contributing-factor codes taken from TxDOT's official CR-3 documentation, not guessed. Optional local text
+  extraction (the PDF's text layer, or on-device OCR of a photo) only pre-fills the form for the user to confirm.
+- Each item becomes facts with source police_report / photo / witness / second_video and a confidence by type
+  (second video 0.9, photo 0.7, witness 0.6, officer findings ~0.75, the user's word 0.3). A citation is evidence,
+  labelled as such, not a civil fault determination. Evidence that contradicts a video fact is shown as a conflict and
+  never silently overrides it; the split recalculates like a dispute, with the changes highlighted.
+- Privacy: uploads stay inside the case folder, are never sent anywhere or committed, and names, addresses, dates of
+  birth and licence numbers are redacted from exported reports by default.
+- Tests on synthetic fixtures marked "SAMPLE: NOT A REAL REPORT": report agrees with the video, contradicts it, names
+  the wrong unit, cites the camera car; an illegible upload, a wrong file type, a huge file.
+
 ## Team and contributions
 
 <!-- TODO: list each teammate and the stages they built; mark later solo work (validation, performance). -->
