@@ -160,6 +160,8 @@ make eval    # end-to-end accuracy vs ground truth on the rendered samples
 
 ## Limitations
 
+Every known edge case with its severity, current tested behaviour and status: [docs/edge-cases.md](docs/edge-cases.md).
+
 - One forward camera; the other car must be visible and on the same flat road plane.
 - Daylight, dry, rendered clips only for measured accuracy; night, rain glare and heavy occlusion are untested.
 - Needs visible lane markings for calibration; roads without dashes fall back to an assumed lens angle.
