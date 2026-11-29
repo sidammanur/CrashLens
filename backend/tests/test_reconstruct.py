@@ -255,3 +255,71 @@ def test_integrator_follows_genuine_hard_braking_to_a_stop():
 def test_integrator_reports_a_stopped_car_as_stopped():
     poses, _ = rc.integrate_ego(_fwd_steps([0.0] * 90, 30, noise=0.0), 30)
     assert _speed_mph(poses, 30).max() < 0.5
+
+
+# ---------------------------------------------------------------- line-scan: image-fixed structure is not a stop
+def _dashed_road() -> np.ndarray:
+    """Plain asphalt with dashed lane lines at x = 0 and x = LANE (3.05 m dash, 9.14 m gap)."""
+    from synth_road import PX_PER_M, TEX_X, TEX_Y
+
+    w, h = int((TEX_X[1] - TEX_X[0]) * PX_PER_M), int((TEX_Y[1] - TEX_Y[0]) * PX_PER_M)
+    rng = np.random.default_rng(1)
+    tex = np.clip(rng.normal(95, 6, (h, w)), 0, 255).astype(np.uint8)
+    for x in (0.0, LANE):
+        c0 = int((x - TEX_X[0]) * PX_PER_M) - 2
+        for y0 in np.arange(TEX_Y[0], TEX_Y[1], 3.05 + 9.14):
+            r1, r0 = int((TEX_Y[1] - y0) * PX_PER_M), int((TEX_Y[1] - y0 - 3.05) * PX_PER_M)
+            tex[max(0, r0):max(0, r1), c0:c0 + 4] = 230
+    import cv2 as cv
+
+    return cv.cvtColor(tex, cv.COLOR_GRAY2BGR)
+
+
+def _line_scan_case(speed, n=60, flicker=None, duplicate=()):
+    import cv2 as cv
+
+    cam, tex = Cam(), _dashed_road()
+    poses = _drive(n, speed, fps=30) if speed > 0 else [(LANE / 2, 0.0, math.pi / 2)] * n
+    # rectangle starting 4 m ahead: where a user clicks the nearest lane corners, just above the hood
+    c = rc.solve_camera(rc.homography(lane_rect_clicks(cam, poses[0], y0=4.0), LANE, CYCLE), cam.w, cam.h_px)
+    grays = [cv.cvtColor(cam.render(p, tex), cv.COLOR_BGR2GRAY) for p in poses]
+    if flicker is not None:  # image-fixed block pattern (compression blocks / exposure) for a few frames, far away
+        rows, cols = flicker
+        y = np.arange(cam.h_px)[:, None] // 6 + np.arange(cam.w)[None, :] // 6
+        blocks = np.where(y % 2 == 0, 60, -60)
+        for k in rows:
+            g = grays[k].astype(np.int32)
+            g[cols[0]:cols[1], :] += blocks[cols[0]:cols[1], :]
+            grays[k] = np.clip(g, 0, 255).astype(np.uint8)
+    for k in duplicate:  # a re-encode that repeats a frame (the bridge clip has 4 in 207)
+        grays[k + 1] = grays[k].copy()
+    return rc.line_scan_speeds(grays, c, LANE, None, fps=30)
+
+
+def test_line_scan_never_reads_image_fixed_structure_as_a_stop():
+    v = 13.4 / 30  # 30 mph, metres per frame
+    cam = Cam()
+    sp, conf = _line_scan_case(13.4, flicker=(range(20, 32), (int(cam.h_px * 0.52), int(cam.h_px * 0.62))))
+    false_stops = [(i, round(s, 3), round(c, 2)) for i, (s, c) in enumerate(zip(sp, conf)) if c >= 0.5 and s < 0.1]
+    assert not false_stops, false_stops
+    ok = conf >= 0.5
+    assert ok.sum() >= 0.6 * len(sp)
+    # the pattern also contaminates the temporal median of nearby frames: measured 8.4 % low here (clean: 0.6 %)
+    assert float(np.median(sp[ok])) == pytest.approx(v, rel=0.12)
+
+
+def test_line_scan_reads_speed_on_clean_paint():
+    sp, conf = _line_scan_case(13.4)
+    ok = conf >= 0.5
+    assert ok.sum() >= 0.9 * len(sp)
+    assert float(np.median(sp[ok])) == pytest.approx(13.4 / 30, rel=0.05)
+
+
+def test_line_scan_does_not_invent_motion_for_a_stopped_car():
+    sp, conf = _line_scan_case(0.0)
+    assert not [s for s, c in zip(sp, conf) if c >= 0.5 and s > 0.1]
+
+
+def test_line_scan_leaves_a_repeated_frame_unmeasured_instead_of_reading_a_stop():
+    sp, conf = _line_scan_case(13.4, duplicate=(15, 40))
+    assert conf[15] < 0.5 and conf[40] < 0.5

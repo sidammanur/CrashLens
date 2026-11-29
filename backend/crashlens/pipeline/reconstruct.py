@@ -500,11 +500,15 @@ def ego_window_features(frames: list[np.ndarray], cam: "Camera", mask: np.ndarra
 
 
 LINE_STEP_M = 0.05
+LINE_MIN_PX_PER_M = 2.0  # sample a lane line only where a metre of road spans at least this many pixels
+LINE_MIN_SPEED_MS = 3.0  # slower than ~7 mph the line-scan can't tell markings from image-fixed structure
+LINE_STATIC_MARGIN = 0.05  # a moving match must beat the zero-shift (image-fixed) match by this much correlation
 
 
 def line_scan_speeds(grays: list[np.ndarray], cam: "Camera", width_m: float, hood_row: int | None,
                      near: float = 3.0, far: float = 40.0,
-                     boxes: list[list[tuple[float, float, float, float]]] | None = None) -> tuple[np.ndarray, np.ndarray]:
+                     boxes: list[list[tuple[float, float, float, float]]] | None = None,
+                     fps: float = 30.0) -> tuple[np.ndarray, np.ndarray]:
     """Forward motion per video frame from the painted lane lines ("line-scan speedometer").
 
     Brightness is sampled along each calibrated lane line every 5 cm on the road (from just above the hood out to
@@ -523,6 +527,10 @@ def line_scan_speeds(grays: list[np.ndarray], cam: "Camera", width_m: float, hoo
             pts.append(g[:, :2] / g[:, 2:3])
         uv = np.stack(pts)  # (3, N, 2)
         valid = (uv[..., 0] >= 0).all(0) & (uv[..., 0] < cam.width - 1).all(0) & (uv[..., 1] >= 0).all(0)
+        # Far away a 3 m dash shrinks to a few pixels and compression blocks / exposure changes (fixed in the image)
+        # dominate the profile: keep only samples where the road is resolved.
+        step_px = np.linalg.norm(np.diff(uv[1], axis=0), axis=1)
+        valid &= np.r_[step_px, step_px[-1:]] / LINE_STEP_M >= LINE_MIN_PX_PER_M
         if hood_row is not None:
             valid &= (uv[..., 1] < hood_row - 2).all(0)
         mapx = uv[..., 0].astype(np.float32)
@@ -546,6 +554,7 @@ def line_scan_speeds(grays: list[np.ndarray], cam: "Camera", width_m: float, hoo
         D[t] = P[t] - np.nanmedian(P[lo:hi], axis=0)
     N = len(ys)
     max_shift = int(1.6 / LINE_STEP_M)  # up to 1.6 m per frame (~48 m/s at 30 fps)
+    min_shift = max(1, int(math.ceil(LINE_MIN_SPEED_MS / fps / LINE_STEP_M)))
     speeds = np.zeros(n - 1)
     conf = np.zeros(n - 1)
     for t in range(n - 1):
@@ -567,13 +576,20 @@ def line_scan_speeds(grays: list[np.ndarray], cam: "Camera", width_m: float, hoo
             scores.append(sc)
             if sc > best:
                 best, best_k = sc, k
+        # best match among shifts fast enough to be told apart from image-fixed structure
+        moving = scores[min_shift:]
+        best_k = min_shift + int(np.argmax(moving)) if moving else 0
+        best = scores[best_k] if moving else -1.0
         off = 0.0
         if 0 < best_k < len(scores) - 1:  # sub-sample peak
             a_, b_, c_ = scores[best_k - 1], scores[best_k], scores[best_k + 1]
             den = a_ - 2 * b_ + c_
             off = 0.5 * (a_ - c_) / den if abs(den) > 1e-9 else 0.0
         speeds[t] = (best_k + off) * LINE_STEP_M
-        conf[t] = max(0.0, best)
+        # The best match at zero shift is structure fixed in the image (compression blocks, exposure, glare) that the
+        # temporal median didn't remove, never evidence of a stop: when the car really stands still for a second the
+        # median removes the markings and nothing is left to correlate. Leave it unmeasured.
+        conf[t] = max(0.0, best) if best > scores[0] + LINE_STATIC_MARGIN else 0.0
     return speeds, conf
 
 
@@ -651,7 +667,7 @@ def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: i
     try:
         vbox = [[o.bbox for o in dets.frames[min(len(dets.frames) - 1, int(round(j / src_fps * out_fps)))].objects
                  if o.cls in ("car", "truck", "bus", "motorcycle", "person")] for j in range(len(steps) + 1)]
-        lspeed, lconf = line_scan_speeds(grays[: len(steps) + 1], cam, line_width_m, hood_row, boxes=vbox)
+        lspeed, lconf = line_scan_speeds(grays[: len(steps) + 1], cam, line_width_m, hood_row, boxes=vbox, fps=src_fps)
         for j, st in enumerate(steps):
             if j < len(lconf) and lconf[j] >= 0.5:
                 d = st.d.copy() if st.ok else np.zeros(2)
