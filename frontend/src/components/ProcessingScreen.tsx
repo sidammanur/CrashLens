@@ -3,6 +3,7 @@ import type { Status } from '../types'
 
 const LABEL: Partial<Record<Status['stage'], string>> = {
   uploaded: 'Upload received',
+  queued: 'Waiting for the case ahead to finish (one case is analysed at a time)',
   analyzing: 'Analyzing video',
   extracting: 'Extracting frames',
   detecting: 'Detecting vehicles and traffic lights (YOLO11 + ByteTrack)',
