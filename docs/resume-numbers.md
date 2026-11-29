@@ -10,10 +10,10 @@ torch 2.15.0, OpenCV 4.11.0**. Date: **2026-11-23**. Power: noted where it matte
 
 | Number | Value | File | Command | Quote? |
 |---|---|---|---|---|
-| Synthetic verdicts, normal clicking (±1.5 px) | 9/9 correct | `results/eval_synthetic_noise1.5_seed{1,2,3}_a9beb29.json` | `make eval-sweep` @ `a9beb29` | Yes, always say "on 3 synthetic rendered clips" |
-| Synthetic verdicts, sloppy clicking (±3 px) | 7/9 correct; 2 "insufficient evidence", 0 wrong driver | `results/eval_synthetic_noise3_seed{1,2,3}_a9beb29.json` | `make eval-sweep` @ `a9beb29` | Yes, with "synthetic" |
-| Synthetic own-speed median error (±1.5 px) | 2.5 % (median of 9 runs; range 0.5–6.8 %) | same as row 1 | same | Yes, with "synthetic" |
-| Synthetic own-speed MAE (±1.5 px) | 0.76–2.77 mph per run | same as row 1 | same | Yes, with "synthetic" |
+| Synthetic verdicts, normal clicking (±1.5 px) | 9/9 correct, 0 wrong driver | `results/eval_synthetic_noise1.5_seed{1,2,3}_67a0ae7.json` | `make eval-sweep` @ `67a0ae7` | Yes, always say "on 3 synthetic rendered clips" |
+| Synthetic verdicts, sloppy clicking (±3 px) | 9/9 correct, 0 wrong driver (was 7/9 with 2 abstentions @ `a9beb29`) | `results/eval_synthetic_noise3_seed{1,2,3}_67a0ae7.json` | `make eval-sweep` @ `67a0ae7` | Yes, with "synthetic" |
+| Synthetic own-speed median error (±1.5 px) | 3.3 % (median of 9 runs; range 0.5–6.3 %; was 2.5 % @ `a9beb29`) | same as row 1 | same | Yes, with "synthetic" |
+| Synthetic own-speed MAE (±1.5 px) | 0.34–2.71 mph per run (was 0.76–2.77) | same as row 1 | same | Yes, with "synthetic" |
 | Synthetic other-car position error at 20–40 m (±1.5 px) | 0.78–2.26 m (median per run) | same as row 1 | same | Yes, with "synthetic" |
 | Real-world own-speed error vs KITTI OXTS | [PENDING] | `results/eval_kitti_<sha>.md` | `make kitti-download ARGS=--accept-license && make eval-kitti` | No: not measured |
 | Real-world own-speed error vs OBD-II | [PENDING] | `results/eval_obd_<sha>.md` | `make eval-obd` (needs your drives) | No: not measured |

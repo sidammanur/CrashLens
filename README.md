@@ -56,20 +56,29 @@ Measured on **3 synthetic rendered clips** (left turn, red light, rear-end; `sam
 click-noise seeds per noise level, so 9 runs per row. These are clean Blender renders with exact ground truth,
 **not real-world accuracy**: no rain, glare, night, blur, rolling shutter, compression or lens distortion.
 
-Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_a9beb29.json` (`make eval-sweep`, commit `a9beb29`,
-Apple M5, 24 GB, macOS 26.6.2).
+Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_67a0ae7.json` (`make eval-sweep`, commit `67a0ae7`,
+Apple M5, 24 GB, macOS 26.6.2). Every eval reports the wrong-driver count, which must stay 0: it is 0/18.
 
 | Simulated click noise | Correct verdicts | Own-speed median error per run | Own-speed MAE per run | Other-car position error, 20–40 m (median per run) |
 |---|---|---|---|---|
-| ±1.5 px | 9/9 | 0.5–6.8 % (median 2.5 %) | 0.76–2.77 mph | 0.78–2.26 m |
-| ±3.0 px | 7/9 (2 "insufficient evidence", none charged the wrong driver) | 0.5–14.4 % (median 5.1 %) | 0.71–5.45 mph | 2.44–3.57 m |
+| ±1.5 px | 9/9 (0 wrong driver) | 0.5–6.3 % (median 3.3 %) | 0.34–2.71 mph | 0.68–2.35 m |
+| ±3.0 px | 9/9 (0 wrong driver) | 1.1–10.2 % (median 5.6 %) | 0.54–4.73 mph | 2.49–3.72 m |
+
+Against the previous figures (`a9beb29`: 9/9 and 7/9, median 2.5 % / 5.1 %, worst run 6.8 % / 14.4 %): the two
+abstentions at ±3 px are now correct and the worst runs improved; the median speed error rose (3.3 % / 5.6 %),
+the cost of the line-scan no longer trusting far, poorly resolved paint (the fix that stopped real footage reading
+false stops). Per-commit before/after sweeps: `results/eval_synthetic_*_{f94595f,3821c52,bf861bc,edcd207,781639c,bebe3d1}*`.
 
 Position error stays around 1–3.5 m out to 40 m and jumps to 2–14 m beyond 40 m (plots:
 `results/*_distance.png`). Method and per-clip detail: [samples/README.md](samples/README.md).
 
 ### Real-world (pending)
 
-No real-world accuracy number exists yet. The harness is ready (see Validation): own-speed error against KITTI
+On real footage so far (no ground truth, so these are outcomes, not accuracy): a single-view rear-end dashcam
+clip gives A at fault (follow_too_close), matching the uploader's own account; a TV-news composite of a centre-line
+crash is refused until cropped, and once cropped with the other vehicle tapped it abstains (insufficient evidence)
+because the reconstructed own speed is 45 % below the dashcam's burned-in GPS speed and the other vehicle's lateral
+position is ~2 m off. No real-world accuracy number exists yet. The harness is ready (see Validation): own-speed error against KITTI
 raw GPS/IMU and against an OBD-II speed log. Results will be written to `results/` with the git SHA they came
 from. Until then, treat the synthetic numbers as an upper bound on accuracy.
 
@@ -156,6 +165,16 @@ make eval    # end-to-end accuracy vs ground truth on the rendered samples
 - Needs visible lane markings for calibration; roads without dashes fall back to an assumed lens angle.
 - Light colour is reported only when the lamp is large enough to read; otherwise "not seen".
 - Texas statutes only.
+- Edited or broadcast videos with several views must be cropped to the road camera (suggested automatically from
+  panel edges and blurred side-fill); a top/bottom split-screen with no blur and no vertical border is not detected.
+- When more than one vehicle could be the other party, the user must tap it; it is auto-selected only when exactly
+  one is plausibly approaching.
+- The left-of-centre rule needs the user to say the lane's left line is the centre line; passing and obstructions
+  can't be seen in a two-vehicle reconstruction and only lower its confidence.
+- The line-scan speed cue ignores motion slower than ~7 mph (it can't tell it from image-fixed structure); slower
+  speeds come from feature tracking.
+- Burned-in speed / limit overlays are read with Apple Vision (macOS only); elsewhere they are ignored.
+- The camera-height prior depends on the user's vehicle type (car, SUV/pickup, box truck, semi).
 
 ## Layout
 
