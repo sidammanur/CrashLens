@@ -256,6 +256,9 @@ export interface Candidate {
   bbox: [number, number, number, number]
 }
 
+export interface CornerStatus { corner: string; snapped: boolean; reason: string | null; contrast: number | null; at: [number, number] }
+export interface CalibrationCheck { corners: CornerStatus[]; problems: string[] }
+
 export interface Candidates { impact_frame: number; candidates: Candidate[]; plausible: number[]; tap_required: boolean }
 
 export interface VideoInfo {
@@ -370,6 +373,7 @@ export interface ReconReport {
     max_disagreement: number
   } | null
   impact_gap_m?: number | null // footprint gap at the confirmed impact; > 2 m = reconstruction failure
+  corners?: CornerStatus[] // per calibration corner: snapped onto paint, or why not
 }
 
 export interface LightReadings {

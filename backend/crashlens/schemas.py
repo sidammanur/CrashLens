@@ -397,3 +397,4 @@ class ReconReport(BaseModel):
     # reconstructed own speed vs the dashcam's burned-in speed overlay (OCR), when the clip has one
     overlay_check: dict[str, Any] | None = None
     impact_gap_m: float | None = None  # footprint gap at the confirmed impact (> 2 m = reconstruction failure)
+    corners: list[dict[str, Any]] = Field(default_factory=list)  # per calibration corner: snapped onto paint, or why not

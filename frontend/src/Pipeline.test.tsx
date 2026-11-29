@@ -36,6 +36,7 @@ let hasDetections = true
 let calls: { method: string; url: string; body?: string }[]
 let layout: unknown = null
 let candidates: unknown = null
+let calCheck: unknown = null
 
 beforeEach(() => {
   window.history.replaceState({}, '', '/?case=abc123')
@@ -49,6 +50,7 @@ beforeEach(() => {
   calls = []
   layout = null
   candidates = null
+  calCheck = null
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
     calls.push({ method: init?.method ?? 'GET', url, body: init?.body as string | undefined })
@@ -58,6 +60,7 @@ beforeEach(() => {
     if (url.endsWith('/frames-info')) return json(frames)
     if (url.endsWith('/layout')) return layout ? json(layout) : json({ detail: 'x' }, 404)
     if (url.endsWith('/candidates')) return candidates ? json(candidates) : json({ detail: 'x' }, 404)
+    if (url.endsWith('/calibration/check')) return json(calCheck ?? { corners: [], problems: [] })
     if (url.endsWith('/reingest')) { stage = st('analyzing', 0); return json(stage) }
     if (url.endsWith('/impact')) { stage = st('extracting', 0); return json(stage) }
     if (url.endsWith('/detections')) return hasDetections ? json(detections) : json({ detail: 'x' }, 404)
@@ -138,6 +141,18 @@ describe('screen selection by status', () => {
     expect(body.length_m).toBe(12.19)
     expect(body.other).toEqual({ frame: 0, u: 120, v: 90 })
     expect(body.left_line).toBe('centre')
+  })
+
+  it('says which calibration corner did not snap to the paint, and why', async () => {
+    stage = st('awaiting_calibration', 100)
+    calCheck = { problems: [], corners: [
+      { corner: 'near-left', snapped: true, reason: null, contrast: 60, at: [0, 0] },
+      { corner: 'near-right', snapped: true, reason: null, contrast: 60, at: [0, 0] },
+      { corner: 'far-right', snapped: true, reason: null, contrast: 60, at: [0, 0] },
+      { corner: 'far-left', snapped: false, reason: 'no lane paint within 8 px of the click (contrast 11, needs 25)', contrast: 11, at: [0, 0] },
+    ] }
+    render(<App />)
+    expect(await screen.findByText(/Corner 4 \(far-left\) did not snap to the paint: no lane paint within 8 px/)).toBeInTheDocument()
   })
 
   it('with several plausible other vehicles, a tap is required and the suggestions are listed', async () => {

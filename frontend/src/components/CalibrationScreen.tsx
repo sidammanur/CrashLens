@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, BASE } from '../api'
-import type { Candidates, Detections, FramesManifest, OtherVehiclePick, Status } from '../types'
+import type { CalibrationCheck, Candidates, Detections, FramesManifest, OtherVehiclePick, Status } from '../types'
 
 const WIDTHS = [
   { m: 3.66, label: 'US highway or arterial, 12 ft (3.66 m)' },
@@ -45,6 +45,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   const [pick, setPick] = useState<OtherVehiclePick | null>(null)
   const [autoPicked, setAutoPicked] = useState(false)
   const [cands, setCands] = useState<Candidates | null>(null)
+  const [check, setCheck] = useState<CalibrationCheck | null>(null)
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const svg = useRef<SVGSVGElement | null>(null)
@@ -82,6 +83,15 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
       .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
     return () => { alive = false }
   }, [caseId])
+
+  useEffect(() => { // live feedback: which corners snap onto lane paint, and why not (debounced)
+    if (!points) return
+    const h = setTimeout(() => {
+      api.checkCalibration(caseId, { points, width_m: width, length_m: length, other: null, frame })
+        .then(setCheck).catch(() => setCheck(null))
+    }, 300)
+    return () => clearTimeout(h)
+  }, [caseId, points, frame, width, length])
 
   const toFrame = useCallback((clientX: number, clientY: number): Pt | null => {
     const el = svg.current
@@ -202,7 +212,8 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                 <g key={CORNERS[k]}>
                   <circle
                     cx={p[0]} cy={p[1]} r={dets.height / 55}
-                    fill="#fbbf24" stroke="#111827" strokeWidth={2} vectorEffect="non-scaling-stroke"
+                    fill="#fbbf24" stroke={check && check.corners[k] && !check.corners[k].snapped ? '#ef4444' : '#111827'}
+                    strokeWidth={check && check.corners[k] && !check.corners[k].snapped ? 4 : 2} vectorEffect="non-scaling-stroke"
                     className="cursor-grab focus:outline-none"
                     tabIndex={0}
                     role="slider"
@@ -277,6 +288,14 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
               </select>
               <span className="block text-xs text-slate-500">Without dashes, distances along the road rest on this. Positions across the road don't.</span>
             </label>
+          )}
+          {check && (check.problems.length > 0 || check.corners.some((c) => !c.snapped)) && (
+            <ul aria-label="Calibration corners" className="space-y-1 text-amber-200">
+              {check.problems.map((t) => <li key={t}>{t}</li>)}
+              {check.corners.filter((c) => !c.snapped).map((c) => (
+                <li key={c.corner}>Corner {CORNERS.indexOf(c.corner as typeof CORNERS[number]) + 1} ({c.corner}) did not snap to the paint: {c.reason}.</li>
+              ))}
+            </ul>
           )}
           {(() => {
             const notes: string[] = []
