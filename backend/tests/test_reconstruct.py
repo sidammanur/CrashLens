@@ -531,3 +531,14 @@ def test_lens_sensitivity_gives_a_speed_range_only_when_distances_rest_on_the_le
     assert width_only["depends_on_lens"] and width_only["penalty"] > 0
     dashes = rc.lens_sensitivity(pts, LANE, cam.w, cam.h_px, hfov_used=110.0, speed_ms=15.0, length_assumed=False)
     assert not dashes["depends_on_lens"] and dashes["penalty"] == 0 and dashes["speed_mph_range"] is None
+
+
+def test_corner_report_is_plain_json():
+    import json
+
+    gray = np.full((300, 600), 90, np.uint8)
+    gray[:, 198:203] = 230
+    gray[100:160, 198:203] = 90  # a dash end, so the vertical sub-pixel step runs
+    rep = rc.corner_report(gray, [(200.0, 97.0), (400.0, 250.0), (400.0, 120.0), (200.0, 120.0)])
+    json.dumps(rep)  # recon.json is written with the standard encoder
+    assert all(type(v) is float for c in rep for v in c["at"])

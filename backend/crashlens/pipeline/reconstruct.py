@@ -113,8 +113,8 @@ def snap_one(g: np.ndarray, u: float, v: float, win: int = 8) -> tuple[tuple[flo
             off = 0.5 * (a - d) / den if abs(den) > 1e-6 else 0.0
         v2 = vi - win + j + 1 + off
     if abs(u2 - u) <= win and abs(v2 - v) <= win:
-        return (u2, v2), True, None, contrast
-    return (float(u), float(v)), False, f"paint found but more than {win} px away, so the click was kept", contrast
+        return (float(u2), float(v2)), True, None, float(contrast)  # plain floats: the report is written as JSON
+    return (float(u), float(v)), False, f"paint found but more than {win} px away, so the click was kept", float(contrast)
 
 
 def snap_corners(gray: np.ndarray, points: Sequence[Sequence[float]], win: int = 8) -> tuple[list[tuple[float, float]], int]:
