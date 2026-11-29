@@ -27,6 +27,8 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
   const [location, setLocation] = useState<CaseMeta['location_type']>('intersection_signal')
   const [vehicle, setVehicle] = useState<'A' | 'B'>('A')
   const [vehicleType, setVehicleType] = useState<NonNullable<CaseMeta['vehicle_type']>>('car')
+  const [facing, setFacing] = useState<'front' | 'rear'>('front')
+  const [involved, setInvolved] = useState<'yes' | 'no'>('yes')
   const [description, setDescription] = useState('')
   const [limit, setLimit] = useState('')
   const [weather, setWeather] = useState('')
@@ -54,7 +56,7 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
     setError(null)
     setProgress(0)
     const fields: UploadFields = { location_type: location, user_vehicle: vehicle, description, posted_limit_mph: limit, weather, surface,
-                                   vehicle_type: vehicleType }
+                                   vehicle_type: vehicleType, camera_facing: facing, camera_car_involved: involved }
     try {
       const res = await uploadCase(file, fields, setProgress)
       setDone(res)
@@ -120,6 +122,20 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
               <option value="semi">Semi truck (tractor-trailer)</option>
             </select>
             <span className="block text-xs text-slate-500">Sets how high the camera can be (up to about 4 m in a truck cab).</span>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium">Which way does the camera face?</span>
+            <select className={field} value={facing} onChange={(e) => setFacing(e.target.value as 'front' | 'rear')}>
+              <option value="front">Forward, through the windshield</option>
+              <option value="rear">Backward, through the rear window (not supported yet)</option>
+            </select>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium">Was the camera car involved in the crash?</span>
+            <select className={field} value={involved} onChange={(e) => setInvolved(e.target.value as 'yes' | 'no')}>
+              <option value="yes">Yes</option>
+              <option value="no">No, it only filmed it (not supported yet)</option>
+            </select>
           </label>
           <label className="block space-y-1">
             <span className="text-sm font-medium">What happened, in your words?</span>

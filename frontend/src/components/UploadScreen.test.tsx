@@ -52,6 +52,7 @@ describe('UploadScreen', () => {
     expect(xhr.url).toBe('/api/cases')
     expect(Object.fromEntries([...xhr.body!.entries()].filter(([k]) => k !== 'video'))).toEqual({
       location_type: 'parking_lot', user_vehicle: 'B', description: 'rear ended', posted_limit_mph: '35', vehicle_type: 'semi',
+      camera_facing: 'front', camera_car_involved: 'yes',
     })
     expect((xhr.body!.get('video') as File).name).toBe('crash.mp4')
 
@@ -71,5 +72,15 @@ describe('UploadScreen', () => {
     FakeXHR.last.reply(400, { detail: 'Not a readable video: no decodable frames' })
     expect(await screen.findByRole('alert')).toHaveTextContent('400 Not a readable video')
     expect(screen.getByRole('button', { name: 'Upload and analyze' })).toBeEnabled()
+  })
+
+  it('sends a rear-facing camera answer and shows the refusal', async () => {
+    render(<UploadScreen onUploaded={vi.fn()} onOpen={vi.fn()} />)
+    pick(clip())
+    fireEvent.change(screen.getByLabelText('Which way does the camera face?'), { target: { value: 'rear' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Upload and analyze' }))
+    expect(FakeXHR.last.body!.get('camera_facing')).toBe('rear')
+    FakeXHR.last.reply(422, { detail: "Rear-facing camera footage isn't supported yet" })
+    expect(await screen.findByRole('alert')).toHaveTextContent("Rear-facing camera footage isn't supported yet")
   })
 })

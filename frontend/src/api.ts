@@ -42,6 +42,8 @@ export interface UploadFields {
   weather?: string
   surface?: 'dry' | 'wet' | ''
   vehicle_type?: CaseMeta['vehicle_type']
+  camera_facing?: 'front' | 'rear'
+  camera_car_involved?: 'yes' | 'no'
 }
 
 type UploadBody = { detail?: unknown } & Partial<UploadResponse>
