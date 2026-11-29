@@ -666,35 +666,86 @@ def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: i
     return poses_hi[idx], good, len(steps)
 
 
+SPEED_MAX_MS = 60.0  # fitted speed range 0-60 m/s (134 mph)
+SPEED_RES_MS = 0.05  # speed levels of the fit
+ACCEL_MAX_MS2 = 10.0  # ~1 g: the fitted speed can't change faster than this between steps
+READING_CAP_MS = 2.5  # a reading further than this from the fitted speed costs no more (robust to outliers)
+
+
+def robust_speed(readings_ms: np.ndarray, fps: float, reset: set[int] | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """Forward speed per step (m/s) that best explains the readings under a physical limit on acceleration.
+
+    Global fit (dynamic programming over speed levels): minimise the sum of truncated absolute errors to the
+    readings, with |speed change| <= ACCEL_MAX_MS2 * dt between steps. Every reading costs at most
+    READING_CAP_MS, so a run of spurious zeros can only pull the speed down if zeros outnumber the real readings
+    over the time it would take to brake to zero and back at 1 g; no reading "seeds" the estimate, so the order
+    of good and bad readings doesn't matter. NaN = no reading. `reset` = step indices where any jump is allowed
+    (after the impact jolt the speed can legitimately change faster than 1 g). Returns (speed per step,
+    mask of readings consistent with it)."""
+    r = np.asarray(readings_ms, float)
+    n = len(r)
+    levels = np.arange(0.0, SPEED_MAX_MS + 1e-9, SPEED_RES_MS)
+    k = max(1, int(math.ceil(ACCEL_MAX_MS2 / fps / SPEED_RES_MS)))
+    tie = 1e-4  # per level of change: among equally good paths, prefer the smoothest (fills gaps flat)
+
+    def emit(x: float) -> np.ndarray:
+        return np.zeros_like(levels) if not np.isfinite(x) else np.minimum(np.abs(levels - max(0.0, x)), READING_CAP_MS)
+
+    cost = emit(r[0])
+    back = np.zeros((n, len(levels)), np.int32)
+    idx = np.arange(len(levels))
+    for i in range(1, n):
+        if reset and i in reset:
+            j = int(np.argmin(cost))
+            back[i] = j
+            cost = cost[j] + emit(r[i])
+            continue
+        best = np.full_like(cost, np.inf)
+        arg = idx.copy()
+        for sft in range(-k, k + 1):  # predecessor level = level + sft
+            src = np.roll(cost, -sft) + tie * abs(sft)
+            if sft > 0:
+                src[-sft:] = np.inf
+            elif sft < 0:
+                src[:-sft] = np.inf
+            better = src < best
+            best[better] = src[better]
+            arg[better] = idx[better] + sft
+        back[i] = arg
+        cost = best + emit(r[i])
+    path = np.zeros(n, np.int32)
+    path[-1] = int(np.argmin(cost))
+    for i in range(n - 1, 0, -1):
+        path[i - 1] = back[i, path[i]]
+    v = levels[path]
+    with np.errstate(invalid="ignore"):
+        consistent = np.isfinite(r) & (np.abs(r - v) <= np.maximum(0.15 * v, 0.5))
+    return v, consistent
+
+
 def integrate_ego(steps: list[EgoStep], fps: float, skip: set[int] | None = None) -> tuple[np.ndarray, int]:
-    """Per-frame camera pose [x, y, psi] (psi = heading of the car's forward axis). Outliers go to the local
-    median, physically implausible steps are dropped, and gaps follow the recent speed trend.
-    Returns poses and the count of good steps."""
+    """Per-frame camera pose [x, y, psi] (psi = heading of the car's forward axis). Forward motion comes from a
+    global fit with bounded acceleration (robust_speed); sideways-slip and yaw outliers go to the local median and
+    physically implausible steps are dropped. Returns poses and the count of good steps (forward readings
+    consistent with the fitted speed)."""
     n = len(steps)
     fwd = np.array([s.d[1] if s.ok and s.fwd_ok else np.nan for s in steps])
     lat = np.array([s.d[0] if s.ok else np.nan for s in steps])
     yaw = np.array([s.dtheta if s.ok else np.nan for s in steps])
-    for i in skip or ():
+    skip = set(skip or ())
+    for i in skip:
         if 0 <= i < n:
             fwd[i] = lat[i] = yaw[i] = np.nan
-    ok = int(np.isfinite(fwd).sum())
-    if ok == 0:
+    if int(np.isfinite(fwd).sum()) == 0:
         raise ReconstructionError("Could not measure the camera car's motion (no road texture tracked between frames).")
-    fwd = _hampel(fwd, floor=0.25)
+    dt = 1.0 / fps
+    with np.errstate(invalid="ignore"):
+        fwd[fwd < -0.5 * dt] = np.nan  # no reversing at road speed
+    reset = {i + 1 for i in skip if 0 <= i + 1 < n and (i + 1) not in skip}  # first step after the impact jolt
+    v, consistent = robust_speed(fwd * fps, fps, reset=reset)
+    ok = int(consistent.sum())
     lat = _hampel(lat, floor=0.08)
     yaw = _hampel(yaw, floor=math.radians(0.8))
-    # Physical plausibility: no reversing at road speed, and no speed change above ~1.2 g between steps.
-    dt = 1.0 / fps
-    max_jump = 12.0 * dt * dt  # metres-per-step change allowed per step
-    ref: list[float] = []
-    for i in range(n):
-        if not np.isfinite(fwd[i]):
-            continue
-        noise = 0.2  # m per step (2 m/s): normal step-to-step measurement scatter
-        if fwd[i] < -0.5 * dt or (ref and abs(fwd[i] - float(np.median(ref[-5:]))) > max_jump * 3 + noise):
-            fwd[i] = lat[i] = yaw[i] = np.nan
-            continue
-        ref.append(float(fwd[i]))
     # Yaw and sideways slip: a car at road speed turns at most ~25 deg/s and barely slips sideways; a step that
     # breaks that (a vehicle or its shadow dragging the road alignment) is dropped rather than integrated.
     max_yaw = math.radians(25.0) * dt
@@ -707,26 +758,7 @@ def integrate_ego(steps: list[EgoStep], fps: float, skip: set[int] | None = None
             yaw[i] = lat[i] = np.nan
             continue
         yref.append(float(yaw[i]))
-    ok = int(np.isfinite(fwd).sum())
-    good = np.isfinite(fwd)
-    first = int(np.argmax(good))
-    for arr in (fwd, lat, yaw):
-        fin = np.isfinite(arr)
-        if fin.any():
-            f0 = int(np.argmax(fin))
-            arr[:f0] = arr[f0]
-    # Gaps: forward motion follows the recent trend (a car braking into a crash keeps braking). Interpolating toward
-    # values *after* a gap would blend in the post-impact motion.
-    for i in range(first + 1, n):
-        if np.isfinite(fwd[i]):
-            continue
-        hist = [j for j in range(max(0, i - 8), i) if good[j]][-6:]
-        if len(hist) >= 3:
-            slope, icpt = np.polyfit(hist, fwd[hist], 1)
-            slope = float(np.clip(slope, -max_jump, max_jump))
-            fwd[i] = max(0.0, float(fwd[i - 1]) + slope)
-        else:
-            fwd[i] = fwd[i - 1]
+    fwd = v * dt  # fitted forward motion per step (gaps filled by the fit)
     # Sideways slip and yaw gaps: the median of the recent good steps (holding one stray value would keep turning).
     for arr in (lat, yaw):
         good_a = np.isfinite(arr)
