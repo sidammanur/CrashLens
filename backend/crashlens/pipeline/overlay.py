@@ -171,3 +171,17 @@ def check(overlay: dict | None, track_t: np.ndarray, track_speed_ms: np.ndarray,
     return {"overlay_mph_median": round(o, 1), "reconstructed_mph_median": round(r, 1), "readings": len(pts),
             "disagreement": None if dis is None else round(dis, 3),
             "flagged": bool(dis is not None and dis > max_disagree), "max_disagreement": max_disagree}
+
+
+SCALE_LIMITS = (0.5, 2.0)
+
+
+def scale_factor(overlay: dict | None, track_t: np.ndarray, track_speed_ms: np.ndarray, t_end: float) -> float | None:
+    """Opt-in "scale calibrated from overlay speed": the factor that makes the reconstructed own speed match the
+    overlay (overlay median / reconstructed median before t_end). None without >= 3 readings or outside
+    SCALE_LIMITS (a factor that large means something other than the rectangle's length is wrong)."""
+    c = check(overlay, track_t, track_speed_ms, t_end)
+    if c is None or c["reconstructed_mph_median"] <= 1:
+        return None
+    k = c["overlay_mph_median"] / c["reconstructed_mph_median"]
+    return round(k, 4) if SCALE_LIMITS[0] <= k <= SCALE_LIMITS[1] else None

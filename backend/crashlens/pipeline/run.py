@@ -137,19 +137,37 @@ def reconstruct_and_judge(case_dir: Path) -> None:
 
         ov = read_overlay(case_dir, manifest, meta.evidence_sha256)
 
-        with timed(case_dir, "reconstruct"):
-            rec = reconstruct(
+        def run_recon(length_m: float):
+            return reconstruct(
                 case_id=meta.case_id, sha=meta.evidence_sha256, location_type=meta.location_type, fps=manifest.fps,
                 clip_start_s=manifest.clip_start_s, impact_t_clip=manifest.impact_t_clip,
                 frame_paths=[case_dir / manifest.dir / f.file for f in manifest.frames], dets=dets,
-                points=calib.points, width_m=calib.width_m, length_m=calib.length_m,
+                points=calib.points, width_m=calib.width_m, length_m=length_m,
                 tap=(calib.other.frame, calib.other.u, calib.other.v) if calib.other else None,
                 calib_frame=calib.frame, progress=progress,
                 static_mask=_load_mask(case_dir), length_assumed=calib.mode == "width_only", hfov_deg=calib.hfov_deg,
-                video_path=_original(case_dir), src_fps=manifest.source_fps, crop=crop, left_line=calib.left_line, vehicle_type=meta.vehicle_type,
+                video_path=_original(case_dir), src_fps=manifest.source_fps, crop=crop, left_line=calib.left_line,
+                vehicle_type=meta.vehicle_type,
             )
+
+        with timed(case_dir, "reconstruct"):
+            rec = run_recon(calib.length_m)
+            scale = None
+            if calib.scale_from_overlay:  # opt-in: the overlay speed becomes calibration
+                scale = overlay_scale(rec.scene, ov)
+                if scale is not None:
+                    rec = run_recon(calib.length_m * scale)
+        rep = apply_overlay_check(rec.report, rec.scene, ov, calibrated=scale is not None)
+        if calib.scale_from_overlay:
+            rep["scale_from_overlay"] = {"factor": scale, "applied": scale is not None}
+            rep["warnings"] = [*rep["warnings"], (
+                f"Scale calibrated from overlay speed: distances along the road were multiplied by {scale:.2f} so the "
+                "camera car's speed matches the dashcam's own speed display. The overlay is calibration here, not a check."
+                if scale is not None else
+                "Scale from overlay speed was requested but not applied: fewer than 3 overlay readings, or the factor "
+                "needed was outside 0.5-2 (then something other than the rectangle's length is wrong).")]
         scene = Scene.model_validate(rec.scene)
-        report = ReconReport.model_validate(apply_overlay_check(rec.report, rec.scene, ov))
+        report = ReconReport.model_validate(rep)
         write_status(case_dir, "judging", 0, "Extracting facts and applying the rules")
         with timed(case_dir, "facts"):
             facts = facts_stage.extract(scene.model_dump(), meta, report.model_dump(), rec.light_states, overlay=ov)
@@ -208,7 +226,17 @@ def original_frames(case_dir: Path, times: list[tuple[float, float]], fps: float
     return out
 
 
-def apply_overlay_check(report: dict, scene: dict, ov: dict) -> dict:
+def overlay_scale(scene: dict, ov: dict) -> float | None:
+    import numpy as np
+
+    from . import overlay
+
+    track = scene["vehicles"][0]["track"]
+    return overlay.scale_factor(ov, np.array([p["t"] for p in track]), np.array([p["speed"] for p in track]),
+                                float(scene["impact"]["t"]) - 0.3)
+
+
+def apply_overlay_check(report: dict, scene: dict, ov: dict, calibrated: bool = False) -> dict:
     """Validate the reconstructed own speed against the overlay; a disagreement over 15 % is a warning and costs
     confidence (every distance and speed in the reconstruction shares the same scale)."""
     import numpy as np
@@ -219,6 +247,8 @@ def apply_overlay_check(report: dict, scene: dict, ov: dict) -> dict:
     t = np.array([p["t"] for p in track])
     sp = np.array([p["speed"] for p in track])
     chk = overlay.check(ov, t, sp, float(scene["impact"]["t"]) - 0.3)
+    if chk is not None and calibrated:  # the overlay set the scale: it can't also validate it
+        chk = {**chk, "used_for_calibration": True, "flagged": False}
     out = {**report, "overlay_check": chk}
     if chk and chk["flagged"]:
         out["warnings"] = [*report["warnings"],

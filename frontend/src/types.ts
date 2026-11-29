@@ -341,6 +341,7 @@ export interface CalibrationRequest {
   mode?: 'dashes' | 'width_only'
   hfov_deg?: number
   left_line?: 'lane' | 'centre' | 'unknown' // what the left line of the user's lane is
+  scale_from_overlay?: boolean // opt-in: distances rescaled from the dashcam's speed overlay
 }
 
 export interface Calibration extends CalibrationRequest {
@@ -375,6 +376,7 @@ export interface ReconReport {
   impact_gap_m?: number | null // footprint gap at the confirmed impact; > 2 m = reconstruction failure
   corners?: CornerStatus[] // per calibration corner: snapped onto paint, or why not
   lens_sensitivity?: { depends_on_lens: boolean; speed_mph_range: [number, number] | null; penalty: number; text: string } | null
+  scale_from_overlay?: { factor: number | null; applied: boolean } | null
 }
 
 export interface LightReadings {
