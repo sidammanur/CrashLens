@@ -40,6 +40,16 @@ class Tracks:
     def get(self, actor: Actor, key: str) -> np.ndarray:
         return _arr(self.v[actor]["track"], key)
 
+    def usable(self, actor: Actor) -> np.ndarray:
+        """Samples a fact may use: measured, or interpolated across a short gap (scenes without sample types:
+        all of them)."""
+        return np.array([p.get("kind") in (None, "measured", "interpolated") for p in self.v[actor]["track"]])
+
+    def kinds(self, actor: Actor, t0: float, t1: float) -> dict[str, int]:
+        t = self.get(actor, "t")
+        sel = [p.get("kind") or "measured" for p, tt in zip(self.v[actor]["track"], t) if t0 - 1e-9 <= tt <= t1 + 1e-9]
+        return {k: sel.count(k) for k in ("measured", "interpolated", "assumed")}
+
     def at(self, actor: Actor, key: str, t: float) -> float:
         return float(np.interp(t, self.get(actor, "t"), self.get(actor, key)))
 
@@ -154,6 +164,39 @@ class _Ids:
         return f"F{self.n}"
 
 
+MIN_USABLE = 1.0  # every sample a fact uses must be measured or short-gap (never assumed)
+
+
+def only_measured(facts: list[Fact], tr: "Tracks") -> list[Fact]:
+    """Drop facts that rest on assumed samples (outside the measured span, long gaps, the post-impact model) and
+    stamp every kept fact with its window and the sample types in it. A speed read from the dashcam's own overlay
+    doesn't come from the track and is kept as is."""
+    out = []
+    for f in facts:
+        if f.evidence.get("method", "").startswith("dashcam's burned-in"):
+            out.append(f)
+            continue
+        fr = f.evidence.get("frames") or []
+        if not fr:
+            out.append(f)
+            continue
+        # The contact itself is never measured (the camera is jolted, boxes merge): judge the window up to the actor's
+        # last usable sample before contact when that is within 0.3 s of it; a longer unmeasured stretch counts.
+        t0, t1 = min(fr) / 10, max(fr) / 10
+        tt, ok = tr.get(f.actor, "t"), tr.usable(f.actor)
+        last = tt[ok & (tt <= tr.t_imp + 1e-9)]
+        if len(last) and tr.t_imp - last[-1] <= 0.3 + 1e-6:
+            t1 = min(t1, float(last[-1]))
+        k = tr.kinds(f.actor, t0, t1)
+        total = sum(k.values())
+        if total and (k["measured"] + k["interpolated"]) / total < MIN_USABLE:
+            continue
+        ev = {**f.evidence, "window_s": f.evidence.get("window_s", [round(t0, 2), round(t1, 2)]),
+              "samples": f.evidence.get("samples", k)}
+        out.append(f.model_copy(update={"evidence": ev}))
+    return out
+
+
 OVER_LINE_M = 0.3  # a footprint this far over the centre line counts as over (a wheel across the line)
 # Exceptions in § 545.051 lower the confidence instead of being ignored. Passing ((a)(1), § 545.053) and an
 # obstruction ((a)(2)) can't be seen when only the two vehicles involved are reconstructed: a fixed discount, and
@@ -164,6 +207,12 @@ EXC_OBSTRUCTION_NOT_ASSESSED = 0.9
 EXC_LEFT_TURN_POSSIBLE = 0.5
 
 
+def used_kinds(track: list[dict], used: np.ndarray) -> dict[str, int]:
+    """Sample types of exactly the samples a fact used."""
+    sel = [p.get("kind") or "measured" for p, u in zip(track, used) if u]
+    return {k: sel.count(k) for k in ("measured", "interpolated", "assumed")}
+
+
 def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: float) -> list[Fact]:
     """Per vehicle: how far its footprint reached into the opposing half, for how long, and at the impact."""
     out = []
@@ -172,13 +221,14 @@ def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: fl
         actor = veh["id"]
         L, W = veh["size"]
         t, x, h, sg = tr.get(actor, "t"), tr.get(actor, "x"), tr.get(actor, "heading"), tr.get(actor, "sigma")
-        win = (t >= t_imp - 3.0) & (t <= t_imp)
+        win = (t >= t_imp - 3.0) & (t <= t_imp) & tr.usable(actor)  # never assumed samples
         if win.sum() < 3:
             continue
         north = float(np.mean(np.sin(h[win]))) > 0  # direction of travel along the road axis
         half_x = np.abs(np.cos(h)) * L / 2 + np.abs(np.sin(h)) * W / 2  # lateral half-extent of the footprint
         over = (centre - (x - half_x)) if north else ((x + half_x) - centre)  # metres into the opposing half
-        k = int(np.nonzero(t <= t_imp)[0][-1])
+        k = int(np.nonzero(win)[0][-1])  # the last usable sample before the impact
+        at_impact = t_imp - float(t[k]) <= 0.3 + 1e-6  # only then does it say where the vehicle was at the impact
         dt = float(np.median(np.diff(t))) if len(t) > 1 else 0.1
         sig = max(float(sg[k]), 0.3)
         p_over = 0.5 * (1 + math.erf(float(over[k]) / (sig * math.sqrt(2))))  # chance the footprint really was over
@@ -197,15 +247,19 @@ def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: fl
         ts = [i for i in np.nonzero(win)[0][::max(1, int(round(0.5 / dt)))]]
         out.append(Fact(
             id=nid(), actor=actor, type="left_of_center", t=round(float(t_imp), 2),
-            value={"over_at_impact": bool(over[k] > OVER_LINE_M), "over_at_impact_m": round(float(over[k]), 2),
+            value={"over_at_impact": bool(at_impact and over[k] > OVER_LINE_M), "over_at_impact_m": round(float(over[k]), 2),
+                   "measured_at_s": round(float(t[k]), 2),
                    "max_over_m": round(float(over[win].max()), 2),
                    "over_duration_s": round(float((over[win] > OVER_LINE_M).sum()) * dt, 1),
                    "direction": "same as the camera car" if north else "opposite to the camera car",
                    "lateral_sigma_m": round(float(sg[k]), 2), "exceptions": exceptions,
                    "timeline": [[round(float(t[i]), 2), round(float(over[i]), 2)] for i in ts]},
             confidence=round(float(np.clip(track_confidence(tr, actor, t_imp - 3.0, t_imp, base) * p_over * factor, 0, 1)), 3),
-            evidence={"frames": tr.frames(t_imp - 3.0, t_imp),
-                      "method": "footprint's lateral reach past the user-confirmed centre line, 3 s before impact"},
+            evidence={"frames": tr.frames(float(t[win][0]), float(t[k])),
+                      "method": f"footprint's lateral reach past the user-confirmed centre line; measured or short-gap "
+                                f"samples only, the last at {t[k]:.2f} s ({t_imp - t[k]:.2f} s before the impact)",
+                      "window_s": [round(float(t[win][0]), 2), round(float(t[k]), 2)],
+                      "samples": used_kinds(veh["track"], win)},
         ))
     return out
 
@@ -455,4 +509,4 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
         confidence=round(min(0.95, base + 0.05), 2),
         evidence={"frames": tr.frames(t_imp - 0.2, t_imp + 0.2), "method": "first overlap of the two footprints"},
     ))
-    return facts
+    return only_measured(facts, tr)

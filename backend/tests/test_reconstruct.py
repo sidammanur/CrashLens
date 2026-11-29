@@ -623,3 +623,80 @@ def test_a_third_vehicle_in_near_contact_at_the_impact_is_flagged():
     assert rc.near_contact_vehicles({9: [(0.2, 2.6), (0.1, 2.2), (0.0, 1.8)]}, b) == [9]  # right in front of A
     assert rc.near_contact_vehicles({9: [(5.2, 6.0), (5.2, 5.0), (5.2, 4.0)]}, b) == []  # a lane over: not involved
     assert rc.near_contact_vehicles({9: [(0.3, 25.0), (0.3, 24.0), (0.3, 23.0)]}, b) == []  # far ahead
+
+
+# ---------------------------------------------------------------- T-01 / T-02: never invent motion and present it as measured
+def _late_case(tmp_path, first_seen: int = 0, gap: tuple[int, int] | None = None):
+    """Oncoming B in the left lane (straight, no lateral motion); boxes only from frame first_seen on, and none in
+    `gap` (a mid-track occlusion)."""
+    rec, seen = None, None
+    cam, tex = Cam(), texture()
+    n, fps = 30, 10
+    a_poses = _drive(n, 14.0)
+    b = [(-LANE / 2, 70.0 - 10.0 * k / fps, -math.pi / 2) for k in range(n)]
+    paths = write_frames(tmp_path, cam, a_poses, tex)
+    frames = []
+    for k in range(n):
+        objs = []
+        hidden = k < first_seen or (gap is not None and gap[0] <= k < gap[1])
+        if not hidden and b[k][1] - a_poses[k][1] > 6:
+            x1, y1, x2, y2 = cam.bbox(a_poses[k], *b[k])
+            if x1 > 2 and x2 < cam.w - 3 and y2 < cam.h_px - 3:
+                objs.append(DetObject(track=7, cls="car", bbox=(x1, y1, x2, y2), conf=0.9))
+        frames.append(DetFrame(i=k, t=k / fps, objects=objs))
+    seen = [f.i for f in frames if f.objects]
+    dets = Detections(evidence_sha256="0" * 64, fps=fps, width=cam.w, height=cam.h_px, model="s", frames=frames,
+                      tracks=[TrackSummary(track=7, cls="car", first=seen[0], last=seen[-1], n=len(seen), mean_conf=0.9)])
+    box = next(o.bbox for o in dets.frames[seen[0]].objects)
+    rec = rc.reconstruct(case_id="t", sha="0" * 64, location_type="multilane_road", fps=fps, clip_start_s=0.0,
+                         impact_t_clip=2.8, frame_paths=paths, dets=dets, points=lane_rect_clicks(cam, a_poses[0]),
+                         width_m=LANE, length_m=CYCLE, tap=(seen[0], (box[0] + box[2]) / 2, (box[1] + box[3]) / 2),
+                         left_line="centre")
+    return rec, seen
+
+
+def test_a_late_vehicle_is_not_drawn_moving_sideways_before_it_is_seen(tmp_path):
+    rec, seen = _late_case(tmp_path, first_seen=14)
+    b = rec.scene["vehicles"][1]["track"]
+    t_first = seen[0] / 10
+    before = [p for p in b if p["t"] < t_first - 1e-6]
+    first = next(p for p in b if abs(p["t"] - t_first) < 1e-6)
+    assert before and all(p["kind"] == "assumed" for p in before)
+    assert max(abs(p["x"] - first["x"]) for p in before) < 0.05  # lane-following prior: no diagonal
+    assert all(math.cos(abs(p["heading"]) - math.pi / 2) > 0.99 for p in before)  # heading along the road
+    assert first["kind"] == "measured"
+
+
+def test_a_mid_track_gap_stays_between_its_measurements_and_is_typed(tmp_path):
+    rec, seen = _late_case(tmp_path, gap=(10, 19))
+    b = rec.scene["vehicles"][1]["track"]
+    lo = next(p for p in b if abs(p["t"] - 0.9) < 1e-6)
+    hi = next(p for p in b if abs(p["t"] - 1.9) < 1e-6)
+    inside = [p for p in b if 0.95 < p["t"] < 1.85]
+    assert all(p["kind"] == "assumed" for p in inside)  # 0.9 s gap: longer than 0.3 s
+    xs = [p["x"] for p in inside]
+    assert min(lo["x"], hi["x"]) - 0.3 <= min(xs) and max(xs) <= max(lo["x"], hi["x"]) + 0.3  # no overshoot / diagonal
+
+
+def test_trajectories_are_not_warped_to_make_footprints_touch(tmp_path):
+    rec, seen = _late_case(tmp_path)  # B passes in the other lane: the footprints never touch
+    assert rec.report["impact_gap_m"] > 1.0
+    b = rec.scene["vehicles"][1]["track"]
+    last = max(seen[-1], 0) / 10
+    p0 = next(p for p in b if abs(p["t"] - last) < 1e-6)
+    assert p0["x"] == pytest.approx(-LANE + rec.scene["vehicles"][0]["track"][0]["x"], abs=1.2)  # still one lane left
+
+
+def test_sample_kinds_interpolate_short_gaps_and_the_last_moments_before_contact_only():
+    m = [False] * 3 + [True] * 4 + [False] * 2 + [True] * 3 + [False] * 5 + [True] * 3 + [False] * 2 + [False] * 3
+    k = rc.sample_kinds(m, 10, contact=22)
+    assert k[:3] == ["assumed"] * 3  # before the first measurement
+    assert k[7:9] == ["interpolated"] * 2  # 0.2 s gap
+    assert k[12:17] == ["assumed"] * 5  # 0.5 s gap
+    assert k[20:22] == ["interpolated"] * 2 and k[22:] == ["assumed"] * 3  # 0.2 s before contact; contact and after
+
+
+def test_readings_after_the_crash_do_not_hide_the_gap_before_contact():
+    m = [True] * 8 + [False, False] + [False] + [True] * 5  # measured again after the contact at frame 10
+    k = rc.sample_kinds(m, 10, contact=10)
+    assert k[8:10] == ["interpolated", "interpolated"] and k[10] == "assumed"

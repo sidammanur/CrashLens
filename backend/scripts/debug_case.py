@@ -156,8 +156,8 @@ class Taps:
             return w
 
         def solve(orig):
-            def w(H, width, height):
-                cam = orig(H, width, height)
+            def w(H, width, height, *a, **k):
+                cam = orig(H, width, height, *a, **k)
                 d["cam"] = cam
                 return cam
             return w

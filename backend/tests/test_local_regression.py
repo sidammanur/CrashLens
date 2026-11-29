@@ -72,3 +72,32 @@ def test_cropped_with_the_pickup_as_b_never_blames_a(real_detector):
     assert ("left_of_center", "A") not in fired  # A stayed in its lane
     if v["split"]:
         assert v["split"]["A"] < 0.5, (v["split"], fired)  # B over the centre line, or abstain: never A at fault
+
+
+CASE2 = Path(__file__).resolve().parents[1] / "data" / "cases" / "9dcb2c13cac3"  # the user's recalibration of the clip
+
+
+@pytest.mark.skipif(not (CASE2 / "original.mp4").is_file(), reason="local footage regression")
+def test_recalibrated_bridge_case_draws_no_invented_start_and_judges_on_measured_samples(tmp_path, real_detector):
+    import json
+    import shutil
+
+    from crashlens import known_clips, store
+    from crashlens.pipeline import run
+
+    store.DATA_DIR = tmp_path
+    known_clips.build = lambda *a, **k: None
+    dst = tmp_path / "cases" / CASE2.name
+    shutil.copytree(CASE2, dst, ignore=shutil.ignore_patterns("debug"))
+    for f in ("scene.json", "facts.json", "recon.json"):
+        (dst / f).unlink(missing_ok=True)
+    run.reconstruct_and_judge(dst)
+    assert json.loads((dst / "status.json").read_text())["stage"] == "done"
+    scene = json.loads((dst / "scene.json").read_text())
+    b = scene["vehicles"][1]["track"]
+    first = next(p for p in b if p["kind"] == "measured")
+    before = [p for p in b if p["t"] < first["t"]]
+    assert all(abs(p["x"] - first["x"]) < 0.05 for p in before), "B must not slide in sideways from off the road"
+    for f in json.loads((dst / "facts.json").read_text()):
+        s = f["evidence"].get("samples")
+        assert s is None or s.get("assumed", 0) == 0, (f["type"], f["actor"], s)
