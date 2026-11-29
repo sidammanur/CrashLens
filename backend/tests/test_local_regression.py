@@ -1,0 +1,72 @@
+"""Regression cases on real footage that is never committed (the WHAS11 bridge clip, case 93f4f89d95d1).
+
+Run with `make test-local` (CRASHLENS_LOCAL=1); skipped when the footage isn't on this machine. They run the real
+detector and the whole pipeline (~1-2 minutes).
+"""
+
+import os
+import shutil
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from crashlens.pipeline import perception
+
+REAL_DETECTOR = perception.DETECTOR  # captured before conftest swaps in the empty detector
+CASE = Path(__file__).resolve().parents[1] / "data" / "cases" / "93f4f89d95d1"
+IMPACT_T = 5.718  # confirmed impact (source seconds)
+ROAD = {"x": 320, "y": 360, "w": 640, "h": 360}  # the road camera's panel
+CLICKS = [[543.46, 666.98], [736.84, 666.54], [663.10, 515.18], [613.34, 518.84]]  # the user's clicks (full frame)
+PICKUP_TAP = {"frame": 48, "u": 228.0, "v": 188.0}  # centre of the blue pickup on frame 48, crop coordinates
+
+pytestmark = pytest.mark.skipif(not (os.environ.get("CRASHLENS_LOCAL") and (CASE / "original.mp4").is_file()),
+                                reason="local footage regression (make test-local)")
+
+
+@pytest.fixture
+def real_detector(monkeypatch):
+    monkeypatch.setattr(perception, "DETECTOR", REAL_DETECTOR)
+
+
+def _upload(client) -> str:
+    with open(CASE / "original.mp4", "rb") as fh:
+        r = client.post("/cases", files={"video": ("original.mp4", fh, "video/mp4")},
+                        data={"location_type": "multilane_road", "user_vehicle": "A"})
+    r.raise_for_status()
+    return r.json()["case_id"]
+
+
+def test_uncropped_broadcast_is_refused_with_the_layout_reason(tmp_path):
+    from crashlens.pipeline import layout, run
+
+    client = TestClient(__import__("crashlens.api", fromlist=["app"]).app)
+    case = _upload(client)
+    r = client.post(f"/cases/{case}/impact", json={"t": IMPACT_T})
+    assert r.status_code == 422 and "multi-view broadcast layout" in r.json()["detail"]
+    assert "Crop to the road camera" in r.json()["detail"]
+    # the case analysed before layout detection existed: reconstruction refuses instead of using the composite
+    old = tmp_path / "old"
+    shutil.copytree(CASE, old, ignore=shutil.ignore_patterns("debug", "layout.json"))
+    run.reconstruct_and_judge(old)
+    st = (old / "status.json").read_text()
+    assert layout.REFUSAL.split(" (")[0] in st and "multi-view broadcast layout" in st
+
+
+def test_cropped_with_the_pickup_as_b_never_blames_a(real_detector):
+    client = TestClient(__import__("crashlens.api", fromlist=["app"]).app)
+    case = _upload(client)
+    assert client.post(f"/cases/{case}/impact", json={"t": IMPACT_T, "road_view": ROAD}).status_code == 200
+    assert client.get(f"/cases/{case}/status").json()["stage"] == "awaiting_calibration"
+    pts = [[u - ROAD["x"], v - ROAD["y"]] for u, v in CLICKS]
+    r = client.post(f"/cases/{case}/calibration", json={"points": pts, "width_m": 3.66, "length_m": 12.19, "other": PICKUP_TAP})
+    assert r.status_code == 200, r.text
+    st = client.get(f"/cases/{case}/status").json()
+    assert st["stage"] in ("done", "failed"), st
+    if st["stage"] == "failed":
+        return  # refusing is acceptable; blaming A is not
+    v = client.get(f"/cases/{case}/verdict").json()
+    fired = {(f["rule_id"], f["charges"]) for f in v["fired_rules"]}
+    assert ("follow_too_close", "A") not in fired  # the crop experiment's wrong verdict must never come back
+    if v["split"]:
+        assert v["split"]["A"] < 0.5, (v["split"], fired)  # B over the centre line, or abstain: never A at fault

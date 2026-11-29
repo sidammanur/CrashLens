@@ -55,6 +55,7 @@ def run_extract(case_dir: Path, sink=None, final_status: bool = True) -> bool:
             find_original(case_dir), vinfo.fps, vinfo.frame_count, src_times, out,
             on_progress=lambda f: write_status(case_dir, "extracting", 100 * f, "Extracting frames at 10 fps"),
             keep=keep,
+            crop=None if impact.road_view is None else (impact.road_view.x, impact.road_view.y, impact.road_view.w, impact.road_view.h),
         )
         manifest = FramesManifest(
             evidence_sha256=vinfo.evidence_sha256, fps=video.OUT_FPS, clip_start_s=round(start, 4),

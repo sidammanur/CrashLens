@@ -457,7 +457,13 @@ def detect(case_dir: Path, detector: Detector | None = None, stream: Iterable | 
         mask, hood_row = static_mask(sample)
         cv2.imwrite(str(case_dir / "static_mask.png"), mask)
         drop_static_boxes(raw_frames, mask, hood_row)
-    frames = clean_tracks(raw_frames, vinfo.width)
+    # The analysed frames' own size: a road-camera crop of an edited / broadcast video is smaller than the source.
+    if sample:
+        fh, fw = sample[0].shape[:2]
+    else:
+        first = mem[0] if mem is not None and mem else cv2.imread(str(paths[0])) if paths else None
+        fh, fw = first.shape[:2] if first is not None else (vinfo.height, vinfo.width)
+    frames = clean_tracks(raw_frames, fw)
 
     # Traffic-light colour per box, then a vote along each light's track.
     lights: dict[int, list[DetObject]] = defaultdict(list)
@@ -478,7 +484,7 @@ def detect(case_dir: Path, detector: Detector | None = None, stream: Iterable | 
                 o.state = s  # type: ignore[assignment]
 
     return Detections(
-        evidence_sha256=vinfo.evidence_sha256, fps=manifest.fps, width=vinfo.width, height=vinfo.height,
+        evidence_sha256=vinfo.evidence_sha256, fps=manifest.fps, width=fw, height=fh,
         model=MODEL_NAME if det is yolo_detector else getattr(det, "__name__", "custom"),
         frames=[DetFrame(i=f.i, t=f.t, objects=objs) for f, objs in zip(manifest.frames, frames)],
         tracks=summarize(frames), hood_row=hood_row,

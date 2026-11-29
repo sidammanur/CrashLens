@@ -109,6 +109,15 @@ def reconstruct_and_judge(case_dir: Path) -> None:
         calib = Calibration.model_validate_json((case_dir / "calibration.json").read_text())
         manifest = FramesManifest.model_validate_json((case_dir / "frames.json").read_text())
         dets = Detections.model_validate_json((case_dir / "detections.json").read_text())
+        from ..schemas import ImpactInfo
+        from . import layout
+
+        impact = ImpactInfo.model_validate_json((case_dir / "impact.json").read_text())
+        if impact.road_view is None and layout.needs_crop(layout.get(case_dir)):
+            write_status(case_dir, "failed", 0, layout.REFUSAL)  # never reconstruct from a composite frame
+            return
+        rv = impact.road_view
+        crop = None if rv is None else (rv.x, rv.y, rv.w, rv.h)
         write_status(case_dir, "reconstructing", 0, "Calibrating the road plane")
         from .. import known_clips
 
@@ -137,7 +146,7 @@ def reconstruct_and_judge(case_dir: Path) -> None:
                 tap=(calib.other.frame, calib.other.u, calib.other.v) if calib.other else None,
                 calib_frame=calib.frame, progress=progress,
                 static_mask=_load_mask(case_dir), length_assumed=calib.mode == "width_only", hfov_deg=calib.hfov_deg,
-                video_path=_original(case_dir), src_fps=manifest.source_fps,
+                video_path=_original(case_dir), src_fps=manifest.source_fps, crop=crop,
             )
         scene = Scene.model_validate(rec.scene)
         report = ReconReport.model_validate(apply_overlay_check(rec.report, rec.scene, ov))
@@ -171,10 +180,32 @@ def read_overlay(case_dir: Path, manifest: FramesManifest, sha: str) -> dict:
             return cached
     step = max(1, int(round(overlay.SAMPLE_EVERY_S * manifest.fps)))
     with timed(case_dir, "overlay_ocr"):
-        frames = [(f.t, cv2.imread(str(case_dir / manifest.dir / f.file))) for f in manifest.frames[::step]]
-        ov = overlay.read_frames([(t, img) for t, img in frames if img is not None], sha)
+        # The overlay may sit outside the road camera's panel: read the full original frames, not the analysis crop.
+        frames = original_frames(case_dir, [(f.t, f.src_t) for f in manifest.frames[::step]], manifest.source_fps)
+        ov = overlay.read_frames(frames, sha)
     write_json_atomic(path, ov)
     return ov
+
+
+def original_frames(case_dir: Path, times: list[tuple[float, float]], fps: float | None) -> list:
+    """[(clip t, full original BGR frame)] at the given source times; falls back to the analysis frames' times
+    being unreadable (returns what could be read)."""
+    import cv2
+
+    src = _original(case_dir)
+    if src is None or not fps:
+        return []
+    cap = cv2.VideoCapture(str(src))
+    out = []
+    try:
+        for t, st in times:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, int(round(st * fps)))
+            ok, f = cap.read()
+            if ok:
+                out.append((t, f))
+    finally:
+        cap.release()
+    return out
 
 
 def apply_overlay_check(report: dict, scene: dict, ov: dict) -> dict:

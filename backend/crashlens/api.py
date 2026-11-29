@@ -258,8 +258,16 @@ def confirm_impact(case_id: str, body: ImpactConfirm, background: BackgroundTask
         info = VideoInfo.model_validate(_json_file(d, "video.json", "video analysis"))
         if not math.isfinite(body.t) or not 0 <= body.t <= info.duration_s:
             raise HTTPException(status_code=422, detail=f"t must be between 0 and {info.duration_s:.2f} s")
+        from .pipeline import layout
+
+        rv = body.road_view
+        if rv is not None and (rv.x + rv.w > info.width or rv.y + rv.h > info.height):
+            raise HTTPException(status_code=422, detail="The road-camera crop must lie inside the frame")
+        if rv is None and layout.needs_crop(layout.get(d)):
+            raise HTTPException(status_code=422, detail=layout.REFUSAL)
         impact = ImpactInfo.model_validate(_json_file(d, "impact.json", "impact estimate"))
         impact.confirmed_t = round(body.t, 3)
+        impact.road_view = rv
         write_json_atomic(d / "impact.json", impact.model_dump())
         pipeline_run.clear_derived(d)  # new frames invalidate detections, calibration and results
         new = write_status(d, "extracting", 0, "Extracting frames at 10 fps")  # visible before the task starts
@@ -281,7 +289,31 @@ def reingest(case_id: str, background: BackgroundTasks) -> Status:
     return new
 
 
+@app.get("/cases/{case_id}/layout")
+def get_layout(case_id: str) -> dict:
+    """One camera view, letterboxed, or an edited / broadcast composite (with a suggested road-camera crop)."""
+    from .pipeline import layout
+
+    return layout.get(_dir(case_id))
+
+
 # ---------------------------------------------------------------- perception + reconstruction (Slices R2-R4)
+@app.get("/cases/{case_id}/candidates")
+def get_candidates(case_id: str) -> dict:
+    """Which detected vehicle is plausibly the other party, ranked (closing, nearness at impact, convergence on
+    A's path). The user must tap one unless exactly one is plausible."""
+    from .pipeline.reconstruct import merge_fragments, rank_candidates
+
+    d = _dir(case_id)
+    dets = merge_fragments(Detections.model_validate(_json_file(d, "detections.json", "detections")))
+    fr = FramesManifest.model_validate(_json_file(d, "frames.json", "frames"))
+    imp = min(len(dets.frames) - 1, int(round(fr.impact_t_clip * fr.fps)))
+    ranked = rank_candidates(dets, imp)
+    plausible = [c["track"] for c in ranked if c["plausible"]]
+    return {"impact_frame": imp, "candidates": ranked, "plausible": plausible, "tap_required": len(plausible) != 1}
+
+
+
 @app.get("/cases/{case_id}/detections", response_model=Detections)
 def get_detections(case_id: str) -> Detections:
     return Detections.model_validate(_json_file(_dir(case_id), "detections.json", "detections"))
@@ -312,6 +344,21 @@ def post_calibration(case_id: str, body: CalibrationRequest, background: Backgro
         if body.other is not None:
             if body.other.frame >= len(dets.frames) or not (0 <= body.other.u <= dets.width and 0 <= body.other.v <= dets.height):
                 raise HTTPException(status_code=422, detail="The tap on the other vehicle must be inside a frame of the clip")
+        from .pipeline import layout
+
+        impact = ImpactInfo.model_validate(_json_file(d, "impact.json", "impact estimate"))
+        if impact.road_view is None and layout.needs_crop(layout.get(d)):
+            raise HTTPException(status_code=422, detail=layout.REFUSAL)
+        if body.other is None and dets.tracks:  # auto-select only when exactly one vehicle is plausibly the other party
+            from .pipeline.reconstruct import merge_fragments, rank_candidates
+
+            fr = FramesManifest.model_validate(_json_file(d, "frames.json", "frames"))
+            imp = min(len(dets.frames) - 1, int(round(fr.impact_t_clip * fr.fps)))
+            plausible = [c["track"] for c in rank_candidates(merge_fragments(dets), imp) if c["plausible"]]
+            if len(plausible) != 1:
+                raise HTTPException(status_code=422, detail=(
+                    "Tap the other vehicle: " + (f"more than one could be the other car ({', '.join(f'#{t}' for t in plausible)})."
+                                                 if plausible else "none is clearly approaching yours before the impact.")))
         try:
             if body.mode == "width_only":
                 body = body.model_copy(update={"length_m": round(length_from_lens(
