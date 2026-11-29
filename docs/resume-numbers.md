@@ -35,6 +35,7 @@ torch 2.15.0, OpenCV 4.11.0**. Date: **2026-11-23**. Power: noted where it matte
 | Vectorised projection (isolated) | 60× (677 µs → 11 µs per 70 boxes); no end-to-end effect | n/a (printed) | `backend/scripts/microbench/projection_and_ego_scale.py` | n/a | Only as "and why it didn't matter" |
 | End-to-end speedup, baseline → all optimisations | ≈ 1.5–1.8× (interleaved median 1.82×, range 0.90–2.69; ladder lower bound 1.50×) | `results/bench_rr_2bd567b.md`, `results/bench_L*_fb9e31a.md` | `make bench-rr` | AC | **No: [PENDING clean `make bench-rr` on AC, nothing else running]** |
 | Per-clip time after optimisation | [PENDING, same run] | `results/bench_rr_<sha>.md` | `make bench-rr` | AC | No |
+| Own-speed integrator cost after the robust fit | 8.48 -> 22.60 ms per reconstruction (median of 30) | `backend/scripts/microbench/integrator.py` | `PYTHONPATH=. .venv/bin/python scripts/microbench/integrator.py` | battery | Only as a component cost; the end-to-end timings above predate the Section 2 accuracy commits (`3821c52`..) and need a plugged-in `make bench` |
 | Peak memory, baseline | 1.58 GB | `results/bench_baseline_a41d100.md` | `make bench` | Battery | Yes |
 | Flame graph before/after | [PENDING] | `results/profile_<sha>.svg` | `make profile` (needs sudo) | AC | No: not generated |
 
