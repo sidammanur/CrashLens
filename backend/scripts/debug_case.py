@@ -170,9 +170,9 @@ class Taps:
             return w
 
         def win(orig):
-            def w(frames, cam, mask):
+            def w(frames, cam, *a, **k):
                 self._aff = None
-                st = orig(frames, cam, mask)
+                st = orig(frames, cam, *a, **k)
                 d["windows"].append({"method": "features", "ok": bool(st.ok), "inliers": int(st.inliers),
                                      "d": st.d.tolist(), "dtheta": float(st.dtheta), "n_frames": len(frames),
                                      "pts": self._aff, "fallback": None})
@@ -180,8 +180,8 @@ class Taps:
             return w
 
         def step(orig):
-            def w(g0, g1, cam, bev, box_mask=None, init=None):
-                st = orig(g0, g1, cam, bev, box_mask, init)
+            def w(g0, g1, cam, bev, *a, **k):
+                st = orig(g0, g1, cam, bev, *a, **k)
                 rec = {"method": "birds-eye ECC", "ok": bool(st.ok), "ecc_x100": int(st.inliers),
                        "fwd_ok": bool(st.fwd_ok), "d": st.d.tolist()}
                 if self._in_video and d["windows"]:
@@ -210,23 +210,24 @@ class Taps:
             return w
 
         def integ(orig):
-            def w(steps, fps, skip=None):
-                poses, ok = orig(steps, fps, skip)
+            def w(steps, fps, *a, **k):
+                poses, ok = orig(steps, fps, *a, **k)
                 d["integrate"] = {"fps": fps, "good": ok, "n": len(steps), "poses": np.array(poses),
                                   "input_fwd_m": np.array([st.d[1] if st.ok and st.fwd_ok else np.nan for st in steps])}
                 return poses, ok
             return w
 
         def meas(orig):
-            def w(boxes, cam, poses, n, size, heading_est, impact_frame):
-                z, sig = orig(boxes, cam, poses, n, size, heading_est, impact_frame)
+            def w(boxes, cam, poses, n, size, *a, **k):
+                z, sig = orig(boxes, cam, poses, n, size, *a, **k)
                 d["measure_other"].append({"z": z, "sig": sig, "poses": np.array(poses), "size": size})
                 return z, sig
             return w
 
         def kal(orig):
-            def w(t, z, sig, accel_std):
-                st, ps = orig(t, z, sig, accel_std)
+            def w(t, z, sig, *a, **k):
+                st, ps = orig(t, z, sig, *a, **k)
+                accel_std = a[0] if a else k.get("accel_std")
                 d["kalman"].append({"t": np.array(t), "z": z, "sig": sig, "accel_std": accel_std, "states": st, "psig": ps})
                 return st, ps
             return w
@@ -239,8 +240,9 @@ class Taps:
             return w
 
         def pick(orig):
-            def w(dets, tap, impact_frame):
-                tr = orig(dets, tap, impact_frame)
+            def w(dets, tap, *a, **k):
+                tr = orig(dets, tap, *a, **k)
+                impact_frame = a[0] if a else k.get("impact_frame")
                 d["pick"] = {"track": tr, "tap": tap, "impact_frame": impact_frame}
                 return tr
             return w
@@ -368,6 +370,16 @@ def interp_truth(track: list[dict], tt: np.ndarray, key: str) -> np.ndarray:
 
 
 # ----------------------------------------------------------------------------------------------- rendering
+KIND_COLOR = {"measured": (255, 0, 255), "interpolated": (0, 220, 255), "assumed": (150, 150, 150)}  # BGR
+
+
+def kind_at(track, tq: float) -> str:
+    """Sample type of the scene track at time tq (the sample at or before it); 'measured' for older scenes."""
+    ts = [p.t for p in track]
+    k = max(0, int(np.searchsorted(ts, tq + 1e-6)) - 1)
+    return getattr(track[k], "kind", None) or "measured"
+
+
 def draw_frame(img, i, ctx) -> np.ndarray:
     cam, dets = ctx["cam"], ctx["dets"]
     out = img.copy()
@@ -413,17 +425,18 @@ def draw_frame(img, i, ctx) -> np.ndarray:
     box = ctx["b_box_px"][i]
     if box is not None:
         for a, b in ((0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 7), (7, 4), (0, 4), (1, 5), (2, 6), (3, 7)):
-            cv2.line(out, tuple(map(int, box[a])), tuple(map(int, box[b])), (255, 0, 255), 1, cv2.LINE_AA)
+            cv2.line(out, tuple(map(int, box[a])), tuple(map(int, box[b])), KIND_COLOR[ctx["b_kind"][i]], 1, cv2.LINE_AA)
     if ctx["hood_row"] is not None:
         cv2.line(out, (0, ctx["hood_row"]), (cam.width, ctx["hood_row"]), (128, 128, 255), 1)
     s = ctx["series"]
     txt = [f"t={s['t'][i]:.1f} s (clip)  src={ctx['src_t'][i]:.2f} s  impact {ctx['impact_t']:.1f} s",
            f"A Kalman {s['a_smooth'][i] * MPH:.0f} mph  raw {s['a_raw'][i] * MPH:.0f} mph  replay label {s['a_scene'][i] * MPH:.0f} mph",
            f"B Kalman {s['b_smooth'][i] * MPH:.0f} mph  B {s['b_ego_y'][i]:.1f} m ahead, {s['b_ego_x'][i]:.1f} m right",
+           f"samples: A {ctx['a_kind'][i]}, B {ctx['b_kind'][i]}  (B box: magenta measured, yellow interpolated, grey assumed)",
            "magenta = reconstruction projected back; white grid = 1 m on the road plane"]
     for k, line in enumerate(txt):
-        cv2.putText(out, line, (8, cam.height - 70 + 18 * k), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 3)
-        cv2.putText(out, line, (8, cam.height - 70 + 18 * k), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+        cv2.putText(out, line, (8, cam.height - 88 + 18 * k), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 3)
+        cv2.putText(out, line, (8, cam.height - 88 + 18 * k), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
     return out
 
 
@@ -655,7 +668,9 @@ def debug_case(case_dir: Path, truth_path: Path | None = None) -> Path:
     ctx = {"cam": cam, "dets": dets, "grid": grid_lines(cam.H, cam.w_sign), "horizon": horizon(cam.H, cam.width),
            "vp": vanishing_point(cam.H), "clicked": clicked, "corners": corners, "other": other, "lane_px": lane_px,
            "b_box_px": b_box_px, "hood_row": dets.hood_row, "series": series, "src_t": [f.src_t for f in manifest.frames],
-           "impact_t": impact_t, "bev": bev, "frames": frames, "feat_at": feat_at, "feat_px": feat_px}
+           "impact_t": impact_t, "bev": bev, "frames": frames, "feat_at": feat_at, "feat_px": feat_px,
+           "a_kind": [kind_at(scene.vehicles[0].track, float(x)) for x in t],
+           "b_kind": [kind_at(scene.vehicles[1].track, float(x)) for x in t]}
     ocr_pts = [(x["t"], x["speed_mph"]) for x in ov.get("samples", []) if x["speed_mph"] is not None]
     series["ocr_t"] = np.array([a for a, _ in ocr_pts])
     series["ocr_mph"] = np.array([b for _, b in ocr_pts])
