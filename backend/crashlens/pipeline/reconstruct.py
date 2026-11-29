@@ -655,7 +655,8 @@ def scaled_camera(cam: Camera, s: float) -> Camera:
 def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: int, cam: "Camera", bev: "Bev",
                    static_mask: np.ndarray | None, dets: Detections, impact_t_clip: float,
                    progress=lambda f, msg: None, line_width_m: float = 3.66,
-                   hood_row: int | None = None) -> tuple[np.ndarray, int, int] | None:
+                   hood_row: int | None = None, crop: tuple[int, int, int, int] | None = None
+                   ) -> tuple[np.ndarray, int, int] | None:
     """Ego-motion at the video's own frame rate (smaller steps keep road texture matchable), returned as poses at
     the analysis frame times (out_fps). None if the video can't be read. Returns (poses, good steps, total steps)."""
     cap = cv2.VideoCapture(str(video_path))
@@ -665,9 +666,17 @@ def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: i
         start = int(round(t0 * src_fps))
         total = int(round((n_out - 1) / out_fps * src_fps))
         cap.set(cv2.CAP_PROP_POS_FRAMES, start)
+
+        def view(f):  # the road camera's panel of an edited / broadcast video (Section 3), before anything else
+            if crop is None:
+                return f
+            x, y, w_, h_ = crop
+            return f[y:y + h_, x:x + w_]
+
         ok, frame = cap.read()
         if not ok:
             return None
+        frame = view(frame)
         h, w = frame.shape[:2]
         if (w, h) != (cam.width, cam.height):
             return None
@@ -681,7 +690,7 @@ def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: i
             ok, frame = cap.read()
             if not ok:
                 break
-            grays.append(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
+            grays.append(cv2.cvtColor(view(frame), cv2.COLOR_BGR2GRAY))
         steps: list[EgoStep] = []
         K = max(2, int(round(0.2 * src_fps)))  # window: 0.2 s of video
         for w0 in range(0, len(grays) - 1, K):
@@ -937,6 +946,104 @@ def headings(states: np.ndarray, min_speed: float = 3.0) -> np.ndarray:
 
 
 # ------------------------------------------------------------------ the other vehicle
+VEHICLE_CLS = ("car", "truck", "bus", "motorcycle")
+
+
+def merge_fragments(dets: Detections, max_gap: int = 3) -> Detections:
+    """One vehicle, one track: a track that ends and another that starts within `max_gap` frames at the same place
+    and size (the tracker re-assigned the id, e.g. when the class flipped car -> truck) are merged into the first."""
+    spans: dict[int, list[tuple[int, DetObject]]] = {}
+    for f in dets.frames:
+        for o in f.objects:
+            if o.track is not None and o.cls in VEHICLE_CLS:
+                spans.setdefault(o.track, []).append((f.i, o))
+    order = sorted(spans, key=lambda k: spans[k][0][0])
+    canon = {k: k for k in order}
+
+    def root(k: int) -> int:
+        while canon[k] != k:
+            k = canon[k]
+        return k
+
+    for b in order:
+        fb, ob = spans[b][0]
+        for a in order:
+            if a == b or root(a) == root(b):
+                continue
+            la, oa = spans[a][-1]
+            if not 0 < fb - la <= max_gap:
+                continue
+            ca = np.array([(oa.bbox[0] + oa.bbox[2]) / 2, (oa.bbox[1] + oa.bbox[3]) / 2])
+            cb = np.array([(ob.bbox[0] + ob.bbox[2]) / 2, (ob.bbox[1] + ob.bbox[3]) / 2])
+            da = math.hypot(oa.bbox[2] - oa.bbox[0], oa.bbox[3] - oa.bbox[1])
+            db = math.hypot(ob.bbox[2] - ob.bbox[0], ob.bbox[3] - ob.bbox[1])
+            if np.linalg.norm(ca - cb) < 0.6 * max(da, db) and 0.5 < db / max(da, 1e-6) < 2.0:
+                canon[root(b)] = root(a)
+                break
+    remap = {k: root(k) for k in canon}
+    if all(k == v for k, v in remap.items()):
+        return dets
+    frames = [f.model_copy(update={"objects": [o.model_copy(update={"track": remap.get(o.track, o.track)}) for o in f.objects]})
+              for f in dets.frames]
+    tracks = []
+    for t in dets.tracks:
+        r = remap.get(t.track, t.track)
+        if r != t.track:
+            continue
+        members = [k for k, v in remap.items() if v == r]
+        objs = [o for k in members for _, o in spans.get(k, [])]
+        idx = [i for k in members for i, _ in spans.get(k, [])]
+        cls = Counter(o.cls for o in objs).most_common(1)[0][0] if objs else t.cls
+        tracks.append(t.model_copy(update={"first": min(idx, default=t.first), "last": max(idx, default=t.last),
+                                           "n": len(idx) or t.n, "cls": cls}))
+    return dets.model_copy(update={"frames": frames, "tracks": tracks})
+
+
+def rank_candidates(dets: Detections, impact_frame: int, window_s: float = 1.5) -> list[dict]:
+    """Which tracked vehicle is the other party? Image-space cues over the `window_s` before impact (no calibration
+    needed, so the ranking can be shown before the user clicks the lane):
+      closing  - growth rate of the box height (1/s; 1 / closing = time to contact),
+      nearness - how low the box bottom reaches in the frame at the last sighting (0 top .. 1 bottom),
+      converge - how fast the box centre moves toward the frame's centre column (A's path), in half-widths/s.
+    A candidate is plausible if it is seen in the last 0.5 s, and is either closing (time to contact < 4 s) or
+    already very near, and is in or converging on A's path."""
+    fps = dets.fps
+    lo = max(0, impact_frame - int(round(window_s * fps)))
+    recent = max(0, impact_frame - int(round(0.5 * fps)))
+    W, Hh = dets.width, dets.height
+    by: dict[int, list[tuple[int, DetObject]]] = {}
+    for f in dets.frames[lo:impact_frame + 1]:
+        for o in f.objects:
+            if o.track is not None and o.cls in VEHICLE_CLS:
+                by.setdefault(o.track, []).append((f.i, o))
+    out = []
+    for tr, seq in by.items():
+        if len(seq) < 3:
+            continue
+        t = np.array([i / fps for i, _ in seq])
+        hgt = np.array([max(1.0, o.bbox[3] - o.bbox[1]) for _, o in seq])
+        off = np.array([abs((o.bbox[0] + o.bbox[2]) / 2 - W / 2) / (W / 2) for _, o in seq])
+        closing = float(np.polyfit(t, np.log(hgt), 1)[0])
+        converge = float(-np.polyfit(t, off, 1)[0])
+        last_i, last = seq[-1]
+        nearness = last.bbox[3] / Hh
+        seen_recently = sum(1 for i, _ in seq if i >= recent) >= 2
+        in_path = off[-1] < 0.6 or converge > 0.05
+        ttc = 1 / closing if closing > 1e-3 else None
+        plausible = bool(seen_recently and in_path and ((ttc is not None and ttc < 4.0) or nearness > 0.85))
+        score = 2.0 * min(max(closing, 0.0), 2.0) + 1.5 * nearness + max(converge, 0.0) + (0.5 if plausible else 0.0)
+        out.append({"track": tr, "cls": Counter(o.cls for _, o in seq).most_common(1)[0][0], "plausible": plausible,
+                    "score": round(score, 3), "closing_per_s": round(closing, 3),
+                    "time_to_contact_s": None if ttc is None else round(ttc, 2), "nearness": round(nearness, 3),
+                    "converging_per_s": round(converge, 3), "last_frame": last_i,
+                    "bbox": [round(float(c), 1) for c in last.bbox]})
+    return sorted(out, key=lambda c: (not c["plausible"], -c["score"]))  # plausible first, then by score
+
+
+class TapRequired(ReconstructionError):
+    """More than one vehicle could be B (or none is clearly approaching): the user must tap it."""
+
+
 def pick_other_track(dets: Detections, tap: tuple[int, float, float] | None, impact_frame: int) -> int:
     """The track the user tapped (box containing the tap, else the nearest box centre on that frame);
     without a tap, the vehicle track that is largest in frame around the impact."""
@@ -954,14 +1061,14 @@ def pick_other_track(dets: Detections, tap: tuple[int, float, float] | None, imp
         if inside:
             return min(inside, key=lambda o: (o.bbox[2] - o.bbox[0]) * (o.bbox[3] - o.bbox[1])).track
         return min(boxes, key=lambda o: math.hypot((o.bbox[0] + o.bbox[2]) / 2 - u, (o.bbox[1] + o.bbox[3]) / 2 - v)).track
-    score: Counter[int] = Counter()
-    for f in dets.frames[max(0, impact_frame - 15): impact_frame + 1]:
-        for o in f.objects:
-            if o.track in tracked:
-                score[o.track] += (o.bbox[2] - o.bbox[0]) * (o.bbox[3] - o.bbox[1])
-    if not score:
-        return dets.tracks[0].track
-    return score.most_common(1)[0][0]
+    # No tap: only when exactly one vehicle is plausibly the other party (the UI still asks the user to confirm it).
+    plausible = [c for c in rank_candidates(dets, impact_frame) if c["plausible"] and c["track"] in tracked]
+    if len(plausible) == 1:
+        return plausible[0]["track"]
+    if not plausible:
+        raise TapRequired("No vehicle is clearly approaching yours before the impact: tap the other vehicle to continue.")
+    raise TapRequired("More than one vehicle could be the other car (" + ", ".join(f"#{c['track']}" for c in plausible)
+                      + "): tap the other vehicle to continue.")
 
 
 def other_boxes(dets: Detections, track: int) -> dict[int, DetObject]:
@@ -1152,7 +1259,8 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
                 frame_paths: list, dets: Detections, points, width_m: float, length_m: float,
                 tap: tuple[int, float, float] | None, lanes_per_dir: int | None = None, calib_frame: int = 0,
                 progress=lambda f, msg: None, static_mask: np.ndarray | None = None, length_assumed: bool = False,
-                hfov_deg: float = 110.0, video_path=None, src_fps: float | None = None) -> Reconstruction:
+                hfov_deg: float = 110.0, video_path=None, src_fps: float | None = None,
+                crop: tuple[int, int, int, int] | None = None) -> Reconstruction:
     n = len(frame_paths)
     if n < 5:
         raise ReconstructionError("Need at least 5 frames to reconstruct.")
@@ -1172,6 +1280,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     impact_frame = int(round(impact_t_clip * fps))
 
     # --- the other vehicle (needed first: its boxes are masked out of the ego-motion features)
+    dets = merge_fragments(dets)  # a vehicle whose track id changed mid-clip (e.g. car -> truck) is one vehicle
     other = pick_other_track(dets, tap, impact_frame)
     boxes = other_boxes(dets, other)
     other_cls = Counter(o.cls for o in boxes.values()).most_common(1)[0][0] if boxes else "car"
@@ -1181,7 +1290,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     # --- ego-motion: from the original video at its own frame rate when available, else from the analysis frames
     bev = make_bev(cam, lane_lateral_range(cam, width_m, length_m))
     hi = (ego_from_video(video_path, src_fps, clip_start_s, n, fps, cam, bev, static_mask, dets, impact_t_clip, progress,
-                         line_width_m=width_m, hood_row=dets.hood_row)
+                         line_width_m=width_m, hood_row=dets.hood_row, crop=crop)
           if video_path is not None and src_fps else None)
     steps: list[EgoStep] = []
     prev = cv2.cvtColor(cv2.imread(str(frame_paths[0])), cv2.COLOR_BGR2GRAY)

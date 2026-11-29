@@ -173,9 +173,11 @@ def window_times(impact_t: float, duration_s: float, before: float = 5.0, after:
 
 
 def extract(path: Path, fps: float, frame_count: int, src_times: list[float], out_dir: Path,
-            on_progress: Callable[[float], None] | None = None, keep: list | None = None) -> None:
+            on_progress: Callable[[float], None] | None = None, keep: list | None = None,
+            crop: tuple[int, int, int, int] | None = None) -> None:
     """Write the nearest source frame for each requested time as full-resolution JPEGs (000.jpg ...).
-    If `keep` is a list, the decoded frames (BGR arrays, before JPEG compression) are appended to it too."""
+    If `keep` is a list, the decoded frames (BGR arrays, before JPEG compression) are appended to it too.
+    `crop` = (x, y, w, h): only the road camera's panel of an edited / broadcast video is kept."""
     out_dir.mkdir(parents=True, exist_ok=True)
     wanted = [min(frame_count - 1, max(0, round(t * fps))) for t in src_times]
     cap = cv2.VideoCapture(str(path))
@@ -192,10 +194,11 @@ def extract(path: Path, fps: float, frame_count: int, src_times: list[float], ou
                 pos += 1
             if last is None:
                 raise VideoError("could not decode frames for the requested window")
+            out = last if crop is None else last[crop[1]:crop[1] + crop[3], crop[0]:crop[0] + crop[2]]
             # If decoding ended early, the last decoded frame is repeated.
-            cv2.imwrite(str(out_dir / f"{n:03d}.jpg"), last, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY_FRAME])
+            cv2.imwrite(str(out_dir / f"{n:03d}.jpg"), out, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY_FRAME])
             if keep is not None:
-                keep.append(last)
+                keep.append(out)
             if on_progress:
                 on_progress((n + 1) / len(wanted))
     finally:

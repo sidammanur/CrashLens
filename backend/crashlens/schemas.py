@@ -249,6 +249,15 @@ class CropInfo(BaseModel):
     around_t: float
 
 
+class RoadView(BaseModel):
+    """The road camera's panel of an edited / broadcast video, in source pixels (Section 3)."""
+
+    x: int = Field(ge=0)
+    y: int = Field(ge=0)
+    w: int = Field(ge=160)
+    h: int = Field(ge=90)
+
+
 class ImpactInfo(BaseModel):
     evidence_sha256: str
     auto_t: float | None
@@ -256,10 +265,12 @@ class ImpactInfo(BaseModel):
     confirmed_t: float | None = None
     candidates: list[ImpactCandidate] = Field(default_factory=list)  # strongest first; auto_t is the first
     crop: CropInfo | None = None
+    road_view: RoadView | None = None  # analysis is cropped to this panel (None: the whole frame is the road camera)
 
 
 class ImpactConfirm(BaseModel):
     t: float
+    road_view: RoadView | None = None
 
 
 class VideoInfo(BaseModel):

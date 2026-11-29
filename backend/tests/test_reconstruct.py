@@ -108,9 +108,12 @@ def _crossing_case(tmp_path):
 
 def test_reconstruct_recovers_the_other_vehicle(tmp_path):
     cam, a_poses, b, paths, dets = _crossing_case(tmp_path)
+    # B leaves the view 1.4 s before impact, so it is not a plausible automatic pick: the user taps it (frame 12)
+    box = next(o.bbox for o in dets.frames[12].objects)
+    tap = (12, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
     rec = rc.reconstruct(case_id="t1", sha="0" * 64, location_type="multilane_road", fps=10, clip_start_s=0.0,
                          impact_t_clip=3.0, frame_paths=paths, dets=dets, points=lane_rect_clicks(cam, a_poses[0]),
-                         width_m=LANE, length_m=CYCLE, tap=None)
+                         width_m=LANE, length_m=CYCLE, tap=tap)
     sc = rec.scene
     a, bb = sc["vehicles"][0]["track"], sc["vehicles"][1]["track"]
     assert rec.other_track == 7
@@ -381,3 +384,31 @@ def test_feature_window_reports_a_stopped_car_as_stopped():
     c, frames = _window_case(0.0, texture(), hood_px=110)
     st = rc.ego_window_features(frames, c, rc.ground_roi(c))
     assert st.ok and abs(st.d[1]) < 0.05
+
+
+def test_without_a_tap_b_is_auto_picked_only_when_exactly_one_vehicle_is_plausible(tmp_path):
+    cam, a_poses, b, paths, dets = _crossing_case(tmp_path)
+    with pytest.raises(rc.TapRequired):  # the only track vanished 1.4 s before impact: not plausible, ask
+        rc.pick_other_track(dets, None, 30)
+    # two vehicles closing in A's path: ask; one: pick it
+    def box(k, x, grow):
+        s_ = 20 + grow * k
+        return DetObject(track=x, cls="car", bbox=(480 - s_ + 40 * (x - 1), 300 - s_ / 2, 480 + s_ + 40 * (x - 1), 300 + s_), conf=0.9)
+    frames = [DetFrame(i=k, t=k / 10, objects=[box(k, 1, 6), box(k, 2, 5)]) for k in range(20)]
+    tracks = [TrackSummary(track=t, cls="car", first=0, last=19, n=20, mean_conf=0.9) for t in (1, 2)]
+    two = Detections(evidence_sha256="0" * 64, fps=10, width=960, height=540, model="s", frames=frames, tracks=tracks)
+    with pytest.raises(rc.TapRequired, match="#1, #2|#2, #1"):
+        rc.pick_other_track(two, None, 19)
+    one = two.model_copy(update={"frames": [f.model_copy(update={"objects": f.objects[:1]}) for f in frames], "tracks": tracks[:1]})
+    assert rc.pick_other_track(one, None, 19) == 1
+
+
+def test_a_track_that_changes_id_and_class_mid_clip_is_one_vehicle():
+    def o(track, cls, x):
+        return DetObject(track=track, cls=cls, bbox=(x, 200, x + 60, 260), conf=0.9)
+    frames = [DetFrame(i=k, t=k / 10, objects=[o(16 if k < 10 else 40, "car" if k < 10 else "truck", 300 + 3 * k)]) for k in range(20)]
+    tracks = [TrackSummary(track=16, cls="car", first=0, last=9, n=10, mean_conf=0.9),
+              TrackSummary(track=40, cls="truck", first=10, last=19, n=10, mean_conf=0.9)]
+    d = rc.merge_fragments(Detections(evidence_sha256="0" * 64, fps=10, width=960, height=540, model="s", frames=frames, tracks=tracks))
+    assert {o_.track for f in d.frames for o_ in f.objects} == {16} and [t.track for t in d.tracks] == [16]
+    assert d.tracks[0].first == 0 and d.tracks[0].last == 19 and d.tracks[0].n == 20

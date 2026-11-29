@@ -83,6 +83,10 @@ def _run_ingest(case_dir: Path, evidence_sha256: str) -> None:
         )
         write_json_atomic(case_dir / "video.json", info.model_dump())
         write_json_atomic(case_dir / "impact.json", impact.model_dump())
+        write_status(case_dir, "analyzing", 96, "Checking the video layout")
+        from . import layout
+
+        write_json_atomic(case_dir / "layout.json", layout.detect(src, evidence_sha256))
         write_status(case_dir, "awaiting_impact", 100, "Confirm the moment of impact")
     except Exception as e:  # noqa: BLE001 - surface any failure to the user via status
         write_status(case_dir, "failed", 0, f"Analysis failed: {e}")

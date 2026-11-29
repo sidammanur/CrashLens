@@ -10,7 +10,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-kitti eval-obd kitti-download diagnose-stall debug-case debug-sample
+.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-kitti eval-obd kitti-download diagnose-stall debug-case debug-sample test-local
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -29,6 +29,10 @@ dev:
 test:
 	cd backend && .venv/bin/python -m pytest -q
 	cd frontend && npx vitest run
+
+# Regression cases on real footage that is never committed (skipped where it isn't on disk). ~1-2 minutes.
+test-local:
+	cd backend && CRASHLENS_LOCAL=1 .venv/bin/python -m pytest -q tests/test_local_regression.py
 
 eval:
 	cd backend && .venv/bin/python scripts/eval_samples.py --noise 1.5
