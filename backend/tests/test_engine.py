@@ -141,3 +141,30 @@ def test_secondary_rules_alone_never_produce_a_split():
     res = evaluate([could], RULES, "A")
     assert res.status == "insufficient_evidence" and res.split is None
     assert [r.rule_id for r in res.fired_rules] == ["failed_to_avoid"]  # still shown, just not turned into a split
+
+
+# ---------------------------------------------------------------- "why no rule fired" (Section 4.1)
+def test_every_rule_and_driver_gets_a_specific_reason():
+    from crashlens.fault.engine import diagnose
+
+    only_impact = [fact("F1", "A", "impact", {"impact_type": "sideswipe", "contact": {}, "closing_speed_ms": 20.0}, conf=0.6)]
+    diag = diagnose(only_impact, RULES)
+    assert len(diag) == 2 * len(RULES)
+    by = {(d["rule_id"], d["driver"]): d for d in diag}
+    ftc = by[("follow_too_close", "A")]
+    assert not ftc["fired"]
+    assert any("impact_type = sideswipe" in r and "eq rear_end" in r for r in ftc["reasons"])
+    spd = by[("unsafe_speed", "B")]
+    assert any("missing" in r and "speed_over_limit" in r and "posted limit" in r for r in spd["reasons"])
+    loc = by[("left_of_center", "B")]
+    assert any("left_of_center" in r and "centre line" in r for r in loc["reasons"])
+
+
+def test_fired_rules_are_marked_and_skips_are_explained():
+    from crashlens.fault.engine import diagnose
+
+    diag = {(d["rule_id"], d["driver"]): d for d in diagnose(demo(), RULES)}
+    assert diag[("left_turn_yield", "B")]["fired"]  # the worked example: B turned left across A
+    assert diag[("left_turn_yield", "B")]["contribution"] == pytest.approx(0.68)
+    fta = diag[("failed_to_avoid", "B")]
+    assert not fta["fired"] and any("primary rule already fired" in r for r in fta["reasons"])

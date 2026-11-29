@@ -189,6 +189,8 @@ class Verdict(BaseModel):
     facts: list[Fact]  # effective facts (disputes applied)
     recovery: Recovery | None
     disputes: list[DisputeRecord]
+    # every rule x driver: fired or not, and exactly why (Section 4.1)
+    diagnostics: list[dict[str, Any]] = Field(default_factory=list)
     narrative: str | None = None
     disclaimer: str = DISCLAIMER
 

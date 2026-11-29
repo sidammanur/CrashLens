@@ -143,6 +143,82 @@ def fire_rules(facts: Sequence[Fact], rules: Sequence[Rule]) -> list[Hit]:
     return hits
 
 
+# ------------------------------------------------------------------ "why no rule fired" (Section 4.1)
+# Which stage produces each fact, and when: a missing fact is traced back to it.
+FACT_SOURCE = {
+    "signal_state_at_entry": "only at a signalised intersection, when the light facing the driver was readable as they "
+                             "crossed the stop line (signal detection + reconstruction)",
+    "stopped_at_stop_sign": "only at a stop-sign intersection (reconstruction of the approach)",
+    "turning_left": "when the driver's heading turned left across the opposing half (reconstruction)",
+    "oncoming_ttc_s": "with a left turn, from the other vehicle's distance and speed (reconstruction)",
+    "following_time_gap": "when one vehicle followed the other in the same lane before a rear-end impact (reconstruction)",
+    "could_avoid": "when the other vehicle was visible early enough to compute stopping distance (reconstruction)",
+    "lane_change": "when a vehicle moved across a lane line before impact (reconstruction)",
+    "speed_over_limit": "only when a posted limit is known (entered by the user or read from the dashcam overlay)",
+    "left_of_center": "only when the user marked the left line of their lane as the centre line (calibration)",
+    "impact": "from the impact time and both footprints (reconstruction)",
+    "braking_onset": "from the deceleration before impact (reconstruction)",
+}
+
+
+def _cond_text(c: Condition) -> str:
+    who = "the other driver's" if c.actor == "other" else "the driver's"
+    return f"{who} {c.fact}" + (f".{c.field}" if c.field else "") + f" {c.op} {c.operand}"
+
+
+def _explain_node(node: Node, facts: Sequence[Fact], d: Actor) -> tuple[bool, list[str]]:
+    """(passes, reasons) for a condition tree, with the measured values that decided it."""
+    if isinstance(node, Group):
+        parts = [_explain_node(c, facts, d) for c in node.children]
+        ok = all(p for p, _ in parts) if node.kind == "all" else any(p for p, _ in parts)
+        reasons = [r for p, rs in parts for r in rs if (not p) or ok]
+        if node.kind == "any" and not ok:
+            reasons = ["none of the alternatives held:"] + [r for _, rs in parts for r in rs]
+        return ok, reasons
+    actor = d if node.actor == "self" else other_of(d)
+    f = _find(facts, node.fact, actor)
+    if f is None:
+        if node.optional:
+            return True, [f"optional {node.fact} for {actor}: not extracted (no effect)"]
+        return False, [f"missing: {node.fact} for {actor} was not extracted; it is produced "
+                       f"{FACT_SOURCE.get(node.fact, 'by the reconstruction')}"]
+    ok = _test(node, f)
+    if node.field is None:
+        val = "present"
+    else:
+        val = f.value.get(node.field, "absent")
+    status = f" [{f.status}]" if f.status != "measured" else ""
+    if ok:
+        return True, [f"held: {node.fact}.{node.field or ''} = {val} ({node.op} {node.operand}), confidence {f.confidence:.2f}{status}"]
+    return False, [f"false: {node.fact}.{node.field} = {val} for {actor} (needs {node.op} {node.operand}), "
+                   f"confidence {f.confidence:.2f}{status}"]
+
+
+def diagnose(facts: Sequence[Fact], rules: Sequence[Rule]) -> list[dict[str, Any]]:
+    """For every rule and driver: did it fire, and exactly why or why not (missing fact and the stage that would
+    produce it, or the condition that was false with its measured value)."""
+    hits = {(h.rule.id, h.driver): h for h in fire_rules(facts, rules)}
+    primary_fired = {h.driver for h in hits.values() if h.rule.primary}
+    out = []
+    for d in ("A", "B"):
+        for rule in rules:
+            h = hits.get((rule.id, d))
+            if h is not None:
+                ok, reasons = _explain_node(rule.when, facts, d)
+                out.append({"rule_id": rule.id, "title": rule.title, "driver": d, "fired": True,
+                            "confidence": round(h.confidence, 3), "contribution": round(h.contribution(), 3),
+                            "reasons": reasons})
+                continue
+            if rule.unless_primary_fired and d in primary_fired:
+                out.append({"rule_id": rule.id, "title": rule.title, "driver": d, "fired": False,
+                            "reasons": ["skipped: a primary rule already fired for this driver"]})
+                continue
+            _, reasons = _explain_node(rule.when, facts, d)
+            out.append({"rule_id": rule.id, "title": rule.title, "driver": d, "fired": False,
+                        "reasons": [r for r in reasons if not r.startswith("held:")] or reasons})
+    return out
+
+
 # ------------------------------------------------------------------ scoring
 def _scores(hits: Sequence[Hit], shift_a: float = 0.0, shift_b: float = 0.0) -> tuple[float, float]:
     sa = sum(h.contribution(shift_a) for h in hits if h.driver == "A")

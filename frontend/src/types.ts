@@ -152,6 +152,17 @@ export interface DisputeRequest {
   evidence_sha256?: string
 }
 
+/** One rule for one driver: fired or not, and exactly why (Section 4.1). */
+export interface RuleDiagnostic {
+  rule_id: string
+  title: string
+  driver: Actor
+  fired: boolean
+  confidence?: number
+  contribution?: number
+  reasons: string[]
+}
+
 export interface Verdict {
   case_id: string
   evidence_sha256: string
@@ -164,6 +175,7 @@ export interface Verdict {
   facts: Fact[] // effective facts (disputes applied)
   recovery: Recovery | null
   disputes: DisputeRecord[]
+  diagnostics?: RuleDiagnostic[]
   narrative: string | null
   disclaimer: string
 }

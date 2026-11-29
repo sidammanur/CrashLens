@@ -13,7 +13,7 @@ from .disputes import (
     replay,
     validate,
 )
-from .fault.engine import evaluate
+from .fault.engine import diagnose, evaluate
 from .fault.rules import load_rules
 from .schemas import DisputeRecord, DisputeRequest, Fact, Verdict
 
@@ -51,6 +51,7 @@ def _build(case_id: str, records: list[DisputeRecord], extra: Dispute | None = N
         facts=facts,
         recovery=res.recovery,
         disputes=records,
+        diagnostics=diagnose(facts, _RULES),
     )
 
 

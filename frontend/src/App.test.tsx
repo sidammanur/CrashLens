@@ -96,6 +96,17 @@ describe('Results screen', () => {
     await waitFor(() => expect(within(screen.getByRole('region', { name: 'Dispute log' })).getByText(/No disputes yet/)).toBeInTheDocument())
   })
 
+  it('an insufficient-evidence verdict opens "Why no rule fired" with the reason for each rule', async () => {
+    current = verdict({ status: 'insufficient_evidence', split: null, split_range: null, fired_rules: [], diagnostics: [
+      { rule_id: 'unsafe_speed', title: 'Unsafe speed', driver: 'B', fired: false,
+        reasons: ['missing: speed_over_limit for B was not extracted; it is produced only when a posted limit is known'] },
+    ] })
+    render(<App />)
+    expect(await screen.findByText('Why no rule fired')).toBeInTheDocument()
+    expect(screen.getByText('Unsafe speed (Vehicle B): did not fire')).toBeInTheDocument()
+    expect(screen.getByText(/only when a posted limit is known/)).toBeInTheDocument()
+  })
+
   it('shows an actionable error when the API is down', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('network down'))
     render(<App />)
