@@ -61,6 +61,12 @@ else says "not tested". Only P0 and P1 were worked on; P2 and P3 entries are lis
 | N-01 | SHA-256 of the raw upload before processing | ingest | Tested | same | FIX | P0 | `test_upload_hashes_raw_bytes_and_runs_ingest` | done |
 | N-02 | Abstentions explained specifically | verdict | "Why no rule fired" per rule and driver (tested) | same | FIX | P1 | `test_every_rule_and_driver_gets_a_specific_reason`, `App.test.tsx` | done |
 
+| T-01 | Invented pre-impact trajectory: a vehicle not yet detected (or in a long gap) drawn on a straight diagonal toward the other car | reconstruction / replay | Seen on every clip, incl. case 9dcb2c13cac3 (B starts off the road, top left); no test | hidden or a lane-following ghost before first detection; short gaps lane-aware and dashed; never a diagonal | FIX | P0 | (to add) `test_a_late_vehicle_is_not_drawn_before_it_is_seen`, `test_a_mid_track_gap_stays_in_the_lane` | open |
+| T-02 | Facts computed from non-measured samples (case 9dcb2c13cac3: left_of_center B 1.6 m over at impact, 0.5 s) | facts | Facts read the smoothed / extrapolated track without knowing which samples were measured; no test | facts use only MEASURED samples and INTERPOLATED ones from gaps <= 0.3 s | FIX | P0 | (to add) `test_facts_never_use_assumed_samples`, local regression on 9dcb2c13cac3 | open |
+| T-03 | Overconfident split from one weak rule (case 9dcb2c13cac3: B 100 %, range 100-100 %, one rule worth +0.19, lateral sigma 0.58 m) | engine | Any single primary rule normalises to 100 % with a zero-width range; no test | minimum evidence for a hard split; range from re-scoring with key facts at +-1 / 2 sigma; no zero-width range unless supported | FIX | P1 | (to add) `test_one_weak_rule_never_gives_a_100_0_split_with_a_zero_width_range` | open |
+| T-04 | Overlay disagreement flag not shown (case 9dcb2c13cac3: A 41 mph before impact vs overlay ~35 mph, ~17 %) | report / UI | Flag computed over the whole pre-impact clip vs per-sample overlay; not shown in the UI; no test | same time window on both sides; flag visible in the UI and the report | FIX | P1 | (to add) `test_overlay_check_uses_matching_windows`, UI test | open |
+| T-05 | Road template too short or narrow: vehicle positions fall outside the drawn road | replay | Fixed-size template; no test | template covers every vehicle position with margin | FIX | P2 | (to add) | open |
+
 **Open P0s:** none. C-02, C-05 and J-06 are handled by refusing with a reason (supporting them is future work);
 F-03 is tested on synthetic detections only.
 
