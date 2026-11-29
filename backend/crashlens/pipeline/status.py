@@ -47,7 +47,7 @@ def read_status(case_dir: Path) -> Status | None:
     if not p.is_file():
         return None
     st = Status.model_validate_json(p.read_text())
-    if st.stage in ("analyzing", "extracting", "detecting", "tracking", "reconstructing", "judging"):
+    if st.stage in ("queued", "analyzing", "extracting", "detecting", "tracking", "reconstructing", "judging"):
         try:
             age = (datetime.now(timezone.utc) - datetime.strptime(st.updated_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)).total_seconds()
         except ValueError:

@@ -331,3 +331,53 @@ def test_rear_facing_and_uninvolved_camera_footage_are_refused_with_clear_messag
     r = upload(clip, form={**FORM, "camera_car_involved": "no"})
     assert r.status_code == 422 and "wasn't in the crash" in r.json()["detail"]
     assert upload(clip, form={**FORM, "camera_facing": "front", "camera_car_involved": "yes"}).status_code == 201
+
+
+# ---------------------------------------------------------------- P0 M-03: concurrent uploads run one at a time
+def test_two_simultaneous_uploads_are_queued_and_both_finish(clip, monkeypatch):
+    import threading
+    import time as _time
+
+    from crashlens import jobs
+
+    from crashlens.pipeline import ingest
+
+    real = ingest._run_ingest
+    active, peak, seen_queued = [0], [0], []
+    lock = threading.Lock()
+
+    def slow(case_dir, sha):
+        with lock:
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+        _time.sleep(0.4)
+        with lock:
+            active[0] -= 1
+        return real(case_dir, sha)
+
+    monkeypatch.setattr(ingest, "_run_ingest", slow)
+    orig_wait = jobs.on_queued
+
+    def spy(case_dir, ahead):
+        seen_queued.append(ahead)
+        return orig_wait(case_dir, ahead)
+
+    monkeypatch.setattr(jobs, "on_queued", spy)
+    out = []
+    ts = [threading.Thread(target=lambda: out.append(upload(clip))) for _ in range(2)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    assert [r.status_code for r in out] == [201, 201]
+    assert peak[0] == 1, "the two ingests ran at the same time"
+    assert seen_queued == [1], "the later upload waited behind exactly one job"
+    for r in out:
+        assert client.get(f"/cases/{r.json()['case_id']}/status").json()["stage"] == "awaiting_impact"
+
+
+def test_sqlite_uses_write_ahead_logging():
+    from crashlens import db
+
+    with db.connect() as conn:
+        assert conn.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal"

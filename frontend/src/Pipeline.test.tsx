@@ -93,6 +93,13 @@ describe('screen selection by status', () => {
     expect(calls.some((c) => c.url.includes('demo-left-turn'))).toBe(false)
   })
 
+  it('queued says the case is waiting its turn and how many are ahead', async () => {
+    stage = st('queued', 0, 'Waiting for 1 earlier case to finish')
+    render(<App />)
+    expect(await screen.findByText(/Waiting for the case ahead to finish/)).toBeInTheDocument()
+    expect(screen.getByText(/Waiting for 1 earlier case to finish/)).toBeInTheDocument()
+  })
+
   it('analyzing shows progress with the stage name and the case hash in the header', async () => {
     render(<App />)
     expect(await screen.findByRole('progressbar', { name: 'Stage progress' })).toHaveAttribute('aria-valuenow', '50')

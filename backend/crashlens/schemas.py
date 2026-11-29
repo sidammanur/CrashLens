@@ -203,6 +203,7 @@ class DisputeResponse(BaseModel):
 # ---------------------------------------------------------------- real-video pipeline (Slice R1)
 Stage = Literal[
     "uploaded",
+    "queued",
     "analyzing",
     "awaiting_impact",
     "extracting",

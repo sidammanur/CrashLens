@@ -187,7 +187,7 @@ export interface DisputeResponse {
 
 // ---------------------------------------------------------------- real-video pipeline (Slice R1)
 export type Stage =
-  | 'uploaded' | 'analyzing' | 'awaiting_impact' | 'extracting' | 'awaiting_calibration'
+  | 'uploaded' | 'queued' | 'analyzing' | 'awaiting_impact' | 'extracting' | 'awaiting_calibration'
   | 'detecting' | 'tracking' | 'reconstructing' | 'judging' | 'done' | 'failed'
 
 export interface Status {

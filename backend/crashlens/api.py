@@ -12,7 +12,7 @@ from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import render, store, uploads, verdicts
+from . import jobs, render, store, uploads, verdicts
 from .disputes import DisputeInvalid
 from .pipeline import ingest
 from .pipeline import run as pipeline_run
@@ -188,7 +188,7 @@ def upload_case(
     except BaseException:
         uploads.discard(case_dir)
         raise
-    background.add_task(ingest.run_ingest, case_dir, sha)
+    background.add_task(jobs.run, ingest.run_ingest, case_dir, sha)
     return UploadResponse(case_id=case_id, evidence_sha256=sha, received_at=received_at)
 
 
@@ -283,7 +283,7 @@ def confirm_impact(case_id: str, body: ImpactConfirm, background: BackgroundTask
         write_json_atomic(d / "impact.json", impact.model_dump())
         pipeline_run.clear_derived(d)  # new frames invalidate detections, calibration and results
         new = write_status(d, "extracting", 0, "Extracting frames at 10 fps")  # visible before the task starts
-    background.add_task(pipeline_run.extract_and_detect, d)
+    background.add_task(jobs.run, pipeline_run.extract_and_detect, d)
     return new
 
 
@@ -297,7 +297,7 @@ def reingest(case_id: str, background: BackgroundTasks) -> Status:
             raise HTTPException(status_code=409, detail="Only a failed case can be re-analyzed")
         meta = store.load_case(case_id)
         new = write_status(d, "analyzing", 0, "Reading video")
-    background.add_task(ingest.run_ingest, d, meta.evidence_sha256)
+    background.add_task(jobs.run, ingest.run_ingest, d, meta.evidence_sha256)
     return new
 
 
@@ -401,7 +401,7 @@ def post_calibration(case_id: str, body: CalibrationRequest, background: Backgro
         pipeline_run.clear_derived(d, keep_detections=True)
         write_json_atomic(d / "calibration.json", calib.model_dump())
         new = write_status(d, "reconstructing", 0, "Calibrating the road plane")
-    background.add_task(pipeline_run.reconstruct_and_judge, d)
+    background.add_task(jobs.run, pipeline_run.reconstruct_and_judge, d)
     return new
 
 

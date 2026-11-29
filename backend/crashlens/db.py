@@ -43,8 +43,9 @@ def now_iso() -> str:
 def connect() -> Iterator[sqlite3.Connection]:
     path = db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
+    conn = sqlite3.connect(path, timeout=10)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")  # readers don't block the writer (concurrent requests)
     try:
         conn.executescript(SCHEMA)
         with conn:  # commit / rollback
