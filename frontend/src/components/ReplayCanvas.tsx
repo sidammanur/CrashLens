@@ -85,7 +85,7 @@ export function ReplayCanvas({ scene, inferred = [] }: { scene: Scene; inferred?
           <color attach="background" args={['#dcdfd8']} />
           <ambientLight intensity={1.0} />
           <directionalLight position={[30, 60, 20]} intensity={1.6} castShadow />
-          <Road road={scene.road} />
+          <Road road={scene.road} vehicles={scene.vehicles} />
           {scene.signals.map((s) => (
             <Signal
               key={s.id}
