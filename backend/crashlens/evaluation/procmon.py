@@ -35,6 +35,34 @@ SUSPECTS = {"backupd": "Time Machine", "mds": "Spotlight", "mds_stores": "Spotli
             "softwareupdated": "Software Update", "cloudd": "iCloud", "bird": "iCloud"}
 
 
+# Committed summaries name background *system* processes but never the user's own apps: those are generalised to a
+# category. Raw per-process samples are written to a separate, gitignored *_procs.json file.
+APP_CATEGORIES = (
+    (("browser", "chrome", "safari", "firefox", "brave", "arc", "edge", "opera", "webkit"), "browser"),
+    (("pycharm", "jetbrains", "fsnotifier", "code helper", "cursor", "xcode", "sublime", "intellij", "vscode"), "IDE"),
+    (("roblox", "steam", "minecraft", "epic games", "game"), "game"),
+    (("claude", "chatgpt", "copilot"), "AI assistant"),
+    (("slack", "discord", "zoom", "teams", "messages", "whatsapp", "telegram", "facetime"), "chat / calls"),
+    (("spotify", "music", "tv", "vlc", "quicktime"), "media"),
+    (("terminal", "iterm", "warp", "zsh", "bash", "sh", "fish", "tmux"), "terminal"),
+)
+SYSTEM_NAMES = {"WindowServer", "kernel_task", "launchd", "Python", "python", "python3", "node", "esbuild", "py-spy",
+                "Finder", "Dock", "ControlCenter", "loginwindow", "Spotlight"}
+
+
+def generalize(name: str) -> str:
+    """A process name that is safe to commit: named suspects and system daemons as-is, apps as a category."""
+    if suspect(name) or name in SYSTEM_NAMES:
+        return name
+    low = name.lower()
+    for keys, cat in APP_CATEGORIES:
+        if any(low == k or low.startswith(k + " ") or (len(k) > 4 and k in low) for k in keys):
+            return cat
+    if (name.islower() and name.endswith("d")) or name.startswith("com.apple."):  # macOS daemons: launchd-style names
+        return name
+    return "other app"
+
+
 def suspect(name: str) -> str | None:
     return SUSPECTS.get(name) or ("Spotlight" if name.startswith("mdworker") else None)
 
@@ -149,7 +177,7 @@ def _window(run: dict, samples: list[dict], levels: list[tuple[float, int]]) -> 
     cpu_s: dict[str, float] = defaultdict(float)
     for s in win:
         for pct, _, name in s["top"]:
-            cpu_s[name] += pct / 100
+            cpu_s[generalize(name)] += pct / 100
             if suspect(name) and pct >= ACTIVE_PCT:
                 a = active.setdefault(name, {"what": suspect(name), "max_pct": 0.0, "seconds_active": 0})
                 a["max_pct"] = max(a["max_pct"], pct)

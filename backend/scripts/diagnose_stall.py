@@ -156,7 +156,7 @@ def _background(raw: dict, procs: Path) -> dict:
     runs = [{"label": f"run {r['run']} {r['clip']}", "t0": r["t0_wall"], "t1": r["t1_wall"], "stalled": r["stalled"]}
             for r in raw["runs"]]
     levels = procmon.thermal_levels(runs[0]["t0"], runs[-1]["t1"]) if runs else []
-    return {**procmon.attribute(runs, samples, levels), "samples": samples}
+    return procmon.attribute(runs, samples, levels)  # raw samples stay in the gitignored procmon file
 
 
 def summarize(paths: list[Path], notes: list[str], procs: list[Path] | None = None) -> Path:

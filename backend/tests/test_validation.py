@@ -209,6 +209,11 @@ def test_procmon_per_second_cpu_excludes_own_tree_and_attributes_suspects_to_sta
     assert rep["suspects_in_clean_runs"] == {"cloudd": "1/1"} and rep["thermal_in_clean_runs_max"] == 2
     md = "\n".join(pm.markdown(rep))
     assert "mds_stores (Spotlight: 60 %, 1 s)" in md and "| 1 · 2 | off |" in md and "cloudd 1/1" in md
+    assert "browser 0.3" in md and "Arc" not in md  # the user's apps are generalised in committed summaries
+    for raw, safe in (("RobloxPlayer", "game"), ("pycharm", "IDE"), ("Claude Helper (Renderer)", "AI assistant"),
+                      ("Browser Helper (Renderer)", "browser"), ("mds_stores", "mds_stores"), ("WindowServer", "WindowServer"),
+                      ("searchpartyd", "searchpartyd"), ("SomeApp", "other app"), ("zsh", "terminal")):
+        assert pm.generalize(raw) == safe, raw
 
 
 def test_require_ac_passes_on_ac_and_needs_a_typed_yes_otherwise():
