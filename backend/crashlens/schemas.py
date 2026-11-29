@@ -376,3 +376,5 @@ class ReconReport(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
     warnings: list[str]
     corners_snapped: int = 0  # calibration corners moved onto the lane paint (0-4)
+    # reconstructed own speed vs the dashcam's burned-in speed overlay (OCR), when the clip has one
+    overlay_check: dict[str, Any] | None = None

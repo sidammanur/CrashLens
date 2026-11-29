@@ -15,6 +15,7 @@ lap==0.5.14  # ByteTrack assignment (Ultralytics tracker dependency)
 torch==2.15.0
 torchvision==0.29.2
 coremltools==9.0; sys_platform == "darwin"  # (d) Core ML runtime; export: make coreml-export
+pyobjc-framework-Vision==13.1; sys_platform == "darwin"  # on-device OCR of burned-in dashcam overlays (speed, limit)
 # dev
 py-spy==0.4.4  # make profile
 pytest==8.3.5
