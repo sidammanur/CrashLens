@@ -1291,10 +1291,16 @@ def signal_timeline(dets: Detections, cam: "Camera | None" = None) -> list[str]:
     out = []
     for f in dets.frames:
         votes: Counter[str] = Counter()
+        vehicles = [o.bbox for o in f.objects if o.cls in VEHICLE_CLS]
         for o in f.objects:
             if o.cls != "traffic_light" or o.state in (None, "unknown"):
                 continue
             x1, y1, x2, y2 = o.bbox
+            # A "light" inside or across a vehicle is a taillight, brake light or a red car body, never a signal.
+            a_l = max(1.0, (x2 - x1) * (y2 - y1))
+            if any(max(0.0, min(x2, vx2) - max(x1, vx1)) * max(0.0, min(y2, vy2) - max(y1, vy1)) > 0.3 * a_l
+                   for vx1, vy1, vx2, vy2 in vehicles):
+                continue
             u, v = (x1 + x2) / 2, (y1 + y2) / 2
             area = max(1.0, (x2 - x1) * (y2 - y1))
             if cam is not None:
