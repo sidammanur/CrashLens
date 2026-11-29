@@ -155,7 +155,18 @@ def upload_case(
     weather: str | None = Form(None, max_length=40),
     surface: Literal["dry", "wet"] | None = Form(None),
     vehicle_type: Literal["car", "suv_pickup", "box_truck", "semi"] = Form("car"),
+    camera_facing: Literal["front", "rear"] = Form("front"),
+    camera_car_involved: Literal["yes", "no"] = Form("yes"),
 ) -> UploadResponse:
+    # Not supported yet (docs/edge-cases.md C-02, C-05): refused before anything is stored.
+    if camera_facing == "rear":
+        raise HTTPException(status_code=422, detail=(
+            "Rear-facing camera footage isn't supported yet: the reconstruction assumes a camera looking forward over "
+            "the hood of the car it is mounted in."))
+    if camera_car_involved == "no":
+        raise HTTPException(status_code=422, detail=(
+            "Footage from a camera car that wasn't in the crash (witness footage) isn't supported yet: the analysis "
+            "treats the camera car as one of the two drivers."))
     try:
         ext = uploads.extension(video.filename)
         case_id, case_dir = uploads.new_case_dir()

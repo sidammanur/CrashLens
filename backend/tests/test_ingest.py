@@ -322,3 +322,12 @@ def test_unicode_spaces_and_traversal_in_the_upload_filename_are_harmless(clip):
     stored = list(store.case_dir(cid).glob("original*"))
     assert [p.name for p in stored] == ["original.mp4"]  # the name only ever contributes a lower-cased extension
     assert stored[0].resolve().parent == store.case_dir(cid).resolve()
+
+
+# ---------------------------------------------------------------- P0 C-02 / C-05: refused camera setups
+def test_rear_facing_and_uninvolved_camera_footage_are_refused_with_clear_messages(clip):
+    r = upload(clip, form={**FORM, "camera_facing": "rear"})
+    assert r.status_code == 422 and "Rear-facing" in r.json()["detail"]
+    r = upload(clip, form={**FORM, "camera_car_involved": "no"})
+    assert r.status_code == 422 and "wasn't in the crash" in r.json()["detail"]
+    assert upload(clip, form={**FORM, "camera_facing": "front", "camera_car_involved": "yes"}).status_code == 201
