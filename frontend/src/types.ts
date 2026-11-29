@@ -380,6 +380,8 @@ export interface ReconReport {
     // the same comparison over the last 2 s before the impact, the window the facts use (T-04)
     near_impact?: { overlay_mph_median: number; reconstructed_mph_median: number; readings: number; disagreement: number | null } | null
     used_for_calibration?: boolean
+    compared?: false // set when too little own speed was measured to compare (then only flagged/readings/reason)
+    reason?: string
   } | null
   impact_gap_m?: number | null // footprint gap at the confirmed impact; > 2 m = reconstruction failure
   corners?: CornerStatus[] // per calibration corner: snapped onto paint, or why not

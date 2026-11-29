@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { angleDelta, firstSeen, kindAt, kindRuns, poseAt, preImpactSpeed, signalStateAt, signalYaw, toThree } from './track'
+import { angleDelta, firstSeen, kindAt, kindRuns, poseAt, preImpactReading, preImpactSpeed, signalStateAt, signalYaw, toThree } from './track'
 import type { TrackSample } from '../types'
 
 const s = (t: number, x: number, y: number, heading = 0, speed = 10, sigma = 1): TrackSample => ({
@@ -145,5 +145,21 @@ describe('sample kinds (T-01)', () => {
     expect(kindAt(track, 0.5)).toBe('assumed')
     expect(kindAt(track, 2.5)).toBe('measured')
     expect(kindAt([s(0, 0, 0)], 0)).toBeUndefined()
+  })
+})
+
+describe('preImpactReading (T-01: never an assumed speed shown as measured)', () => {
+  const k = (t: number, speed: number, kind: TrackSample['kind']): TrackSample => ({ ...s(t, 0, t, 0, speed), kind })
+  it('uses the last measured or short-gap sample at or before 0.3 s before contact', () => {
+    const tr = [k(4.0, 10, 'measured'), k(4.5, 12, 'interpolated'), k(4.7, 18, 'assumed'), k(5.0, 18, 'assumed')]
+    expect(preImpactReading(tr, 5.0)).toEqual({ speed: 12, t: 4.5, kind: 'interpolated' })
+  })
+  it('is null when nothing usable is within 1 s of contact', () => {
+    const tr = [k(3.5, 10, 'measured'), k(4.2, 18, 'assumed'), k(5.0, 18, 'assumed')]
+    expect(preImpactReading(tr, 5.0)).toBeNull()
+  })
+  it('falls back to the 0.3 s pose for scenes without sample types', () => {
+    const tr = [s(4.0, 0, 0, 0, 10), s(5.0, 0, 0, 0, 20)]
+    expect(preImpactReading(tr, 5.0)?.speed).toBeCloseTo(17)
   })
 })

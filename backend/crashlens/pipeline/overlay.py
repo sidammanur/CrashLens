@@ -159,9 +159,17 @@ def speed_at(overlay: dict | None, t0: float, t1: float) -> list[float]:
 
 
 def check(overlay: dict | None, track_t: np.ndarray, track_speed_ms: np.ndarray, t_end: float,
-          max_disagree: float = 0.15) -> dict | None:
-    """Reconstructed own speed vs the overlay over the clip before t_end: median of each and the disagreement."""
-    pts = [(s["t"], s["speed_mph"]) for s in (overlay or {}).get("samples", []) if s["speed_mph"] is not None and s["t"] < t_end]
+          max_disagree: float = 0.15, usable: np.ndarray | None = None) -> dict | None:
+    """Reconstructed own speed vs the overlay over the clip before t_end: median of each and the disagreement.
+    With `usable` (per track sample: measured or short-gap), only overlay readings at times where the own speed was
+    measured are compared; an assumed speed is never validated (or blamed) against the overlay."""
+    def ok(tq: float) -> bool:
+        if usable is None:
+            return True
+        k = max(0, int(np.searchsorted(track_t, tq + 1e-6)) - 1)
+        return bool(usable[k])
+    pts = [(s["t"], s["speed_mph"]) for s in (overlay or {}).get("samples", [])
+           if s["speed_mph"] is not None and s["t"] < t_end and ok(s["t"])]
     if len(pts) < 3:
         return None
     ts = np.array([t for t, _ in pts])
