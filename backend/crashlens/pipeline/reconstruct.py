@@ -26,7 +26,7 @@ from dataclasses import dataclass, field, replace
 import cv2
 import numpy as np
 from filterpy.kalman import KalmanFilter
-from scipy.interpolate import CubicSpline
+from scipy.interpolate import PchipInterpolator
 from shapely.affinity import rotate, translate
 from shapely.geometry import box as shp_box
 
@@ -729,8 +729,8 @@ def scaled_camera(cam: Camera, s: float) -> Camera:
 def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: int, cam: "Camera", bev: "Bev",
                    static_mask: np.ndarray | None, dets: Detections, impact_t_clip: float,
                    progress=lambda f, msg: None, line_width_m: float = 3.66,
-                   hood_row: int | None = None, crop: tuple[int, int, int, int] | None = None
-                   ) -> tuple[np.ndarray, int, int] | None:
+                   hood_row: int | None = None, crop: tuple[int, int, int, int] | None = None,
+                   mask_out: list | None = None) -> tuple[np.ndarray, int, int] | None:
     """Ego-motion at the video's own frame rate (smaller steps keep road texture matchable), returned as poses at
     the analysis frame times (out_fps). None if the video can't be read. Returns (poses, good steps, total steps)."""
     cap = cv2.VideoCapture(str(video_path))
@@ -814,8 +814,13 @@ def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: i
         pass
     imp = int(round(impact_t_clip * src_fps))
     jolt = set(range(imp - int(0.2 * src_fps), imp + int(0.5 * src_fps)))
-    poses_hi, good = integrate_ego(steps, src_fps, skip=jolt)
+    step_ok: list = []
+    poses_hi, good = integrate_ego(steps, src_fps, skip=jolt, mask_out=step_ok)
     idx = [min(len(poses_hi) - 1, int(round(i / out_fps * src_fps))) for i in range(n_out)]
+    if mask_out is not None:  # an analysis frame is measured if most source steps leading to it were
+        mask_out.extend([bool(step_ok and step_ok[0])] + [
+            bool(np.mean(step_ok[max(0, a):max(a + 1, b)]) >= 0.5) if step_ok[max(0, a):max(a + 1, b)] else False
+            for a, b in zip(idx, idx[1:])])
     return poses_hi[idx], good, len(steps)
 
 
@@ -876,7 +881,8 @@ def robust_speed(readings_ms: np.ndarray, fps: float, reset: set[int] | None = N
     return v, consistent
 
 
-def integrate_ego(steps: list[EgoStep], fps: float, skip: set[int] | None = None) -> tuple[np.ndarray, int]:
+def integrate_ego(steps: list[EgoStep], fps: float, skip: set[int] | None = None,
+                  mask_out: list | None = None) -> tuple[np.ndarray, int]:
     """Per-frame camera pose [x, y, psi] (psi = heading of the car's forward axis). Forward motion comes from a
     global fit with bounded acceleration (robust_speed); sideways-slip and yaw outliers go to the local median and
     physically implausible steps are dropped. Returns poses and the count of good steps (forward readings
@@ -897,6 +903,8 @@ def integrate_ego(steps: list[EgoStep], fps: float, skip: set[int] | None = None
     reset = {i + 1 for i in skip if 0 <= i + 1 < n and (i + 1) not in skip}  # first step after the impact jolt
     v, consistent = robust_speed(fwd * fps, fps, reset=reset)
     ok = int(consistent.sum())
+    if mask_out is not None:  # which steps rest on a reading consistent with the fit (the rest are bridged)
+        mask_out.extend(bool(c) for c in consistent)
     lat = _hampel(lat, floor=0.08)
     yaw = _hampel(yaw, floor=math.radians(0.8))
     # Yaw and sideways slip: a car at road speed turns at most ~25 deg/s and barely slips sideways; a step that
@@ -1398,6 +1406,34 @@ def find_impact(t: np.ndarray, a: np.ndarray, ah: np.ndarray, b: np.ndarray, bh:
 IMPACT_GAP_FAIL_M = 2.0  # footprints further apart than this at the confirmed impact: the positions are wrong
 
 
+MAX_INTERP_GAP_S = 0.3  # a gap between measurements up to this long may be interpolated; longer is assumed
+
+
+def sample_kinds(measured: list[bool], fps: float, max_gap_s: float = MAX_INTERP_GAP_S,
+                 contact: int | None = None) -> list[str]:
+    """Per frame: "measured", "interpolated" (inside a gap of at most max_gap_s between two measurements) or
+    "assumed" (before the first or after the last measurement, or in a longer gap). The confirmed contact frame
+    counts as a measurement boundary (the user confirms the impact time against the video), so the last <= 0.3 s
+    before contact, where readings are excluded because the camera may already be jolting, can be interpolated;
+    the contact frame itself and everything after it stay assumed."""
+    n = len(measured)
+    out = ["measured" if m else "assumed" for m in measured]
+    idx = [i for i in range(n) if measured[i]]
+    before = [i for i in idx if contact is not None and i < contact]
+    if before and contact < n and (contact - before[-1] - 1) / fps <= max_gap_s:
+        for i in range(before[-1] + 1, contact):  # the last reading before contact -> the contact moment
+            out[i] = "interpolated"
+    for a, b in zip(idx, idx[1:]):
+        if 1 < b - a and (b - a - 1) / fps <= max_gap_s:
+            for i in range(a + 1, b):
+                out[i] = "interpolated"
+    if contact is not None:  # never interpolate across the contact: what follows it is the crash
+        for i in range(max(0, contact), n):
+            if out[i] == "interpolated":
+                out[i] = "assumed"
+    return out
+
+
 def impact_consistency(gap_m: float) -> tuple[float, str | None]:
     """(confidence penalty, warning) for the gap between the two footprints at the confirmed impact. Two vehicles
     that collided touch; more than IMPACT_GAP_FAIL_M apart means the reconstructed positions are wrong."""
@@ -1518,8 +1554,9 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
 
     # --- ego-motion: from the original video at its own frame rate when available, else from the analysis frames
     bev = make_bev(cam, lane_lateral_range(cam, width_m, length_m))
+    ego_mask: list = []
     hi = (ego_from_video(video_path, src_fps, clip_start_s, n, fps, cam, bev, static_mask, dets, impact_t_clip, progress,
-                         line_width_m=width_m, hood_row=dets.hood_row, crop=crop)
+                         line_width_m=width_m, hood_row=dets.hood_row, crop=crop, mask_out=ego_mask)
           if video_path is not None and src_fps else None)
     steps: list[EgoStep] = []
     prev = cv2.cvtColor(cv2.imread(str(frame_paths[0])), cv2.COLOR_BGR2GRAY)
@@ -1544,7 +1581,9 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         ego_ok = int(round(ego_good / max(1, ego_total) * (n - 1)))  # reported on the analysis-frame scale
     else:
         jolt = {impact_frame - 2 + k for k in range(5)}  # step i is frame i -> i+1
-        poses, ego_ok = integrate_ego(steps, fps, skip=jolt)
+        frame_steps: list = []
+        poses, ego_ok = integrate_ego(steps, fps, skip=jolt, mask_out=frame_steps)
+        ego_mask = [bool(frame_steps[0]) if frame_steps else False] + list(frame_steps)
     if TEMPLATES.get(location_type, "straight_multilane") == "straight_multilane":
         poses = remove_yaw_bias(poses, max(2, impact_frame - 3))
     if ego_ok < 0.6 * (n - 1):
@@ -1651,6 +1690,24 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         if not known:
             warnings.append("No traffic light colour could be read in the clip; signal state is unknown.")
 
+    # --- sample types: measured (a detection / own-motion reading), interpolated (a gap <= 0.3 s between
+    # measurements) or assumed (everything else). Facts may only use the first two.
+    b_meas = [z[i] is not None for i in range(n)]
+    a_meas = [bool(ego_mask[i]) if i < len(ego_mask) else False for i in range(n)]
+    # The boundary is the impact the user confirmed (a measured event), not the footprint-contact time.
+    a_kind, b_kind = sample_kinds(a_meas, fps, contact=impact_frame), sample_kinds(b_meas, fps, contact=impact_frame)
+    # Before the other vehicle is first seen: a lane-following prior (its first measured lateral position, heading
+    # along the road, its measured along-road speed). The Kalman back-extrapolation ran its crossing motion back in
+    # time and drew a diagonal from off the road straight at the camera car.
+    fb = next((i for i in range(n) if b_meas[i]), None)
+    if fb is not None and fb > 0:
+        seen_b = [i for i in range(fb, min(n, fb + int(fps))) if b_meas[i]]
+        v_al = float(np.mean(b_v[seen_b, 1]))
+        for i in range(fb):
+            b_xy[i] = [b_xy[fb, 0], b_xy[fb, 1] - v_al * (t[fb] - t[i])]
+            b_v[i] = [0.0, v_al]
+            b_head[i] = math.pi / 2 if v_al >= 0 else -math.pi / 2
+
     # --- post-impact: replace the (unobservable, jolted) motion with a shared slide to rest
     ma, mb = size_a[0] * size_a[1], size_b[0] * size_b[1]
     va, vb = a_v[k_imp], b_v[k_imp]
@@ -1670,14 +1727,23 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         a_head[i] = a_head[k_imp]
 
     # --- resample to 30 Hz for a smooth replay
-    def track(xy, v, hd, sg) -> list[dict]:
+    def track(xy, v, hd, sg, kinds) -> list[dict]:
         out_fps = 30
         tt = np.arange(0, t[-1] + 1e-9, 1 / out_fps)
-        cs = [CubicSpline(t, xy[:, 0]), CubicSpline(t, xy[:, 1])]
+        cs = [PchipInterpolator(t, xy[:, 0]), PchipInterpolator(t, xy[:, 1])]  # no overshoot between samples
         sp = np.hypot(v[:, 0], v[:, 1])
         return [{"t": round(float(q), 4), "x": round(float(cs[0](q)), 3), "y": round(float(cs[1](q)), 3),
                  "heading": round(float(np.interp(q, t, hd)), 4), "speed": round(float(max(0.0, np.interp(q, t, sp))), 3),
-                 "sigma": round(float(np.interp(q, t, sg)), 3)} for q in tt]
+                 "sigma": round(float(np.interp(q, t, sg)), 3), "kind": kind_at(kinds, q)} for q in tt]
+
+    def kind_at(kinds, q: float) -> str:
+        if q > t[min(k_imp, impact_frame)] + 1e-6:
+            return "assumed"  # the post-impact slide is a model
+        f0 = int(math.floor(q * fps + 1e-6))
+        if abs(q - f0 / fps) < 1e-6:
+            return kinds[f0]
+        f1 = min(n - 1, f0 + 1)
+        return "interpolated" if kinds[f0] != "assumed" and kinds[f1] != "assumed" else "assumed"
 
     b_type = SCENE_TYPE.get(other_cls, "car")
     closing = float(np.linalg.norm(a_v[max(0, k_imp - 1)] - b_v[max(0, k_imp - 1)]))
@@ -1694,8 +1760,8 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
                  "centre_line_x": None if centre_x is None else round(centre_x, 3)},
         "signals": signals,
         "vehicles": [
-            {"id": "A", "type": "car", "size": list(size_a), "color": COLORS["A"], "track": track(a_xy, a_v, a_head, a_sig)},
-            {"id": "B", "type": b_type, "size": list(size_b), "color": COLORS["B"], "track": track(b_xy, b_v, b_head, b_sig)},
+            {"id": "A", "type": "car", "size": list(size_a), "color": COLORS["A"], "track": track(a_xy, a_v, a_head, a_sig, a_kind)},
+            {"id": "B", "type": b_type, "size": list(size_b), "color": COLORS["B"], "track": track(b_xy, b_v, b_head, b_sig, b_kind)},
         ],
         "impact": {"t": round(t_imp, 3), "pos": [round(float(a_nose_imp[0]), 3), round(float(a_nose_imp[1]), 3)],
                    "type": kind, "closing_speed": round(closing, 2), "contact": contact},
@@ -1723,6 +1789,8 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         "signal_source": "detected" if known else "none", "signals_inferred": inferred,
         "confidence": round(float(np.clip(conf, 0.3, 0.95)), 2), "warnings": warnings,
         "corners_snapped": n_snapped, "impact_gap_m": round(float(gap), 2), "corners": corners, "lens_sensitivity": lens,
+        "samples": {who: {k: kinds[:k_imp + 1].count(k) for k in ("measured", "interpolated", "assumed")}
+                    for who, kinds in (("A", a_kind), ("B", b_kind))},
     }
     progress(95, "Scene built")
     return Reconstruction(scene=scene, report=report, light_states=lights, other_track=other)

@@ -394,3 +394,19 @@ def test_no_posted_limit_means_no_speeding_fact_is_invented():
     assert not [f for f in facts if f.type == "speed_over_limit"]
     facts = facts_stage.extract(_two_way_scene(lambda t: -1.83), meta, {"confidence": 0.8}, overlay={"available": True, "limit_mph": None, "samples": []})
     assert not [f for f in facts if f.type == "speed_over_limit"]
+
+
+def test_facts_never_use_assumed_samples():
+    scene = _two_way_scene(_drift(3.0, 4.8, -1.83, 1.2))
+    for p in scene["vehicles"][1]["track"]:  # B measured only until 4.0 s; after that the track is assumed
+        p["kind"] = "measured" if p["t"] <= 4.0 + 1e-9 else "assumed"
+    for p in scene["vehicles"][0]["track"]:
+        p["kind"] = "measured"
+    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-29T00:00:00Z", location_type="multilane_road")
+    facts = facts_stage.extract(scene, meta, {"confidence": 0.8})
+    b = next((f for f in facts if f.type == "left_of_center" and f.actor == "B"), None)
+    # the last measurement is 1 s before the impact: no claim about where B was at the impact
+    assert b is None or not b.value["over_at_impact"]
+    for f in facts:
+        kinds = f.evidence.get("samples")
+        assert kinds is None or kinds.get("assumed", 0) == 0, (f.type, kinds)

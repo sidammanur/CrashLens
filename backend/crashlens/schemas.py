@@ -21,6 +21,9 @@ class TrackSample(BaseModel):
     heading: float  # radians, atan2(vy, vx)
     speed: float  # m/s
     sigma: float  # 1-sigma position uncertainty, m
+    # measured (a detection), interpolated (a gap <= 0.3 s between measurements) or assumed (outside the measured
+    # span, a longer gap, or the post-impact model). None in scenes written before sample types existed.
+    kind: Literal["measured", "interpolated", "assumed"] | None = None
 
 
 class Vehicle(BaseModel):
@@ -403,4 +406,5 @@ class ReconReport(BaseModel):
     impact_gap_m: float | None = None  # footprint gap at the confirmed impact (> 2 m = reconstruction failure)
     corners: list[dict[str, Any]] = Field(default_factory=list)  # per calibration corner: snapped onto paint, or why not
     lens_sensitivity: dict[str, Any] | None = None  # speed range over plausible lens angles (Section 2.6)
+    samples: dict[str, Any] | None = None  # per vehicle, up to the impact: counts of measured / interpolated / assumed
     scale_from_overlay: dict[str, Any] | None = None  # {"factor", "applied"} when the user opted in
