@@ -614,3 +614,12 @@ def test_taillights_and_a_red_car_never_read_as_a_red_light():
                       tracks=[TrackSummary(track=t, cls="car", first=0, last=29, n=30, mean_conf=0.9) for t in (2, 5)])
     states = rc.signal_timeline(dets)  # no camera model: the fallback filters
     assert "red" not in states and "green" in states
+
+
+# ---------------------------------------------------------------- P0 J-06: three or more vehicles
+def test_a_third_vehicle_in_near_contact_at_the_impact_is_flagged():
+    b = [(0.5, 6.0), (0.4, 5.0), (0.3, 4.0)]  # B (ego metres: x right, y ahead) closing on A
+    assert rc.near_contact_vehicles({9: [(1.6, 4.5), (1.5, 3.8), (1.4, 3.6)]}, b) == [9]  # beside B, touching
+    assert rc.near_contact_vehicles({9: [(0.2, 2.6), (0.1, 2.2), (0.0, 1.8)]}, b) == [9]  # right in front of A
+    assert rc.near_contact_vehicles({9: [(5.2, 6.0), (5.2, 5.0), (5.2, 4.0)]}, b) == []  # a lane over: not involved
+    assert rc.near_contact_vehicles({9: [(0.3, 25.0), (0.3, 24.0), (0.3, 23.0)]}, b) == []  # far ahead

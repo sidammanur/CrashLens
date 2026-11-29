@@ -951,6 +951,13 @@ def remove_yaw_bias(poses: np.ndarray, upto: int) -> np.ndarray:
     return out
 
 
+def world_to_ego_xy(pose: np.ndarray, p: np.ndarray) -> np.ndarray:
+    """World point -> the camera car's frame at `pose` (x right, y forward)."""
+    x, y, psi = pose
+    rel = np.asarray(p, float) - np.array([x, y])
+    return np.array([rel @ np.array([math.sin(psi), -math.cos(psi)]), rel @ np.array([math.cos(psi), math.sin(psi)])])
+
+
 def ego_to_world(pose: np.ndarray, ego: np.ndarray) -> np.ndarray:
     x, y, psi = pose
     f_u = np.array([math.cos(psi), math.sin(psi)])
@@ -1194,6 +1201,30 @@ def resolve_swaps(boxes: dict[int, DetObject], suspects: list[int], tap_frame: i
     lo = max([s for s in cuts if s <= anchor], default=ks[0])
     hi = min([s for s in cuts if s > anchor], default=ks[-1] + 1)
     return [k for k in ks if lo <= k < hi]
+
+
+NEAR_B_M = 2.0  # a third vehicle's road point this close to the other vehicle's is in (near) contact
+NEAR_A = (1.5, 3.0)  # ... or within this half-width / distance directly ahead of the camera car
+
+
+class MultiVehicle(ReconstructionError):
+    pass
+
+
+def near_contact_vehicles(third: dict[int, list[tuple[float, float]]], b: list[tuple[float, float]]) -> list[int]:
+    """Tracks (other than B) whose road points, frame by frame just before the impact (A's frame: x right, y ahead,
+    metres), touch or nearly touch the other vehicle or sit right in front of the camera car."""
+    out = []
+    for tr, pts in third.items():
+        hit = False
+        for k, (x, y) in enumerate(pts):
+            if abs(x) < NEAR_A[0] and 0 < y < NEAR_A[1]:
+                hit = True
+            if k < len(b) and b[k] is not None and math.hypot(x - b[k][0], y - b[k][1]) < NEAR_B_M:
+                hit = True
+        if hit:
+            out.append(tr)
+    return sorted(out)
 
 
 class TapRequired(ReconstructionError):
@@ -1536,6 +1567,25 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     b_states, b_sig = kalman_smooth(t, z, sig, accel_std=6.0)
     b_head = headings(b_states)
     other_frames = sum(1 for v in z if v is not None)
+
+    # --- a third vehicle in (near) contact at the impact: not supported, refuse rather than guess
+    ks = [k for k in range(max(0, impact_frame - 3), impact_frame) if k < n]
+    b_ego = [tuple(world_to_ego_xy(poses[k], b_states[k, :2])) for k in ks]
+    third: dict[int, list[tuple[float, float]]] = {}
+    for k in ks:
+        for o in dets.frames[k].objects if k < len(dets.frames) else []:
+            if o.cls not in VEHICLE_CLS or o.track in (None, other):
+                continue
+            x1, y1, x2, y2 = o.bbox
+            if x1 <= 2 or x2 >= cam.width - 3 or y2 >= cam.height - 3:
+                continue
+            e, ok = cam.pix_to_ego(np.array([[(x1 + x2) / 2, y2]]))
+            if ok[0]:
+                third.setdefault(o.track, []).append((float(e[0, 0]), float(e[0, 1])))
+    crowd = near_contact_vehicles(third, b_ego)
+    if crowd:
+        raise MultiVehicle("Multi-vehicle crashes aren't supported yet: besides the other vehicle, "
+                           + ", ".join(f"#{c}" for c in crowd) + " was in or near contact at the impact.")
 
     # --- impact
     t_imp, gap = find_impact(t, a_states, a_head, b_states, b_head, size_a, size_b, impact_t_clip)
