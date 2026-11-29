@@ -595,3 +595,22 @@ def test_box_jumps_after_the_impact_are_not_treated_as_swaps():
     boxes = rc.other_boxes(d, 7)
     kept = rc.resolve_swaps(boxes, [27], tap_frame=None, impact_frame=25, fps=10)  # ... a jump after it
     assert min(kept) == 0 and 25 in kept
+
+
+# ---------------------------------------------------------------- P0 F-03: brake lights and red cars are not signals
+def test_taillights_and_a_red_car_never_read_as_a_red_light():
+    frames = []
+    for k in range(30):
+        objs = [
+            DetObject(track=1, cls="traffic_light", bbox=(470, 60, 486, 100), conf=0.8, state="green"),  # the real head
+            DetObject(track=2, cls="car", bbox=(420, 250, 540, 330), conf=0.9),  # car ahead, braking
+            DetObject(track=3, cls="traffic_light", bbox=(428, 280, 440, 290), conf=0.6, state="red"),  # its taillight
+            DetObject(track=4, cls="traffic_light", bbox=(522, 280, 534, 290), conf=0.6, state="red"),  # other taillight
+            DetObject(track=5, cls="car", bbox=(455, 180, 505, 215), conf=0.9),  # a red car further on
+            DetObject(track=6, cls="traffic_light", bbox=(458, 182, 502, 213), conf=0.5, state="red"),  # read as a light
+        ]
+        frames.append(DetFrame(i=k, t=k / 10, objects=objs))
+    dets = Detections(evidence_sha256="0" * 64, fps=10, width=960, height=540, model="s", frames=frames,
+                      tracks=[TrackSummary(track=t, cls="car", first=0, last=29, n=30, mean_conf=0.9) for t in (2, 5)])
+    states = rc.signal_timeline(dets)  # no camera model: the fallback filters
+    assert "red" not in states and "green" in states
