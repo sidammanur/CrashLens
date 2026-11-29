@@ -341,3 +341,27 @@ def test_overlay_check_uses_matching_windows():
     c = ov.check(o, t, np.full(56, 41 / 2.23694), 5.0)
     assert c["near_impact"]["overlay_mph_median"] == 35.0 and c["near_impact"]["disagreement"] > 0.15
     assert c["flagged"]  # the whole-clip median alone (13 %) would hide it
+
+
+def test_overlay_check_compares_only_where_the_own_speed_is_measured():
+    import numpy as np
+
+    from crashlens.pipeline import overlay as ov
+
+    o = {"available": True, "samples": [{"t": t, "speed_mph": 35.0} for t in np.arange(0, 5.0, 0.5)]}
+    t = np.linspace(0, 5.5, 56)
+    sp = np.where(t < 3.0, 35.5, 60.0) / 2.23694  # after 3 s the own speed is assumed (and wildly off)
+    usable = t < 3.0
+    c = ov.check(o, t, sp, 5.0, usable=usable)
+    assert c["readings"] == 6 and not c["flagged"]  # only readings at measured times; nothing assumed is "validated"
+
+
+def test_overlay_check_says_when_too_little_own_speed_was_measured_to_compare():
+    from crashlens.pipeline import run
+
+    track = [{"t": i / 10, "speed": 15.0, "kind": "measured" if i < 10 else "assumed"} for i in range(60)]
+    scene = {"vehicles": [{"track": track}], "impact": {"t": 5.5}}
+    ov = {"available": True, "samples": [{"t": t / 2, "speed_mph": 35.0} for t in range(10)]}
+    out = run.apply_overlay_check({"warnings": [], "confidence": 0.6}, scene, ov)
+    assert out["overlay_check"]["compared"] is False and not out["overlay_check"]["flagged"]
+    assert "2 of 10" in out["overlay_check"]["reason"]

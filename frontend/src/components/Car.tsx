@@ -2,7 +2,7 @@ import { Html, useGLTF } from '@react-three/drei'
 import { Component, Suspense, useMemo, type ReactNode } from 'react'
 import { Color, type Material, Mesh, MeshStandardMaterial, type Object3D } from 'three'
 import { mph } from '../lib/format'
-import { firstSeen, kindAt, poseAt, preImpactSpeed, toThree } from '../lib/track'
+import { firstSeen, kindAt, poseAt, preImpactReading, toThree } from '../lib/track'
 import { useReplay } from '../store'
 import type { Vehicle } from '../types'
 
@@ -89,6 +89,10 @@ export function Car({ vehicle, impactT }: { vehicle: Vehicle; impactT?: number }
   // prior, labelled as such; never drawn as if it were measured.
   const seenAt = firstSeen(vehicle.track)
   const ghost = kindAt(vehicle.track, t) === 'assumed' && (impactT === undefined || t < impactT)
+  const pre = impactT !== undefined ? preImpactReading(vehicle.track, impactT) : null
+  // The camera car is always in the video; what can be missing is the measurement of its own motion.
+  const unseen = vehicle.id === 'A' ? 'own motion not measured' : 'not visible'
+  const seenWord = vehicle.id === 'A' ? 'measured from' : 'first seen at'
 
   return (
     <group position={[x, 0, z]} rotation={[0, pose.heading, 0]} name={`car-${vehicle.id}`}>
@@ -116,11 +120,11 @@ export function Car({ vehicle, impactT }: { vehicle: Vehicle; impactT?: number }
         >
           {ghost
             ? <span title="Position assumed: the car is not visible in the video here (lane-following prior)">
-                {vehicle.id} · not visible{seenAt !== null && t < seenAt ? ` · first seen at t = ${seenAt.toFixed(1)} s` : ''}
+                {vehicle.id} · {unseen}{seenAt !== null && t < seenAt ? ` · ${seenWord} t = ${seenAt.toFixed(1)} s` : ''}
               </span>
             : impactT !== undefined && t >= impactT
-            ? <span title="Speed 0.3 s before contact. After the impact the motion shown is a modelled slide to rest, not measured.">
-                {vehicle.id} · {mph(preImpactSpeed(vehicle.track, impactT))} mph before impact
+            ? <span title="Last measured (or short-gap) speed at least 0.3 s before contact. After the impact the motion shown is a modelled slide to rest, not measured.">
+                {vehicle.id} · {pre ? `${mph(pre.speed)} mph before impact` : 'speed before impact not measured'}
               </span>
             : <span title="Speed at the current replay time">{vehicle.id} · {mph(pose.speed)} mph</span>}
         </div>

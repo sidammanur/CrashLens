@@ -19,4 +19,11 @@ describe('ReconPanel overlay check', () => {
     expect(row).toHaveTextContent('last 2 s before impact: 41 vs 35 mph (17 %)')
     expect(row).toHaveTextContent('over 15 %: flagged')
   })
+  it('says when the overlay could not be compared because the own speed was mostly assumed', () => {
+    render(<ReconPanel report={{ ...base, overlay_check: {
+      compared: false, flagged: false, readings: 2,
+      reason: 'the own speed was measured at only 2 of 9 overlay readings (3 needed)',
+    } as unknown as ReconReport['overlay_check'] }} />)
+    expect(screen.getByTestId('overlay-check')).toHaveTextContent('not compared: the own speed was measured at only 2 of 9')
+  })
 })

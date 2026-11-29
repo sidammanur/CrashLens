@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import { mph } from '../lib/format'
-import { preImpactSpeed } from '../lib/track'
+import { preImpactReading } from '../lib/track'
 import { CaseHeader } from './CaseHeader'
 import { DisputeDialog } from './DisputeDialog'
 import { DisputeLog } from './DisputeLog'
@@ -106,10 +106,14 @@ export function ResultsScreen({ caseId, onRecalibrate }: { caseId: string; onRec
           {scene.vehicles.length > 0 && (
             <p className="rounded border border-slate-800 bg-slate-900 p-3 text-sm text-slate-300" aria-label="Speeds just before impact">
               Speeds just before impact:{' '}
-              {scene.vehicles.map((v) => `${v.id} ${mph(preImpactSpeed(v.track, scene.impact.t))} mph`).join(', ')}
+              {scene.vehicles.map((v) => {
+                const r = preImpactReading(v.track, scene.impact.t)
+                if (!r) return `${v.id} not measured in the last second (${v.id === 'A' ? 'own motion lost' : 'not visible'})`
+                return `${v.id} ${mph(r.speed)} mph` + (r.kind ? ` (${r.kind}, at ${r.t.toFixed(1)} s)` : '')
+              }).join(', ')}
               <span className="mt-1 block text-xs text-slate-500">
-                Measured 0.3 s before contact. The replay labels show the speed at the current time until the impact, then
-                this value; the motion after contact is a modelled slide to rest, not measured.
+                The last measured (or short-gap) speed at least 0.3 s before contact; an assumed speed is never shown here.
+                The motion after contact is a modelled slide to rest, not measured.
               </span>
             </p>
           )}

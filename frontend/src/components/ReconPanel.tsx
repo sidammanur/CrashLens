@@ -30,6 +30,7 @@ export function ReconPanel({ report, onRecalibrate }: { report: ReconReport; onR
           <>
             <dt className="text-slate-500">Own speed vs overlay</dt>
             <dd data-testid="overlay-check" className={report.overlay_check.flagged ? 'text-red-300' : undefined}>
+              {report.overlay_check.compared === false ? <span className="text-amber-200/90">not compared: {report.overlay_check.reason}</span> : <>
               {cmp('clip', report.overlay_check)}
               {report.overlay_check.near_impact && <> · {cmp('last 2 s before impact', report.overlay_check.near_impact)}</>}
               {report.overlay_check.used_for_calibration
@@ -37,6 +38,7 @@ export function ReconPanel({ report, onRecalibrate }: { report: ReconReport; onR
                 : report.overlay_check.flagged
                   ? ` · over ${Math.round(report.overlay_check.max_disagreement * 100)} %: flagged`
                   : ' · agrees'}
+              </>}
             </dd>
           </>
         )}

@@ -106,3 +106,21 @@ export function kindRuns(track: readonly TrackSample[]): { kind: SampleKind; sam
   }
   return runs
 }
+
+/** The speed shown as "just before impact": the last measured or short-gap sample at or before 0.3 s before contact,
+ * within 1 s of it; null if there is none (the speed there is assumed, not measured). Scenes without sample types
+ * keep the 0.3 s pose. */
+export function preImpactReading(track: readonly TrackSample[], impactT: number):
+  { speed: number; t: number; kind: SampleKind | null } | null {
+  if (!track.some((p) => p.kind)) {
+    const t = Math.max(track[0]?.t ?? 0, impactT - PRE_IMPACT_LEAD_S)
+    return { speed: poseAt(track, t).speed, t, kind: null }
+  }
+  for (let i = track.length - 1; i >= 0; i--) {
+    const p = track[i]
+    if (p.t > impactT - PRE_IMPACT_LEAD_S + 1e-6) continue
+    if (p.t < impactT - 1.0 - 1e-6) break
+    if (p.kind === 'measured' || p.kind === 'interpolated') return { speed: p.speed, t: p.t, kind: p.kind }
+  }
+  return null
+}

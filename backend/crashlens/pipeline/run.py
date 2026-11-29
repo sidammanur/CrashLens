@@ -246,7 +246,18 @@ def apply_overlay_check(report: dict, scene: dict, ov: dict, calibrated: bool = 
     track = scene["vehicles"][0]["track"]
     t = np.array([p["t"] for p in track])
     sp = np.array([p["speed"] for p in track])
-    chk = overlay.check(ov, t, sp, float(scene["impact"]["t"]) - 0.3)
+    usable = np.array([p.get("kind") in (None, "measured", "interpolated") for p in track])
+    chk = overlay.check(ov, t, sp, float(scene["impact"]["t"]) - 0.3, usable=usable)
+    if chk is None:
+        n_all = sum(1 for x in (ov or {}).get("samples", []) if x.get("speed_mph") is not None
+                    and x["t"] < float(scene["impact"]["t"]) - 0.3)
+        if n_all >= 3:  # an overlay exists, but the own speed was measured at too few of its readings
+            k = max(0, len(t) - 1)
+            n_ok = sum(1 for x in ov["samples"] if x.get("speed_mph") is not None and x["t"] < float(scene["impact"]["t"]) - 0.3
+                       and usable[min(k, max(0, int(np.searchsorted(t, x["t"] + 1e-6)) - 1))])
+            chk = {"compared": False, "flagged": False, "readings": n_ok,
+                   "reason": f"the own speed was measured at only {n_ok} of {n_all} overlay readings (3 needed); "
+                             "the rest of the track is assumed, so the calibration scale is not checked"}
     if chk is not None and calibrated:  # the overlay set the scale: it can't also validate it
         chk = {**chk, "used_for_calibration": True, "flagged": False}
     out = {**report, "overlay_check": chk}
