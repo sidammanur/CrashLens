@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, BASE } from '../api'
-import type { Status, VideoInfo } from '../types'
+import type { Layout, RoadView, Status, VideoInfo } from '../types'
+import { clampView, RoadViewPicker } from './RoadViewPicker'
 
 const LONG_S = 45
 
@@ -22,6 +23,8 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
   const [wholeStrip, setWholeStrip] = useState(false)
   const pendingSeek = useRef<number | null>(null)
   const video = useRef<HTMLVideoElement>(null)
+  const [layout, setLayout] = useState<Layout | null>(null)
+  const [roadView, setRoadView] = useState<RoadView | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -36,6 +39,9 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
         }
       })
       .catch((e: unknown) => alive && setLoadError(e instanceof Error ? e.message : String(e)))
+    api.getLayout(caseId)
+      .then((l) => { if (alive) setLayout(l) })
+      .catch(() => { /* no layout check available: treat the frame as one camera view */ })
     return () => { alive = false }
   }, [caseId])
 
@@ -57,11 +63,15 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
     }
     if (video.current) video.current.currentTime = t - offset
   }
+  const needsView = layout !== null && layout.kind !== 'single_view'
+  const view = needsView
+    ? roadView ?? clampView(layout?.suggested_crop ?? { x: 0, y: 0, w: info.width, h: info.height }, info.width, info.height)
+    : null
   const confirm = async (t: number) => {
     setBusy(true)
     setError(null)
     try {
-      onConfirmed(await api.postImpact(caseId, t))
+      onConfirmed(await api.postImpact(caseId, t, view))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
       setBusy(false)
@@ -149,6 +159,22 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
           </button>
         )}
       </div>
+
+      {needsView && view && (
+        <section aria-label="Road camera view" className="space-y-2 rounded border border-amber-700/60 bg-slate-900 p-3">
+          <h3 className="font-semibold text-amber-200">
+            {layout?.kind === 'multi_view' ? 'This looks like an edited or broadcast video with several views' : 'This video has black bars'}
+          </h3>
+          <p className="text-sm text-slate-300">
+            {layout?.kind === 'multi_view'
+              ? 'Only the road-facing camera can be analysed. Drag the box around the view that looks out of the windshield at the road; interior or cab views are never used.'
+              : 'Drag the box around the picture itself, without the bars.'}
+            {' '}We suggested one from the panel edges ({layout?.reason}); check it.
+          </p>
+          <RoadViewPicker imageSrc={`${BASE}/cases/${caseId}/thumbs/0`} width={info.width} height={info.height}
+                          value={view} onChange={setRoadView} />
+        </section>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         {auto !== null && (
