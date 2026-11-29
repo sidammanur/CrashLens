@@ -154,7 +154,11 @@ class _Ids:
         return f"F{self.n}"
 
 
-def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[str] | None = None) -> list[Fact]:
+OVERLAY_SPEED_CONFIDENCE = 0.9  # the dashcam's own GPS speed, read by OCR: GPS lags ~0.5-1 s and updates at ~1 Hz
+
+
+def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[str] | None = None,
+            overlay: dict | None = None) -> list[Fact]:
     tr = Tracks(scene)
     nid = _Ids()
     facts: list[Fact] = []
@@ -164,22 +168,33 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
     template = scene["road"]["template"]
     other: dict[Actor, Actor] = {"A": "B", "B": "A"}
 
-    # --- speed vs the posted limit (mean over the 2 s before impact, excluding the last 0.3 s)
-    if meta.posted_limit_mph:
+    # --- speed vs the posted limit (mean over the 2 s before impact, excluding the last 0.3 s). The limit is the
+    # user's; failing that, a posted-limit display burned into the video. A's speed is the dashcam's own speed
+    # overlay when the clip has one (the reconstruction's value is kept alongside for comparison).
+    from . import overlay as ovl
+
+    limit = meta.posted_limit_mph or (overlay or {}).get("limit_mph")
+    limit_src = "entered by the user" if meta.posted_limit_mph else "read from the dashcam overlay (OCR)"
+    if limit:
         for actor in ("A", "B"):
             t0, t1 = max(0.0, t_imp - 2.0), max(0.0, t_imp - 0.3)
             t, sp, sg = tr.get(actor, "t"), tr.get(actor, "speed"), tr.get(actor, "sigma")
             m = (t >= t0) & (t <= t1) & (sg < OBSERVED_SIGMA)
-            if m.sum() < 3:
+            rec_mph = float(np.mean(sp[m])) * MPH if m.sum() >= 3 else None
+            ocr = ovl.speed_at(overlay, t0, t1) if actor == "A" else []
+            if len(ocr) >= 2:
+                mph, conf = float(np.mean(ocr)), OVERLAY_SPEED_CONFIDENCE
+                method = f"dashcam's burned-in speed overlay (OCR, {len(ocr)} readings), 2 s before impact"
+            elif rec_mph is not None:
+                mph, conf, method = rec_mph, track_confidence(tr, actor, t0, t1, base), "smoothed track speed, 2 s before impact"
+            else:
                 continue
-            mph = float(np.mean(sp[m])) * MPH
-            facts.append(Fact(
-                id=nid(), actor=actor, type="speed_over_limit", t=round(t0, 2),
-                value={"speed_mph": round(mph, 1), "limit_mph": float(meta.posted_limit_mph),
-                       "over_mph": round(mph - float(meta.posted_limit_mph), 1)},
-                confidence=track_confidence(tr, actor, t0, t1, base),
-                evidence={"frames": tr.frames(t0, t1), "method": "smoothed track speed, 2 s before impact"},
-            ))
+            value = {"speed_mph": round(mph, 1), "limit_mph": float(limit), "over_mph": round(mph - float(limit), 1),
+                     "limit_source": limit_src}
+            if len(ocr) >= 2 and rec_mph is not None:
+                value["reconstructed_mph"] = round(rec_mph, 1)
+            facts.append(Fact(id=nid(), actor=actor, type="speed_over_limit", t=round(t0, 2), value=value, confidence=conf,
+                              evidence={"frames": tr.frames(t0, t1), "method": method}))
 
     # --- light state as each vehicle crossed its stop line
     sig_by_actor = {s["faces"]: s for s in scene.get("signals", [])}

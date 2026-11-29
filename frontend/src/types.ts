@@ -318,6 +318,14 @@ export interface ReconReport {
   confidence: number
   warnings: string[]
   corners_snapped?: number
+  overlay_check?: {
+    overlay_mph_median: number
+    reconstructed_mph_median: number
+    readings: number
+    disagreement: number | null
+    flagged: boolean
+    max_disagreement: number
+  } | null
 }
 
 export interface LightReadings {

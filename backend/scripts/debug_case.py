@@ -485,6 +485,8 @@ def plots(series: dict, impact_t: float, path: Path, truth: dict | None, size=(1
     ax.plot(t, series["a_scene"] * MPH, "--", color="navy", label="A replay label")
     if truth is not None:
         ax.plot(t, truth["a"] * MPH, "-", color="k", lw=2, alpha=0.4, label="A truth")
+    if series.get("ocr_t") is not None and len(series["ocr_t"]):
+        ax.plot(series["ocr_t"], series["ocr_mph"], "D", ms=5, color="tab:orange", label="A dashcam overlay (OCR)")
     ax.set_title("Camera car A speed (mph = m/s × 2.237)")
     ax2 = axes[1]
     ax2.plot(t, series["b_raw"] * MPH, "o", ms=3, color="tab:red", alpha=0.5, label="B raw (box-to-box)")
@@ -560,7 +562,9 @@ def debug_case(case_dir: Path, truth_path: Path | None = None) -> Path:
 
     scene = Scene.model_validate(rec.scene)
     report = ReconReport.model_validate(rec.report)
-    facts = facts_stage.extract(scene.model_dump(), meta, report.model_dump(), rec.light_states)
+    ov = _overlay(case_dir, manifest, meta.evidence_sha256)  # cached overlay.json, else OCR in memory (case untouched)
+    report = ReconReport.model_validate(run_stage.apply_overlay_check(report.model_dump(), scene.model_dump(), ov))
+    facts = facts_stage.extract(scene.model_dump(), meta, report.model_dump(), rec.light_states, overlay=ov)
     verdict = fault_evaluate(facts, load_rules(), meta.user_vehicle)
 
     cam = d["cam"]
@@ -650,6 +654,9 @@ def debug_case(case_dir: Path, truth_path: Path | None = None) -> Path:
            "vp": vanishing_point(cam.H), "clicked": clicked, "corners": corners, "other": other, "lane_px": lane_px,
            "b_box_px": b_box_px, "hood_row": dets.hood_row, "series": series, "src_t": [f.src_t for f in manifest.frames],
            "impact_t": impact_t, "bev": bev, "frames": frames, "feat_at": feat_at, "feat_px": feat_px}
+    ocr_pts = [(x["t"], x["speed_mph"]) for x in ov.get("samples", []) if x["speed_mph"] is not None]
+    series["ocr_t"] = np.array([a for a, _ in ocr_pts])
+    series["ocr_mph"] = np.array([b for _, b in ocr_pts])
     plot_img, xs, top, bot = plots(series, impact_t, out_dir / "speeds.png", truth)
 
     W1 = cam.width + 640
@@ -779,6 +786,7 @@ def debug_case(case_dir: Path, truth_path: Path | None = None) -> Path:
                            "line_scan_mph_conf_ge_0.5": _dist(ls["m_per_frame"][ls_conf >= 0.5] * src_fps * MPH) if len(ls_conf) else None,
                            "line_scan_mph_conf_ge_0.5_pre_impact": _dist(ls["m_per_frame"][(ls_conf >= 0.5) & (ls_t < impact_t - 0.2)]
                                                                          * src_fps * MPH) if len(ls_conf) else None,
+                           "timeline_0.2s": _timeline(ls, integ, windows, K, src_fps),
                            "integrator_output_step_mph_pre_impact": _dist(
                                (np.linalg.norm(np.diff(integ["poses"][:, :2], axis=0), axis=1) * src_fps * MPH)
                                [: int((impact_t - 0.2) * src_fps)]) if integ else None,
@@ -799,6 +807,8 @@ def debug_case(case_dir: Path, truth_path: Path | None = None) -> Path:
                                                "pipeline replaces motion with a shared slide to rest (speed decays to 0)",
                               "a_mph_at_end": round(float(series["a_scene"][-1]) * MPH, 1),
                               "b_mph_at_end": round(float(series["b_scene"][-1]) * MPH, 1)},
+            "overlay": {k: ov.get(k) for k in ("available", "engine", "limit_mph", "limit_votes", "speed_readings")}
+                       | {"check": report.overlay_check, "speeds": ocr_pts},
             "facts": [f.model_dump() for f in facts],
             "verdict": {"status": verdict.status, "split": _dump(verdict.split), "split_range": _dump(verdict.split_range),
                         "scores": _dump(verdict.scores), "fired_rules": [_dump(r) for r in verdict.fired_rules]},
@@ -812,6 +822,17 @@ def debug_case(case_dir: Path, truth_path: Path | None = None) -> Path:
     }
     (out_dir / "debug.json").write_text(json.dumps(payload, indent=2, default=_json))
     return out_dir / "debug.json"
+
+
+def _overlay(case_dir: Path, manifest, sha: str) -> dict:
+    from crashlens.pipeline import overlay
+
+    p = case_dir / "overlay.json"
+    if p.is_file() and json.loads(p.read_text()).get("evidence_sha256") == sha:
+        return json.loads(p.read_text())
+    step = max(1, int(round(overlay.SAMPLE_EVERY_S * manifest.fps)))
+    frames = [(f.t, cv2.imread(str(case_dir / manifest.dir / f.file))) for f in manifest.frames[::step]]
+    return overlay.read_frames([(t, im) for t, im in frames if im is not None], sha)
 
 
 def _window_summary(j: int, w: dict, K: int, src_fps: float, ego_px) -> dict:
@@ -829,6 +850,26 @@ def _window_summary(j: int, w: dict, K: int, src_fps: float, ego_px) -> dict:
                     "image_motion_px_median": round(float(np.nanmedian(mv)), 1),
                     "road_motion_m_median": round(float(np.median(np.linalg.norm(e1 - e0, axis=1))), 3)})
     return out
+
+
+def _timeline(ls, integ, windows, K: int, src_fps: float) -> list[dict]:
+    """Per 0.2 s: what each own-speed cue read and what the integrator made of it (mph)."""
+    if not integ:
+        return []
+    inp = integ["input_fwd_m"] * src_fps * MPH
+    out = np.linalg.norm(np.diff(integ["poses"][:, :2], axis=0), axis=1) * src_fps * MPH
+    lsm = ls["m_per_frame"] * src_fps * MPH if ls else None
+    rows = []
+    for j in range(0, len(inp), K):
+        sl = slice(j, j + K)
+        w = windows[j // K] if j // K < len(windows) else None
+        lsv = lsm[sl][ls["conf"][sl] >= 0.5] if ls is not None else np.array([])
+        rows.append({"t": round(j / src_fps, 2),
+                     "line_scan_conf_ge_0.5": [round(float(x), 0) for x in lsv],
+                     "feature_window": None if not w or not w["ok"] else round(math.hypot(*w["d"]) / max(1, w["n_frames"] - 1) * src_fps * MPH, 1),
+                     "fallback": None if not w or not w.get("fallback") else (round(math.hypot(*w["fallback"]["d"]) / max(1, w["n_frames"] - 1) * src_fps * MPH, 1) if w["fallback"]["ok"] else "failed"),
+                     "integrator_input_median": _med(inp[sl]), "integrator_output": _med(out[sl])})
+    return rows
 
 
 def _med(x) -> float | None:

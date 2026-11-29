@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 
 # Outputs that depend on the frames; cleared whenever frames are re-extracted.
 DERIVED = ("static_mask.png", "detections.json", "calibration.json", "scene.json", "recon.json", "facts.json", "lights.json",
-           "render.json", "render.mp4")
+           "render.json", "render.mp4", "overlay.json")
 
 
 def clear_derived(case_dir: Path, keep_detections: bool = False) -> None:
@@ -126,6 +126,8 @@ def reconstruct_and_judge(case_dir: Path) -> None:
         def progress(pct: float, msg: str) -> None:
             write_status(case_dir, "reconstructing", pct, msg)
 
+        ov = read_overlay(case_dir, manifest, meta.evidence_sha256)
+
         with timed(case_dir, "reconstruct"):
             rec = reconstruct(
                 case_id=meta.case_id, sha=meta.evidence_sha256, location_type=meta.location_type, fps=manifest.fps,
@@ -138,10 +140,10 @@ def reconstruct_and_judge(case_dir: Path) -> None:
                 video_path=_original(case_dir), src_fps=manifest.source_fps,
             )
         scene = Scene.model_validate(rec.scene)
-        report = ReconReport.model_validate(rec.report)
+        report = ReconReport.model_validate(apply_overlay_check(rec.report, rec.scene, ov))
         write_status(case_dir, "judging", 0, "Extracting facts and applying the rules")
         with timed(case_dir, "facts"):
-            facts = facts_stage.extract(scene.model_dump(), meta, report.model_dump(), rec.light_states)
+            facts = facts_stage.extract(scene.model_dump(), meta, report.model_dump(), rec.light_states, overlay=ov)
         write_json_atomic(case_dir / "scene.json", scene.model_dump())
         write_json_atomic(case_dir / "recon.json", report.model_dump())
         write_json_atomic(case_dir / "lights.json", {"evidence_sha256": meta.evidence_sha256, "fps": manifest.fps,
@@ -154,6 +156,46 @@ def reconstruct_and_judge(case_dir: Path) -> None:
     except Exception as e:  # noqa: BLE001
         log.exception("reconstruction failed")
         write_status(case_dir, "failed", 0, f"Reconstruction failed: {e}")
+
+
+def read_overlay(case_dir: Path, manifest: FramesManifest, sha: str) -> dict:
+    """OCR the burned-in overlay (own speed, posted limit) on full analysis frames every 0.5 s; cached in overlay.json."""
+    import cv2
+
+    from . import overlay
+
+    path = case_dir / "overlay.json"
+    if path.is_file():
+        cached = json.loads(path.read_text())
+        if cached.get("evidence_sha256") == sha:
+            return cached
+    step = max(1, int(round(overlay.SAMPLE_EVERY_S * manifest.fps)))
+    with timed(case_dir, "overlay_ocr"):
+        frames = [(f.t, cv2.imread(str(case_dir / manifest.dir / f.file))) for f in manifest.frames[::step]]
+        ov = overlay.read_frames([(t, img) for t, img in frames if img is not None], sha)
+    write_json_atomic(path, ov)
+    return ov
+
+
+def apply_overlay_check(report: dict, scene: dict, ov: dict) -> dict:
+    """Validate the reconstructed own speed against the overlay; a disagreement over 15 % is a warning and costs
+    confidence (every distance and speed in the reconstruction shares the same scale)."""
+    import numpy as np
+
+    from . import overlay
+
+    track = scene["vehicles"][0]["track"]
+    t = np.array([p["t"] for p in track])
+    sp = np.array([p["speed"] for p in track])
+    chk = overlay.check(ov, t, sp, float(scene["impact"]["t"]) - 0.3)
+    out = {**report, "overlay_check": chk}
+    if chk and chk["flagged"]:
+        out["warnings"] = [*report["warnings"],
+                           f"The camera car's reconstructed speed ({chk['reconstructed_mph_median']:.0f} mph) disagrees with the "
+                           f"dashcam's own speed overlay ({chk['overlay_mph_median']:.0f} mph) by {100 * chk['disagreement']:.0f} %: "
+                           "distances and speeds in the reconstruction are probably mis-scaled (check the calibration)."]
+        out["confidence"] = round(max(0.3, float(report["confidence"]) - 0.15), 2)
+    return out
 
 
 def _original(case_dir: Path):

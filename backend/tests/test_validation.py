@@ -248,3 +248,55 @@ def test_eval_counts_wrong_driver_separately_from_abstaining():
     assert ev.verdict_outcome(exp, {"split": {"A": 0.3, "B": 0.7}, "fired_rules": []}) == "right_driver_wrong_rule"
     c = ev.outcome_counts([{"outcome": "correct"}, {"outcome": "wrong_driver"}, {"outcome": None}])
     assert c["wrong_driver"] == 1 and c["no_result"] == 1 and c["wrong_driver_rate"] == 0.333
+
+
+# ---------------------------------------------------------------- burned-in overlay OCR (parsing is engine-free)
+def test_overlay_parsing_reads_speed_and_limit_and_rejects_ocr_slips():
+    from crashlens.pipeline import overlay as ov
+
+    B = ov.Box
+    # text boxes Apple Vision returned on two frames of the bridge clip (text and coordinates only)
+    f0 = [B("WHASI abe", 1, 337, 34, 266, 54), B("2024 03 01, 12:00:46 PM EST", 1, 778, 13, 167, 11),
+          B("40", 1, 913, 37, 27, 18), B("mph", 1, 915, 58, 26, 10), B("LIMIT 35", 1, 909, 66, 35, 15)]
+    f48 = [B("35", 1, 914, 37, 28, 18), B("mph", 1, 916, 55, 26, 9), B("LIMIT 3E", 1, 909, 72, 34, 10)]
+    assert ov.parse_speed(f0) == (40.0, "mph") and ov.parse_limit(f0) == 35
+    assert ov.parse_speed(f48) == (35.0, "mph") and ov.parse_limit(f48) is None  # "3E" is rejected, not guessed
+    overlap = [B("35", 1, 914.0, 37.2, 27.0, 18.1), B("mph", 1, 916.0, 55.0, 26.0, 9.0)]  # boxes overlap by 0.3 px
+    assert ov.parse_speed(overlap) == (35.0, "mph")
+    assert ov.parse_speed([B("64 km/h", 1, 10, 10, 60, 12)]) == (64 * ov.KMH_TO_MPH, "km/h")
+    assert ov.parse_speed([B("40", 1, 0, 0, 20, 18), B("mph", 1, 0, 20, 20, 9), B("55 mph", 1, 300, 0, 60, 12)]) is None
+    assert ov.parse_speed([B("12:00:46", 1, 0, 0, 60, 12), B("2024", 1, 0, 20, 40, 12)]) is None  # no unit, no speed
+    assert ov.parse_speed([B("40", 0.3, 0, 0, 20, 18), B("mph", 0.3, 0, 20, 20, 9)]) is None  # low OCR confidence
+    assert ov.parse_limit([B("SPEED LIMIT 33", 1, 0, 0, 90, 12)]) is None  # not a US limit (multiple of 5)
+    assert ov.consensus_limit([35, None, 35, 35, None]) == (35, "3/5")
+    assert ov.consensus_limit([35, 30, 35, None]) == (None, "2/4")
+
+
+def test_overlay_check_flags_a_reconstruction_off_by_more_than_15_percent():
+    import numpy as np
+
+    from crashlens.pipeline import overlay as ov
+
+    o = {"available": True, "samples": [{"t": t, "speed_mph": 40.0} for t in (0.0, 0.5, 1.0, 1.5, 2.0)]}
+    t = np.linspace(0, 3, 31)
+    assert ov.check(o, t, np.full(31, 40 / 2.23694), 2.5)["flagged"] is False
+    c = ov.check(o, t, np.full(31, 25 / 2.23694), 2.5)
+    assert c["flagged"] and c["disagreement"] == 0.375
+    assert ov.check({"available": True, "samples": []}, t, np.zeros(31), 2.5) is None
+
+
+def test_overlay_ocr_reads_a_rendered_overlay_when_the_engine_is_available():
+    import cv2
+    import numpy as np
+    import pytest
+
+    from crashlens.pipeline import overlay as ov
+
+    if not ov.available():
+        pytest.skip("Apple Vision OCR not available on this platform")
+    img = np.full((360, 640, 3), 40, np.uint8)
+    cv2.putText(img, "40", (560, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (255, 255, 255), 2)
+    cv2.putText(img, "mph", (562, 78), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+    cv2.putText(img, "LIMIT 35", (540, 110), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+    boxes = ov.recognize(img)
+    assert ov.parse_speed(boxes) == (40.0, "mph") and ov.parse_limit(boxes) == 35
