@@ -101,6 +101,25 @@ export function ResultsScreen({ caseId, onRecalibrate }: { caseId: string; onRec
         <aside className="min-w-0 space-y-4">
           <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery} />
           <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={setDisputing} />
+          {verdict.diagnostics && verdict.diagnostics.length > 0 && (
+            <details open={verdict.status === 'insufficient_evidence'} className="rounded border border-slate-800 bg-slate-900 p-3 text-sm">
+              <summary className="cursor-pointer font-medium text-slate-200">
+                {verdict.status === 'insufficient_evidence' ? 'Why no rule fired' : 'How every rule was evaluated'}
+              </summary>
+              <ul className="mt-2 space-y-2">
+                {verdict.diagnostics.map((d) => (
+                  <li key={`${d.rule_id}-${d.driver}`}>
+                    <p className={d.fired ? 'text-amber-200' : 'text-slate-300'}>
+                      {d.title} ({d.driver === 'A' ? 'Vehicle A' : 'Vehicle B'}): {d.fired ? 'fired' : 'did not fire'}
+                    </p>
+                    <ul className="ml-4 list-disc text-xs text-slate-400">
+                      {d.reasons.map((r) => <li key={r}>{r}</li>)}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {recon && <ReconPanel report={recon} onRecalibrate={onRecalibrate} />}
         </aside>
       </div>
