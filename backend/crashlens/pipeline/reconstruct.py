@@ -195,6 +195,33 @@ def length_from_lens(points: Sequence[Sequence[float]], width_m: float, img_w: i
     return (length, scale) if with_height else length
 
 
+LENS_RANGE_DEG = (90.0, 130.0)  # dashcam lens angles a user is likely to have
+
+
+def lens_sensitivity(points, width_m: float, img_w: int, img_h: int, hfov_used: float, speed_ms: float,
+                     length_assumed: bool) -> dict:
+    """How much the camera car's speed would change if the lens angle were anywhere in LENS_RANGE_DEG.
+    With a dash-measured rectangle the homography is fixed by the clicks and the rectangle's size, so speeds don't
+    depend on the lens at all. Without dashes the rectangle's length comes from the lens angle (length_from_lens),
+    and every distance along the road, so every speed, scales with it."""
+    if not length_assumed:
+        return {"depends_on_lens": False, "speed_mph_range": None, "penalty": 0.0,
+                "text": "Speeds come from the measured rectangle (a dash cycle); the lens angle doesn't affect them."}
+    try:
+        used = length_from_lens(points, width_m, img_w, img_h, hfov_used)
+        ls = [length_from_lens(points, width_m, img_w, img_h, h) for h in LENS_RANGE_DEG]
+    except ReconstructionError:
+        return {"depends_on_lens": True, "speed_mph_range": None, "penalty": 0.2,
+                "text": "Speeds rest on an assumed lens angle and the sensitivity could not be computed."}
+    v = [speed_ms * 2.23694 * L / used for L in ls]
+    lo, hi = min(v), max(v)
+    mid = speed_ms * 2.23694
+    penalty = round(min(0.25, 0.5 * (hi - lo) / max(mid, 1e-6)), 3)
+    return {"depends_on_lens": True, "speed_mph_range": [round(lo, 1), round(hi, 1)], "penalty": penalty,
+            "text": f"If the lens is {LENS_RANGE_DEG[0]:.0f}-{LENS_RANGE_DEG[1]:.0f}° instead of {hfov_used:.0f}°, the camera "
+                    f"car's speed would be {lo:.0f}-{hi:.0f} mph instead of {mid:.0f} mph."}
+
+
 def apply_h(H: np.ndarray, pts: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Project pixels through H. Returns (N,2) metres and a validity mask (the point is below the horizon)."""
     p = np.asarray(pts, dtype=np.float64).reshape(-1, 2)
@@ -1341,9 +1368,6 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     for c in corners:
         if not c["snapped"]:
             warnings.append(f"Calibration corner {c['corner']} did not snap to lane paint: {c['reason']}.")
-    if length_assumed:
-        warnings.append(f"The lane has no dashes to measure, so distances along the road (and speeds) rest on an assumed "
-                        f"{hfov_deg:.0f}° lens; they could be off by 15% or more. Positions across the road are unaffected.")
     impact_frame = int(round(impact_t_clip * fps))
 
     # --- the other vehicle (needed first: its boxes are masked out of the ego-motion features)
@@ -1520,9 +1544,15 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
                    "type": kind, "closing_speed": round(closing, 2), "contact": contact},
     }
 
+    a_sp = np.hypot(a_states[:, 2], a_states[:, 3])
+    lens = lens_sensitivity(points, width_m, dets.width, dets.height, hfov_deg,
+                            float(np.median(a_sp[: max(1, k_imp - 3)])), length_assumed)
+    if lens["depends_on_lens"]:
+        warnings.append("The lane has no dashes to measure, so distances along the road (and speeds) rest on an assumed "
+                        f"{hfov_deg:.0f}° lens. " + lens["text"] + " Positions across the road are unaffected.")
     conf = 0.9
     conf -= 0.15 if cam.focal_source == "assumed" else 0
-    conf -= 0.1 if length_assumed else 0
+    conf -= lens["penalty"]
     h_lo, h_hi = CAMERA_HEIGHT.get(vehicle_type, CAMERA_HEIGHT["car"])[:2]
     conf -= 0.25 if cam.cam_height is None or not h_lo < cam.cam_height < h_hi else 0
     conf -= 0.1 if cam.height_edge else 0
@@ -1535,7 +1565,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         "ego_frames_ok": ego_ok, "ego_frames_total": n - 1, "other_frames": other_frames,
         "signal_source": "detected" if known else "none", "signals_inferred": inferred,
         "confidence": round(float(np.clip(conf, 0.3, 0.95)), 2), "warnings": warnings,
-        "corners_snapped": n_snapped, "impact_gap_m": round(float(gap), 2), "corners": corners,
+        "corners_snapped": n_snapped, "impact_gap_m": round(float(gap), 2), "corners": corners, "lens_sensitivity": lens,
     }
     progress(95, "Scene built")
     return Reconstruction(scene=scene, report=report, light_states=lights, other_track=other)
