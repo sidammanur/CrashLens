@@ -51,7 +51,7 @@ export function TrailLegend() {
       {(Object.keys(TRAIL_STYLE) as (keyof typeof TRAIL_STYLE)[]).map((k) => (
         <div key={k} className="flex items-center gap-2">
           <svg width="28" height="6" aria-hidden="true">
-            <line x1="0" y1="3" x2="28" y2="3" stroke="#e2e8f0" strokeWidth="2" opacity={TRAIL_STYLE[k].opacity}
+            <line x1="0" y1="3" x2="28" y2="3" stroke="currentColor" strokeWidth="2" opacity={Math.max(0.35, TRAIL_STYLE[k].opacity)}
                   strokeDasharray={TRAIL_STYLE[k].dashed ? '5 3' : undefined} />
           </svg>
           <span>{TRAIL_STYLE[k].label}</span>
