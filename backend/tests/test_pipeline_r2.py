@@ -386,3 +386,11 @@ def test_calibration_check_reports_each_corner_and_shape_problems_without_saving
     flipped = {**GOOD, "points": [[200, 150], [120, 150], [60, 230], [260, 230]]}
     assert client.post(f"/cases/{case}/calibration/check", json=flipped).json()["problems"]
     assert client.get(f"/cases/{case}/calibration").status_code == 404  # nothing saved
+
+
+def test_no_posted_limit_means_no_speeding_fact_is_invented():
+    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-29T00:00:00Z", location_type="multilane_road")
+    facts = facts_stage.extract(_two_way_scene(lambda t: -1.83), meta, {"confidence": 0.8})
+    assert not [f for f in facts if f.type == "speed_over_limit"]
+    facts = facts_stage.extract(_two_way_scene(lambda t: -1.83), meta, {"confidence": 0.8}, overlay={"available": True, "limit_mph": None, "samples": []})
+    assert not [f for f in facts if f.type == "speed_over_limit"]

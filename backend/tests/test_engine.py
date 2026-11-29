@@ -168,3 +168,18 @@ def test_fired_rules_are_marked_and_skips_are_explained():
     assert diag[("left_turn_yield", "B")]["contribution"] == pytest.approx(0.68)
     fta = diag[("failed_to_avoid", "B")]
     assert not fta["fired"] and any("primary rule already fired" in r for r in fta["reasons"])
+
+
+# ---------------------------------------------------------------- edge cases (docs/edge-cases.md J-*)
+def test_a_nan_or_out_of_range_confidence_is_rejected_at_the_boundary():
+    from pydantic import ValidationError
+
+    for bad in (float("nan"), -0.1, 1.5):
+        with pytest.raises(ValidationError):
+            fact("X", "A", "impact", {"impact_type": "rear_end"}, conf=bad)
+
+
+def test_a_split_always_sums_to_100_percent():
+    res = evaluate(demo(), RULES, "A")
+    assert res.split.A + res.split.B == pytest.approx(1.0)
+    assert res.split_range.A[0] <= res.split.A <= res.split_range.A[1]

@@ -312,3 +312,13 @@ def test_list_cases_skips_corrupt_case_json(case, caplog):
     ids = [c["case_id"] for c in r.json()]
     assert case["case_id"] in ids and "badbadbad000" not in ids
     assert "badbadbad000" in caplog.text
+
+
+# ---------------------------------------------------------------- edge cases (docs/edge-cases.md A-07)
+def test_unicode_spaces_and_traversal_in_the_upload_filename_are_harmless(clip):
+    r = upload(clip, name="../../ünïcode crash (1).MP4")
+    assert r.status_code == 201, r.text
+    cid = r.json()["case_id"]
+    stored = list(store.case_dir(cid).glob("original*"))
+    assert [p.name for p in stored] == ["original.mp4"]  # the name only ever contributes a lower-cased extension
+    assert stored[0].resolve().parent == store.case_dir(cid).resolve()
