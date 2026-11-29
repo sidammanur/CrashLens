@@ -542,3 +542,56 @@ def test_corner_report_is_plain_json():
     rep = rc.corner_report(gray, [(200.0, 97.0), (400.0, 250.0), (400.0, 120.0), (200.0, 120.0)])
     json.dumps(rep)  # recon.json is written with the standard encoder
     assert all(type(v) is float for c in rep for v in c["at"])
+
+
+# ---------------------------------------------------------------- P0 E-03: similar-vehicle id swaps
+def _crossing_cars(swap_at=None, n=30):
+    """Two same-coloured cars cross paths in the image: car 1 moves right, car 2 moves left, they meet at frame 15.
+    With swap_at, the tracker's id 7 follows car 1 until swap_at and car 2 afterwards (what ByteTrack does when two
+    identical boxes cross)."""
+    frames = []
+    for k in range(n):
+        c1 = 300 + 12 * k  # car 1 centre x
+        c2 = 660 - 12 * k  # car 2 centre x
+        on_7, on_8 = (c1, c2) if swap_at is None or k < swap_at else (c2, c1)
+        objs = [DetObject(track=7, cls="car", bbox=(on_7 - 40, 300, on_7 + 40, 360), conf=0.9),
+                DetObject(track=8, cls="car", bbox=(on_8 - 40, 300, on_8 + 40, 360), conf=0.9)]
+        frames.append(DetFrame(i=k, t=k / 10, objects=objs))
+    tracks = [TrackSummary(track=t, cls="car", first=0, last=n - 1, n=n, mean_conf=0.9) for t in (7, 8)]
+    return Detections(evidence_sha256="0" * 64, fps=10, width=960, height=540, model="s", frames=frames, tracks=tracks)
+
+
+def test_an_id_swap_between_two_crossing_cars_is_detected_at_the_swap_frame():
+    d = _crossing_cars(swap_at=16)
+    sus = rc.swap_suspects(rc.other_boxes(d, 7))
+    assert sus == [16]
+    assert rc.swap_suspects(rc.other_boxes(_crossing_cars(), 7)) == []  # no swap, no suspicion
+
+
+def test_a_suspected_swap_near_impact_needs_a_tap_and_a_tap_keeps_only_that_segment():
+    d = _crossing_cars(swap_at=16)
+    boxes = rc.other_boxes(d, 7)
+    with pytest.raises(rc.SwapSuspected) as e:
+        rc.resolve_swaps(boxes, rc.swap_suspects(boxes), tap_frame=None, impact_frame=25, fps=10)
+    assert e.value.frame == 16 and "frame 16" in str(e.value)
+    kept = rc.resolve_swaps(boxes, [16], tap_frame=20, impact_frame=25, fps=10)
+    assert min(kept) == 16 and max(kept) == 29  # the segment the user confirmed
+    kept = rc.resolve_swaps(boxes, [16], tap_frame=5, impact_frame=25, fps=10)
+    assert max(kept) == 15
+    far = rc.resolve_swaps(boxes, [2], tap_frame=None, impact_frame=25, fps=10)  # > 2 s before impact: no question
+    assert min(far) == 2
+
+
+def test_a_box_growing_faster_as_a_car_approaches_is_not_a_swap():
+    # the left-turn sample's other vehicle in the 9 frames before impact (area ratio climbs to 2.2 per frame)
+    raw = [(545, 336, 594, 376), (538, 335, 594, 381), (530, 333, 596, 385), (518, 330, 599, 391), (504, 328, 607, 401),
+           (486, 324, 620, 414), (459, 317, 645, 436), (416, 305, 697, 478)]
+    boxes = {k: DetObject(track=5, cls="car", bbox=b, conf=0.9) for k, b in enumerate(raw)}
+    assert rc.swap_suspects(boxes) == []
+
+
+def test_box_jumps_after_the_impact_are_not_treated_as_swaps():
+    d = _crossing_cars()  # no swap before impact ...
+    boxes = rc.other_boxes(d, 7)
+    kept = rc.resolve_swaps(boxes, [27], tap_frame=None, impact_frame=25, fps=10)  # ... a jump after it
+    assert min(kept) == 0 and 25 in kept

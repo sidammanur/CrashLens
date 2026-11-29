@@ -1114,6 +1114,88 @@ def rank_candidates(dets: Detections, impact_frame: int, window_s: float = 1.5) 
     return sorted(out, key=lambda c: (not c["plausible"], -c["score"]))  # plausible first, then by score
 
 
+class SwapSuspected(ReconstructionError):
+    """The other vehicle's track may jump to a different vehicle close to the impact: the user must confirm it."""
+
+    def __init__(self, frame: int, fps: int):
+        self.frame = frame
+        super().__init__(f"The other vehicle's track may switch to a different vehicle at {frame / fps:.1f} s (frame {frame}). "
+                         f"Tap the other vehicle on frame {frame} or later to confirm which one it is.")
+
+
+def _hist(img: np.ndarray, box) -> np.ndarray | None:
+    x1, y1, x2, y2 = (int(round(c)) for c in box)
+    crop = img[max(0, y1):max(0, y2), max(0, x1):max(0, x2)]
+    if crop.size == 0:
+        return None
+    h = cv2.calcHist([cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)], [0, 1], None, [16, 8], [0, 180, 0, 256])
+    return cv2.normalize(h, h).flatten()
+
+
+def swap_suspects(boxes: dict[int, DetObject], images: dict[int, np.ndarray] | None = None) -> list[int]:
+    """Frames where a track probably switched to another vehicle (the tracker's id hopped between two similar
+    boxes): a position jump far beyond the track's usual step, a box-size jump, a reversal of the image-space
+    velocity (two vehicles crossing paths), or a change of appearance (colour histogram) when frames are given.
+    One car can't do any of these between two frames. Suspects within 3 frames of each other count once."""
+    ks = sorted(boxes)
+    if len(ks) < 4:
+        return []
+    c = np.array([[(boxes[k].bbox[0] + boxes[k].bbox[2]) / 2, (boxes[k].bbox[1] + boxes[k].bbox[3]) / 2] for k in ks])
+    area = np.array([max(1.0, (boxes[k].bbox[2] - boxes[k].bbox[0]) * (boxes[k].bbox[3] - boxes[k].bbox[1])) for k in ks])
+    width = np.array([boxes[k].bbox[2] - boxes[k].bbox[0] for k in ks])
+    gap = np.diff(ks).astype(float)
+    step = np.diff(c, axis=0) / gap[:, None]  # px per frame, arriving at ks[1:]
+    typical = float(np.median(np.linalg.norm(step, axis=1)))
+    hists = {k: _hist(images[k], boxes[k].bbox) for k in ks if images is not None and k in images}
+    out: list[int] = []
+    for j in range(1, len(ks)):
+        k = ks[j]
+        jump = np.linalg.norm(c[j] - c[j - 1]) / gap[j - 1] > 3 * typical + 0.5 * width[j]
+        ratio = area[j] / area[j - 1]
+        # An approaching car's box grows faster and faster (area ~ 1/distance^2): judge the change against the
+        # previous step's growth, not against 1 (on the left-turn sample the ratio climbs 1.13 ... 1.84 ... 2.2).
+        trend = area[j - 1] / area[j - 2] if j >= 2 else 1.0
+        resize = not (1 / 1.8 < ratio / trend < 1.8)
+        before = step[max(0, j - 4):j - 1].mean(axis=0) if j >= 2 else None
+        after = step[j - 1:j + 2].mean(axis=0)
+        reverse = False
+        here = step[j - 1]  # the step arriving at this frame: the first one that belongs to the other vehicle
+        if before is not None and min(np.linalg.norm(before), np.linalg.norm(after), np.linalg.norm(here)) > 2:
+            def cos(u, v):
+                return float(u @ v) / (np.linalg.norm(u) * np.linalg.norm(v))
+            reverse = cos(before, here) < math.cos(math.radians(120)) and cos(before, after) < math.cos(math.radians(120))
+        looks = False
+        hb = [hists[x] for x in ks[max(0, j - 3):j] if hists.get(x) is not None]
+        ha = [hists[x] for x in ks[j:j + 3] if hists.get(x) is not None]
+        if hb and ha:
+            looks = cv2.compareHist(np.mean(hb, axis=0).astype(np.float32), np.mean(ha, axis=0).astype(np.float32),
+                                    cv2.HISTCMP_BHATTACHARYYA) > 0.5
+        if (jump or resize or reverse or looks) and not (out and k - out[-1] <= 3):
+            out.append(k)
+    return out
+
+
+def resolve_swaps(boxes: dict[int, DetObject], suspects: list[int], tap_frame: int | None, impact_frame: int, fps: int,
+                  window_s: float = 2.0) -> list[int]:
+    """Frames of the track that belong to the other vehicle. The track is split at each suspected swap and the
+    segment holding the user's tap is kept; without a tap, a suspected swap within window_s of the impact must be
+    confirmed (SwapSuspected), otherwise the segment closest to the impact is kept."""
+    ks = sorted(boxes)
+    cuts = sorted(s for s in suspects if ks and ks[0] < s <= ks[-1])
+    if not cuts:
+        return ks
+    if tap_frame is None:
+        near = [s for s in cuts if impact_frame - window_s * fps <= s <= impact_frame]
+        if near:
+            raise SwapSuspected(max(near), fps)
+        anchor = min(ks[-1], impact_frame)  # the vehicle that was there just before the impact
+    else:
+        anchor = tap_frame
+    lo = max([s for s in cuts if s <= anchor], default=ks[0])
+    hi = min([s for s in cuts if s > anchor], default=ks[-1] + 1)
+    return [k for k in ks if lo <= k < hi]
+
+
 class TapRequired(ReconstructionError):
     """More than one vehicle could be B (or none is clearly approaching): the user must tap it."""
 
@@ -1374,6 +1456,25 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     dets = merge_fragments(dets)  # a vehicle whose track id changed mid-clip (e.g. car -> truck) is one vehicle
     other = pick_other_track(dets, tap, impact_frame)
     boxes = other_boxes(dets, other)
+    # A track that hops to a similar vehicle (crossing paths) is split; near the impact the user confirms which one.
+    win_lo = max(0, impact_frame - int(round(2.5 * fps)))
+    imgs = {k: cv2.imread(str(frame_paths[k])) for k in boxes if win_lo <= k <= impact_frame and k < len(frame_paths)}
+    # Only up to the impact: after contact boxes jump because the vehicles collided (and that motion isn't measured).
+    # Like measure_other: strictly before the contact frame, and never a box cut off by the frame edge (its size and
+    # centre say nothing about the vehicle).
+    def whole(o):
+        x1, y1, x2, y2 = o.bbox
+        return x1 > 2 and y1 > 2 and x2 < dets.width - 3 and y2 < dets.height - 3
+
+    suspects = swap_suspects({k: o for k, o in boxes.items() if k < impact_frame and whole(o)},
+                             {k: v for k, v in imgs.items() if v is not None})
+    keep = resolve_swaps(boxes, suspects, tap[0] if tap else None, impact_frame, fps)
+    swap_note = None
+    if len(keep) < len(boxes):
+        swap_note = (f"The other vehicle's track switched vehicles at frame(s) {', '.join(map(str, suspects))}; only "
+                     f"frames {keep[0]}-{keep[-1]} (the segment you confirmed) are used.")
+        boxes = {k: boxes[k] for k in keep}
+        warnings.append(swap_note)
     other_cls = Counter(o.cls for o in boxes.values()).most_common(1)[0][0] if boxes else "car"
     size_b = SIZES.get(other_cls, SIZES["car"])
     size_a = SIZES["car"]
