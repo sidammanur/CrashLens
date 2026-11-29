@@ -154,6 +154,7 @@ def upload_case(
     posted_limit_mph: float | None = Form(None, ge=5, le=85),
     weather: str | None = Form(None, max_length=40),
     surface: Literal["dry", "wet"] | None = Form(None),
+    vehicle_type: Literal["car", "suv_pickup", "box_truck", "semi"] = Form("car"),
 ) -> UploadResponse:
     try:
         ext = uploads.extension(video.filename)
@@ -166,7 +167,7 @@ def upload_case(
         meta = CaseMeta(
             case_id=case_id, evidence_sha256=sha, received_at=received_at, location_type=location_type,
             user_vehicle=user_vehicle, description=description, posted_limit_mph=posted_limit_mph,
-            weather=weather or None, surface=surface, sample=False,
+            weather=weather or None, surface=surface, sample=False, vehicle_type=vehicle_type,
         )
         write_json_atomic(case_dir / "case.json", meta.model_dump())
         write_status(case_dir, "uploaded", 100, "Upload received")

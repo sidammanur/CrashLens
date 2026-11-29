@@ -40,6 +40,7 @@ export interface UploadFields {
   posted_limit_mph?: string
   weather?: string
   surface?: 'dry' | 'wet' | ''
+  vehicle_type?: CaseMeta['vehicle_type']
 }
 
 type UploadBody = { detail?: unknown } & Partial<UploadResponse>

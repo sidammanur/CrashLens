@@ -32,7 +32,7 @@ def real_detector(monkeypatch):
 def _upload(client) -> str:
     with open(CASE / "original.mp4", "rb") as fh:
         r = client.post("/cases", files={"video": ("original.mp4", fh, "video/mp4")},
-                        data={"location_type": "multilane_road", "user_vehicle": "A"})
+                        data={"location_type": "multilane_road", "user_vehicle": "A", "vehicle_type": "semi"})  # "I was in a truck"
     r.raise_for_status()
     return r.json()["case_id"]
 

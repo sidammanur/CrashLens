@@ -412,3 +412,26 @@ def test_a_track_that_changes_id_and_class_mid_clip_is_one_vehicle():
     d = rc.merge_fragments(Detections(evidence_sha256="0" * 64, fps=10, width=960, height=540, model="s", frames=frames, tracks=tracks))
     assert {o_.track for f in d.frames for o_ in f.objects} == {16} and [t.track for t in d.tracks] == [16]
     assert d.tracks[0].first == 0 and d.tracks[0].last == 19 and d.tracks[0].n == 20
+
+
+# ---------------------------------------------------------------- camera height priors by vehicle type (decision 3)
+def _cam_at(height: float):
+    cam = Cam(h=height, pitch_deg=4.0)
+    pose = (LANE / 2, 0.0, math.pi / 2)
+    return rc.homography(lane_rect_clicks(cam, pose, y0=6.0), LANE, CYCLE), cam
+
+
+def test_a_high_cab_camera_is_accepted_for_a_semi_but_not_for_a_car():
+    H, cam = _cam_at(3.4)
+    car = rc.solve_camera(H, cam.w, cam.h_px, height_range=rc.CAMERA_HEIGHT["car"][:2])
+    semi = rc.solve_camera(H, cam.w, cam.h_px, height_range=rc.CAMERA_HEIGHT["semi"][:2])
+    assert car.focal_source == "assumed"
+    assert semi.focal_source == "homography" and semi.cam_height == pytest.approx(3.4, abs=0.05)
+    assert not semi.height_edge
+
+
+def test_a_height_near_the_edge_of_the_prior_is_flagged():
+    H, cam = _cam_at(3.9)
+    semi = rc.solve_camera(H, cam.w, cam.h_px, height_range=rc.CAMERA_HEIGHT["semi"][:2], vehicle="semi")
+    assert semi.focal_source == "homography" and semi.height_edge
+    assert any("near the edge" in w for w in semi.warnings)

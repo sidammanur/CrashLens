@@ -26,6 +26,7 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
   const [dragging, setDragging] = useState(false)
   const [location, setLocation] = useState<CaseMeta['location_type']>('intersection_signal')
   const [vehicle, setVehicle] = useState<'A' | 'B'>('A')
+  const [vehicleType, setVehicleType] = useState<NonNullable<CaseMeta['vehicle_type']>>('car')
   const [description, setDescription] = useState('')
   const [limit, setLimit] = useState('')
   const [weather, setWeather] = useState('')
@@ -52,7 +53,8 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
     if (!file || progress !== null) return
     setError(null)
     setProgress(0)
-    const fields: UploadFields = { location_type: location, user_vehicle: vehicle, description, posted_limit_mph: limit, weather, surface }
+    const fields: UploadFields = { location_type: location, user_vehicle: vehicle, description, posted_limit_mph: limit, weather, surface,
+                                   vehicle_type: vehicleType }
     try {
       const res = await uploadCase(file, fields, setProgress)
       setDone(res)
@@ -107,6 +109,17 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
               <option value="A">The one with the camera (Vehicle A)</option>
               <option value="B">The other vehicle (Vehicle B)</option>
             </select>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium">What is the vehicle with the camera?</span>
+            <select className={field} value={vehicleType} aria-label="Camera vehicle type"
+                    onChange={(e) => setVehicleType(e.target.value as NonNullable<CaseMeta['vehicle_type']>)}>
+              <option value="car">Car</option>
+              <option value="suv_pickup">SUV or pickup</option>
+              <option value="box_truck">Box truck or van</option>
+              <option value="semi">Semi truck (tractor-trailer)</option>
+            </select>
+            <span className="block text-xs text-slate-500">Sets how high the camera can be (up to about 4 m in a truck cab).</span>
           </label>
           <label className="block space-y-1">
             <span className="text-sm font-medium">What happened, in your words?</span>

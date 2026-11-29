@@ -110,6 +110,7 @@ class CaseMeta(BaseModel):
     weather: str | None = None
     surface: Literal["dry", "wet"] | None = None
     sample: bool = False
+    vehicle_type: Literal["car", "suv_pickup", "box_truck", "semi"] = "car"  # the camera car: sets its camera-height prior
 
 
 # ---------------------------------------------------------------- verdict (Slice 1)
