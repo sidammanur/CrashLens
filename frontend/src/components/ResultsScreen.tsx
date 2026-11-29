@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
+import { mph } from '../lib/format'
+import { preImpactSpeed } from '../lib/track'
 import { CaseHeader } from './CaseHeader'
 import { DisputeDialog } from './DisputeDialog'
 import { DisputeLog } from './DisputeLog'
@@ -100,6 +102,16 @@ export function ResultsScreen({ caseId, onRecalibrate }: { caseId: string; onRec
         </div>
         <aside className="min-w-0 space-y-4">
           <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery} />
+          {scene.vehicles.length > 0 && (
+            <p className="rounded border border-slate-800 bg-slate-900 p-3 text-sm text-slate-300" aria-label="Speeds just before impact">
+              Speeds just before impact:{' '}
+              {scene.vehicles.map((v) => `${v.id} ${mph(preImpactSpeed(v.track, scene.impact.t))} mph`).join(', ')}
+              <span className="mt-1 block text-xs text-slate-500">
+                Measured 0.3 s before contact. The replay labels show the speed at the current time until the impact, then
+                this value; the motion after contact is a modelled slide to rest, not measured.
+              </span>
+            </p>
+          )}
           <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={setDisputing} />
           {verdict.diagnostics && verdict.diagnostics.length > 0 && (
             <details open={verdict.status === 'insufficient_evidence'} className="rounded border border-slate-800 bg-slate-900 p-3 text-sm">

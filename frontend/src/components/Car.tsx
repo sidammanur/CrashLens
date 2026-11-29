@@ -2,7 +2,7 @@ import { Html, useGLTF } from '@react-three/drei'
 import { Component, Suspense, useMemo, type ReactNode } from 'react'
 import { Color, type Material, Mesh, MeshStandardMaterial, type Object3D } from 'three'
 import { mph } from '../lib/format'
-import { poseAt, toThree } from '../lib/track'
+import { poseAt, preImpactSpeed, toThree } from '../lib/track'
 import { useReplay } from '../store'
 import type { Vehicle } from '../types'
 
@@ -74,7 +74,7 @@ class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode
   }
 }
 
-export function Car({ vehicle }: { vehicle: Vehicle }) {
+export function Car({ vehicle, impactT }: { vehicle: Vehicle; impactT?: number }) {
   const t = useReplay((s) => s.t)
   const pose = poseAt(vehicle.track, t)
   const [length, width] = vehicle.size
@@ -103,7 +103,11 @@ export function Car({ vehicle }: { vehicle: Vehicle }) {
           className="whitespace-nowrap rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white"
           style={{ background: color }}
         >
-          {vehicle.id} · {mph(pose.speed)} mph
+          {impactT !== undefined && t >= impactT
+            ? <span title="Speed 0.3 s before contact. After the impact the motion shown is a modelled slide to rest, not measured.">
+                {vehicle.id} · {mph(preImpactSpeed(vehicle.track, impactT))} mph before impact
+              </span>
+            : <span title="Speed at the current replay time">{vehicle.id} · {mph(pose.speed)} mph</span>}
         </div>
       </Html>
     </group>
