@@ -202,3 +202,56 @@ def test_scaled_camera_maps_the_same_road():
     e_half, v_half = half.pix_to_ego(pts * 0.5)
     assert np.allclose(e_full, e_half, atol=1e-9) and (v_full == v_half).all()
     assert (half.width, half.height) == (640, 360)
+
+
+# ---------------------------------------------------------------- integrator robustness (Section 2: zero latching)
+def _fwd_steps(speeds_ms, fps, zero_mask=None, rng=None, noise=0.08):
+    """EgoSteps reading forward motion `speeds_ms` (m/s), with multiplicative noise and readings forced to 0 where
+    zero_mask is set (what the line-scan reported on the real bridge clip)."""
+    rng = rng or np.random.default_rng(0)
+    out = []
+    for i, v in enumerate(speeds_ms):
+        r = v * (1 + noise * rng.standard_normal())
+        if zero_mask is not None and zero_mask[i]:
+            r = 0.0
+        out.append(rc.EgoStep(d=np.array([0.0, r / fps]), dtheta=0.0, ok=True, inliers=50))
+    return out
+
+
+def _speed_mph(poses, fps):
+    return np.linalg.norm(np.diff(poses[:, :2], axis=0), axis=1) * fps * 2.23694
+
+
+@pytest.mark.parametrize("pattern", ["scattered", "runs"])
+def test_integrator_does_not_latch_onto_zero_readings(pattern):
+    fps, n, v = 30, 210, 30 / 2.23694  # 7 s at 30 mph
+    rng = np.random.default_rng(3)
+    if pattern == "scattered":
+        zeros = rng.random(n) < 0.27
+    else:  # runs of 4-10 zero readings, 27 % of the clip in total (as on the bridge clip)
+        zeros = np.zeros(n, bool)
+        while zeros.mean() < 0.27:
+            k = int(rng.integers(0, n - 10))
+            zeros[k:k + int(rng.integers(4, 11))] = True
+    poses, good = rc.integrate_ego(_fwd_steps([v] * n, fps, zeros, rng), fps)
+    sp = _speed_mph(poses, fps)
+    assert np.median(sp) == pytest.approx(30, rel=0.08)
+    assert np.percentile(sp, 10) > 24  # no stretch of the clip collapses toward zero
+    assert good <= int((~zeros).sum()) + 5  # the zero readings don't count as measured
+
+
+def test_integrator_follows_genuine_hard_braking_to_a_stop():
+    fps = 30
+    v0, a = 13.4, 8.0  # 30 mph, braking at ~0.8 g
+    speeds = [v0] * 60 + [max(0.0, v0 - a * k / fps) for k in range(1, 70)] + [0.0] * 60
+    poses, _ = rc.integrate_ego(_fwd_steps(speeds, fps, noise=0.03), fps)
+    sp = _speed_mph(poses, fps)
+    assert np.median(sp[:50]) == pytest.approx(30, rel=0.05)
+    assert np.median(sp[-40:]) < 1.0  # it really stops
+    dist_true = sum(speeds) / fps
+    assert float(np.hypot(*(poses[-1, :2] - poses[0, :2]))) == pytest.approx(dist_true, rel=0.05)
+
+
+def test_integrator_reports_a_stopped_car_as_stopped():
+    poses, _ = rc.integrate_ego(_fwd_steps([0.0] * 90, 30, noise=0.0), 30)
+    assert _speed_mph(poses, 30).max() < 0.5
