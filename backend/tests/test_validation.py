@@ -313,3 +313,18 @@ def test_overlay_scale_factor_is_bounded_and_needs_enough_readings():
     assert k == pytest.approx(40 / 22, rel=1e-3)
     assert ov.scale_factor(o, t, np.full(31, 10 / 2.23694), 2.5) is None  # x4: outside 0.5-2, refuse
     assert ov.scale_factor({"available": True, "samples": o["samples"][:2]}, t, np.full(31, 9.8), 2.5) is None
+
+
+def test_eval_overlay_compares_reconstructed_speed_with_the_readings_before_impact():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import eval_overlay
+
+    scene = {"vehicles": [{"track": [{"t": t / 10, "speed": 20 / 2.23694} for t in range(40)]}]}
+    ov = {"samples": [{"t": 0.5, "speed_mph": 25.0}, {"t": 1.0, "speed_mph": 25.0}, {"t": 1.5, "speed_mph": 25.0},
+                      {"t": 3.5, "speed_mph": 0.0}]}  # the last one is after t_end
+    c = eval_overlay.compare(scene, ov, 3.0)
+    assert c["overlay_readings"] == 3 and c["mae_mph"] == 5.0 and c["median_pct"] == 20.0 and c["bias_mph"] == -5.0
+    assert eval_overlay.compare(scene, {"samples": ov["samples"][:2]}, 3.0) is None

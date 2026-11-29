@@ -10,7 +10,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-kitti eval-obd kitti-download diagnose-stall debug-case debug-sample test-local
+.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-kitti eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -45,6 +45,11 @@ eval-kitti:
 
 eval-obd:
 	cd backend && .venv/bin/python scripts/eval_obd.py $(ARGS)
+
+# Own speed vs the dashcam's burned-in GPS speed overlay, on local clips (folder in the gitignored
+# validation/overlay_clips.json). Reported as "vs dashcam GPS overlay", separate from KITTI.
+eval-overlay:
+	cd backend && .venv/bin/python scripts/eval_overlay.py $(ARGS)
 
 eval-sweep:
 	cd backend && for n in 1.5 3; do for s in 1 2 3; do .venv/bin/python scripts/eval_samples.py --noise $$n --seed $$s || exit 1; done; done
