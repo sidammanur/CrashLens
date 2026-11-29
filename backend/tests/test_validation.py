@@ -230,3 +230,21 @@ def test_require_ac_passes_on_ac_and_needs_a_typed_yes_otherwise():
         raise EOFError
 
     assert not pf.require_ac("Battery Power", ask=eof, out=said.append)
+
+
+def test_eval_counts_wrong_driver_separately_from_abstaining():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import eval_samples as ev
+
+    exp = "B (ran a red light, § 544.007)"
+    fired_b = [{"rule_id": "red_light", "charges": "B"}]
+    assert ev.verdict_outcome(exp, {"split": None, "fired_rules": []}) == "abstained"
+    assert ev.verdict_outcome(exp, {"split": {"A": 0.2, "B": 0.8}, "fired_rules": fired_b}) == "correct"
+    assert ev.verdict_outcome(exp, {"split": {"A": 0.7, "B": 0.3}, "fired_rules": []}) == "wrong_driver"
+    assert ev.verdict_outcome(exp, {"split": {"A": 0.5, "B": 0.5}, "fired_rules": fired_b}) == "wrong_driver"
+    assert ev.verdict_outcome(exp, {"split": {"A": 0.3, "B": 0.7}, "fired_rules": []}) == "right_driver_wrong_rule"
+    c = ev.outcome_counts([{"outcome": "correct"}, {"outcome": "wrong_driver"}, {"outcome": None}])
+    assert c["wrong_driver"] == 1 and c["no_result"] == 1 and c["wrong_driver_rate"] == 0.333
