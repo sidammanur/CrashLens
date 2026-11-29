@@ -550,7 +550,9 @@ def _fit_moving(s0: np.ndarray, s1: np.ndarray, cam: "Camera") -> EgoStep | None
 
 
 LINE_STEP_M = 0.05
-LINE_MIN_PX_PER_M = 2.0  # sample a lane line only where a metre of road spans at least this many pixels
+LINE_MIN_PX_PER_M = 1.0  # sample a lane line only where a metre of road spans at least this many pixels (measured: 2.0
+# raised the synthetic own-speed median error to 4.3 % / 6.8 % at ±1.5 / ±3 px clicks, 1.0 gives 3.3 % / 5.6 %; on the bridge
+# clip both leave 0 % false zeros, which the zero-shift rule below handles)
 LINE_MIN_SPEED_MS = 3.0  # slower than ~7 mph the line-scan can't tell markings from image-fixed structure
 LINE_STATIC_MARGIN = 0.05  # a moving match must beat the zero-shift (image-fixed) match by this much correlation
 
