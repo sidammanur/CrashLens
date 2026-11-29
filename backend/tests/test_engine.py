@@ -183,3 +183,19 @@ def test_a_split_always_sums_to_100_percent():
     res = evaluate(demo(), RULES, "A")
     assert res.split.A + res.split.B == pytest.approx(1.0)
     assert res.split_range.A[0] <= res.split.A <= res.split_range.A[1]
+
+
+# ---------------------------------------------------------------- T-03: one weak rule is not a 100/0 certainty
+def test_one_weak_rule_never_gives_a_100_0_split_with_a_zero_width_range():
+    loc = fact("L", "B", "left_of_center", {"over_at_impact": True, "over_at_impact_m": 0.93, "lateral_sigma_m": 0.25,
+                                             "max_over_m": 0.93, "over_duration_s": 0.2}, conf=0.23)
+    res = evaluate([loc], RULES, "A")
+    assert res.status == "ok" and res.confidence == "low"
+    assert res.split_range.B[0] < res.split_range.B[1]  # not a zero-width range
+    assert res.split_range.B[0] <= 0.5  # at -2 sigma the rule no longer holds: no determination is plausible
+    assert any("weak" in r for r in res.confidence_reasons) and any("sigma" in r for r in res.confidence_reasons)
+
+
+def test_strong_evidence_keeps_a_normal_confidence_verdict():
+    res = evaluate(demo(), RULES, "A")
+    assert res.confidence == "normal" and not res.confidence_reasons

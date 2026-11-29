@@ -52,6 +52,8 @@ def _build(case_id: str, records: list[DisputeRecord], extra: Dispute | None = N
         recovery=res.recovery,
         disputes=records,
         diagnostics=diagnose(facts, _RULES),
+        confidence_level=res.confidence,  # type: ignore[arg-type]
+        confidence_reasons=list(res.confidence_reasons),
     )
 
 

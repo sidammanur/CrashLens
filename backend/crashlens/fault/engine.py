@@ -62,6 +62,8 @@ class FaultResult:
     scores: Split
     fired_rules: list[FiredRule]
     recovery: Recovery | None
+    confidence: str = "normal"  # "low": weak primary evidence, or the outcome hinges on a fact within its own error
+    confidence_reasons: tuple[str, ...] = ()
 
 
 # ------------------------------------------------------------------ matching
@@ -256,6 +258,14 @@ def recovery_for(user: Actor, split: Split) -> Recovery:
     )
 
 
+# Minimum primary-rule evidence for a confident split, from the synthetic eval: correct verdicts there carry 0.40 to
+# 0.72 (weakest: follow_too_close at +-3 px clicks); the bridge clip's single left_of_center carries 0.195.
+MIN_PRIMARY_EVIDENCE = 0.30
+# Facts whose deciding value has a measurement error: (value field, sigma field). The split is re-scored with the
+# value at +-1 and +-2 sigma.
+SIGMA_FIELDS = {"left_of_center": ("over_at_impact_m", "lateral_sigma_m")}
+
+
 def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) -> FaultResult:
     hits = fire_rules(facts, rules)
     sa, sb = _scores(hits)
@@ -290,6 +300,32 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
         fa = _fault_a(*_scores(hits, shift_a, shift_b))
         runs.append(nominal if fa is None else fa)
     lo, hi = min(runs), max(runs)
+    # Confidence (T-03). Weak primary evidence, or a deciding fact that stops holding within its own measurement
+    # error, can't support a hard split: the range widens and the verdict is labelled low confidence.
+    reasons: list[str] = []
+    primary = sum(h.contribution() for h in hits if h.rule.primary)
+    if primary < MIN_PRIMARY_EVIDENCE:
+        reasons.append(f"the evidence for a primary violation is weak ({primary:.2f}; a confident split needs "
+                       f"{MIN_PRIMARY_EVIDENCE:.2f})")
+    for f in facts:
+        fld, sfld = SIGMA_FIELDS.get(f.type, (None, None))
+        if fld is None or not isinstance(f.value.get(fld), (int, float)) or not f.value.get(sfld):
+            continue
+        sig = float(f.value[sfld])
+        failed = None
+        for k in (-1, 1, -2, 2):
+            mod = [g.model_copy(update={"value": {**g.value, fld: g.value[fld] + k * sig}}) if g.id == f.id else g
+                   for g in facts]
+            h2 = fire_rules(mod, rules)
+            fa = _fault_a(*_scores(h2)) if any(h.rule.primary for h in h2) else None
+            if fa is None:  # with this fact k sigma off, nothing is determined
+                lo, hi = min(lo, 0.5), max(hi, 0.5)
+                failed = failed or k
+            else:
+                lo, hi = min(lo, fa), max(hi, fa)
+        if failed is not None:
+            reasons.append(f"{f.type} for {f.actor}: {fld} = {f.value[fld]:.2f} with sigma {sig:.2f}; at {failed:+d} sigma "
+                           "no primary rule holds")
     split = Split(A=nominal, B=1 - nominal)
     return FaultResult(
         "ok",
@@ -298,4 +334,6 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
         scores,
         fired,
         recovery_for(user_vehicle, split),
+        "low" if reasons else "normal",
+        tuple(reasons),
     )

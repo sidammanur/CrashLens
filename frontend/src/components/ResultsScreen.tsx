@@ -101,7 +101,8 @@ export function ResultsScreen({ caseId, onRecalibrate }: { caseId: string; onRec
           </div>
         </div>
         <aside className="min-w-0 space-y-4">
-          <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery} />
+          <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery}
+                    lowConfidence={verdict.confidence_level === 'low' ? verdict.confidence_reasons ?? [] : []} />
           {scene.vehicles.length > 0 && (
             <p className="rounded border border-slate-800 bg-slate-900 p-3 text-sm text-slate-300" aria-label="Speeds just before impact">
               Speeds just before impact:{' '}
