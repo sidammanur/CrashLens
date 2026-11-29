@@ -27,3 +27,18 @@ export function formatReceived(iso: string): string {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? iso : d.toUTCString().replace('GMT', 'UTC')
 }
+
+/** "used 2.6–4.9 s · 9 measured, 16 interpolated" from a fact's evidence (T-01): which window and sample types the
+ * fact rests on. Null for facts that don't come from a track (e.g. the dashcam's own speed overlay). */
+export function evidenceWindow(evidence: Record<string, unknown>): string | null {
+  const w = evidence.window_s as [number, number] | undefined
+  const k = evidence.samples as Record<string, number> | undefined
+  if (!w && !k) return null
+  const parts: string[] = []
+  if (w) parts.push(`used ${w[0].toFixed(1)}–${w[1].toFixed(1)} s`)
+  if (k) {
+    const kinds = (['measured', 'interpolated', 'assumed'] as const).filter((x) => (k[x] ?? 0) > 0).map((x) => `${k[x]} ${x}`)
+    if (kinds.length) parts.push(kinds.join(', '))
+  }
+  return parts.join(' · ')
+}

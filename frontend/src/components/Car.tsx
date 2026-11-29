@@ -2,7 +2,7 @@ import { Html, useGLTF } from '@react-three/drei'
 import { Component, Suspense, useMemo, type ReactNode } from 'react'
 import { Color, type Material, Mesh, MeshStandardMaterial, type Object3D } from 'three'
 import { mph } from '../lib/format'
-import { poseAt, preImpactSpeed, toThree } from '../lib/track'
+import { firstSeen, kindAt, poseAt, preImpactSpeed, toThree } from '../lib/track'
 import { useReplay } from '../store'
 import type { Vehicle } from '../types'
 
@@ -85,14 +85,25 @@ export function Car({ vehicle, impactT }: { vehicle: Vehicle; impactT?: number }
   const isViewer = useReplay((s) => s.camera === (vehicle.id === 'A' ? 'driverA' : 'driverB'))
   if (isViewer) return null
   const fallback = <BoxCar vehicle={vehicle} />
+  // Not visible (T-01): before it is first seen, or in a long gap, the car is a faint ghost on a lane-following
+  // prior, labelled as such; never drawn as if it were measured.
+  const seenAt = firstSeen(vehicle.track)
+  const ghost = kindAt(vehicle.track, t) === 'assumed' && (impactT === undefined || t < impactT)
 
   return (
     <group position={[x, 0, z]} rotation={[0, pose.heading, 0]} name={`car-${vehicle.id}`}>
-      <ModelBoundary fallback={fallback}>
-        <Suspense fallback={fallback}>
-          <Model vehicle={vehicle} />
-        </Suspense>
-      </ModelBoundary>
+      {ghost ? (
+        <mesh position={[0, 0.75, 0]} name={`ghost-${vehicle.id}`}>
+          <boxGeometry args={[length, 1.4, width]} />
+          <meshBasicMaterial color={color} transparent opacity={0.18} depthWrite={false} />
+        </mesh>
+      ) : (
+        <ModelBoundary fallback={fallback}>
+          <Suspense fallback={fallback}>
+            <Model vehicle={vehicle} />
+          </Suspense>
+        </ModelBoundary>
+      )}
       {/* uncertainty: the rectangle the car could really occupy */}
       <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[length + 2 * reach, width + 2 * reach]} />
@@ -103,7 +114,11 @@ export function Car({ vehicle, impactT }: { vehicle: Vehicle; impactT?: number }
           className="whitespace-nowrap rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white"
           style={{ background: color }}
         >
-          {impactT !== undefined && t >= impactT
+          {ghost
+            ? <span title="Position assumed: the car is not visible in the video here (lane-following prior)">
+                {vehicle.id} · not visible{seenAt !== null && t < seenAt ? ` · first seen at t = ${seenAt.toFixed(1)} s` : ''}
+              </span>
+            : impactT !== undefined && t >= impactT
             ? <span title="Speed 0.3 s before contact. After the impact the motion shown is a modelled slide to rest, not measured.">
                 {vehicle.id} · {mph(preImpactSpeed(vehicle.track, impactT))} mph before impact
               </span>

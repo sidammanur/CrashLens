@@ -11,6 +11,9 @@ export interface TrackSample {
   heading: number // radians, atan2(vy, vx)
   speed: number // m/s
   sigma: number // 1-sigma position uncertainty, m
+  // measured (a detection), interpolated (gap <= 0.3 s) or assumed (outside the measured span, a longer gap, the
+  // post-impact model); absent in scenes written before sample types existed
+  kind?: 'measured' | 'interpolated' | 'assumed' | null
 }
 
 export interface Vehicle {

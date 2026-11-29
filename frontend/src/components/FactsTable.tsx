@@ -1,4 +1,4 @@
-import { formatFields } from '../lib/format'
+import { evidenceWindow, formatFields } from '../lib/format'
 import type { Fact } from '../types'
 import { ConfidenceBar } from './ConfidenceBar'
 import { StatusBadge } from './StatusBadge'
@@ -32,6 +32,7 @@ export function FactsTable({ facts, onJump, onDispute }: Props) {
                 <td className="px-4 py-2 font-mono text-xs">{f.type}</td>
                 <td className="px-4 py-2 font-mono text-xs text-slate-300">
                   {formatFields(f.value)}
+                  {evidenceWindow(f.evidence) && <div className="mt-0.5 text-[11px] text-slate-500" data-testid="fact-window">{evidenceWindow(f.evidence)}</div>}
                   {f.alternative && (
                     <div className="text-amber-300/90">
                       {f.status === 'corrected' ? 'was' : 'claimed'}: {formatFields(f.alternative.value as Record<string, unknown>)}
