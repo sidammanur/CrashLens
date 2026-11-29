@@ -453,15 +453,22 @@ def ego_step_features(g0: np.ndarray, g1: np.ndarray, cam: "Camera", mask: np.nd
     return EgoStep(d=-Re @ M[:, 2], dtheta=-math.atan2(b, a), ok=True, inliers=int(inl.sum()))
 
 
+FEATURE_STATIC_PX = 3.0  # a corner moving less than this over the window rides with the camera (hood, mirrors, overlays)
+
+
 def ego_window_features(frames: list[np.ndarray], cam: "Camera", mask: np.ndarray) -> EgoStep:
     """Rigid road motion over a short window of consecutive frames: ground corners are chained frame to frame with
     Lucas-Kanade, then the start and end positions are projected to the road and fitted (RANSAC similarity).
-    Corners that barely move in the image over the whole window are windshield dirt, glare or haze riding with the
-    camera, and are dropped."""
+
+    Corners that barely move in the image ride with the camera (hood, mirrors, dashboard, burned-in overlays,
+    the edge of a composite's video panel) and are never road. If they are the majority and no consistent moving
+    group exists, the car is standing still; if they are a minority they are dropped. The fit must then explain
+    the majority of the moving corners, otherwise the window is unmeasured (a tight cluster of a few corners
+    is not the road)."""
     fail = EgoStep(np.zeros(2), 0.0, False, 0)
     clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8))
     gs = [clahe.apply(f) for f in frames]
-    pts = cv2.goodFeaturesToTrack(gs[0], maxCorners=500, qualityLevel=0.005, minDistance=5, mask=mask, blockSize=5)
+    pts = _spread_corners(gs[0], mask)
     if pts is None or len(pts) < 12:
         return fail
     lk = dict(winSize=(21, 21), maxLevel=3, criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 30, 0.01))
@@ -476,25 +483,68 @@ def ego_window_features(frames: list[np.ndarray], cam: "Camera", mask: np.ndarra
     s0, s1 = start[alive].reshape(-1, 2), cur[alive].reshape(-1, 2)
     if len(s0) < 12:
         return fail
-    moved = np.linalg.norm(s1 - s0, axis=1) >= 0.8
-    # Only corners that move are road: a still majority is windshield reflections or dirt, never proof that the car
-    # stopped (reflection patterns can outnumber real road corners). Too few moving corners = unmeasured window.
-    if int(moved.sum()) < 10:
-        return fail
-    s0, s1 = s0[moved], s1[moved]
+    static = np.linalg.norm(s1 - s0, axis=1) < FEATURE_STATIC_PX
+    moving = int((~static).sum())
+    fit = _fit_moving(s0[~static], s1[~static], cam) if moving >= max(10, 0.2 * len(s0)) else None
+    if fit is not None:  # a consistent moving group can't be faked by structure riding with the camera
+        return fit
+    # Standing still: most corners are still, including those on the far part of the road. A hood, mirrors or a
+    # composite's panel edges sit at the bottom and sides of the view; the far road moves whenever the car does.
+    far = s0[:, 1] < np.median(s0[:, 1])
+    if static.mean() > 0.5 and far.any() and static[far].mean() > 0.5:
+        return EgoStep(np.zeros(2), 0.0, True, int(static.sum()))
+    return fail
+
+
+def _dominant_forward(e0: np.ndarray, e1: np.ndarray) -> EgoStep | None:
+    """Fallback when no rigid fit explains most corners (3D clutter, an imprecise homography): the dominant forward
+    motion of the moving corners, if at least half of them agree with it within 20 %. No yaw from this estimate."""
+    car = -(e1 - e0)  # static road points move backwards in the car's frame by the car's own motion
+    fwd = float(np.median(car[:, 1]))
+    if fwd <= 0:
+        return None
+    agree = np.abs(car[:, 1] - fwd) <= 0.2 * fwd
+    if agree.sum() < max(10, 0.5 * len(car)):
+        return None
+    return EgoStep(d=np.array([float(np.median(car[agree, 0])), fwd]), dtheta=0.0, ok=True, inliers=int(agree.sum()))
+
+
+def _spread_corners(gray: np.ndarray, mask: np.ndarray, total: int = 500, strips: int = 4) -> np.ndarray | None:
+    """Corners spread over horizontal strips of the mask, each with its own quota: a high-contrast hood or
+    dashboard at the bottom of the frame can't take every corner and starve the low-contrast road."""
+    rows = np.nonzero(mask.any(axis=1))[0]
+    if len(rows) == 0:
+        return None
+    edges = np.linspace(rows[0], rows[-1] + 1, strips + 1).astype(int)
+    found = []
+    for r0, r1 in zip(edges, edges[1:]):
+        m = np.zeros_like(mask)
+        m[r0:r1] = mask[r0:r1]
+        if not m.any():
+            continue
+        p = cv2.goodFeaturesToTrack(gray, maxCorners=total // strips, qualityLevel=0.005, minDistance=5, mask=m, blockSize=5)
+        if p is not None:
+            found.append(p)
+    return np.concatenate(found).astype(np.float32) if found else None
+
+
+def _fit_moving(s0: np.ndarray, s1: np.ndarray, cam: "Camera") -> EgoStep | None:
+    """Similarity fit of moving corners on the road; None unless it explains the majority of them."""
     e0, v0 = cam.pix_to_ego(s0)
     e1, v1 = cam.pix_to_ego(s1)
     keep = v0 & v1
     if keep.sum() < 10:
-        return fail
-    M, inl = cv2.estimateAffinePartial2D(e0[keep].astype(np.float32), e1[keep].astype(np.float32), method=cv2.RANSAC,
-                                         ransacReprojThreshold=0.12, maxIters=2000, confidence=0.995)
-    if M is None or inl is None or int(inl.sum()) < 10:
-        return fail
+        return None
+    a0, a1 = e0[keep].astype(np.float32), e1[keep].astype(np.float32)
+    thr = max(0.12, 0.08 * float(np.median(np.linalg.norm(a1 - a0, axis=1))))  # tolerance grows with the motion
+    M, inl = cv2.estimateAffinePartial2D(a0, a1, method=cv2.RANSAC, ransacReprojThreshold=thr, maxIters=2000,
+                                         confidence=0.995)
+    if M is None or inl is None or int(inl.sum()) < max(10, 0.5 * len(a0)):
+        return _dominant_forward(a0, a1)
     a_, b_ = float(M[0, 0]), float(M[1, 0])
     sc = math.hypot(a_, b_)
     if not 0.85 < sc < 1.15:
-        return fail
+        return None
     Re = (np.array([[a_, -b_], [b_, a_]]) / sc).T
     return EgoStep(d=-Re @ M[:, 2], dtheta=-math.atan2(b_, a_), ok=True, inliers=int(inl.sum()))
 
@@ -639,6 +689,8 @@ def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: i
             m = np.full(win[0].shape, 255, np.uint8)
             if static_mask is not None and static_mask.shape == win[0].shape:
                 m[static_mask > 0] = 0
+            if hood_row is not None:  # the car's own hood / dashboard never moves with the road
+                m[max(0, hood_row - 4):, :] = 0
             k = min(len(dets.frames) - 1, int(round(w0 / src_fps * out_fps)))
             for o in dets.frames[k].objects:
                 if o.cls in ("car", "truck", "bus", "motorcycle", "person"):

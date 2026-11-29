@@ -323,3 +323,60 @@ def test_line_scan_does_not_invent_motion_for_a_stopped_car():
 def test_line_scan_leaves_a_repeated_frame_unmeasured_instead_of_reading_a_stop():
     sp, conf = _line_scan_case(13.4, duplicate=(15, 40))
     assert conf[15] < 0.5 and conf[40] < 0.5
+
+
+# ---------------------------------------------------------------- feature windows: the hood is not the road
+def _window_case(speed, tex, n=7, hood_px=0, fps=30):
+    """n consecutive frames at `speed` m/s; optionally the bottom `hood_px` rows are an image-fixed, textured band
+    (hood, mirrors, a composite's panel edge) that rides with the camera."""
+    import cv2 as cv
+
+    cam = Cam()
+    poses = _drive(n, speed, fps=fps) if speed > 0 else [(LANE / 2, 0.0, math.pi / 2)] * n
+    c = rc.solve_camera(rc.homography(lane_rect_clicks(cam, poses[0], y0=4.0), LANE, CYCLE), cam.w, cam.h_px)
+    frames = [cv.cvtColor(cam.render(p, tex), cv.COLOR_BGR2GRAY) for p in poses]
+    if hood_px:
+        band = np.random.default_rng(5).integers(0, 255, (hood_px, cam.w), dtype=np.uint8)
+        band = cv.GaussianBlur(band, (0, 0), 1.5)
+        jit = np.random.default_rng(6)
+        for f in frames:  # vibration / compression: the band jitters by up to 2 px but goes nowhere
+            dx, dy = (int(v) for v in jit.integers(-2, 3, 2))
+            f[-hood_px:] = np.roll(np.roll(band, dx, axis=1), dy, axis=0)
+    return c, frames
+
+
+def _stripes() -> np.ndarray:
+    """Evenly spaced dark bands across the road every 1.2 m (truss shadows), faint asphalt texture."""
+    from synth_road import PX_PER_M, TEX_X, TEX_Y
+
+    w, h = int((TEX_X[1] - TEX_X[0]) * PX_PER_M), int((TEX_Y[1] - TEX_Y[0]) * PX_PER_M)
+    rng = np.random.default_rng(2)
+    tex = np.clip(rng.normal(120, 4, (h, w)), 0, 255)
+    rows = np.arange(h)
+    tex[((rows / PX_PER_M) % 1.2) < 0.45, :] -= 55
+    import cv2 as cv
+
+    return cv.cvtColor(tex.astype(np.uint8), cv.COLOR_GRAY2BGR)
+
+
+def test_feature_window_ignores_an_image_fixed_hood_band():
+    speed = 15.0
+    c, frames = _window_case(speed, texture(), hood_px=110)
+    st = rc.ego_window_features(frames, c, rc.ground_roi(c))
+    true = speed * (len(frames) - 1) / 30
+    assert st.ok, "should measure the road, not give up"
+    assert st.d[1] == pytest.approx(true, rel=0.10)
+
+
+def test_feature_window_never_aliases_periodic_shadows_to_a_stop():
+    speed = 15.0
+    c, frames = _window_case(speed, _stripes(), hood_px=60)
+    st = rc.ego_window_features(frames, c, rc.ground_roi(c))
+    true = speed * (len(frames) - 1) / 30
+    assert (not st.ok) or st.d[1] == pytest.approx(true, rel=0.15), st  # correct or unmeasured, never confidently wrong
+
+
+def test_feature_window_reports_a_stopped_car_as_stopped():
+    c, frames = _window_case(0.0, texture(), hood_px=110)
+    st = rc.ego_window_features(frames, c, rc.ground_roi(c))
+    assert st.ok and abs(st.d[1]) < 0.05
