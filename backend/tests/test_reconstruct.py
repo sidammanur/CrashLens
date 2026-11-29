@@ -443,3 +443,60 @@ def test_footprints_far_apart_at_the_confirmed_impact_are_a_reconstruction_failu
     assert pen == 0.1 and "1.5 m" in msg
     pen, msg = rc.impact_consistency(15.2)
     assert pen == 0.25 and "reconstruction failure" in msg and "15.2 m" in msg and "closest approach" not in msg
+
+
+# ---------------------------------------------------------------- 2.1 coordinate conventions end to end
+def _side_case(tmp_path, b_x: float, b_heading: float, b_y0: float, b_speed: float):
+    """A northbound in its lane (x = LANE/2) at 14 m/s; B at lateral b_x, heading b_heading, moving at b_speed
+    from b_y0. Exact frames from the synthetic road, B's boxes from the same camera."""
+    cam, tex = Cam(), texture()
+    n, fps = 30, 10
+    a_poses = _drive(n, 14.0)
+    b = [(b_x, b_y0 + b_speed * math.sin(b_heading) * k / fps, b_heading) for k in range(n)]
+    paths = write_frames(tmp_path, cam, a_poses, tex)
+    frames = []
+    for k in range(n):
+        bx, by, bh = b[k]
+        objs = []
+        if by - a_poses[k][1] > 6:
+            x1, y1, x2, y2 = cam.bbox(a_poses[k], bx, by, bh)
+            if x1 > 2 and x2 < cam.w - 3 and y2 < cam.h_px - 3:
+                objs.append(DetObject(track=7, cls="car", bbox=(x1, y1, x2, y2), conf=0.9))
+        frames.append(DetFrame(i=k, t=k / fps, objects=objs))
+    seen = [f.i for f in frames if f.objects]
+    dets = Detections(evidence_sha256="0" * 64, fps=fps, width=cam.w, height=cam.h_px, model="synthetic", frames=frames,
+                      tracks=[TrackSummary(track=7, cls="car", first=seen[0], last=seen[-1], n=len(seen), mean_conf=0.9)])
+    box = next(o.bbox for o in dets.frames[seen[0]].objects)
+    rec = rc.reconstruct(case_id="t", sha="0" * 64, location_type="multilane_road", fps=fps, clip_start_s=0.0,
+                         impact_t_clip=2.8, frame_paths=paths, dets=dets, points=lane_rect_clicks(cam, a_poses[0]),
+                         width_m=LANE, length_m=CYCLE, tap=(seen[0], (box[0] + box[2]) / 2, (box[1] + box[3]) / 2),
+                         left_line="centre")
+    return rec, seen
+
+
+def _rel(rec, k):
+    a, b = rec.scene["vehicles"][0]["track"], rec.scene["vehicles"][1]["track"]
+    pa = next(p for p in a if abs(p["t"] - k / 10) < 1e-6)
+    pb = next(p for p in b if abs(p["t"] - k / 10) < 1e-6)
+    return pb["x"] - pa["x"], pb["y"] - pa["y"], pb["heading"], pa
+
+
+def test_an_oncoming_vehicle_in_the_left_lane_stays_on_the_left_heading_toward_us(tmp_path):
+    rec, seen = _side_case(tmp_path, b_x=-LANE / 2, b_heading=-math.pi / 2, b_y0=70.0, b_speed=10.0)
+    k = seen[len(seen) // 2]
+    dx, dy, bh, pa = _rel(rec, k)
+    assert dx == pytest.approx(-LANE, abs=1.0), "B must be one lane to A's LEFT (scene x smaller)"
+    assert dy > 5, "B ahead of A"
+    assert math.cos(bh - (-math.pi / 2)) > math.cos(math.radians(20)), "B heading south, toward A"
+    assert math.cos(pa["heading"] - math.pi / 2) > math.cos(math.radians(10)), "A heading north"
+    c = rec.scene["road"]["centre_line_x"]
+    assert c is not None and pa["x"] - 1.0 > c > pa["x"] - LANE + 0.5, "centre line on A's left, between the lanes"
+
+
+def test_a_vehicle_ahead_in_the_right_lane_stays_on_the_right_heading_our_way(tmp_path):
+    rec, seen = _side_case(tmp_path, b_x=LANE / 2 + LANE, b_heading=math.pi / 2, b_y0=25.0, b_speed=8.0)
+    k = seen[len(seen) // 2]
+    dx, dy, bh, _ = _rel(rec, k)
+    assert dx == pytest.approx(LANE, abs=1.0), "B must be one lane to A's RIGHT (scene x larger)"
+    assert dy > 5
+    assert math.cos(bh - math.pi / 2) > math.cos(math.radians(20)), "B heading north, our way"
