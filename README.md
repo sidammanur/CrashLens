@@ -56,7 +56,7 @@ Measured on **3 synthetic rendered clips** (left turn, red light, rear-end; `sam
 click-noise seeds per noise level, so 9 runs per row. These are clean Blender renders with exact ground truth,
 **not real-world accuracy**: no rain, glare, night, blur, rolling shutter, compression or lens distortion.
 
-Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_fe83292.json` (`make eval-sweep`, commit `fe83292`; identical figures at `f772f59` and `67a0ae7`,
+Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_0c7ea29.json` (`make eval-sweep`, commit `0c7ea29`; identical figures at `fe83292`, `f772f59` and `67a0ae7`,
 Apple M5, 24 GB, macOS 26.6.2). Every eval reports the wrong-driver count, which must stay 0: it is 0/18. Since `ed121b8`
 facts use only measured samples and short (<= 0.3 s) interpolated gaps; the figures did not move. An intermediate sweep
 at `45aa510` gave 16/18 (two +-3 px red-light runs abstained) because the pre-detection prior parked cross traffic off
