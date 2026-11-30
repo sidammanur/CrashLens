@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Road, Vehicle } from '../types'
-import { roadExtent } from './Road'
+import { roadExtent } from '../lib/road'
 
 const road: Road = { template: 'straight_multilane', lanes_per_dir: 1, lane_width_m: 3.6, stop_line_offset_m: 7.5 } as Road
 const veh = (pts: [number, number][]): Vehicle => ({ track: pts.map(([x, y], i) => ({ t: i, x, y, heading: 0, speed: 0, sigma: 0 })) }) as unknown as Vehicle
