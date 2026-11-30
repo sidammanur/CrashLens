@@ -410,3 +410,18 @@ def test_facts_never_use_assumed_samples():
     for f in facts:
         kinds = f.evidence.get("samples")
         assert kinds is None or kinds.get("assumed", 0) == 0, (f.type, kinds)
+
+
+def test_a_long_fact_window_is_checked_to_its_end_not_just_its_first_frames():
+    # evidence "frames" is capped at 12 for display; the measured-only check must use the fact's whole window
+    from crashlens.schemas import Fact
+
+    scene = _two_way_scene(_drift(3.0, 4.8, -1.83, 1.2))
+    for v in scene["vehicles"]:
+        for p in v["track"]:
+            p["kind"] = "assumed" if 2.5 < p["t"] < 3.5 else "measured"
+    tr = facts_stage.Tracks(scene)
+    f = Fact(id="F1", actor="B", type="turning_left", t=1.0, value={}, confidence=0.8, source="video",
+             evidence={**tr.span(0.5, 3.6), "method": "test"})
+    assert len(f.evidence["frames"]) == 12 and f.evidence["window_s"] == [0.5, 3.6]
+    assert facts_stage.only_measured([f], tr) == []
