@@ -40,6 +40,14 @@ class Tracks:
     def get(self, actor: Actor, key: str) -> np.ndarray:
         return _arr(self.v[actor]["track"], key)
 
+    def measured_span(self, actor: Actor) -> tuple[int, int] | None:
+        """(first, last) sample indices a fact may anchor on before the impact: the first measured / short-gap sample
+        and the last one, which must be within 0.3 s of the impact. None if there is no such span."""
+        ok = np.nonzero(self.usable(actor)[: self.k_imp + 1])[0]
+        if len(ok) == 0 or self.t_imp - float(self.get(actor, "t")[ok[-1]]) > 0.3 + 1e-6:
+            return None
+        return int(ok[0]), int(ok[-1])
+
     def usable(self, actor: Actor) -> np.ndarray:
         """Samples a fact may use: measured, or interpolated across a short gap (scenes without sample types:
         all of them)."""
@@ -122,8 +130,12 @@ def heading_change(tr: Tracks, actor: Actor) -> tuple[float, float | None]:
     """Signed heading change (deg, + = left) from the start to the impact, and when the turn began (> 10 deg)."""
     h = np.unwrap(tr.get(actor, "heading"))
     t = tr.get(actor, "t")
-    total = math.degrees(h[tr.k_imp] - h[0])
-    start = next((float(t[i]) for i in range(tr.k_imp + 1) if abs(math.degrees(h[i] - h[0])) > 10), None)
+    span = tr.measured_span(actor)  # never from an assumed start or a prediction past the last measurement
+    if span is None:
+        return 0.0, None
+    i0, k = span
+    total = math.degrees(h[k] - h[i0])
+    start = next((float(t[i]) for i in range(i0, k + 1) if abs(math.degrees(h[i] - h[i0])) > 10), None)
     return total, start
 
 
@@ -136,22 +148,25 @@ def left_turn(tr: Tracks, actor: Actor, other: Actor, lane_w: float) -> tuple[fl
     total, t_turn = heading_change(tr, actor)
     if total > 45 and t_turn is not None:
         return total, t_turn
-    h0, ho = float(tr.get(actor, "heading")[0]), float(tr.get(other, "heading")[0])
+    span, ospan = tr.measured_span(actor), tr.measured_span(other)
+    if span is None or ospan is None:
+        return None
+    i0, k = span  # first and last measured (or short-gap) samples: nothing assumed decides a turn
+    h0, ho = float(tr.get(actor, "heading")[i0]), float(tr.get(other, "heading")[ospan[0]])
     opposite = abs((ho - h0 + math.pi) % (2 * math.pi) - math.pi) > math.radians(135)
     if not opposite or total < 12:
         return None
     t, x, y = tr.get(actor, "t"), tr.get(actor, "x"), tr.get(actor, "y")
-    k = tr.k_imp
-    left = -(x[: k + 1] - x[0]) * math.sin(h0) + (y[: k + 1] - y[0]) * math.cos(h0)  # displacement to its left
+    left = -(x[i0: k + 1] - x[i0]) * math.sin(h0) + (y[i0: k + 1] - y[i0]) * math.cos(h0)  # displacement to its left
     if float(left[-1]) < 0.5 * lane_w:
         return None
     # A left turn across traffic crosses the road's centre line (template coords: the road through the origin
     # along the vehicle's approach). Drift within its own half of the road is not a turn.
-    lat0 = -x[0] * math.sin(h0) + y[0] * math.cos(h0)
+    lat0 = -x[i0] * math.sin(h0) + y[i0] * math.cos(h0)
     lat_k = -x[k] * math.sin(h0) + y[k] * math.cos(h0)
     if not (lat0 < 0 <= lat_k):
         return None
-    start = next((float(t[i]) for i in range(k + 1) if left[i] > 0.3), t_turn)
+    start = next((float(t[i0 + j]) for j in range(len(left)) if left[j] > 0.3), t_turn)
     return total, (start if start is not None else float(t[k]))
 
 

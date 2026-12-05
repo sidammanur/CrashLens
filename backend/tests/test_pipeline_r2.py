@@ -425,3 +425,34 @@ def test_a_long_fact_window_is_checked_to_its_end_not_just_its_first_frames():
              evidence={**tr.span(0.5, 3.6), "method": "test"})
     assert len(f.evidence["frames"]) == 12 and f.evidence["window_s"] == [0.5, 3.6]
     assert facts_stage.only_measured([f], tr) == []
+
+
+def _late_turner(cross_after_last_measurement: bool) -> dict:
+    """Intersection; A northbound at x = +1.83 measured throughout. B southbound, unseen until 2.7 s (assumed, lane
+    prior), then measured veering left; measured until 4.9 s, impact 5.0 s. Either B's measured part crosses the
+    centre line (x = 0), or only the unmeasured last 0.1 s does."""
+    sc = _two_way_scene(lambda t: -1.83)
+    sc["road"]["template"] = "intersection_signal_4way"
+    end_x = -0.6 if cross_after_last_measurement else 0.6
+    for p in sc["vehicles"][1]["track"]:
+        t = p["t"]
+        if t < 2.7 - 1e-9:
+            p.update(x=-1.83, heading=-math.pi / 2, kind="assumed")
+        else:
+            k = min(1.0, (t - 2.7) / (4.9 - 2.7))
+            p.update(x=-1.83 + (end_x + 1.83) * k, heading=-math.pi / 2 + math.radians(30) * k,
+                     kind="measured" if t <= 4.9 + 1e-9 else "assumed")
+            if t > 4.9 + 1e-9:
+                p.update(x=1.2, heading=-math.pi / 2 + math.radians(40))  # a forward prediction across the line
+    for p in sc["vehicles"][0]["track"]:
+        p["kind"] = "measured"
+    return sc
+
+
+def test_a_left_turn_is_judged_on_measured_samples_only():
+    lw = 3.66
+    seen = facts_stage.Tracks(_late_turner(cross_after_last_measurement=False))
+    turn = facts_stage.left_turn(seen, "B", "A", lw)
+    assert turn is not None and 25 <= turn[0] <= 35 and turn[1] >= 2.7  # from its first measured sample
+    unseen = facts_stage.Tracks(_late_turner(cross_after_last_measurement=True))
+    assert facts_stage.left_turn(unseen, "B", "A", lw) is None  # only the prediction crosses the centre line
