@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 from . import jobs, render, store, uploads, vehicles, verdicts
@@ -596,6 +596,20 @@ def post_evidence_prefill(case_id: str, item_id: str) -> dict:
     draft, fields = prefill.suggest(text)
     return {"text_source": source, "text": text, "draft": draft, "fields": fields,
             "note": "Suggestions only. Check each field against the report and confirm it; nothing is applied until you save."}
+
+
+@app.get("/cases/{case_id}/export")
+def export_case(case_id: str, include_personal: bool = False) -> Response:
+    """The case report as a ZIP, built here and downloaded by the user (nothing is sent anywhere). Personal data is
+    redacted unless include_personal=true; exported photos never carry EXIF or GPS."""
+    from .evidence import export
+
+    d = _dir(case_id)
+    meta = store.load_case(case_id).model_dump()
+    verdict = verdicts.get_verdict(case_id).model_dump(mode="json")
+    data = export.build(d, meta, verdict, include_personal)
+    name = f"crashlens-{case_id}{'-with-personal-data' if include_personal else ''}.zip"
+    return Response(data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 class _CrashTime(BaseModel):
