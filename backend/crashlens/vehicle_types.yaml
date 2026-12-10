@@ -1,0 +1,142 @@
+# Vehicle types: the ONE place a type's dimensions, geometry, physics and 3D model are defined.
+# Loaded by crashlens/vehicles.py; the frontend gets the same list from GET /vehicle-types.
+# Add a type by adding an entry here (and a 3D model under frontend/public/models/, or `model: box`).
+#
+# Every value says where it comes from: a cited source, or "assumption:" with the reasoning. Ranges are
+# [min, max, typical]. Nothing here is measured from a clip.
+#
+# Fields
+#   length_m, width_m, height_m  footprint and height. Semi with trailer: tractor + trailer as ONE rectangle.
+#   contact_to_centre_m          distance along the vehicle from the point a detection box's bottom edge touches the road
+#                                (its nearest end, seen from the camera) to the footprint centre. Assumption for every
+#                                type: the box bottom is the nearest end face at road level, so this is length/2. (In
+#                                reality the lowest pixel is often a tyre, up to the overhang closer to the centre; see
+#                                docs/edge-cases.md V-02.)
+#   camera_height_m              prior for the dashcam's height above the road when this is the camera vehicle (A).
+#                                A focal-length solution is only accepted if the camera height it implies is inside it.
+#   brake_decel_g                peak braking deceleration in g on a dry road; the road's friction caps it (wet). The
+#                                stopping-distance fact uses typical, and the range for its uncertainty.
+#   model                        3D model file in frontend/public/models/ (CC0, see frontend/public/models/LICENSES.md),
+#                                or "box" for the built-in low-poly box.
+#   articulated                  tractor + trailer: the trailer doesn't follow the tractor's path in a turn.
+#   detector_classes             COCO classes (YOLO) this type can be detected as; used to suggest B's type.
+#   legacy                       older ids that mean this type (cases saved before the type list existed).
+
+compact_sedan:
+  label: Compact / sedan
+  length_m: 4.5          # assumption: the size every reconstruction used before this list (mid-size sedan class)
+  width_m: 1.8           # assumption: as above
+  height_m: 1.45         # assumption: typical sedan roof height
+  contact_to_centre_m: 2.25
+  camera_height_m: [0.9, 1.8, 1.3]   # assumption: windshield dashcam; the prior used before this list for "car"
+  brake_decel_g: [0.6, 0.8, 0.7]     # assumption: 0.7 g is the dry friction the stop-distance fact always used (facts.MU)
+  model: sedan.glb
+  articulated: false
+  detector_classes: [car]
+  legacy: [car]
+
+suv:
+  label: SUV
+  length_m: 4.8          # assumption: the "suv" size used before this list
+  width_m: 1.9           # assumption: as above
+  height_m: 1.75         # assumption: typical mid-size SUV
+  contact_to_centre_m: 2.4
+  camera_height_m: [1.1, 2.3, 1.6]   # assumption: the prior used before this list for "suv_pickup"
+  brake_decel_g: [0.55, 0.8, 0.7]    # assumption: higher centre of mass, similar tyres to a car
+  model: suv.glb
+  articulated: false
+  detector_classes: [car, truck]
+  legacy: [suv_pickup, suv]
+
+pickup:
+  label: Pickup
+  length_m: 5.8          # assumption: the "pickup"/"truck" size used before this list (full-size crew cab)
+  width_m: 2.0           # assumption: as above
+  height_m: 1.9          # assumption: typical full-size pickup
+  contact_to_centre_m: 2.9
+  camera_height_m: [1.1, 2.3, 1.6]   # assumption: the prior used before this list for "suv_pickup"
+  brake_decel_g: [0.55, 0.8, 0.7]    # assumption: light truck, passenger-car tyres
+  model: pickup.glb
+  articulated: false
+  detector_classes: [truck, car]
+  legacy: [pickup]
+
+van:
+  label: Van / minivan
+  length_m: 5.1          # assumption: typical minivan / short cargo van
+  width_m: 2.0           # assumption
+  height_m: 1.9          # assumption: between a minivan (~1.8) and a low-roof cargo van (~2.0)
+  contact_to_centre_m: 2.55
+  camera_height_m: [1.1, 2.4, 1.7]   # assumption: like an SUV, slightly higher seat
+  brake_decel_g: [0.5, 0.8, 0.65]    # assumption: heavier when loaded
+  model: van.glb
+  articulated: false
+  detector_classes: [car, truck]
+  legacy: []
+
+box_truck:
+  label: Box truck
+  length_m: 7.5          # assumption: typical single-unit 2-axle box truck
+  width_m: 2.59          # 102 in: federal maximum width, 23 CFR 658.15
+  height_m: 3.5          # assumption: typical box height
+  contact_to_centre_m: 3.75
+  camera_height_m: [1.6, 4.0, 2.6]   # assumption: the prior used before this list for "box_truck"; cab cameras up to ~4 m
+  brake_decel_g: [0.4, 0.65, 0.5]    # assumption: heavy trucks stop longer than cars (see semi_trailer)
+  model: box_truck.glb
+  articulated: false
+  detector_classes: [truck]
+  legacy: [box_truck]
+
+semi_tractor:
+  label: Semi tractor (no trailer)
+  length_m: 6.5          # assumption: typical sleeper-cab tractor
+  width_m: 2.59          # 102 in: federal maximum width, 23 CFR 658.15
+  height_m: 4.0          # assumption: cab + fairing
+  contact_to_centre_m: 3.25
+  camera_height_m: [1.8, 4.0, 2.8]   # assumption: the prior used before this list for "semi"
+  brake_decel_g: [0.3, 0.55, 0.45]   # assumption: an unladen ("bobtail") tractor brakes poorly: light rear axle
+  model: semi_tractor.glb
+  articulated: false
+  detector_classes: [truck]
+  legacy: []
+
+semi_trailer:
+  label: Semi with trailer
+  length_m: 21.0         # assumption: 6.5 m tractor + 53 ft (16.15 m) trailer, ~1.6 m overlap at the fifth wheel
+  width_m: 2.59          # 102 in: federal maximum width, 23 CFR 658.15
+  height_m: 4.1          # assumption: typical 13 ft 6 in van trailer
+  contact_to_centre_m: 10.5
+  camera_height_m: [1.8, 4.0, 2.8]   # assumption: the prior used before this list for "semi"
+  # FMVSS 121 (49 CFR 571.121) requires most loaded truck tractors to stop from 60 mph within 250 ft: 26.8 m/s over
+  # 76.2 m is 0.48 g on average (a regulatory minimum, so typical is near it). Min and max: assumption.
+  brake_decel_g: [0.35, 0.6, 0.48]
+  model: semi_trailer.glb
+  articulated: true
+  detector_classes: [truck]
+  legacy: [semi]
+
+bus:
+  label: Bus
+  length_m: 12.2         # assumption: 40 ft transit / school bus
+  width_m: 2.59          # 102 in: federal maximum width, 23 CFR 658.15
+  height_m: 3.2          # assumption: typical transit bus
+  contact_to_centre_m: 6.1
+  camera_height_m: [1.5, 3.2, 2.2]   # assumption: driver's windshield camera
+  brake_decel_g: [0.4, 0.65, 0.5]    # assumption: heavy vehicle, like a box truck
+  model: bus.glb
+  articulated: false
+  detector_classes: [bus]
+  legacy: []
+
+motorcycle:
+  label: Motorcycle
+  length_m: 2.2          # assumption: the "motorcycle" size used before this list
+  width_m: 0.8           # assumption: as above
+  height_m: 1.2          # assumption: handlebar height
+  contact_to_centre_m: 1.1
+  camera_height_m: [0.9, 1.7, 1.2]   # assumption: handlebar or helmet camera
+  brake_decel_g: [0.5, 0.9, 0.7]     # assumption: strongly rider-dependent, so the widest range
+  model: motorcycle.glb
+  articulated: false
+  detector_classes: [motorcycle]
+  legacy: []

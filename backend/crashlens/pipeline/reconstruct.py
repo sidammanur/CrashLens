@@ -30,21 +30,18 @@ from scipy.interpolate import PchipInterpolator
 from shapely.affinity import rotate, translate
 from shapely.geometry import box as shp_box
 
-from .. import perf
+from .. import perf, vehicles
 from ..schemas import Detections, DetObject
 
-# Dashcam height above the road by the camera car's type (user-stated at upload): (min, max, typical) metres.
-# A semi or box truck cab camera can sit up to ~4 m; a car's is ~1.1-1.5 m.
-CAMERA_HEIGHT = {"car": (0.9, 1.8, 1.3), "suv_pickup": (1.1, 2.3, 1.6), "box_truck": (1.6, 4.0, 2.6),
-                 "semi": (1.8, 4.0, 2.8)}
-VEHICLE_LABEL = {"car": "car", "suv_pickup": "SUV or pickup", "box_truck": "box truck", "semi": "semi truck"}
+# Vehicle types (sizes, the camera-height prior, labels) come from crashlens/vehicle_types.yaml. These names are
+# kept for callers that index them by an old or a new id.
+CAMERA_HEIGHT = {k: vehicles.get(k).camera_height_m for k in vehicles.ALL_IDS}  # (min, max, typical) metres
+VEHICLE_LABEL = {k: vehicles.get(k).label.lower() for k in vehicles.ALL_IDS}
 HEIGHT_EDGE = 0.1  # within this share of the range from either end = "near the edge of the prior"
 DEFAULT_HFOV_DEG = 110.0  # typical dashcam (plan: 120-140 diagonal-ish); used when H can't give the focal length
 CAM_AHEAD_OF_CENTRE_M = 0.9  # windshield-mounted dashcam sits ~0.9 m ahead of the car's centre
 PIXEL_ERR = 1.5  # px: how far a box's bottom edge wobbles
-SIZES = {"car": (4.5, 1.8), "truck": (5.8, 2.0), "pickup": (5.8, 2.0), "suv": (4.8, 1.9), "bus": (12.0, 2.6),
-         "motorcycle": (2.2, 0.8)}
-SCENE_TYPE = {"car": "car", "truck": "pickup", "bus": "bus", "motorcycle": "motorcycle"}
+SIZES = {k: vehicles.size(k) for k in vehicles.ALL_IDS}
 COLORS = {"A": "#3b82f6", "B": "#ef4444"}
 TEMPLATES = {"intersection_signal": "intersection_signal_4way", "intersection_stop": "intersection_stop_4way",
              "multilane_road": "straight_multilane", "parking_lot": "parking_aisle"}
@@ -1535,7 +1532,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         H = homography(snapped, width_m, length_m)
     except ReconstructionError:
         H, n_snapped = homography(points, width_m, length_m), 0
-    cam = solve_camera(H, dets.width, dets.height, height_range=CAMERA_HEIGHT.get(vehicle_type, CAMERA_HEIGHT["car"])[:2],
+    cam = solve_camera(H, dets.width, dets.height, height_range=vehicles.camera_height_range(vehicle_type),
                        vehicle=vehicle_type)
     warnings = list(cam.warnings)
     for c in corners:
@@ -1567,8 +1564,9 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         boxes = {k: boxes[k] for k in keep}
         warnings.append(swap_note)
     other_cls = Counter(o.cls for o in boxes.values()).most_common(1)[0][0] if boxes else "car"
-    size_b = SIZES.get(other_cls, SIZES["car"])
-    size_a = SIZES["car"]
+    b_type = vehicles.normalize(other_cls) if other_cls in vehicles.ALL_IDS else vehicles.DEFAULT
+    size_b = vehicles.size(b_type)
+    size_a = vehicles.size(vehicle_type)  # the camera vehicle's own type (stated at upload)
 
     # --- ego-motion: from the original video at its own frame rate when available, else from the analysis frames
     bev = make_bev(cam, lane_lateral_range(cam, width_m, length_m))
@@ -1758,7 +1756,6 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         f1 = min(n - 1, f0 + 1)
         return "interpolated" if kinds[f0] != "assumed" and kinds[f1] != "assumed" else "assumed"
 
-    b_type = SCENE_TYPE.get(other_cls, "car")
     closing = float(np.linalg.norm(a_v[max(0, k_imp - 1)] - b_v[max(0, k_imp - 1)]))
     # Classify on the half-second before contact (one sample's heading is noisy, and contact frames are jolted).
     w0 = max(0, k_imp - int(round(0.5 * fps)))
@@ -1773,7 +1770,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
                  "centre_line_x": None if centre_x is None else round(centre_x, 3)},
         "signals": signals,
         "vehicles": [
-            {"id": "A", "type": "car", "size": list(size_a), "color": COLORS["A"], "track": track(a_xy, a_v, a_head, a_sig, a_kind)},
+            {"id": "A", "type": vehicles.normalize(vehicle_type), "size": list(size_a), "color": COLORS["A"], "track": track(a_xy, a_v, a_head, a_sig, a_kind)},
             {"id": "B", "type": b_type, "size": list(size_b), "color": COLORS["B"], "track": track(b_xy, b_v, b_head, b_sig, b_kind)},
         ],
         "impact": {"t": round(t_imp, 3), "pos": [round(float(a_nose_imp[0]), 3), round(float(a_nose_imp[1]), 3)],
@@ -1789,7 +1786,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     conf = 0.9
     conf -= 0.15 if cam.focal_source == "assumed" else 0
     conf -= lens["penalty"]
-    h_lo, h_hi = CAMERA_HEIGHT.get(vehicle_type, CAMERA_HEIGHT["car"])[:2]
+    h_lo, h_hi = vehicles.camera_height_range(vehicle_type)
     conf -= 0.25 if cam.cam_height is None or not h_lo < cam.cam_height < h_hi else 0
     conf -= 0.1 if cam.height_edge else 0
     conf -= 0.2 * max(0.0, 1 - ego_ok / max(1, n - 1) / 0.8)

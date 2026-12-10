@@ -1,0 +1,82 @@
+"""Vehicle types (crashlens/vehicle_types.yaml): one config drives dimensions, geometry, physics and the 3D model."""
+
+import math
+
+import pytest
+
+from crashlens import vehicles as V
+from crashlens.pipeline import reconstruct as R
+
+ALL = ["compact_sedan", "suv", "pickup", "van", "box_truck", "semi_tractor", "semi_trailer", "bus", "motorcycle"]
+
+
+def test_the_config_lists_every_type_with_every_parameter():
+    assert list(V.TYPES) == ALL
+    for tid, t in V.TYPES.items():
+        assert t.label and t.model
+        assert 0 < t.width_m < t.length_m and 0 < t.height_m
+        lo, hi, typ = t.camera_height_m
+        assert 0 < lo < typ < hi
+        dlo, dhi, dtyp = t.brake_decel_g
+        assert 0 < dlo <= dtyp <= dhi < 1.2
+        assert t.detector_classes, tid
+
+
+@pytest.mark.parametrize("tid,length,width,height", [
+    ("compact_sedan", 4.5, 1.8, 1.45), ("suv", 4.8, 1.9, 1.75), ("pickup", 5.8, 2.0, 1.9), ("van", 5.1, 2.0, 1.9),
+    ("box_truck", 7.5, 2.59, 3.5), ("semi_tractor", 6.5, 2.59, 4.0), ("semi_trailer", 21.0, 2.59, 4.1),
+    ("bus", 12.2, 2.59, 3.2), ("motorcycle", 2.2, 0.8, 1.2),
+])
+def test_dimensions_and_ground_contact_offset_per_type(tid, length, width, height):
+    t = V.get(tid)
+    assert (t.length_m, t.width_m, t.height_m) == (length, width, height)
+    assert t.contact_to_centre_m == pytest.approx(length / 2)  # stated assumption: box bottom = nearest end face
+    assert V.size(tid) == (length, width)
+
+
+def test_heavy_vehicles_brake_less_hard_and_only_the_semi_with_trailer_is_articulated():
+    car = V.get("compact_sedan").brake_decel_g[2]
+    for tid in ("box_truck", "semi_tractor", "semi_trailer", "bus"):
+        assert V.get(tid).brake_decel_g[2] < car
+    assert [t for t in ALL if V.get(t).articulated] == ["semi_trailer"]
+
+
+def test_legacy_ids_from_saved_cases_still_resolve():
+    assert V.normalize("car") == "compact_sedan"
+    assert V.normalize("suv_pickup") == "suv"
+    assert V.normalize("semi") == "semi_trailer"
+    assert V.normalize("box_truck") == "box_truck"
+    assert V.normalize("pickup") == "pickup"
+    assert V.normalize("truck") == "pickup"  # old scene type for the YOLO class "truck": the 5.8 x 2.0 size it had
+    assert V.normalize(None) == "compact_sedan"
+    with pytest.raises(KeyError):
+        V.normalize("tank")
+
+
+def test_camera_height_prior_rejects_a_car_at_4_m_but_accepts_a_semi():
+    assert not V.camera_height_plausible("compact_sedan", 4.0)
+    assert V.camera_height_plausible("semi_trailer", 4.0)
+    assert V.camera_height_plausible("box_truck", 4.0)
+    assert V.camera_height_plausible("compact_sedan", 1.3)
+
+
+W, H_PX, HFOV = 1280, 720, 110.0
+
+
+def _cam_at(cam_h: float, vehicle: str):
+    f = (W / 2) / math.tan(math.radians(HFOV) / 2)
+
+    def project(x, y):
+        return W / 2 + f * x / (y + 5.0), H_PX / 2 + f * cam_h / (y + 5.0)
+
+    corners = [(0, 0), (3.66, 0), (3.66, 12.19), (0, 12.19)]
+    H = R.homography([project(x, y) for x, y in corners], 3.66, 12.19)
+    return R.solve_camera(H, W, H_PX, height_range=V.camera_height_range(vehicle), vehicle=vehicle)
+
+
+def test_the_pipeline_applies_the_prior_to_a_cab_camera_at_3_95_m():
+    semi = _cam_at(3.95, "semi_trailer")
+    assert semi.focal_source == "homography" and abs(semi.cam_height - 3.95) < 0.05
+    assert not any("implausible" in w for w in semi.warnings)
+    car = _cam_at(3.95, "compact_sedan")
+    assert car.focal_source != "homography" or any("implausible" in w for w in car.warnings)

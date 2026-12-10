@@ -16,9 +16,23 @@ export interface TrackSample {
   kind?: 'measured' | 'interpolated' | 'assumed' | null
 }
 
+/** A vehicle type id from backend/crashlens/vehicle_types.yaml (GET /vehicle-types), or a legacy id
+ * ('car', 'truck', 'suv_pickup', 'semi') in scenes saved before the type list existed. */
+export type VehicleTypeId = string
+
+export interface VehicleTypeInfo {
+  id: VehicleTypeId
+  label: string
+  length_m: number
+  width_m: number
+  height_m: number
+  model: string // 3D model file in public/models/, or 'box'
+  articulated: boolean
+}
+
 export interface Vehicle {
   id: Actor
-  type: 'car' | 'pickup' | 'suv' | 'bus' | 'truck' | 'motorcycle'
+  type: VehicleTypeId
   size: [number, number] // length, width (m)
   color: string
   track: TrackSample[]
@@ -89,7 +103,7 @@ export interface CaseMeta {
   posted_limit_mph: number | null
   weather: string | null
   surface: 'dry' | 'wet' | null
-  vehicle_type?: 'car' | 'suv_pickup' | 'box_truck' | 'semi' // the camera car: sets its camera-height prior
+  vehicle_type?: VehicleTypeId // the camera vehicle (A): its size and camera-height prior
   sample: boolean
 }
 

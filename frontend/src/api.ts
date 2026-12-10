@@ -4,7 +4,7 @@ import type {
   Layout,
   RoadView,
   Calibration, CalibrationRequest, CaseMeta, Detections, DisputeRequest, DisputeResponse, FramesManifest, LightReadings,
-  ReconReport, RenderInfo, Scene, Status, UploadResponse, Verdict, VideoInfo,
+  ReconReport, RenderInfo, Scene, Status, UploadResponse, Verdict, VehicleTypeInfo, VideoInfo,
 } from './types'
 
 export const BASE = '/api'
@@ -88,6 +88,7 @@ export function uploadCase(
 }
 
 export const api = {
+  vehicleTypes: () => request<VehicleTypeInfo[]>('GET', '/vehicle-types'),
   listCases: () => request<CaseMeta[]>('GET', '/cases'),
   getStatus: (id: string) => request<Status>('GET', `/cases/${enc(id)}/status`),
   getVideoInfo: (id: string) => request<VideoInfo>('GET', `/cases/${enc(id)}/video-info`),
