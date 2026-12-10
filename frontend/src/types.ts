@@ -365,6 +365,24 @@ export interface CalibrationRequest {
   other_type_source?: 'suggested' | 'user' | null // left as suggested, or picked/confirmed by the user
 }
 
+/** A verdict in brief (vehicle-type change before/after). */
+export interface VerdictSummary {
+  status: string
+  split: { A: number; B: number } | null
+  split_range: unknown
+  confidence_level: string
+  fired: string[]
+}
+
+/** GET /cases/{id}/type-change */
+export interface TypeChange {
+  at: string
+  stage: string | null
+  changed: { A: [string | null, string | null]; B: [string | null, string | null] }
+  before: VerdictSummary | null
+  after: VerdictSummary | null
+}
+
 /** GET /cases/{id}/other-type: B's suggested type for a tap. */
 export interface OtherTypeSuggestion {
   track: number

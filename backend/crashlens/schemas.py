@@ -397,6 +397,13 @@ class CalibrationRequest(BaseModel):
     other_type_source: Literal["suggested", "user"] | None = None
 
 
+class VehicleTypesRequest(BaseModel):
+    """Change a case's vehicle types after the analysis (None = keep). B's type becomes the user's."""
+
+    vehicle_type: VehicleTypeId | None = None  # A, the camera vehicle
+    other_type: VehicleTypeId | None = None  # B
+
+
 class Calibration(CalibrationRequest):
     evidence_sha256: str
     homography: list[list[float]]  # 3x3, frame pixels -> road metres (rectangle frame)
