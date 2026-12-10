@@ -4,7 +4,7 @@ import type {
   Layout,
   RoadView,
   Calibration, CalibrationRequest, CaseMeta, Detections, DisputeRequest, DisputeResponse, FramesManifest, LightReadings,
-  ReconReport, RenderInfo, Scene, Status, UploadResponse, Verdict, VehicleTypeInfo, VideoInfo,
+  OtherTypeSuggestion, OtherVehiclePick, ReconReport, RenderInfo, Scene, Status, UploadResponse, Verdict, VehicleTypeInfo, VideoInfo,
 } from './types'
 
 export const BASE = '/api'
@@ -98,6 +98,8 @@ export const api = {
     request<Status>('POST', `/cases/${enc(id)}/impact`, roadView ? { t, road_view: roadView } : { t }),
   getLayout: (id: string) => request<Layout>('GET', `/cases/${enc(id)}/layout`),
   getCandidates: (id: string) => request<Candidates>('GET', `/cases/${enc(id)}/candidates`),
+  getOtherType: (id: string, p: OtherVehiclePick) =>
+    request<OtherTypeSuggestion>('GET', `/cases/${enc(id)}/other-type?frame=${p.frame}&u=${p.u}&v=${p.v}`),
 
   getCase: (id: string) => request<CaseMeta>('GET', `/cases/${enc(id)}`),
   getScene: (id: string) => request<Scene>('GET', `/cases/${enc(id)}/scene`),

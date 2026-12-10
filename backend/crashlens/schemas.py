@@ -391,6 +391,10 @@ class CalibrationRequest(BaseModel):
     # Opt-in: rescale distances so the camera car's speed matches the dashcam's burned-in speed overlay. The
     # overlay is then calibration, not validation (eval-overlay leaves such cases out).
     scale_from_overlay: bool = False
+    # B's vehicle type (crashlens/vehicle_types.yaml): "user" = picked or confirmed on the tap screen (used as is);
+    # "suggested" = left as the tap screen's suggestion (reconstruction re-suggests it from B's measured height).
+    other_type: VehicleTypeId | None = None
+    other_type_source: Literal["suggested", "user"] | None = None
 
 
 class Calibration(CalibrationRequest):
@@ -419,6 +423,9 @@ class ReconReport(BaseModel):
     # reconstructed own speed vs the dashcam's burned-in speed overlay (OCR), when the clip has one
     overlay_check: dict[str, Any] | None = None
     impact_gap_m: float | None = None  # footprint gap at the confirmed impact (> 2 m = reconstruction failure)
+    # B's vehicle type: id, source ("user" | "suggested"), why, and the evidence a suggestion used (detector class,
+    # median measured height in m, median box height/width, number of boxes)
+    other_type: dict[str, Any] | None = None
     corners: list[dict[str, Any]] = Field(default_factory=list)  # per calibration corner: snapped onto paint, or why not
     lens_sensitivity: dict[str, Any] | None = None  # speed range over plausible lens angles (Section 2.6)
     samples: dict[str, Any] | None = None  # per vehicle, up to the impact: counts of measured / interpolated / assumed

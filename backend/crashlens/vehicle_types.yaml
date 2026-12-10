@@ -19,7 +19,9 @@
 #   model                        3D model file in frontend/public/models/ (CC0, see frontend/public/models/LICENSES.md),
 #                                or "box" for the built-in low-poly box.
 #   articulated                  tractor + trailer: the trailer doesn't follow the tractor's path in a turn.
-#   detector_classes             COCO classes (YOLO) this type can be detected as; used to suggest B's type.
+#   detector_classes             COCO classes (YOLO) this type can be detected as, the usual one first; used to suggest
+#                                B's type.
+#   auto_suggest                 (default true) false: never suggested automatically, only chosen by the user.
 #   legacy                       older ids that mean this type (cases saved before the type list existed).
 
 compact_sedan:
@@ -98,6 +100,9 @@ semi_tractor:
   model: semi_tractor.glb
   articulated: false
   detector_classes: [truck]
+  # assumption: a detection box can't show whether a trailer follows; a tractor seen alone is the rarer case, so the
+  # suggestion is "semi with trailer" and the user picks this one.
+  auto_suggest: false
   legacy: []
 
 semi_trailer:

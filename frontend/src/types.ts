@@ -361,6 +361,18 @@ export interface CalibrationRequest {
   hfov_deg?: number
   left_line?: 'lane' | 'centre' | 'unknown' // what the left line of the user's lane is
   scale_from_overlay?: boolean // opt-in: distances rescaled from the dashcam's speed overlay
+  other_type?: VehicleTypeId | null // B's vehicle type
+  other_type_source?: 'suggested' | 'user' | null // left as suggested, or picked/confirmed by the user
+}
+
+/** GET /cases/{id}/other-type: B's suggested type for a tap. */
+export interface OtherTypeSuggestion {
+  track: number
+  type: VehicleTypeId
+  why: string
+  cls: string
+  aspect: number | null
+  boxes: number
 }
 
 export interface Calibration extends CalibrationRequest {
@@ -398,6 +410,8 @@ export interface ReconReport {
     reason?: string
   } | null
   impact_gap_m?: number | null // footprint gap at the confirmed impact; > 2 m = reconstruction failure
+  other_type?: { id: VehicleTypeId; source: 'suggested' | 'user'; why: string; cls: string; height_m: number | null;
+    aspect: number | null; boxes: number } | null
   corners?: CornerStatus[] // per calibration corner: snapped onto paint, or why not
   lens_sensitivity?: { depends_on_lens: boolean; speed_mph_range: [number, number] | null; penalty: number; text: string } | null
   scale_from_overlay?: { factor: number | null; applied: boolean } | null

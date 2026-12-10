@@ -80,3 +80,28 @@ def test_the_pipeline_applies_the_prior_to_a_cab_camera_at_3_95_m():
     assert not any("implausible" in w for w in semi.warnings)
     car = _cam_at(3.95, "compact_sedan")
     assert car.focal_source != "homography" or any("implausible" in w for w in car.warnings)
+
+
+# ---------------------------------------------------------------- B's type: suggested from the detector, overridable
+@pytest.mark.parametrize("cls,height,expected", [
+    ("motorcycle", None, "motorcycle"), ("bus", None, "bus"),
+    ("car", None, "compact_sedan"), ("truck", None, "pickup"),  # class only: the sizes these classes always had
+    ("car", 1.45, "compact_sedan"), ("car", 1.78, "suv"), ("car", 1.95, "van"),
+    ("truck", 1.9, "pickup"), ("truck", 3.4, "box_truck"), ("truck", 4.05, "semi_trailer"),
+])
+def test_b_type_is_suggested_from_its_class_and_measured_height(cls, height, expected):
+    tid, why = V.suggest(cls, height_m=height)
+    assert tid == expected and cls in why
+
+
+def test_box_aspect_ratio_alone_separates_a_box_truck_from_a_car():
+    # rear view: height / width. A box truck's box is taller than wide, a car's wider than tall
+    assert V.suggest("truck", aspect=3.5 / 2.59)[0] == "box_truck"
+    assert V.suggest("car", aspect=1.45 / 1.8)[0] == "compact_sedan"
+    assert V.suggest("truck", aspect=1.9 / 2.0)[0] == "pickup"
+    # a measured height wins over the aspect ratio (a side view's aspect says little)
+    assert V.suggest("truck", aspect=0.3, height_m=3.4)[0] == "box_truck"
+
+
+def test_an_unknown_class_falls_back_to_the_default_type():
+    assert V.suggest("person")[0] == V.DEFAULT

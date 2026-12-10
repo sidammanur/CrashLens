@@ -482,6 +482,21 @@ def test_the_camera_vehicles_type_sets_its_size_in_the_scene(tmp_path):
     assert legacy.scene["vehicles"][0]["type"] == "compact_sedan" and legacy.scene["vehicles"][0]["size"] == [4.5, 1.8]
 
 
+def test_b_type_confirmed_by_the_user_overrides_the_suggestion_and_the_source_is_recorded(tmp_path):
+    rec, _ = _side_case(tmp_path, b_x=-LANE / 2, b_heading=-math.pi / 2, b_y0=70.0, b_speed=10.0,
+                        other_type="bus", other_type_source="user")
+    b = rec.scene["vehicles"][1]
+    assert b["type"] == "bus" and b["size"] == [12.2, 2.59]
+    assert rec.report["other_type"]["id"] == "bus" and rec.report["other_type"]["source"] == "user"
+    # not confirmed: suggested from the class and B's measured height over its frames (synthetic boxes: 1.5 m tall)
+    sug, _ = _side_case(tmp_path, b_x=-LANE / 2, b_heading=-math.pi / 2, b_y0=70.0, b_speed=10.0,
+                        other_type="bus", other_type_source="suggested")
+    o = sug.report["other_type"]
+    assert o["source"] == "suggested" and o["id"] == "compact_sedan" and "'car'" in o["why"]
+    assert o["height_m"] == pytest.approx(1.5, abs=0.25) and o["boxes"] >= 5
+    assert sug.scene["vehicles"][1]["type"] == "compact_sedan"
+
+
 def _rel(rec, k):
     a, b = rec.scene["vehicles"][0]["track"], rec.scene["vehicles"][1]["track"]
     pa = next(p for p in a if abs(p["t"] - k / 10) < 1e-6)

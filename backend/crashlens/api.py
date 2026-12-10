@@ -334,6 +334,32 @@ def get_candidates(case_id: str) -> dict:
 
 
 
+@app.get("/cases/{case_id}/other-type")
+def get_other_type(case_id: str, frame: int, u: float, v: float) -> dict:
+    """B's suggested vehicle type for a tap on the tap screen: the tapped vehicle (the same pick reconstruction
+    makes), its detector class over the track and its boxes' height/width. A suggestion only: the user confirms or
+    overrides it, and reconstruction refines an unconfirmed one with B's measured height."""
+    from collections import Counter
+
+    from .pipeline.reconstruct import merge_fragments, other_boxes, pick_other_track, other_size_evidence
+
+    d = _dir(case_id)
+    dets = merge_fragments(Detections.model_validate(_json_file(d, "detections.json", "detections")))
+    fr = FramesManifest.model_validate(_json_file(d, "frames.json", "frames"))
+    imp = min(len(dets.frames) - 1, int(round(fr.impact_t_clip * fr.fps)))
+    if not (0 <= frame < len(dets.frames)):
+        raise HTTPException(status_code=422, detail="The tap must be on a frame of the clip")
+    track = pick_other_track(dets, (frame, u, v), imp)
+    boxes = other_boxes(dets, track)
+    if not boxes:
+        raise HTTPException(status_code=404, detail="No tracked vehicle at that tap")
+    cls = Counter(o.cls for o in boxes.values()).most_common(1)[0][0]
+    _, aspect, n = other_size_evidence(boxes, None, imp + 1, dets.width, dets.height)
+    tid, why = vehicles.suggest(cls, aspect=aspect)
+    return {"track": track, "type": tid, "why": why, "cls": cls, "aspect": None if aspect is None else round(aspect, 2),
+            "boxes": n}
+
+
 @app.get("/cases/{case_id}/detections", response_model=Detections)
 def get_detections(case_id: str) -> Detections:
     return Detections.model_validate(_json_file(_dir(case_id), "detections.json", "detections"))
