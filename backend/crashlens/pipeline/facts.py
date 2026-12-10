@@ -192,6 +192,15 @@ def left_turn(tr: Tracks, actor: Actor, other: Actor, lane_w: float) -> tuple[fl
     return total, (start if start is not None else float(t[k]))
 
 
+def pre_impact_speed_mph(tr: "Tracks", actor: Actor) -> tuple[float, float, float | None]:
+    """(t0, t1, mean speed in mph) over the 2 s before impact, excluding the last 0.3 s, on samples with sigma under
+    OBSERVED_SIGMA; None for the speed if fewer than 3 such samples."""
+    t0, t1 = max(0.0, tr.t_imp - 2.0), max(0.0, tr.t_imp - 0.3)
+    t, sp, sg = tr.get(actor, "t"), tr.get(actor, "speed"), tr.get(actor, "sigma")
+    m = (t >= t0) & (t <= t1) & (sg < OBSERVED_SIGMA)
+    return t0, t1, (float(np.mean(sp[m])) * MPH if m.sum() >= 3 else None)
+
+
 def stop_distance(v: float, surface: str | None, decel_g: float | None = None) -> float:
     """Reaction + braking distance. decel_g: the vehicle's braking (vehicle_types.yaml), capped by the road's
     friction; None: the road's friction alone (the default before vehicle types)."""
@@ -388,10 +397,7 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
     limit_src = "entered by the user" if meta.posted_limit_mph else "read from the dashcam overlay (OCR)"
     if limit:
         for actor in ("A", "B"):
-            t0, t1 = max(0.0, t_imp - 2.0), max(0.0, t_imp - 0.3)
-            t, sp, sg = tr.get(actor, "t"), tr.get(actor, "speed"), tr.get(actor, "sigma")
-            m = (t >= t0) & (t <= t1) & (sg < OBSERVED_SIGMA)
-            rec_mph = float(np.mean(sp[m])) * MPH if m.sum() >= 3 else None
+            t0, t1, rec_mph = pre_impact_speed_mph(tr, actor)
             ocr = ovl.speed_at(overlay, t0, t1) if actor == "A" else []
             if len(ocr) >= 2:
                 mph, conf = float(np.mean(ocr)), OVERLAY_SPEED_CONFIDENCE

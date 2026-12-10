@@ -555,6 +555,29 @@ def delete_evidence(case_id: str, item_id: str, confirm: bool = False) -> dict:
     return {"deleted": item_id}
 
 
+@app.put("/cases/{case_id}/evidence/{item_id}/annotation")
+def put_evidence_annotation(case_id: str, item_id: str, body: dict[str, Any]) -> dict:
+    """What the user confirmed about an item: photo tags, the police report's CR-3 fields, or the witness statement.
+    Validated by the item's kind; the verdict recomputes from it (GET /verdict)."""
+    from pydantic import ValidationError
+
+    from .evidence.models import ANNOTATION_FOR
+
+    d = _dir(case_id)
+    try:
+        it = ev_storage.get(d, item_id)
+    except ev_storage.EvidenceRejected as e:
+        raise _ev_error(e) from None
+    model = ANNOTATION_FOR.get(it["kind"])
+    if model is None:
+        raise HTTPException(status_code=422, detail=f"A {it['kind'].replace('_', ' ')} is stored and listed only")
+    try:
+        ann = model.model_validate(body).model_dump(mode="json")
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail="; ".join(x["msg"] for x in e.errors())) from None
+    return ev_storage.set_annotation(d, item_id, ann)
+
+
 class _CrashTime(BaseModel):
     crash_time: str | None
 

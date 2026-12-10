@@ -48,6 +48,7 @@ class Hit:
     confidence: float
     facts: tuple[Fact, ...]
     explanation: str
+    basis: str = "video"  # "evidence": rests on a fact from outside the video (police report, photo, witness)
 
     def contribution(self, shift: float = 0.0) -> float:
         c = min(1.0, max(0.0, self.confidence + shift))
@@ -136,13 +137,89 @@ def fire_rules(facts: Sequence[Fact], rules: Sequence[Rule]) -> list[Hit]:
                 continue
             m = _match(rule.when, facts, d)
             if m is None:
+                hit = _finding_hit(rule, facts, d)
+                if hit is not None:
+                    fired_primary = fired_primary or rule.primary
+                    hits.append(hit)
                 continue
             ctx = _context(m.facts, d)
             weight = rule.weight if rule.weight is not None else WEIGHT_FORMULAS[rule.weight_formula or ""](ctx)
             conf = min((f.confidence for f in m.confidence_facts), default=1.0)
             fired_primary = fired_primary or rule.primary
-            hits.append(Hit(rule, d, weight, conf, m.facts, _explain(rule, ctx)))
+            basis = "evidence" if any(f.source not in VIDEO_SOURCES for f in m.confidence_facts or m.facts) else "video"
+            hits.append(Hit(rule, d, weight, conf, m.facts, _explain(rule, ctx), basis))
     return hits
+
+
+# ------------------------------------------------------------------ outside evidence (police report, photo, witness)
+VIDEO_SOURCES = ("video", "dispute", "user_claim")
+EVIDENCE_LABEL = {
+    "police_report": "based on police report, not measured from video",
+    "photo": "based on photo, not measured from video",
+    "witness": "based on witness statement, not measured from video",
+}
+CITATION_NOTE = "a citation is not a civil fault finding"
+# Facts the video produces only when the event happened: absent while the vehicle was tracked means it didn't happen
+# (a negative measurement), so outside evidence claiming it is a conflict, not a gap to fill.
+NEGATIVE_WHEN_ABSENT = {"turning_left", "oncoming_ttc_s", "lane_change", "following_time_gap", "braking_onset", "impact"}
+
+
+def _video_facts(facts: Sequence[Fact]) -> list[Fact]:
+    return [f for f in facts if f.type != "finding"]
+
+
+def judge(node: Node, facts: Sequence[Fact], d: Actor) -> str:
+    """What the facts (findings excluded) say about a rule's conditions for driver d: "pass", "false", or "unknown"
+    (a fact the video can't measure is missing). An absent event fact of a tracked vehicle counts as false."""
+    if isinstance(node, Group):
+        parts = [judge(c, facts, d) for c in node.children]
+        if node.kind == "all":
+            return "false" if "false" in parts else "unknown" if "unknown" in parts else "pass"
+        return "pass" if "pass" in parts else "unknown" if "unknown" in parts else "false"
+    actor = d if node.actor == "self" else other_of(d)
+    vf = _video_facts(facts)
+    f = _find(vf, node.fact, actor)
+    if f is None:
+        if node.optional:
+            return "pass"
+        tracked = any(g.actor == actor and g.source == "video" for g in vf)
+        return "false" if node.fact in NEGATIVE_WHEN_ABSENT and tracked else "unknown"
+    return "pass" if _test(node, f) else "false"
+
+
+def _evidence_weight(rule: Rule) -> float:
+    if rule.weight is not None:
+        return rule.weight
+    return WEIGHT_FORMULAS[rule.weight_formula or ""]({"over_mph": 5.0})  # the rule's least weight: no measured amount
+
+
+def _finding_hit(rule: Rule, facts: Sequence[Fact], d: Actor) -> Hit | None:
+    """A rule fired by outside evidence (an officer's contributing factor, a citation, a witness): only when the video
+    can't judge it (a missing fact it doesn't measure). Where the video judged it false, the evidence is a conflict."""
+    found = [f for f in facts if f.type == "finding" and f.actor == d and f.value.get("rule_id") == rule.id]
+    if not found or judge(rule.when, facts, d) != "unknown":
+        return None
+    best = max(found, key=lambda f: f.confidence)
+    note = EVIDENCE_LABEL.get(best.source, "based on outside evidence, not measured from video")
+    if best.value.get("kind") == "citation":
+        note += f"; {CITATION_NOTE}"
+    expl = f"{d}: {rule.title.lower()}: {best.value.get('detail', '')} ({note})."
+    return Hit(rule, d, _evidence_weight(rule), best.confidence, tuple(found), expl, "evidence")
+
+
+def basis_note(h: Hit) -> str | None:
+    if h.basis == "video":
+        return None
+    notes = []
+    for f in h.facts:
+        if f.source in VIDEO_SOURCES:
+            continue
+        n = EVIDENCE_LABEL.get(f.source, "based on outside evidence, not measured from video")
+        if f.value.get("kind") == "citation":
+            n += f"; {CITATION_NOTE}"
+        ref = f.evidence.get("evidence_id")
+        notes.append(f"{f.type} {n}" + (f" (evidence {ref})" if ref else ""))
+    return "; ".join(dict.fromkeys(notes)) or None
 
 
 # ------------------------------------------------------------------ "why no rule fired" (Section 4.1)
@@ -283,6 +360,8 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
             contribution=h.contribution(),
             explanation=h.explanation,
             fact_ids=[f.id for f in h.facts],
+            basis=h.basis,
+            basis_note=basis_note(h),
         )
         for h in hits
     ]
@@ -326,6 +405,13 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
         if failed is not None:
             reasons.append(f"{f.type} for {f.actor}: {fld} = {f.value[fld]:.2f} with sigma {sig:.2f}; at {failed:+d} sigma "
                            "no primary rule holds")
+    # Outside evidence alone (police report, photo, witness) never makes a confident split: if every primary rule that
+    # fired rests on it, the range spans 50% and the verdict is low confidence.
+    prim = [h for h in hits if h.rule.primary]
+    if prim and all(h.basis == "evidence" for h in prim):
+        reasons.append("every primary violation rests on outside evidence (police report, photo or witness), not on "
+                       "a measurement from the video")
+        lo, hi = min(lo, 0.5), max(hi, 0.5)
     split = Split(A=nominal, B=1 - nominal)
     return FaultResult(
         "ok",
