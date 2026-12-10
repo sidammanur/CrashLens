@@ -50,7 +50,7 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   // Cases without a pipeline status are bundled results-only cases (it has its own header).
   if (missing) return <ResultsScreen caseId={caseId} />
   if (status?.stage === 'done' && !recalibrating && !adjusting)
-    return <ResultsScreen caseId={caseId} onRecalibrate={() => setRecalibrating(true)} />
+    return <ResultsScreen caseId={caseId} onRecalibrate={() => setRecalibrating(true)} onRerun={apply} />
 
   const stage = status?.stage
   const calibrationStage = stage === 'awaiting_calibration' || ((stage === 'done' || failed) && recalibrating)

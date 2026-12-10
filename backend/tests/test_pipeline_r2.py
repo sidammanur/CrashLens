@@ -623,3 +623,30 @@ def test_the_report_warns_when_a_semi_trailer_turned():
     w = facts_stage.articulated_warning(sc, facts)
     assert w is not None and "B" in w and "trailer" in w and "one rectangle" in w
     assert facts_stage.articulated_warning(_veering_heavy("box_truck", 3.5), facts) is None
+
+
+# ---------------------------------------------------------------- changing a case's vehicle types: no re-detection
+def test_changing_vehicle_types_reruns_only_reconstruction_and_keeps_the_verdict_before(clip):
+    from crashlens import store
+
+    case = _ready_case(clip)
+    assert client.post(f"/cases/{case}/calibration", json={**GOOD, "other": {"frame": 5, "u": 120, "v": 130}}).status_code == 200
+    d = store.DATA_DIR / "cases" / case
+    det_before = (d / "detections.json").stat().st_mtime_ns
+    r = client.post(f"/cases/{case}/vehicle-types", json={"vehicle_type": "semi_trailer", "other_type": "bus"})
+    assert r.status_code == 200, r.text
+    assert (d / "detections.json").stat().st_mtime_ns == det_before  # detections reused, not re-run
+    assert client.get(f"/cases/{case}").json()["vehicle_type"] == "semi_trailer"
+    cal = client.get(f"/cases/{case}/calibration").json()
+    assert cal["other_type"] == "bus" and cal["other_type_source"] == "user"
+    tc = client.get(f"/cases/{case}/type-change").json()
+    assert tc["changed"] == {"A": ["compact_sedan", "semi_trailer"], "B": [tc["changed"]["B"][0], "bus"]}
+    assert "before" in tc and "after" in tc and tc["stage"] in ("done", "failed")
+
+
+def test_changing_vehicle_types_rejects_unknown_types_and_busy_cases(clip):
+    case = _ready_case(clip)  # awaiting calibration: nothing to re-run yet
+    assert client.post(f"/cases/{case}/vehicle-types", json={"vehicle_type": "semi_trailer"}).status_code == 409
+    assert client.post(f"/cases/{case}/calibration", json={**GOOD, "other": {"frame": 5, "u": 120, "v": 130}}).status_code == 200
+    assert client.post(f"/cases/{case}/vehicle-types", json={"vehicle_type": "tank"}).status_code == 422
+    assert client.get(f"/cases/{case}/type-change").status_code == 404  # no change made

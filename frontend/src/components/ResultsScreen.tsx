@@ -14,9 +14,16 @@ import { SourceVideo } from './SourceVideo'
 import { SplitBar } from './SplitBar'
 import { Timeline } from './Timeline'
 import { useReplay } from '../store'
-import type { CaseMeta, DisputeRequest, Fact, ReconReport, Scene, Verdict } from '../types'
+import { useVehicleTypes } from '../lib/vehicleTypes'
+import type { CaseMeta, DisputeRequest, Fact, ReconReport, Scene, Status, TypeChange, Verdict } from '../types'
+import { TypeChangeSummary, VehicleTypesPanel, type TypeChangeBody } from './VehicleTypesPanel'
 
-export function ResultsScreen({ caseId, onRecalibrate }: { caseId: string; onRecalibrate?: () => void }) {
+export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
+  caseId: string
+  onRecalibrate?: () => void
+  /** The case re-runs (vehicle types changed): hand the new status to the pipeline view. */
+  onRerun?: (s: Status) => void
+}) {
   const [meta, setMeta] = useState<CaseMeta | null>(null)
   const [scene, setScene] = useState<Scene | null>(null)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
@@ -25,6 +32,9 @@ export function ResultsScreen({ caseId, onRecalibrate }: { caseId: string; onRec
   const [disputing, setDisputing] = useState<Fact | null>(null)
   const [resetting, setResetting] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [typeChange, setTypeChange] = useState<TypeChange | null>(null)
+  const [rerunning, setRerunning] = useState(false)
+  const types = useVehicleTypes()
   const setDuration = useReplay((s) => s.setDuration)
   const jumpTo = useReplay((s) => s.jumpTo)
 
@@ -41,6 +51,7 @@ export function ResultsScreen({ caseId, onRecalibrate }: { caseId: string; onRec
       .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
     // Reconstructed (real-video) cases carry a quality report; bundled sample cases don't.
     api.getRecon(caseId).then((r) => alive && setRecon(r)).catch(() => alive && setRecon(null))
+    api.getTypeChange(caseId).then((c) => alive && setTypeChange(c?.changed ? c : null)).catch(() => alive && setTypeChange(null))
     return () => {
       alive = false
     }
@@ -54,6 +65,18 @@ export function ResultsScreen({ caseId, onRecalibrate }: { caseId: string; onRec
     },
     [caseId],
   )
+
+  const rerunWithTypes = useCallback(async (body: TypeChangeBody) => {
+    if (!onRerun) return
+    setRerunning(true)
+    setActionError(null)
+    try {
+      onRerun(await api.postVehicleTypes(caseId, body))
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : String(e))
+      setRerunning(false)
+    }
+  }, [caseId, onRerun])
 
   const reset = useCallback(async () => {
     setResetting(true)
@@ -137,7 +160,12 @@ export function ResultsScreen({ caseId, onRecalibrate }: { caseId: string; onRec
               </ul>
             </details>
           )}
+          {typeChange && <TypeChangeSummary change={typeChange} types={types} />}
           {recon && <ReconPanel report={recon} onRecalibrate={onRecalibrate} />}
+          {recon && onRerun && scene && (
+            <VehicleTypesPanel types={types} busy={rerunning} onRerun={(b) => void rerunWithTypes(b)}
+                               current={{ A: scene.vehicles[0].type, B: scene.vehicles[1].type }} />
+          )}
         </aside>
       </div>
 

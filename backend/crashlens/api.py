@@ -31,6 +31,7 @@ from .schemas import (
     ReconReport,
     Scene,
     Status,
+    VehicleTypesRequest,
     UploadResponse,
     Verdict,
     VideoInfo,
@@ -433,10 +434,66 @@ def post_calibration(case_id: str, body: CalibrationRequest, background: Backgro
         calib = Calibration(**body.model_dump(), evidence_sha256=meta.evidence_sha256,
                             homography=H.round(9).tolist(), created_at=now_iso())
         pipeline_run.clear_derived(d, keep_detections=True)
+        (d / "type_change.json").unlink(missing_ok=True)  # a new analysis: an earlier before/after no longer applies
         write_json_atomic(d / "calibration.json", calib.model_dump())
         new = write_status(d, "reconstructing", 0, "Calibrating the road plane")
     background.add_task(jobs.run, pipeline_run.reconstruct_and_judge, d)
     return new
+
+
+def _verdict_summary(case_id: str) -> dict | None:
+    try:
+        v = verdicts.get_verdict(case_id)
+    except Exception:  # noqa: BLE001 - no facts (failed analysis): nothing to compare
+        return None
+    return {"status": v.status, "split": None if v.split is None else v.split.model_dump(),
+            "split_range": None if v.split_range is None else v.split_range.model_dump(),
+            "confidence_level": v.confidence_level,
+            "fired": [f"{r.rule_id}:{r.charges}" for r in v.fired_rules]}
+
+
+@app.post("/cases/{case_id}/vehicle-types", response_model=Status)
+def post_vehicle_types(case_id: str, body: VehicleTypesRequest, background: BackgroundTasks) -> Status:
+    """Change A's and/or B's vehicle type and re-run only what depends on it: reconstruction, facts, verdict. The
+    detections, the calibration clicks and the tap are reused (no re-detection). The verdict before is kept for
+    GET /type-change."""
+    d = _dir(case_id)
+    with _case_lock(case_id):
+        st = read_status(d)
+        if st is None or st.stage not in ("done", "failed") or not (d / "calibration.json").is_file():
+            raise HTTPException(status_code=409, detail="Vehicle types can be changed once the case has been analysed")
+        meta = store.load_case(case_id)
+        calib = Calibration.model_validate(_json_file(d, "calibration.json", "calibration"))
+        recon = d / "recon.json"
+        b_old = (json.loads(recon.read_text()).get("other_type") or {}).get("id") if recon.is_file() else None
+        b_old = b_old or calib.other_type
+        a_old = vehicles.normalize(meta.vehicle_type)
+        a_new = vehicles.normalize(body.vehicle_type) if body.vehicle_type else a_old
+        b_new = vehicles.normalize(body.other_type) if body.other_type else b_old
+        before = _verdict_summary(case_id) if st.stage == "done" else None
+        write_json_atomic(d / "case.json", meta.model_copy(update={"vehicle_type": a_new}).model_dump())
+        if body.other_type:
+            calib = calib.model_copy(update={"other_type": b_new, "other_type_source": "user"})
+            write_json_atomic(d / "calibration.json", calib.model_dump())
+        write_json_atomic(d / "type_change.json", {"at": now_iso(), "changed": {"A": [a_old, a_new], "B": [b_old, b_new]},
+                                                    "before": before})
+        pipeline_run.clear_derived(d, keep_detections=True)
+        new = write_status(d, "reconstructing", 0, "Re-running the reconstruction with the new vehicle types")
+    background.add_task(jobs.run, pipeline_run.reconstruct_and_judge, d)
+    return new
+
+
+@app.get("/cases/{case_id}/type-change")
+def get_type_change(case_id: str) -> dict:
+    """The last vehicle-type change: what changed, the verdict before, and the verdict now (once re-run)."""
+    d = _dir(case_id)
+    f = d / "type_change.json"
+    if not f.is_file():
+        raise HTTPException(status_code=404, detail="No vehicle-type change on this case")
+    tc = json.loads(f.read_text())
+    st = read_status(d)
+    stage = st.stage if st else None
+    return {**tc, "stage": stage, "after": _verdict_summary(case_id) if stage == "done" else None}
 
 
 # ---------------------------------------------------------------- realistic render (Slice R6)

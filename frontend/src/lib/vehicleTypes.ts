@@ -16,7 +16,7 @@ export function useVehicleTypes(): VehicleTypeInfo[] {
   const [types, setTypes] = useState<VehicleTypeInfo[]>([])
   useEffect(() => {
     let alive = true
-    cache ??= api.vehicleTypes().catch(() => { cache = null; return [] })
+    cache ??= api.vehicleTypes().then((t) => (Array.isArray(t) ? t : [])).catch(() => { cache = null; return [] })
     void cache.then((t) => { if (alive) setTypes(t) })
     return () => { alive = false }
   }, [])
