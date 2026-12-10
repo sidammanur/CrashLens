@@ -11,9 +11,11 @@ from typing import Any, Literal
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel
 
 from . import jobs, render, store, uploads, vehicles, verdicts
 from .disputes import DisputeInvalid
+from .evidence import storage as ev_storage
 from .pipeline import ingest
 from .pipeline import run as pipeline_run
 from .pipeline.reconstruct import ReconstructionError, homography, length_from_lens
@@ -494,6 +496,79 @@ def get_type_change(case_id: str) -> dict:
     st = read_status(d)
     stage = st.stage if st else None
     return {**tc, "stage": stage, "after": _verdict_summary(case_id) if stage == "done" else None}
+
+
+# ---------------------------------------------------------------- external evidence (stays on this machine)
+def _ev_error(e: "ev_storage.EvidenceRejected") -> HTTPException:
+    return HTTPException(status_code=e.status, detail=e.message)
+
+
+@app.post("/cases/{case_id}/evidence", status_code=201)
+def post_evidence(case_id: str, kind: str = Form(...), note: str | None = Form(None, max_length=1000),
+                  text: str | None = Form(None), file: UploadFile | None = File(None)) -> dict:
+    """Attach one evidence item: a police report, photo, witness statement (a file or typed text), second video or
+    other document. Typed by content, SHA-256 on the bytes as they arrive, stored in the case folder only."""
+    d = _dir(case_id)
+    try:
+        return ev_storage.add(d, kind, file.filename if file else None, file.file if file else None, note, text)
+    except ev_storage.EvidenceRejected as e:
+        raise _ev_error(e) from None
+
+
+@app.get("/cases/{case_id}/evidence")
+def list_evidence(case_id: str) -> dict:
+    return ev_storage.items(_dir(case_id))
+
+
+def _ev_file(case_id: str, item_id: str, preview: bool) -> FileResponse:
+    d = _dir(case_id)
+    try:
+        it = ev_storage.get(d, item_id)
+    except ev_storage.EvidenceRejected as e:
+        raise _ev_error(e) from None
+    p = ev_storage.file_path(d, it, preview=preview)
+    if p is None or not p.is_file() or (preview and not it.get("preview")):
+        raise HTTPException(status_code=404, detail="No file" + (" preview" if preview else "") + " for this item")
+    mime = "image/jpeg" if preview and it.get("preview") == "display.jpg" else it["mime"]
+    return FileResponse(p, media_type=mime, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/cases/{case_id}/evidence/{item_id}/file")
+def get_evidence_file(case_id: str, item_id: str) -> FileResponse:
+    return _ev_file(case_id, item_id, preview=False)
+
+
+@app.get("/cases/{case_id}/evidence/{item_id}/preview")
+def get_evidence_preview(case_id: str, item_id: str) -> FileResponse:
+    return _ev_file(case_id, item_id, preview=True)
+
+
+@app.delete("/cases/{case_id}/evidence/{item_id}")
+def delete_evidence(case_id: str, item_id: str, confirm: bool = False) -> dict:
+    """Delete an item and its files. Needs ?confirm=true (the UI asks first); the verdict recomputes without it."""
+    if not confirm:
+        raise HTTPException(status_code=400, detail="Deleting evidence needs confirm=true")
+    try:
+        ev_storage.delete(_dir(case_id), item_id)
+    except ev_storage.EvidenceRejected as e:
+        raise _ev_error(e) from None
+    return {"deleted": item_id}
+
+
+class _CrashTime(BaseModel):
+    crash_time: str | None
+
+
+@app.put("/cases/{case_id}/evidence-crash-time")
+def put_crash_time(case_id: str, body: _CrashTime) -> dict:
+    """The crash date and time (local, ISO) photos' EXIF times are compared with, when no confirmed police report
+    gives one."""
+    d = _dir(case_id)
+    try:
+        ev_storage.set_crash_time(d, body.crash_time)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="crash_time must be an ISO date and time") from None
+    return {"crash_time": ev_storage.crash_time(d)}
 
 
 # ---------------------------------------------------------------- realistic render (Slice R6)
