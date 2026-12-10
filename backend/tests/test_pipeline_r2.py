@@ -456,3 +456,33 @@ def test_a_left_turn_is_judged_on_measured_samples_only():
     assert turn is not None and 25 <= turn[0] <= 35 and turn[1] >= 2.7  # from its first measured sample
     unseen = facts_stage.Tracks(_late_turner(cross_after_last_measurement=True))
     assert facts_stage.left_turn(unseen, "B", "A", lw) is None  # only the prediction crosses the centre line
+
+
+def _footprint_turner(end_x: float, sigma: float, last_measured: float = 4.9) -> dict:
+    """Intersection; A northbound at x = +1.83. B southbound from x = -2.76 (its own half), measured from 2.7 s to
+    4.9 s while veering 28 deg left, its centre ending at end_x (short of the centre line x = 0 when negative);
+    impact 5.0 s. B's lateral sigma is `sigma`; samples after `last_measured` are assumed (a prediction)."""
+    sc = _two_way_scene(lambda t: -2.76)
+    sc["road"]["template"] = "intersection_signal_4way"
+    for p in sc["vehicles"][1]["track"]:
+        t = p["t"]
+        k = min(1.0, max(0.0, (t - 2.7) / (4.9 - 2.7)))
+        p.update(x=-2.76 + (end_x + 2.76) * k ** 2, heading=-math.pi / 2 + math.radians(28) * k, sigma=sigma,
+                 kind="measured" if 2.7 - 1e-9 <= t <= last_measured + 1e-9 else "assumed")
+    for p in sc["vehicles"][0]["track"]:
+        p["kind"] = "measured"
+    return sc
+
+
+def test_a_left_turn_counts_once_the_measured_footprint_crosses_the_centre_line_by_one_sigma():
+    """User decision (2026-12-10): crossing means any part of the vehicle, as in the centre-line rule, by more than
+    its lateral uncertainty, on measured samples only."""
+    lw = 3.66
+    # centre 0.39 m short of the line; footprint reaches ~1.45 m past it with sigma 0.23 m -> a left turn
+    over = facts_stage.left_turn(facts_stage.Tracks(_footprint_turner(-0.39, 0.23)), "B", "A", lw)
+    assert over is not None and 25 <= over[0] <= 30
+    # same geometry, but the position is so uncertain the footprint isn't past the line by 1 sigma -> not a turn
+    assert facts_stage.left_turn(facts_stage.Tracks(_footprint_turner(-0.39, 2.0)), "B", "A", lw) is None
+    # measured only to 4.3 s (footprint still in its own half), 0.7 s before the impact: the predicted crossing
+    # after that doesn't count
+    assert facts_stage.left_turn(facts_stage.Tracks(_footprint_turner(-0.39, 0.23, last_measured=4.3)), "B", "A", lw) is None
