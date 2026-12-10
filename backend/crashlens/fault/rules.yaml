@@ -51,6 +51,9 @@ rules:
         - {fact: signal_state_at_entry, field: signal_state, ne: green_arrow, optional: true}
     explain: "{driver} turned left while {other} was {ttc_s:.1f} s away, close enough to be an immediate hazard."
 
+  # § 545.062(a) binds every operator the same way. (b), for trucks and vehicles drawing another vehicle, is about
+  # leaving room for passing traffic, not about stopping short of the vehicle ahead: not encoded. Checked for every
+  # rule here, verbatim text and reasons: crashlens/fault/statutes/tx_transp_vehicle_types.md.
   - id: follow_too_close
     title: Followed too closely
     statute: "Tex. Transp. Code § 545.062"
