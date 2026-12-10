@@ -14,6 +14,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from .. import vehicles
 from ..schemas import Actor, CaseMeta, Fact
 
 MPH = 2.23694
@@ -191,9 +192,15 @@ def left_turn(tr: Tracks, actor: Actor, other: Actor, lane_w: float) -> tuple[fl
     return total, (start if start is not None else float(t[k]))
 
 
-def stop_distance(v: float, surface: str | None) -> float:
+def stop_distance(v: float, surface: str | None, decel_g: float | None = None) -> float:
+    """Reaction + braking distance. decel_g: the vehicle's braking (vehicle_types.yaml), capped by the road's
+    friction; None: the road's friction alone (the default before vehicle types)."""
     mu = MU.get(surface or "dry", 0.7)
-    return v * T_REACT + v * v / (2 * mu * G)
+    a = mu if decel_g is None else min(decel_g, mu)
+    return v * T_REACT + v * v / (2 * a * G)
+
+
+BRAKE_RANGE_FACTOR = 0.6  # could_avoid's answer flips within the vehicle's braking range: it rests on an assumption
 
 
 class _Ids:
@@ -530,7 +537,10 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
         v = tr.at(driver, "speed", th)
         if v < 1.0:
             continue
-        d_stop = stop_distance(v, meta.surface)
+        vt = vehicles.get(tr.v[driver].get("type"))
+        g_lo, g_hi, g_typ = vt.brake_decel_g
+        d_stop = stop_distance(v, meta.surface, g_typ)
+        d_short, d_long = stop_distance(v, meta.surface, g_hi), stop_distance(v, meta.surface, g_lo)
         ix, iy = scene["impact"]["pos"]
         dx, dy, dh = tr.at(driver, "x", th), tr.at(driver, "y", th), tr.at(driver, "heading", th)
         nose = (dx + math.cos(dh) * tr.v[driver]["size"][0] / 2, dy + math.sin(dh) * tr.v[driver]["size"][0] / 2)
@@ -538,10 +548,17 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
         facts.append(Fact(
             id=nid(), actor=driver, type="could_avoid", t=round(th, 2),
             value={"could_avoid": d_stop < gap_m, "stop_distance_m": round(d_stop, 1), "gap_m": round(gap_m, 1),
-                   "speed_mph": round(v * MPH, 1)},
-            confidence=round(track_confidence(tr, driver, th, t_imp, base) * 0.85, 2),
+                   "speed_mph": round(v * MPH, 1), "stop_distance_range_m": [round(d_short, 1), round(d_long, 1)],
+                   "brake_decel_g": [g_lo, g_hi, g_typ], "vehicle_type": vt.id,
+                   "within_braking_uncertainty": d_short < gap_m < d_long},
+            confidence=round(track_confidence(tr, driver, th, t_imp, base) * 0.85
+                             * (BRAKE_RANGE_FACTOR if d_short < gap_m < d_long else 1.0), 2),
             evidence={**tr.span(th - 0.2, th + 0.2),
-                      "method": f"d = v·{T_REACT:.1f} s + v²/(2·{MU.get(meta.surface or 'dry', 0.7)}·g) vs distance to the impact point"},
+                      "method": (f"d = v·{T_REACT:.1f} s + v²/(2·a·g), a = {g_typ:.2f} g for a {vt.label.lower()} "
+                                 f"(range {g_lo:.2f}-{g_hi:.2f} g), capped by the road's friction "
+                                 f"{MU.get(meta.surface or 'dry', 0.7)}; vs distance to the impact point"
+                                 + (". The answer changes within the vehicle's braking range: lower confidence"
+                                    if d_short < gap_m < d_long else ""))},
         ))
 
     # --- the impact itself

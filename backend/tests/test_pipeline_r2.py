@@ -527,3 +527,67 @@ def test_calibration_stores_bs_type_and_whether_the_user_confirmed_it(clip):
     assert cal["other_type"] == "semi_trailer" and cal["other_type_source"] == "user"
     bad = {**GOOD, "other": {"frame": 5, "u": 120, "v": 130}, "other_type": "tank", "other_type_source": "user"}
     assert client.post(f"/cases/{case}/calibration", json=bad).status_code == 422
+
+
+# ---------------------------------------------------------------- braking by vehicle type
+def test_stop_distance_uses_the_vehicles_braking_capped_by_the_road():
+    v = 20.0
+    car = facts_stage.stop_distance(v, "dry")  # unchanged default: 0.7 g
+    assert car == pytest.approx(59.1, abs=0.1)
+    semi = facts_stage.stop_distance(v, "dry", decel_g=0.48)
+    assert semi == pytest.approx(20 * 1.5 + 400 / (2 * 0.48 * 9.81), abs=0.1) and semi > car
+    # on a wet road the friction (0.4) caps even a car that could brake at 0.8 g
+    assert facts_stage.stop_distance(v, "wet", decel_g=0.8) == pytest.approx(facts_stage.stop_distance(v, "wet"))
+
+
+def _following(b_type: str, gap_m: float) -> dict:
+    """Straight road, 300 m before any stop line; B ahead stops suddenly at 3.0 s; A behind at 20 m/s. A's type is
+    b_type (the driver judged). The hazard is then judged from 2.5 s before the impact (no stop line, no detected
+    braking onset); the larger gap_m, the farther A's nose is from the impact point at that time."""
+    from crashlens import vehicles
+
+    tr_a, tr_b = [], []
+    for k in range(61):
+        t = k / 10
+        tr_a.append({"t": t, "x": 1.83, "y": -400 + 20 * min(t, 5.0), "heading": math.pi / 2, "speed": 20.0 if t < 5 else 0.0,
+                     "sigma": 0.2, "kind": "measured"})
+        tr_b.append({"t": t, "x": 1.83, "y": -400 + gap_m + 20 * min(t, 3.0), "heading": math.pi / 2,
+                     "speed": 20.0 if t < 3 else 0.0, "sigma": 0.2, "kind": "measured"})
+    size = list(vehicles.size(b_type))
+    return {"case_id": "x", "evidence_sha256": "0" * 64, "fps": 10, "duration_s": 6.0, "clip_offset_s": 0.0,
+            "road": {"template": "straight_multilane", "lanes_per_dir": 1, "lane_width_m": 3.66, "stop_line_offset_m": 7.5},
+            "signals": [], "vehicles": [{"id": "A", "type": b_type, "size": size, "color": "#000", "track": tr_a},
+                                        {"id": "B", "type": "compact_sedan", "size": [4.5, 1.8], "color": "#000", "track": tr_b}],
+            "impact": {"t": 5.0, "pos": [1.83, gap_m - 342.25], "type": "rear_end", "closing_speed": 20.0,
+                       "contact": {"A": "front", "B": "rear"}}}  # B's rear bumper once stopped
+
+
+def test_could_avoid_uses_the_drivers_braking_range_and_widens_its_uncertainty():
+    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="multilane_road",
+                    surface="dry")
+    get = lambda sc: next(f for f in facts_stage.extract(sc, meta, {"confidence": 0.85}) if f.type == "could_avoid" and f.actor == "A")
+    car, semi = get(_following("compact_sedan", 30.0)), get(_following("semi_trailer", 30.0))
+    assert semi.value["stop_distance_m"] > car.value["stop_distance_m"]
+    lo, hi = semi.value["stop_distance_range_m"]
+    assert lo < semi.value["stop_distance_m"] < hi and hi - lo > car.value["stop_distance_range_m"][1] - car.value["stop_distance_range_m"][0]
+    assert semi.value["brake_decel_g"] == [0.35, 0.6, 0.48] and "semi" in semi.evidence["method"].lower()
+
+
+def test_a_could_avoid_answer_that_flips_inside_the_braking_range_loses_confidence():
+    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="multilane_road",
+                    surface="dry")
+
+    def fact(gap):
+        return next(x for x in facts_stage.extract(_following("semi_trailer", gap), meta, {"confidence": 0.85})
+                    if x.type == "could_avoid" and x.actor == "A")
+
+    # semi at 20 m/s: stops in 64-88 m (0.6-0.35 g), typically 72.5 m (0.48 g)
+    short, inside, long_ = fact(30.0), fact(70.0), fact(110.0)  # measured gaps 27.2, 67.2 and 107.2 m
+    lo, hi = inside.value["stop_distance_range_m"]
+    assert short.value["gap_m"] < lo < inside.value["gap_m"] < hi < long_.value["gap_m"]
+    assert [f.value["within_braking_uncertainty"] for f in (short, inside, long_)] == [False, True, False]
+    # 67.2 m: short of the typical 72.5 m, but enough at 0.6 g (64 m): the answer rests on the braking assumption
+    assert inside.value["could_avoid"] is False
+    assert short.value["could_avoid"] is False and long_.value["could_avoid"] is True
+    assert inside.confidence < short.confidence and inside.confidence < long_.confidence
+    assert "braking" in inside.evidence["method"]
