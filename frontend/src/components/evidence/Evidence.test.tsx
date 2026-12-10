@@ -146,3 +146,16 @@ describe('RuleCard', () => {
     expect(screen.getByRole('note')).toHaveTextContent('based on police report, not measured from video')
   })
 })
+
+describe('FactsTable with evidence facts', () => {
+  it('labels a fact from outside the video by its source, never as measured', async () => {
+    const { FactsTable } = await import('../FactsTable')
+    render(<FactsTable onJump={vi.fn()} onDispute={vi.fn()} facts={[{
+      id: 'E1.1', actor: 'A', type: 'speed_over_limit', t: 4, value: { limit_mph: 35 }, confidence: 0.7, source: 'photo',
+      evidence: { evidence_id: 'E1', label: 'based on photo, not measured from video' }, status: 'measured', alternative: null,
+    }]} />)
+    const row = screen.getByText('E1.1').closest('tr')!
+    expect(within(row).getByText(/based on photo, not measured from video \(evidence E1\)/)).toBeInTheDocument()
+    expect(within(row).queryByText(/^measured$/)).not.toBeInTheDocument()
+  })
+})
