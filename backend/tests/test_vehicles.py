@@ -105,3 +105,24 @@ def test_box_aspect_ratio_alone_separates_a_box_truck_from_a_car():
 
 def test_an_unknown_class_falls_back_to_the_default_type():
     assert V.suggest("person")[0] == V.DEFAULT
+
+
+# ---------------------------------------------------------------- statutes: nothing type-specific invented
+def test_type_specific_statute_text_is_saved_verbatim_and_no_rule_depends_on_vehicle_type():
+    import hashlib
+    from pathlib import Path
+
+    from crashlens.fault.rules import load_rules
+
+    text = (Path(V.__file__).parent / "fault" / "statutes" / "tx_transp_vehicle_types.md").read_text()
+    pinned = {  # SHA-256 of each section as rendered by statutes.capitol.texas.gov on 2026-12-10
+        "545.062": "15802ab253ed14dce25eaa44597b078fb74b30599966a24af5219ef01277a949",
+        "545.352": "e8f3c96eec19db12779d4f3ee95e359213e29b6bf00bbf284babf44eabb508c1",
+    }
+    for sec, h in pinned.items():
+        i = text.index(f"Sec. {sec}.")
+        j = text.find("\n\n---\n\n", i)
+        assert hashlib.sha256((text[i:] if j < 0 else text[i:j]).rstrip().encode()).hexdigest() == h, sec
+    for rule in load_rules():
+        when = str(rule.when).lower()  # the conditions only (an explanation may say "struck")
+        assert "vehicle_type" not in when and "truck" not in when and "articulated" not in when, rule.id
