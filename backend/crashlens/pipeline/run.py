@@ -171,6 +171,9 @@ def reconstruct_and_judge(case_dir: Path) -> None:
         write_status(case_dir, "judging", 0, "Extracting facts and applying the rules")
         with timed(case_dir, "facts"):
             facts = facts_stage.extract(scene.model_dump(), meta, report.model_dump(), rec.light_states, overlay=ov)
+        trailer = facts_stage.articulated_warning(scene.model_dump(), facts)
+        if trailer:
+            report = report.model_copy(update={"warnings": [*report.warnings, trailer]})
         write_json_atomic(case_dir / "scene.json", scene.model_dump())
         write_json_atomic(case_dir / "recon.json", report.model_dump())
         write_json_atomic(case_dir / "lights.json", {"evidence_sha256": meta.evidence_sha256, "fps": manifest.fps,
