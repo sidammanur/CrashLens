@@ -10,6 +10,7 @@ import { Signal, StopSign } from './Signal'
 import { STATE_COLOR } from '../lib/signals'
 import { signalStateAt } from '../lib/track'
 import { Trail, TrailLegend } from './Trails'
+import { normalizeType, useVehicleTypes } from '../lib/vehicleTypes'
 
 const STATE_LABEL: Record<SignalState, string> = {
   red: 'RED', yellow: 'YELLOW', green: 'GREEN', green_arrow: 'GREEN ARROW', unknown: 'NOT SEEN YET',
@@ -52,6 +53,7 @@ function stopSigns(scene: Scene): { pos: [number, number]; heading: number }[] {
 export function ReplayCanvas({ scene, inferred = [] }: { scene: Scene; inferred?: string[] }) {
   const camera = useReplay((s) => s.camera)
   const setCamera = useReplay((s) => s.setCamera)
+  const types = useVehicleTypes()
   return (
     <div className="overflow-hidden rounded-lg border border-slate-800 bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2">
@@ -101,7 +103,7 @@ export function ReplayCanvas({ scene, inferred = [] }: { scene: Scene; inferred?
             <Trail key={`trail-${v.id}`} vehicle={v} />
           ))}
           {scene.vehicles.map((v) => (
-            <Car key={v.id} vehicle={v} impactT={scene.impact.t} />
+            <Car key={v.id} vehicle={v} impactT={scene.impact.t} info={types.find((t) => t.id === normalizeType(v.type))} />
           ))}
           <ImpactMarker impact={scene.impact} />
           <CameraRig vehicles={scene.vehicles} />

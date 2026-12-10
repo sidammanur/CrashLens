@@ -205,7 +205,10 @@ PROFILES = {
         (1.00, 0.50, 0.96, 1.00, 0.92, 0.80)],
         kinds=["deck", "deck", "rglass", "roof", "bpillar", "roof", "wshield", "deck", "deck"]),
 }
-for _alias, _src in (("truck", "pickup"), ("bus", "suv"), ("motorcycle", "car")):
+# Closest detailed profile for each vehicle type id (backend/crashlens/vehicle_types.yaml); the size always comes from
+# the scene, so only the body shape is approximate.
+for _alias, _src in (("truck", "pickup"), ("bus", "suv"), ("motorcycle", "car"), ("compact_sedan", "car"),
+                     ("van", "suv"), ("box_truck", "pickup"), ("semi_tractor", "pickup"), ("semi_trailer", "pickup")):
     PROFILES[_alias] = PROFILES[_src]
 
 
