@@ -50,6 +50,11 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
         </span>
       </header>
       <p className="mt-2 text-sm text-slate-300">{rule.explanation}</p>
+      {rule.basis === 'evidence' && (
+        <p role="note" className="mt-1 rounded bg-amber-950/40 px-2 py-1 text-xs text-amber-200">
+          {rule.basis_note ?? 'based on outside evidence, not measured from video'}
+        </p>
+      )}
       <ul className="mt-3 space-y-2">
         {evidence.map((f) => (
           <li key={f.id} className="rounded bg-slate-950/60 p-2 text-xs">

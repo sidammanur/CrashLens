@@ -1,5 +1,9 @@
 import type {
   CalibrationCheck,
+  Cr3Codes,
+  EvidenceItem,
+  EvidenceList,
+  PrefillResult,
   Candidates,
   Layout,
   RoadView,
@@ -87,7 +91,30 @@ export function uploadCase(
   })
 }
 
+/** Multipart POST (evidence upload): JSON response, errors as text. */
+async function postForm<T>(path: string, form: FormData): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, { method: 'POST', body: form })
+  if (!res.ok) throw new Error(await errorText(res, `POST ${path}`))
+  return (await res.json()) as T
+}
+
+export const evidenceUrl = (caseId: string, itemId: string, preview = false) =>
+  `${BASE}/cases/${enc(caseId)}/evidence/${enc(itemId)}/${preview ? 'preview' : 'file'}`
+export const exportUrl = (caseId: string, includePersonal: boolean) =>
+  `${BASE}/cases/${enc(caseId)}/export${includePersonal ? '?include_personal=true' : ''}`
+
 export const api = {
+  listEvidence: (id: string) => request<EvidenceList>('GET', `/cases/${enc(id)}/evidence`),
+  addEvidence: (id: string, form: FormData) => postForm<EvidenceItem>(`/cases/${enc(id)}/evidence`, form),
+  deleteEvidence: (id: string, item: string) =>
+    request<{ deleted: string }>('DELETE', `/cases/${enc(id)}/evidence/${enc(item)}?confirm=true`),
+  annotateEvidence: (id: string, item: string, body: unknown) =>
+    request<EvidenceItem>('PUT', `/cases/${enc(id)}/evidence/${enc(item)}/annotation`, body),
+  prefillEvidence: (id: string, item: string) =>
+    request<PrefillResult>('POST', `/cases/${enc(id)}/evidence/${enc(item)}/prefill`),
+  setCrashTime: (id: string, crashTime: string | null) =>
+    request<{ crash_time: EvidenceList['crash_time'] }>('PUT', `/cases/${enc(id)}/evidence-crash-time`, { crash_time: crashTime }),
+  cr3Codes: () => request<Cr3Codes>('GET', '/evidence/cr3-codes'),
   vehicleTypes: () => request<VehicleTypeInfo[]>('GET', '/vehicle-types'),
   listCases: () => request<CaseMeta[]>('GET', '/cases'),
   getStatus: (id: string) => request<Status>('GET', `/cases/${enc(id)}/status`),

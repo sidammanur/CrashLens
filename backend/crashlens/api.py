@@ -612,6 +612,16 @@ def export_case(case_id: str, include_personal: bool = False) -> Response:
     return Response(data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
+@app.get("/evidence/cr3-codes")
+def cr3_codes() -> dict:
+    """The CR-3 code lists the police report form offers (code sheet CR-3CS 4/1/2023), and which rule each factor maps to."""
+    from .evidence import cr3
+
+    return {"factors": cr3.FACTORS, "weather": cr3.WEATHER, "light": cr3.LIGHT, "surface": cr3.SURFACE,
+            "factor_rule": cr3.FACTOR_RULE,
+            "source": "TxDOT, Texas Peace Officer's Crash Report - Code Sheet, Form CR-3CS 4/1/2023 (items 38, 40, 41, 45)"}
+
+
 class _CrashTime(BaseModel):
     crash_time: str | None
 

@@ -125,3 +125,9 @@ def test_deleting_needs_confirmation_and_removes_the_files(case):
 def test_fixtures_are_marked_as_samples():
     assert PHOTO_MARK == "SAMPLE: NOT A REAL PHOTO"
     assert b"SAMPLE: NOT A REAL REPORT" in sample_cr3_pdf()
+
+
+def test_the_cr3_code_lists_are_served_with_their_source():
+    r = client.get("/evidence/cr3-codes").json()
+    assert r["factors"]["37"] == "Failed to Yield ROW - Turning Left" and r["surface"]["2"] == "Wet"
+    assert "CR-3CS 4/1/2023" in r["source"] and r["factor_rule"]["37"] == "left_turn_yield"

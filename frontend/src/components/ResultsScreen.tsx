@@ -15,8 +15,10 @@ import { SplitBar } from './SplitBar'
 import { Timeline } from './Timeline'
 import { useReplay } from '../store'
 import { useVehicleTypes } from '../lib/vehicleTypes'
-import type { CaseMeta, DisputeRequest, Fact, ReconReport, Scene, Status, TypeChange, Verdict } from '../types'
+import type { CaseMeta, DisputeRequest, EvidenceType, Fact, ReconReport, Scene, Status, TypeChange, Verdict } from '../types'
 import { TypeChangeSummary, VehicleTypesPanel, type TypeChangeBody } from './VehicleTypesPanel'
+import { EvidenceNotes } from './evidence/EvidenceNotes'
+import { EvidencePanel } from './evidence/EvidencePanel'
 
 export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   caseId: string
@@ -30,6 +32,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   const [recon, setRecon] = useState<ReconReport | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [disputing, setDisputing] = useState<Fact | null>(null)
+  const [disputeWith, setDisputeWith] = useState<{ type: EvidenceType; sha256: string; id: string } | undefined>(undefined)
   const [resetting, setResetting] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [typeChange, setTypeChange] = useState<TypeChange | null>(null)
@@ -77,6 +80,18 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
       setRerunning(false)
     }
   }, [caseId, onRerun])
+
+  // Evidence added, annotated or deleted: the verdict recomputes; rule cards flash where a contribution changed.
+  const refreshVerdict = useCallback(() => { api.getVerdict(caseId).then(setVerdict).catch(() => undefined) }, [caseId])
+  const disputeWithEvidence = useCallback(async (factId: string, evidenceId: string) => {
+    const f = verdict?.facts.find((x) => x.id === factId)
+    if (!f) return
+    const list = await api.listEvidence(caseId)
+    const it = list.items.find((i) => i.id === evidenceId)
+    const type: EvidenceType = it?.kind === 'police_report' ? 'police_report' : it?.kind === 'witness' ? 'witness' : 'photo'
+    setDisputeWith(it ? { type, sha256: it.sha256, id: it.id } : undefined)
+    setDisputing(f)
+  }, [caseId, verdict])
 
   const reset = useCallback(async () => {
     setResetting(true)
@@ -140,7 +155,8 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
               </span>
             </p>
           )}
-          <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={setDisputing} />
+          <EvidenceNotes verdict={verdict} onDisputeWith={(f, e) => void disputeWithEvidence(f, e)} />
+          <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={(f) => { setDisputeWith(undefined); setDisputing(f) }} />
           {verdict.diagnostics && verdict.diagnostics.length > 0 && (
             <details open={verdict.status === 'insufficient_evidence'} className="rounded border border-slate-800 bg-slate-900 p-3 text-sm">
               <summary className="cursor-pointer font-medium text-slate-200">
@@ -171,7 +187,9 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
 
       {recon && <RenderPanel caseId={caseId} />}
 
-      <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={setDisputing} />
+      <EvidencePanel caseId={caseId} onChanged={refreshVerdict} />
+
+      <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={(f) => { setDisputeWith(undefined); setDisputing(f) }} />
       {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
       <DisputeLog disputes={verdict.disputes} onReset={reset} busy={resetting} />
 
@@ -183,6 +201,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
           fact={verdict.facts.find((f) => f.id === disputing.id) ?? disputing}
           onClose={() => setDisputing(null)}
           onSubmit={submitDispute}
+          withEvidence={disputeWith}
         />
       )}
     </main>

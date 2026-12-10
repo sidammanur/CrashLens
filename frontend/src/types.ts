@@ -86,7 +86,7 @@ export interface Fact {
   t: number
   value: Record<string, unknown>
   confidence: number
-  source: 'video' | 'user_claim' | 'dispute'
+  source: 'video' | 'user_claim' | 'dispute' | 'police_report' | 'photo' | 'witness'
   evidence: { frames?: number[]; [k: string]: unknown }
   status: 'measured' | 'contested' | 'corrected'
   alternative: Record<string, unknown> | null
@@ -108,7 +108,7 @@ export interface CaseMeta {
 }
 
 // ---------------------------------------------------------------- verdict (Slice 1)
-export type EvidenceType = 'second_video' | 'photo' | 'witness' | 'user_word'
+export type EvidenceType = 'second_video' | 'photo' | 'witness' | 'user_word' | 'police_report'
 export type DisputeOutcome = 'flipped' | 'contested'
 
 export interface Split {
@@ -134,6 +134,8 @@ export interface FiredRule {
   contribution: number
   explanation: string
   fact_ids: string[]
+  basis?: 'video' | 'evidence' // evidence: rests on a police report, photo or witness, not the video
+  basis_note?: string | null
 }
 
 export interface Recovery {
@@ -196,7 +198,98 @@ export interface Verdict {
   confidence_level?: 'normal' | 'low'
   confidence_reasons?: string[]
   narrative: string | null
+  conflicts?: EvidenceConflict[]
+  corroborations?: EvidenceAgreement[]
+  video_only?: { status: string; split: Split | null; confidence_level: string } | null
   disclaimer: string
+}
+
+/** Outside evidence that agrees with the video. */
+export interface EvidenceAgreement {
+  fact_type: string
+  driver: Actor
+  evidence_id: string
+  source: 'police_report' | 'photo' | 'witness'
+  rule_id?: string
+  fact_id?: string
+}
+
+/** Outside evidence that disagrees with the video: both values; the video's stays unless disputed. */
+export interface EvidenceConflict extends EvidenceAgreement {
+  evidence_value: string
+  video_value: string
+  video_fact?: string
+  hint?: string
+}
+
+// ---------------------------------------------------------------- external evidence (stays on this machine)
+export type EvidenceKind = 'police_report' | 'photo' | 'witness' | 'video' | 'other'
+
+export interface EvidenceItem {
+  id: string
+  kind: EvidenceKind
+  filename: string | null
+  note: string | null
+  text: string | null
+  mime: string | null
+  size: number
+  sha256: string
+  received_at: string
+  preview: 'original' | 'display.jpg' | null
+  exif: { taken_at: string | null; gps: boolean; fields: number } | null
+  annotation: Record<string, unknown> | null
+  status_note: string | null
+  time_check: { status: 'ok' | 'mismatch' | 'no_exif_time' | 'no_crash_time'; hours_from_crash?: number; crash_time_source?: string } | null
+}
+
+export interface EvidenceList {
+  crash_time: { value: string; source: 'police_report' | 'user' } | null
+  items: EvidenceItem[]
+}
+
+export interface Cr3Codes {
+  factors: Record<string, string>
+  weather: Record<string, string>
+  light: Record<string, string>
+  surface: Record<string, string>
+  factor_rule: Record<string, string>
+  source: string
+}
+
+export interface PoliceUnit {
+  unit: number
+  vehicle: Actor | null
+  contributing: number[]
+  may_have_contributed: number[]
+  veh_year?: string | null
+  veh_make?: string | null
+  veh_model?: string | null
+  veh_color?: string | null
+  plate?: string | null
+  driver_name?: string | null
+  driver_dob?: string | null
+  driver_address?: string | null
+  driver_license?: string | null
+}
+
+export interface PoliceReport {
+  units: PoliceUnit[]
+  charges: { unit: number; charge: string; citation_number?: string | null }[]
+  narrative: string
+  diagram: string
+  weather: number | null
+  light: number | null
+  surface: number | null
+  crash_time: string | null
+  investigator?: string | null
+}
+
+export interface PrefillResult {
+  text_source: 'pdf_text_layer' | 'ocr' | 'none'
+  text: string
+  draft: PoliceReport
+  fields: { path: string; value: unknown; snippet: string; confirmed: boolean }[]
+  note: string
 }
 
 export interface DisputeResponse {
