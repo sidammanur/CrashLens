@@ -209,7 +209,7 @@ def diagnose(facts: Sequence[Fact], rules: Sequence[Rule]) -> list[dict[str, Any
                 ok, reasons = _explain_node(rule.when, facts, d)
                 out.append({"rule_id": rule.id, "title": rule.title, "driver": d, "fired": True,
                             "confidence": round(h.confidence, 3), "contribution": round(h.contribution(), 3),
-                            "reasons": reasons})
+                            "reasons": list(dict.fromkeys(reasons))})
                 continue
             if rule.unless_primary_fired and d in primary_fired:
                 out.append({"rule_id": rule.id, "title": rule.title, "driver": d, "fired": False,
@@ -217,7 +217,7 @@ def diagnose(facts: Sequence[Fact], rules: Sequence[Rule]) -> list[dict[str, Any
                 continue
             _, reasons = _explain_node(rule.when, facts, d)
             out.append({"rule_id": rule.id, "title": rule.title, "driver": d, "fired": False,
-                        "reasons": [r for r in reasons if not r.startswith("held:")] or reasons})
+                        "reasons": list(dict.fromkeys([r for r in reasons if not r.startswith("held:")] or reasons))})
     return out
 
 

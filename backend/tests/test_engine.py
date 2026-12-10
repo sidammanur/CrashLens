@@ -199,3 +199,11 @@ def test_one_weak_rule_never_gives_a_100_0_split_with_a_zero_width_range():
 def test_strong_evidence_keeps_a_normal_confidence_verdict():
     res = evaluate(demo(), RULES, "A")
     assert res.confidence == "normal" and not res.confidence_reasons
+
+
+def test_diagnostics_list_each_reason_once():
+    """Two conditions on one missing fact (left of centre) gave the same reason twice (duplicate React keys)."""
+    from crashlens.fault.engine import diagnose
+
+    for d in diagnose([], RULES):
+        assert len(d["reasons"]) == len(set(d["reasons"])), (d["rule_id"], d["reasons"])
