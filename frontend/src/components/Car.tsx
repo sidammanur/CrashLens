@@ -1,64 +1,66 @@
 import { Html, useGLTF } from '@react-three/drei'
 import { Component, Suspense, useMemo, type ReactNode } from 'react'
-import { Color, type Material, Mesh, MeshStandardMaterial, type Object3D } from 'three'
+import { Box3, Color, type Material, Mesh, MeshStandardMaterial, type Object3D, Vector3 } from 'three'
 import { mph } from '../lib/format'
 import { firstSeen, kindAt, poseAt, preImpactReading, toThree } from '../lib/track'
 import { useReplay } from '../store'
-import type { Vehicle } from '../types'
+import { fitScale, modelSource, proceduralParts } from '../lib/vehicleModel'
+import { normalizeType } from '../lib/vehicleTypes'
+import type { Vehicle, VehicleTypeInfo } from '../types'
 
 export const DRIVER_COLOR = { A: '#2f5fb3', B: '#b3332b' } as const // matches tailwind driverA / driverB
 
-/** glTF models exported from Blender (blender/export_models.py): front along +X, origin under the centre. */
-const MODELS: Record<string, { url: string; size: [number, number] }> = {
-  car: { url: '/models/car.glb', size: [4.5, 1.8] },
-  suv: { url: '/models/suv.glb', size: [4.8, 1.9] },
-  pickup: { url: '/models/pickup.glb', size: [5.8, 2.0] },
-}
-const MODEL_FOR: Record<Vehicle['type'], keyof typeof MODELS> = {
-  car: 'car', suv: 'suv', pickup: 'pickup', truck: 'pickup', bus: 'pickup', motorcycle: 'car',
-}
+/** Lighter than the label colour: the CC0 models are textured, and the tint multiplies the texture. */
+const TINT = { A: '#7fa6ec', B: '#ec8b84' } as const
+const PART_COLOR = { glass: '#cbd5e1', dark: '#1f2937', rider: '#334155' } as const
 
-function Model({ vehicle }: { vehicle: Vehicle }) {
-  const spec = MODELS[MODEL_FOR[vehicle.type] ?? 'car']
-  const { scene } = useGLTF(spec.url)
-  const obj = useMemo(() => {
+/** A CC0 model file (Kenney Car Kit: front +Z), turned to face +X, scaled to the vehicle's footprint and its type's
+ * height, origin on the ground under the centre, tinted blue (A) or red (B). */
+function GltfModel({ vehicle, url, height }: { vehicle: Vehicle; url: string; height: number }) {
+  const { scene } = useGLTF(url)
+  const fitted = useMemo(() => {
     const clone: Object3D = scene.clone(true)
-    const tint = new Color(DRIVER_COLOR[vehicle.id])
+    const tint = new Color(TINT[vehicle.id])
     clone.traverse((o) => {
       if (!(o instanceof Mesh)) return
       o.castShadow = true
       const mats = (Array.isArray(o.material) ? o.material : [o.material]) as Material[]
       const next = mats.map((m) => {
-        if (m.name === 'Paint' && m instanceof MeshStandardMaterial) {
-          const c = m.clone()
-          c.color = tint
-          return c
-        }
-        return m
+        if (!(m instanceof MeshStandardMaterial)) return m
+        const c = m.clone()
+        c.color = tint
+        return c
       })
       o.material = Array.isArray(o.material) ? next : next[0]
     })
-    return clone
+    const bb = new Box3().setFromObject(clone)
+    const size = bb.getSize(new Vector3())
+    const centre = bb.getCenter(new Vector3())
+    return { clone, size, centre, minY: bb.min.y }
   }, [scene, vehicle.id])
   const [length, width] = vehicle.size
-  const sx = length / spec.size[0]
-  const sz = width / spec.size[1]
-  return <primitive object={obj} scale={[sx, (sx + sz) / 2, sz]} />
+  const [sx, sy, sz] = fitScale(fitted.size, length, width, height)
+  return (
+    <group rotation={[0, Math.PI / 2, 0]}>
+      <primitive object={fitted.clone} scale={[sx, sy, sz]}
+                 position={[-fitted.centre.x * sx, -fitted.minY * sy, -fitted.centre.z * sz]} />
+    </group>
+  )
 }
 
-function BoxCar({ vehicle }: { vehicle: Vehicle }) {
+/** Types without a CC0 model (semi, bus, motorcycle; and the fallback while a file loads or if it fails). */
+function ProceduralModel({ vehicle, typeId, height }: { vehicle: Vehicle; typeId: string; height: number }) {
   const [length, width] = vehicle.size
-  const bodyH = 0.75
+  const parts = useMemo(() => proceduralParts(typeId, length, width, height), [typeId, length, width, height])
   return (
     <>
-      <mesh position={[0, 0.35 + bodyH / 2, 0]} castShadow>
-        <boxGeometry args={[length, bodyH, width]} />
-        <meshStandardMaterial color={DRIVER_COLOR[vehicle.id]} roughness={0.55} />
-      </mesh>
-      <mesh position={[-length * 0.08, 0.35 + bodyH + 0.3, 0]} castShadow>
-        <boxGeometry args={[length * 0.5, 0.6, width * 0.86]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.3} />
-      </mesh>
+      {parts.map((p, k) => (
+        <mesh key={k} position={p.pos} castShadow>
+          <boxGeometry args={p.size} />
+          <meshStandardMaterial color={p.role in PART_COLOR ? PART_COLOR[p.role as keyof typeof PART_COLOR] : DRIVER_COLOR[vehicle.id]}
+                                roughness={p.role === 'glass' ? 0.3 : 0.55} />
+        </mesh>
+      ))}
     </>
   )
 }
@@ -74,7 +76,7 @@ class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode
   }
 }
 
-export function Car({ vehicle, impactT }: { vehicle: Vehicle; impactT?: number }) {
+export function Car({ vehicle, impactT, info }: { vehicle: Vehicle; impactT?: number; info?: VehicleTypeInfo }) {
   const t = useReplay((s) => s.t)
   const pose = poseAt(vehicle.track, t)
   const [length, width] = vehicle.size
@@ -84,7 +86,10 @@ export function Car({ vehicle, impactT }: { vehicle: Vehicle; impactT?: number }
   // In a driver's own view the camera sits inside that car; hide it, like a real dashcam frame.
   const isViewer = useReplay((s) => s.camera === (vehicle.id === 'A' ? 'driverA' : 'driverB'))
   if (isViewer) return null
-  const fallback = <BoxCar vehicle={vehicle} />
+  const typeId = normalizeType(vehicle.type)
+  const height = info?.height_m ?? 1.5
+  const src = modelSource(info?.model)
+  const fallback = <ProceduralModel vehicle={vehicle} typeId={typeId} height={height} />
   // Not visible (T-01): before it is first seen, or in a long gap, the car is a faint ghost on a lane-following
   // prior, labelled as such; never drawn as if it were measured.
   const seenAt = firstSeen(vehicle.track)
@@ -102,11 +107,13 @@ export function Car({ vehicle, impactT }: { vehicle: Vehicle; impactT?: number }
           <meshBasicMaterial color={color} transparent opacity={0.18} depthWrite={false} />
         </mesh>
       ) : (
-        <ModelBoundary fallback={fallback}>
-          <Suspense fallback={fallback}>
-            <Model vehicle={vehicle} />
-          </Suspense>
-        </ModelBoundary>
+        src.kind === 'gltf' ? (
+          <ModelBoundary fallback={fallback}>
+            <Suspense fallback={fallback}>
+              <GltfModel vehicle={vehicle} url={src.url} height={height} />
+            </Suspense>
+          </ModelBoundary>
+        ) : fallback
       )}
       {/* uncertainty: the rectangle the car could really occupy */}
       <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -133,4 +140,3 @@ export function Car({ vehicle, impactT }: { vehicle: Vehicle; impactT?: number }
   )
 }
 
-for (const m of Object.values(MODELS)) useGLTF.preload(m.url)
