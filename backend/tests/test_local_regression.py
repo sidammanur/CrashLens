@@ -108,3 +108,37 @@ def test_recalibrated_bridge_case_draws_no_invented_start_and_judges_on_measured
     res = evaluate([Fact.model_validate(f) for f in json.loads((dst / "facts.json").read_text())], load_rules(), "A")
     if res.split is not None:  # never a hard 100/0 with a zero-width range on this evidence
         assert res.confidence == "low" and res.split_range.B[0] < res.split_range.B[1]
+
+
+@pytest.mark.skipif(not (CASE2 / "original.mp4").is_file(), reason="local footage regression")
+def test_bridge_case_rerun_as_a_semi_gets_a_plausible_camera_height_and_never_blames_a(tmp_path, real_detector):
+    """The bridge clip was uploaded as a car, which made its 4.04 m camera height implausible (lens assumed). As a
+    semi with trailer, the height is inside the semi's prior and the lens is measured from the road. Measured on
+    2026-12-10: 3.55 m, focal 315 px, B's footprint 0.28 m over the centre line (sigma 0.27 m) -> insufficient
+    evidence (as a car: B 100% at low confidence)."""
+    import json
+    import shutil
+
+    from crashlens import known_clips, store, vehicles
+    from crashlens.fault.engine import evaluate
+    from crashlens.fault.rules import load_rules
+    from crashlens.pipeline import run
+    from crashlens.schemas import Fact
+
+    store.DATA_DIR = tmp_path
+    known_clips.build = lambda *a, **k: None
+    dst = tmp_path / "cases" / CASE2.name
+    shutil.copytree(CASE2, dst, ignore=shutil.ignore_patterns("debug"))
+    meta = json.loads((dst / "case.json").read_text())
+    (dst / "case.json").write_text(json.dumps({**meta, "vehicle_type": "semi_trailer"}))
+    for f in ("scene.json", "facts.json", "recon.json"):
+        (dst / f).unlink(missing_ok=True)
+    run.reconstruct_and_judge(dst)
+    assert json.loads((dst / "status.json").read_text())["stage"] == "done"
+    rec = json.loads((dst / "recon.json").read_text())
+    lo, hi = vehicles.camera_height_range("semi_trailer")
+    assert rec["focal_source"] == "homography" and lo <= rec["camera_height_m"] <= hi, rec["camera_height_m"]
+    assert not any("implausible" in w for w in rec["warnings"])
+    assert json.loads((dst / "scene.json").read_text())["vehicles"][0]["size"] == [21.0, 2.59]
+    res = evaluate([Fact.model_validate(f) for f in json.loads((dst / "facts.json").read_text())], load_rules(), "A")
+    assert res.split is None or res.split.A < 0.5  # never the camera vehicle at fault on this evidence
