@@ -578,6 +578,26 @@ def put_evidence_annotation(case_id: str, item_id: str, body: dict[str, Any]) ->
     return ev_storage.set_annotation(d, item_id, ann)
 
 
+@app.post("/cases/{case_id}/evidence/{item_id}/prefill")
+def post_evidence_prefill(case_id: str, item_id: str) -> dict:
+    """Read a police report's text (PDF text layer, or on-device OCR of a photo/scan) and suggest the form's fields.
+    Suggestions only: nothing is saved; the user confirms every field and then saves the annotation."""
+    from .evidence import prefill
+
+    d = _dir(case_id)
+    try:
+        it = ev_storage.get(d, item_id)
+    except ev_storage.EvidenceRejected as e:
+        raise _ev_error(e) from None
+    if it["kind"] != "police_report" or not it.get("mime"):
+        raise HTTPException(status_code=422, detail="Pre-fill reads police report files only")
+    preview = ev_storage.file_path(d, it, preview=True) if it.get("preview") == "display.jpg" else None
+    text, source = prefill.extract_text(ev_storage.file_path(d, it), it["mime"], preview)
+    draft, fields = prefill.suggest(text)
+    return {"text_source": source, "text": text, "draft": draft, "fields": fields,
+            "note": "Suggestions only. Check each field against the report and confirm it; nothing is applied until you save."}
+
+
 class _CrashTime(BaseModel):
     crash_time: str | None
 
