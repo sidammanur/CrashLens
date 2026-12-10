@@ -314,6 +314,57 @@ def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: fl
     return out
 
 
+# Semi with trailer: modelled as ONE rectangle (tractor + trailer). In a turn the trailer swings and doesn't follow
+# the tractor's path, so its footprint and rear position are wrong there. Facts resting on a footprint or a rear
+# position lose confidence when such a vehicle turned within the fact's window. (Articulated modelling: Future work.)
+TRAILER_TURN_DEG = 15.0  # heading change within a fact's window that counts as turning
+TRAILER_TURN_FACTOR = 0.6  # assumption: a large, unmodelled error source, not a disqualifying one
+FOOTPRINT_FACTS = {"left_of_center", "impact", "following_time_gap", "could_avoid", "lane_change"}
+
+
+def _turned_in(tr: "Tracks", actor: Actor, t0: float, t1: float) -> float:
+    """Heading change (deg, max - min) over the actor's usable samples within [t0, t1]."""
+    t, h = tr.get(actor, "t"), np.unwrap(tr.get(actor, "heading"))
+    m = (t >= t0 - 1e-9) & (t <= t1 + 1e-9) & tr.usable(actor)
+    return float(np.degrees(h[m].max() - h[m].min())) if m.sum() >= 2 else 0.0
+
+
+def _articulated_turns(tr: "Tracks", t0: float, t1: float) -> list[tuple[Actor, float]]:
+    return [(a, d) for a in ("A", "B") if vehicles.get(tr.v[a].get("type")).articulated
+            and (d := _turned_in(tr, a, t0, t1)) > TRAILER_TURN_DEG]
+
+
+def trailer_turn_penalty(facts: list[Fact], tr: "Tracks") -> list[Fact]:
+    out = []
+    for f in facts:
+        win = f.evidence.get("window_s") if isinstance(f.evidence, dict) else None
+        turns = _articulated_turns(tr, float(win[0]), float(win[1])) if f.type in FOOTPRINT_FACTS and win else []
+        if not turns:
+            out.append(f)
+            continue
+        who = ", ".join(f"{a} ({d:.0f} deg)" for a, d in turns)
+        note = (f" Semi with trailer turning in this window: {who}. It is modelled as one rectangle, but the trailer "
+                f"swings and doesn't follow the tractor's path, so its footprint and rear position are uncertain here "
+                f"(confidence x{TRAILER_TURN_FACTOR}).")
+        out.append(f.model_copy(update={"confidence": round(f.confidence * TRAILER_TURN_FACTOR, 3),
+                                        "evidence": {**f.evidence, "method": str(f.evidence.get("method", "")) + note,
+                                                     "articulated_turn": {a: round(d, 1) for a, d in turns}}}))
+    return out
+
+
+def articulated_warning(scene: dict, facts: list[Fact]) -> str | None:
+    """The report's warning when a semi with trailer turned before the impact (None otherwise)."""
+    tr = Tracks(scene)
+    turns = _articulated_turns(tr, max(0.0, tr.t_imp - 3.0), tr.t_imp)
+    if not turns:
+        return None
+    who = ", ".join(f"{a} turned {d:.0f} deg" for a, d in turns)
+    hit = sorted({f.id for f in facts if isinstance(f.evidence, dict) and f.evidence.get("articulated_turn")})
+    return (f"Semi with trailer: {who} in the 3 s before the impact. It is modelled as one rectangle (tractor + trailer); "
+            f"in a turn the trailer doesn't follow the tractor's path, so its footprint and rear position are uncertain. "
+            + (f"Facts using them have lower confidence: {', '.join(hit)}." if hit else "No fact used them."))
+
+
 OVERLAY_SPEED_CONFIDENCE = 0.9  # the dashcam's own GPS speed, read by OCR: GPS lags ~0.5-1 s and updates at ~1 Hz
 
 
@@ -569,4 +620,4 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
         confidence=round(min(0.95, base + 0.05), 2),
         evidence={**tr.span(t_imp - 0.2, t_imp + 0.2), "method": "first overlap of the two footprints"},
     ))
-    return only_measured(facts, tr)
+    return only_measured(trailer_turn_penalty(facts, tr), tr)

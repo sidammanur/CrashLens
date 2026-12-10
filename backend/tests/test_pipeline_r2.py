@@ -591,3 +591,35 @@ def test_a_could_avoid_answer_that_flips_inside_the_braking_range_loses_confiden
     assert short.value["could_avoid"] is False and long_.value["could_avoid"] is True
     assert inside.confidence < short.confidence and inside.confidence < long_.confidence
     assert "braking" in inside.evidence["method"]
+
+
+# ---------------------------------------------------------------- semi with trailer: one rectangle, penalised in turns
+def _veering_heavy(b_type: str, veer: float) -> dict:
+    """Two-way road with a centre line; B (b_type, 21 m x 2.59 m either way) veers left across the line from 3 s at
+    `veer` m/s lateral (16 deg of heading at 3.5 m/s)."""
+    sc = _two_way_scene(lambda t: -1.83 + max(0.0, t - 3.0) * veer)
+    sc["vehicles"][1].update(type=b_type, size=[21.0, 2.59])
+    return sc
+
+
+def test_a_semi_trailers_footprint_facts_lose_confidence_when_it_turns_and_say_why():
+    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="multilane_road")
+
+    def loc(sc):
+        return next(f for f in facts_stage.extract(sc, meta, {"confidence": 0.85}) if f.type == "left_of_center" and f.actor == "B")
+
+    rigid, trailer = loc(_veering_heavy("box_truck", 3.5)), loc(_veering_heavy("semi_trailer", 3.5))
+    assert trailer.confidence == pytest.approx(rigid.confidence * facts_stage.TRAILER_TURN_FACTOR, abs=0.002)
+    assert "trailer" in trailer.evidence["method"] and "trailer" not in rigid.evidence["method"]
+    # driving straight, the trailer follows the tractor: no penalty
+    straight_rigid, straight = loc(_veering_heavy("box_truck", 0.0)), loc(_veering_heavy("semi_trailer", 0.0))
+    assert straight.confidence == straight_rigid.confidence
+
+
+def test_the_report_warns_when_a_semi_trailer_turned():
+    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="multilane_road")
+    sc = _veering_heavy("semi_trailer", 3.5)
+    facts = facts_stage.extract(sc, meta, {"confidence": 0.85})
+    w = facts_stage.articulated_warning(sc, facts)
+    assert w is not None and "B" in w and "trailer" in w and "one rectangle" in w
+    assert facts_stage.articulated_warning(_veering_heavy("box_truck", 3.5), facts) is None
