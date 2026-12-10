@@ -10,6 +10,7 @@ from .schemas import EvidenceType, Fact
 
 EVIDENCE_CONFIDENCE: dict[str, float] = {
     "second_video": 0.9,
+    "police_report": 0.75,  # an officer's findings (evidence/facts.py CONF_OFFICER)
     "photo": 0.7,
     "witness": 0.6,
     "user_word": 0.3,

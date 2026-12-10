@@ -63,6 +63,7 @@ def _record(row: sqlite3.Row) -> DisputeRecord:
         new_value=json.loads(row["new_value"]),
         evidence_type=row["evidence_type"],
         evidence_confidence=row["evidence_confidence"],
+        evidence_sha256=row["evidence_sha256"],
         outcome=row["outcome"],
         old_split=row["old_split"],
         new_split=row["new_split"],

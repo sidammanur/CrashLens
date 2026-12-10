@@ -93,7 +93,7 @@ class Scene(BaseModel):
 
 
 # ---------------------------------------------------------------- facts
-FactSource = Literal["video", "user_claim", "dispute"]
+FactSource = Literal["video", "user_claim", "dispute", "police_report", "photo", "witness"]
 FactStatus = Literal["measured", "contested", "corrected"]
 
 
@@ -129,7 +129,7 @@ class CaseMeta(BaseModel):
 
 
 # ---------------------------------------------------------------- verdict (Slice 1)
-EvidenceType = Literal["second_video", "photo", "witness", "user_word"]
+EvidenceType = Literal["second_video", "photo", "witness", "user_word", "police_report"]
 DisputeOutcome = Literal["flipped", "contested"]
 DISCLAIMER = "An evidence summary, not legal advice or an official fault determination."
 
@@ -157,6 +157,8 @@ class FiredRule(BaseModel):
     contribution: float
     explanation: str
     fact_ids: list[str]
+    basis: Literal["video", "evidence"] = "video"  # evidence: rests on a police report, photo or witness, not the video
+    basis_note: str | None = None  # e.g. "based on police report, not measured from video"
 
 
 class Recovery(BaseModel):
@@ -177,6 +179,7 @@ class DisputeRecord(BaseModel):
     new_value: dict[str, Any]
     evidence_type: EvidenceType
     evidence_confidence: float
+    evidence_sha256: str | None = None  # the attached evidence item it rests on (its SHA-256), if any
     outcome: DisputeOutcome
     old_split: float | None  # Fault_A before / after
     new_split: float | None
@@ -210,6 +213,11 @@ class Verdict(BaseModel):
     confidence_level: Literal["normal", "low"] = "normal"
     confidence_reasons: list[str] = Field(default_factory=list)
     narrative: str | None = None
+    # outside evidence (evidence/facts.py): where it disagrees with the video (both values; the video's stays) and
+    # where it agrees; and the verdict from the video alone, to show what the evidence changed
+    conflicts: list[dict[str, Any]] = Field(default_factory=list)
+    corroborations: list[dict[str, Any]] = Field(default_factory=list)
+    video_only: dict[str, Any] | None = None
     disclaimer: str = DISCLAIMER
 
 

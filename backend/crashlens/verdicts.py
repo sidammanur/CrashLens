@@ -34,10 +34,53 @@ def _as_dispute(r: DisputeRecord) -> Dispute:
     return Dispute(r.fact_id, r.new_value, r.evidence_type)
 
 
+def _video_facts_with_surface(case_id: str, meta, surface: tuple[str, str]) -> list[Fact] | None:
+    """A reconstructed case's facts re-derived with the road friction a photo or the police report gives (when the
+    user entered no surface). Only the stopping distance depends on it. None for cases without a reconstruction."""
+    import json
+
+    from .pipeline import facts as facts_stage
+
+    d = store.case_dir(case_id)
+    if not (d / "recon.json").is_file() or not (d / "scene.json").is_file():
+        return None
+    read = lambda n: json.loads((d / n).read_text()) if (d / n).is_file() else None  # noqa: E731
+    cond, item = surface
+    facts = facts_stage.extract(read("scene.json"), meta.model_copy(update={"surface": cond}), read("recon.json"),
+                                (read("lights.json") or {}).get("states"), overlay=read("overlay.json"))
+    out = []
+    for f in facts:
+        if f.type == "could_avoid":
+            f = f.model_copy(update={"evidence": {**f.evidence, "method": f"{f.evidence.get('method', '')}. Road "
+                                                  f"{cond} from evidence {item} (not measured from video)."}})
+        out.append(f)
+    return out
+
+
+def _summary(res) -> dict:
+    return {"status": res.status, "split": None if res.split is None else res.split.model_dump(),
+            "confidence_level": res.confidence}
+
+
 def _build(case_id: str, records: list[DisputeRecord], extra: Dispute | None = None) -> Verdict:
+    from .evidence import facts as ev_facts
+    from .evidence import storage as ev_storage
+
     case = store.load_case(case_id)
+    d = store.case_dir(case_id)
+    items = [i for i in ev_storage.items(d)["items"] if i.get("annotation")]
     disputes = [_as_dispute(r) for r in records] + ([extra] if extra else [])
-    facts, _ = replay(store.load_facts(case_id), disputes)
+    video = store.load_facts(case_id)
+    scene = store.load_scene(case_id).model_dump() if (d / "scene.json").is_file() else None
+    ev = ev_facts.build(items, video, _RULES, case, scene) if items else ev_facts.EvidenceFacts()
+    if ev.surface is not None:
+        refacted = _video_facts_with_surface(case_id, case, ev.surface)
+        if refacted is not None:
+            video = refacted
+            ev = ev_facts.build(items, video, _RULES, case, scene)
+    facts, _ = replay(video, disputes)
+    video_only = evaluate(facts, _RULES, case.user_vehicle) if ev.facts else None
+    facts = facts + ev.facts
     res = evaluate(facts, _RULES, case.user_vehicle)
     return Verdict(
         case_id=case_id,
@@ -54,6 +97,9 @@ def _build(case_id: str, records: list[DisputeRecord], extra: Dispute | None = N
         diagnostics=diagnose(facts, _RULES),
         confidence_level=res.confidence,  # type: ignore[arg-type]
         confidence_reasons=list(res.confidence_reasons),
+        conflicts=ev.conflicts,
+        corroborations=ev.corroborations,
+        video_only=_summary(video_only) if video_only is not None else None,
     )
 
 
