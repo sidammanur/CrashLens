@@ -55,6 +55,15 @@ def root(case_dir: Path) -> Path:
     return case_dir / "evidence"
 
 
+def _writable(case_dir: Path) -> None:
+    """Bundled sample cases live in the repository (backend/fixtures/) and are read-only: evidence is only ever
+    written into a real case's folder under backend/data/ (gitignored)."""
+    from .. import store
+
+    if store.FIXTURES_DIR.resolve() in case_dir.resolve().parents:
+        raise EvidenceRejected(409, "This is a bundled sample case (read-only): evidence can't be attached to it")
+
+
 def _index(case_dir: Path) -> dict[str, Any]:
     p = root(case_dir) / "index.json"
     return json.loads(p.read_text()) if p.is_file() else {"crash_time": None, "items": []}
@@ -77,6 +86,7 @@ def crash_time(case_dir: Path) -> dict | None:
 
 
 def set_crash_time(case_dir: Path, value: str | None) -> None:
+    _writable(case_dir)
     if value is not None:
         datetime.fromisoformat(value)  # ValueError on a malformed time
     with _lock(case_dir):
@@ -129,6 +139,7 @@ def _used_bytes(idx: dict) -> int:
 def add(case_dir: Path, kind: str, filename: str | None, src: BinaryIO | None, note: str | None = None,
         text: str | None = None) -> dict:
     """Store one item. A witness statement may be typed text without a file; every other kind needs a file."""
+    _writable(case_dir)
     if kind not in KINDS:
         raise EvidenceRejected(422, f"kind must be one of {', '.join(KINDS)}")
     if src is None and not (kind == "witness" and text):
@@ -195,6 +206,7 @@ def add(case_dir: Path, kind: str, filename: str | None, src: BinaryIO | None, n
 
 
 def delete(case_dir: Path, item_id: str) -> None:
+    _writable(case_dir)
     with _lock(case_dir):
         idx = _index(case_dir)
         if not any(i["id"] == item_id for i in idx["items"]):
@@ -205,6 +217,7 @@ def delete(case_dir: Path, item_id: str) -> None:
 
 
 def set_annotation(case_dir: Path, item_id: str, annotation: dict | None) -> dict:
+    _writable(case_dir)
     with _lock(case_dir):
         idx = _index(case_dir)
         it = next((i for i in idx["items"] if i["id"] == item_id), None)

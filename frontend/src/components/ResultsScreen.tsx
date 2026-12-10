@@ -187,7 +187,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
 
       {recon && <RenderPanel caseId={caseId} />}
 
-      <EvidencePanel caseId={caseId} onChanged={refreshVerdict} />
+      {!meta.sample && <EvidencePanel caseId={caseId} onChanged={refreshVerdict} />}
 
       <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={(f) => { setDisputeWith(undefined); setDisputing(f) }} />
       {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
