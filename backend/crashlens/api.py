@@ -633,6 +633,8 @@ def put_crash_time(case_id: str, body: _CrashTime) -> dict:
     d = _dir(case_id)
     try:
         ev_storage.set_crash_time(d, body.crash_time)
+    except ev_storage.EvidenceRejected as e:
+        raise _ev_error(e) from None
     except ValueError:
         raise HTTPException(status_code=422, detail="crash_time must be an ISO date and time") from None
     return {"crash_time": ev_storage.crash_time(d)}

@@ -131,3 +131,14 @@ def test_the_cr3_code_lists_are_served_with_their_source():
     r = client.get("/evidence/cr3-codes").json()
     assert r["factors"]["37"] == "Failed to Yield ROW - Turning Left" and r["surface"]["2"] == "Wet"
     assert "CR-3CS 4/1/2023" in r["source"] and r["factor_rule"]["37"] == "left_turn_yield"
+
+
+def test_a_bundled_sample_case_is_read_only_so_nothing_is_written_into_the_repository():
+    from crashlens.evidence import storage
+
+    r = client.post("/cases/demo-left-turn/evidence", data={"kind": "photo"},
+                    files={"file": ("a.jpg", sample_jpeg(), "image/jpeg")})
+    assert r.status_code == 409 and "sample" in r.json()["detail"].lower()
+    assert not (store.FIXTURES_DIR / "demo-left-turn" / "evidence").exists()
+    assert client.put("/cases/demo-left-turn/evidence-crash-time", json={"crash_time": "2026-11-20T08:15:00"}).status_code == 409
+    assert storage.items(store.FIXTURES_DIR / "demo-left-turn")["items"] == []
