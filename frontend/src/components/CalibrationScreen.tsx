@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, BASE } from '../api'
-import type { CalibrationCheck, Candidates, Detections, FramesManifest, OtherVehiclePick, Status } from '../types'
+import { useVehicleTypes } from '../lib/vehicleTypes'
+import type { CalibrationCheck, Candidates, Detections, FramesManifest, OtherTypeSuggestion, OtherVehiclePick, Status } from '../types'
+import { OtherTypePicker, type TypeSource } from './OtherTypePicker'
 
 const WIDTHS = [
   { m: 3.66, label: 'US highway or arterial, 12 ft (3.66 m)' },
@@ -44,6 +46,10 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   const [leftLine, setLeftLine] = useState<'lane' | 'centre' | 'unknown'>('unknown')
   const [scaleFromOverlay, setScaleFromOverlay] = useState(false)
   const [pick, setPick] = useState<OtherVehiclePick | null>(null)
+  const types = useVehicleTypes()
+  // track: the vehicle the type was chosen for (undefined: restored from the saved calibration, before a suggestion)
+  const [otherType, setOtherType] = useState<{ type: string; source: TypeSource; track?: number } | null>(null)
+  const [suggestion, setSuggestion] = useState<OtherTypeSuggestion | null>(null)
   const [autoPicked, setAutoPicked] = useState(false)
   const [cands, setCands] = useState<Candidates | null>(null)
   const [check, setCheck] = useState<CalibrationCheck | null>(null)
@@ -66,6 +72,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
           setWidth(prev.width_m)
           setLength(prev.length_m)
           setPick(prev.other)
+          if (prev.other_type) setOtherType({ type: prev.other_type, source: prev.other_type_source ?? 'suggested' })
           if (prev.left_line) setLeftLine(prev.left_line)
         } catch {
           if (alive) setPoints(initialPoints(d.width, d.height))
@@ -84,6 +91,18 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
       .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
     return () => { alive = false }
   }, [caseId])
+
+  useEffect(() => { // B's suggested type for the picked vehicle; a type the user chose is kept
+    if (!pick) { setSuggestion(null); return }
+    let alive = true
+    api.getOtherType(caseId, pick).then((sg) => {
+      if (!alive) return
+      setSuggestion(sg)
+      setOtherType((cur) => (cur?.source === 'user' && (cur.track === undefined || cur.track === sg.track)
+        ? { ...cur, track: sg.track } : { type: sg.type, source: 'suggested', track: sg.track }))
+    }).catch(() => { if (alive) setSuggestion(null) })
+    return () => { alive = false }
+  }, [caseId, pick])
 
   useEffect(() => { // live feedback: which corners snap onto lane paint, and why not (debounced)
     if (!points) return
@@ -123,7 +142,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
     setBusy(true)
     setSubmitError(null)
     try {
-      onSubmitted(await api.postCalibration(caseId, { points, width_m: width, length_m: length, other: pick, frame, mode, hfov_deg: hfov, left_line: leftLine, scale_from_overlay: scaleFromOverlay }))
+      onSubmitted(await api.postCalibration(caseId, { points, width_m: width, length_m: length, other: pick, frame, mode, hfov_deg: hfov, left_line: leftLine, scale_from_overlay: scaleFromOverlay, other_type: pick ? otherType?.type ?? null : null, other_type_source: pick ? otherType?.source ?? null : null }))
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : String(e))
       setBusy(false)
@@ -340,6 +359,10 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
               <button type="button" onClick={() => { setPick(null); setAutoPicked(false) }} className="mt-1 text-amber-300 underline underline-offset-2">Clear</button>
             )}
           </div>
+          {pick && otherType && (
+            <OtherTypePicker types={types} suggestion={suggestion} value={otherType.type} source={otherType.source}
+                             onChange={(type, source) => setOtherType({ type, source, track: suggestion?.track })} />
+          )}
           {submitError && <p role="alert" className="text-red-300">{submitError}</p>}
           <button type="button" onClick={() => void submit()} disabled={busy || (!pick && cands?.tap_required === true)}
                   className="w-full rounded bg-amber-400 px-3 py-2 font-semibold text-slate-950 disabled:opacity-60">

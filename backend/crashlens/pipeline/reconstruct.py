@@ -1513,13 +1513,41 @@ class Reconstruction:
     other_track: int
 
 
+def other_size_evidence(boxes: dict, cam: "Camera | None", impact_frame: int, width: int,
+                        height: int) -> tuple[float | None, float | None, int]:
+    """B's median height in metres, median box height/width, and how many whole boxes before the impact they come from.
+
+    Height by similar triangles at the box's own depth: the bottom edge is on the road, so with the camera height h_c
+    and the horizon row v_h (from H), a box top at row v_top is h_c * (1 - (v_top - v_h) / (v_bottom - v_h)) tall.
+    Exact for the vehicle's near face; a roof below the camera reads slightly high (its far edge is the top row).
+    None without a recovered camera height."""
+    hs, asp = [], []
+    for i, o in boxes.items():
+        x1, y1, x2, y2 = o.bbox
+        if i >= impact_frame or x1 <= 2 or y1 <= 2 or x2 >= width - 3 or y2 >= height - 3 or x2 - x1 < 4:
+            continue  # after contact, or cut off by the frame edge
+        asp.append((y2 - y1) / (x2 - x1))
+        if cam is None or cam.cam_height is None:
+            continue
+        h = cam.H
+        u = (x1 + x2) / 2
+        if abs(h[2, 1]) < 1e-12:
+            continue
+        v_h = -(h[2, 0] * u + h[2, 2]) / h[2, 1]
+        if y2 - v_h < 5:
+            continue  # bottom at or near the horizon: too far to measure
+        hs.append(cam.cam_height * (1 - (y1 - v_h) / (y2 - v_h)))
+    return (float(np.median(hs)) if len(hs) >= 3 else None, float(np.median(asp)) if asp else None, len(asp))
+
+
 def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_start_s: float, impact_t_clip: float,
                 frame_paths: list, dets: Detections, points, width_m: float, length_m: float,
                 tap: tuple[int, float, float] | None, lanes_per_dir: int | None = None, calib_frame: int = 0,
                 progress=lambda f, msg: None, static_mask: np.ndarray | None = None, length_assumed: bool = False,
                 hfov_deg: float = 110.0, video_path=None, src_fps: float | None = None,
                 crop: tuple[int, int, int, int] | None = None, left_line: str = "unknown",
-                vehicle_type: str = "car") -> Reconstruction:
+                vehicle_type: str = "car", other_type: str | None = None,
+                other_type_source: str | None = None) -> Reconstruction:
     n = len(frame_paths)
     if n < 5:
         raise ReconstructionError("Need at least 5 frames to reconstruct.")
@@ -1564,7 +1592,13 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         boxes = {k: boxes[k] for k in keep}
         warnings.append(swap_note)
     other_cls = Counter(o.cls for o in boxes.values()).most_common(1)[0][0] if boxes else "car"
-    b_type = vehicles.normalize(other_cls) if other_cls in vehicles.ALL_IDS else vehicles.DEFAULT
+    # B's type: as the user confirmed it, else suggested from its class and its height measured over its frames.
+    b_height, b_aspect, b_boxes = other_size_evidence(boxes, cam, impact_frame, dets.width, dets.height)
+    if other_type is not None and other_type_source == "user":
+        b_type, b_why, b_source = vehicles.normalize(other_type), "confirmed by the user", "user"
+    else:
+        b_type, b_why = vehicles.suggest(other_cls, aspect=b_aspect, height_m=b_height)
+        b_source = "suggested"
     size_b = vehicles.size(b_type)
     size_a = vehicles.size(vehicle_type)  # the camera vehicle's own type (stated at upload)
 
@@ -1801,6 +1835,9 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         "corners_snapped": n_snapped, "impact_gap_m": round(float(gap), 2), "corners": corners, "lens_sensitivity": lens,
         "samples": {who: {k: kinds[:k_imp + 1].count(k) for k in ("measured", "interpolated", "assumed")}
                     for who, kinds in (("A", a_kind), ("B", b_kind))},
+        "other_type": {"id": b_type, "source": b_source, "why": b_why, "cls": other_cls,
+                       "height_m": None if b_height is None else round(b_height, 2),
+                       "aspect": None if b_aspect is None else round(b_aspect, 2), "boxes": b_boxes},
     }
     progress(95, "Scene built")
     return Reconstruction(scene=scene, report=report, light_states=lights, other_track=other)

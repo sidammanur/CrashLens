@@ -486,3 +486,44 @@ def test_a_left_turn_counts_once_the_measured_footprint_crosses_the_centre_line_
     # measured only to 4.3 s (footprint still in its own half), 0.7 s before the impact: the predicted crossing
     # after that doesn't count
     assert facts_stage.left_turn(facts_stage.Tracks(_footprint_turner(-0.39, 0.23, last_measured=4.3)), "B", "A", lw) is None
+
+
+def _truck_detections(case: str, cls_seq: list[str]) -> None:
+    """Overwrite the case's detections: one vehicle (track 4) with tall boxes (h/w 1.35, a box truck from behind),
+    whose class flips mid-track as listed (car -> truck: still one vehicle)."""
+    from crashlens import store
+    from crashlens.schemas import DetFrame, Detections, TrackSummary
+
+    d = store.DATA_DIR / "cases" / case
+    old = Detections.model_validate_json((d / "detections.json").read_text())
+    frames = []
+    for i, f in enumerate(old.frames):
+        objs = []
+        if i < len(cls_seq):
+            w = 40 + 2 * i
+            objs.append(DetObject(track=4, cls=cls_seq[i], bbox=(100, 100, 100 + w, 100 + 1.35 * w), conf=0.8))
+        frames.append(DetFrame(i=f.i, t=f.t, objects=objs))
+    n = min(len(cls_seq), len(frames))
+    dets = old.model_copy(update={"frames": frames, "tracks": [
+        TrackSummary(track=4, cls="truck", first=0, last=n - 1, n=n, mean_conf=0.8)]})
+    (d / "detections.json").write_text(dets.model_dump_json())
+
+
+def test_the_tap_screen_suggests_bs_type_from_its_class_and_box_shape(clip):
+    case = _ready_case(clip)
+    _truck_detections(case, ["car"] * 3 + ["truck"] * 9)  # a class change mid-track: one vehicle, majority truck
+    r = client.get(f"/cases/{case}/other-type", params={"frame": 5, "u": 120, "v": 130})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["type"] == "box_truck" and body["cls"] == "truck" and body["boxes"] == 12
+    assert "'truck'" in body["why"]
+
+
+def test_calibration_stores_bs_type_and_whether_the_user_confirmed_it(clip):
+    case = _ready_case(clip)
+    body = {**GOOD, "other": {"frame": 5, "u": 120, "v": 130}, "other_type": "semi_trailer", "other_type_source": "user"}
+    assert client.post(f"/cases/{case}/calibration", json=body).status_code == 200
+    cal = client.get(f"/cases/{case}/calibration").json()
+    assert cal["other_type"] == "semi_trailer" and cal["other_type_source"] == "user"
+    bad = {**GOOD, "other": {"frame": 5, "u": 120, "v": 130}, "other_type": "tank", "other_type_source": "user"}
+    assert client.post(f"/cases/{case}/calibration", json=bad).status_code == 422
