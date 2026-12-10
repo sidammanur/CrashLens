@@ -54,7 +54,7 @@ beforeEach(() => {
       return new Response(JSON.stringify(current), { status: 200 })
     }
     if (url.endsWith('/status')) return new Response(JSON.stringify({ detail: 'no pipeline status for this case' }), { status: 404 })
-    if (url.endsWith('/recon') || url.includes('/render') || url.endsWith('/type-change') || url.endsWith('/vehicle-types')) return new Response(JSON.stringify({ detail: 'not available' }), { status: 404 })
+    if (url.endsWith('/recon') || url.includes('/render') || url.endsWith('/type-change') || url.endsWith('/vehicle-types') || url.includes('/evidence')) return new Response(JSON.stringify({ detail: 'not available' }), { status: 404 })
     const body = url.endsWith('/verdict') ? current : url.endsWith('/scene') ? scene : meta
     return new Response(JSON.stringify(body), { status: 200 })
   })

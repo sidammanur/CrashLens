@@ -6,6 +6,7 @@ import { StatusBadge } from './StatusBadge'
 
 const EVIDENCE: { id: EvidenceType; label: string; confidence: number }[] = [
   { id: 'second_video', label: 'Second video', confidence: 0.9 },
+  { id: 'police_report', label: 'Police report', confidence: 0.75 },
   { id: 'photo', label: 'Photo', confidence: 0.7 },
   { id: 'witness', label: 'Witness', confidence: 0.6 },
   { id: 'user_word', label: 'My word only', confidence: 0.3 },
@@ -17,6 +18,8 @@ interface Props {
   fact: Fact
   onClose: () => void
   onSubmit: (req: DisputeRequest) => Promise<void>
+  /** Disputing with an attached evidence item: its type is preselected and its hash recorded with the dispute. */
+  withEvidence?: { type: EvidenceType; sha256: string; id: string }
 }
 
 type Draft = Record<string, unknown>
@@ -67,11 +70,11 @@ function Editor({ name, value, draft, set }: { name: string; value: unknown; dra
   )
 }
 
-export function DisputeDialog({ fact, onClose, onSubmit }: Props) {
+export function DisputeDialog({ fact, onClose, onSubmit, withEvidence }: Props) {
   const titleId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<Draft>({ ...fact.value })
-  const [evidence, setEvidence] = useState<EvidenceType>('user_word')
+  const [evidence, setEvidence] = useState<EvidenceType>(withEvidence?.type ?? 'user_word')
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -127,7 +130,8 @@ export function DisputeDialog({ fact, onClose, onSubmit }: Props) {
     setBusy(true)
     setError(null)
     try {
-      await onSubmit({ fact_id: fact.id, new_value: changed, evidence_type: evidence, ...(note.trim() ? { note: note.trim() } : {}) })
+      await onSubmit({ fact_id: fact.id, new_value: changed, evidence_type: evidence, ...(note.trim() ? { note: note.trim() } : {}),
+        ...(withEvidence && evidence === withEvidence.type ? { evidence_sha256: withEvidence.sha256 } : {}) })
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
       setBusy(false)
