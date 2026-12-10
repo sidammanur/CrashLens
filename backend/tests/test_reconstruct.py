@@ -446,7 +446,7 @@ def test_footprints_far_apart_at_the_confirmed_impact_are_a_reconstruction_failu
 
 
 # ---------------------------------------------------------------- 2.1 coordinate conventions end to end
-def _side_case(tmp_path, b_x: float, b_heading: float, b_y0: float, b_speed: float):
+def _side_case(tmp_path, b_x: float, b_heading: float, b_y0: float, b_speed: float, **kw):
     """A northbound in its lane (x = LANE/2) at 14 m/s; B at lateral b_x, heading b_heading, moving at b_speed
     from b_y0. Exact frames from the synthetic road, B's boxes from the same camera."""
     cam, tex = Cam(), texture()
@@ -470,8 +470,16 @@ def _side_case(tmp_path, b_x: float, b_heading: float, b_y0: float, b_speed: flo
     rec = rc.reconstruct(case_id="t", sha="0" * 64, location_type="multilane_road", fps=fps, clip_start_s=0.0,
                          impact_t_clip=2.8, frame_paths=paths, dets=dets, points=lane_rect_clicks(cam, a_poses[0]),
                          width_m=LANE, length_m=CYCLE, tap=(seen[0], (box[0] + box[2]) / 2, (box[1] + box[3]) / 2),
-                         left_line="centre")
+                         left_line="centre", **kw)
     return rec, seen
+
+
+def test_the_camera_vehicles_type_sets_its_size_in_the_scene(tmp_path):
+    rec, _ = _side_case(tmp_path, b_x=-LANE / 2, b_heading=-math.pi / 2, b_y0=70.0, b_speed=10.0, vehicle_type="semi_trailer")
+    a = rec.scene["vehicles"][0]
+    assert a["type"] == "semi_trailer" and a["size"] == [21.0, 2.59]
+    legacy, _ = _side_case(tmp_path, b_x=-LANE / 2, b_heading=-math.pi / 2, b_y0=70.0, b_speed=10.0, vehicle_type="car")
+    assert legacy.scene["vehicles"][0]["type"] == "compact_sedan" and legacy.scene["vehicles"][0]["size"] == [4.5, 1.8]
 
 
 def _rel(rec, k):

@@ -12,7 +12,7 @@ from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import jobs, render, store, uploads, verdicts
+from . import jobs, render, store, uploads, vehicles, verdicts
 from .disputes import DisputeInvalid
 from .pipeline import ingest
 from .pipeline import run as pipeline_run
@@ -64,6 +64,12 @@ def _not_found(case_id: str) -> HTTPException:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/vehicle-types")
+def vehicle_types() -> list[dict]:
+    """Every vehicle type (crashlens/vehicle_types.yaml): the upload form's and the tap screen's dropdowns."""
+    return vehicles.public()
 
 
 @app.get("/cases", response_model=list[CaseMeta])
@@ -154,10 +160,12 @@ def upload_case(
     posted_limit_mph: float | None = Form(None, ge=5, le=85),
     weather: str | None = Form(None, max_length=40),
     surface: Literal["dry", "wet"] | None = Form(None),
-    vehicle_type: Literal["car", "suv_pickup", "box_truck", "semi"] = Form("car"),
+    vehicle_type: str = Form("compact_sedan"),
     camera_facing: Literal["front", "rear"] = Form("front"),
     camera_car_involved: Literal["yes", "no"] = Form("yes"),
 ) -> UploadResponse:
+    if vehicle_type not in vehicles.ALL_IDS:
+        raise HTTPException(status_code=422, detail=f"Unknown vehicle type {vehicle_type!r}; one of {', '.join(vehicles.TYPES)}")
     # Not supported yet (docs/edge-cases.md C-02, C-05): refused before anything is stored.
     if camera_facing == "rear":
         raise HTTPException(status_code=422, detail=(

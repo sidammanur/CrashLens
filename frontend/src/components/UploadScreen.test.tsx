@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetVehicleTypesCache } from '../lib/vehicleTypes'
 import { UploadScreen } from './UploadScreen'
 
 class FakeXHR {
@@ -20,11 +21,17 @@ class FakeXHR {
 }
 
 beforeEach(() => {
+  resetVehicleTypesCache()
   vi.stubGlobal('XMLHttpRequest', FakeXHR)
-  vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('[]', { status: 200 }))
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+    new Response(String(url).endsWith('/vehicle-types') ? JSON.stringify(TYPES) : '[]', { status: 200 }))
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
+const TYPES = [
+  { id: 'compact_sedan', label: 'Compact / sedan', length_m: 4.5, width_m: 1.8, height_m: 1.45, model: 'sedan.glb', articulated: false },
+  { id: 'semi_trailer', label: 'Semi with trailer', length_m: 21, width_m: 2.59, height_m: 4.1, model: 'semi_trailer.glb', articulated: true },
+]
 const pick = (file: File) => fireEvent.change(screen.getByLabelText(/Choose a file|drop/i, { selector: 'input' }), { target: { files: [file] } })
 const clip = () => new File([new Uint8Array(100)], 'crash.mp4', { type: 'video/mp4' })
 
@@ -44,14 +51,15 @@ describe('UploadScreen', () => {
     fireEvent.change(screen.getByLabelText('Where did it happen?'), { target: { value: 'parking_lot' } })
     fireEvent.change(screen.getByLabelText('What happened, in your words?'), { target: { value: 'rear ended' } })
     fireEvent.change(screen.getByLabelText(/Posted limit/), { target: { value: '35' } })
-    fireEvent.change(screen.getByLabelText('Camera vehicle type'), { target: { value: 'semi' } })
+    await screen.findByRole('option', { name: 'Semi with trailer' })  // the list comes from the backend config
+    fireEvent.change(screen.getByLabelText('Camera vehicle type'), { target: { value: 'semi_trailer' } })
     fireEvent.click(screen.getByRole('button', { name: 'Upload and analyze' }))
 
     const xhr = FakeXHR.last
     expect(xhr.method).toBe('POST')
     expect(xhr.url).toBe('/api/cases')
     expect(Object.fromEntries([...xhr.body!.entries()].filter(([k]) => k !== 'video'))).toEqual({
-      location_type: 'parking_lot', user_vehicle: 'B', description: 'rear ended', posted_limit_mph: '35', vehicle_type: 'semi',
+      location_type: 'parking_lot', user_vehicle: 'B', description: 'rear ended', posted_limit_mph: '35', vehicle_type: 'semi_trailer',
       camera_facing: 'front', camera_car_involved: 'yes',
     })
     expect((xhr.body!.get('video') as File).name).toBe('crash.mp4')

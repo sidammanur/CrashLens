@@ -1,6 +1,7 @@
 import { useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { uploadCase, type UploadFields } from '../api'
 import { ACCEPT, validateFile } from '../lib/upload'
+import { useVehicleTypes } from '../lib/vehicleTypes'
 import type { CaseMeta, UploadResponse } from '../types'
 import { RecentCases } from './RecentCases'
 
@@ -26,7 +27,8 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
   const [dragging, setDragging] = useState(false)
   const [location, setLocation] = useState<CaseMeta['location_type']>('intersection_signal')
   const [vehicle, setVehicle] = useState<'A' | 'B'>('A')
-  const [vehicleType, setVehicleType] = useState<NonNullable<CaseMeta['vehicle_type']>>('car')
+  const [vehicleType, setVehicleType] = useState<string>('compact_sedan')
+  const types = useVehicleTypes()
   const [facing, setFacing] = useState<'front' | 'rear'>('front')
   const [involved, setInvolved] = useState<'yes' | 'no'>('yes')
   const [description, setDescription] = useState('')
@@ -115,13 +117,11 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
           <label className="block space-y-1">
             <span className="text-sm font-medium">What is the vehicle with the camera?</span>
             <select className={field} value={vehicleType} aria-label="Camera vehicle type"
-                    onChange={(e) => setVehicleType(e.target.value as NonNullable<CaseMeta['vehicle_type']>)}>
-              <option value="car">Car</option>
-              <option value="suv_pickup">SUV or pickup</option>
-              <option value="box_truck">Box truck or van</option>
-              <option value="semi">Semi truck (tractor-trailer)</option>
+                    onChange={(e) => setVehicleType(e.target.value)}>
+              {types.length === 0 && <option value="compact_sedan">Compact / sedan</option>}
+              {types.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
-            <span className="block text-xs text-slate-500">Sets how high the camera can be (up to about 4 m in a truck cab).</span>
+            <span className="block text-xs text-slate-500">Sets its size and how high the camera can be (up to about 4 m in a truck cab).</span>
           </label>
           <label className="block space-y-1">
             <span className="text-sm font-medium">Which way does the camera face?</span>

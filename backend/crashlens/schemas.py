@@ -5,11 +5,23 @@ Mirrors frontend/src/types.ts. Change both together.
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
+
+from . import vehicles
 
 Actor = Literal["A", "B"]
+
+
+def _known_vehicle_type(v: str) -> str:
+    if v not in vehicles.ALL_IDS:
+        raise ValueError(f"unknown vehicle type {v!r}; one of {', '.join(vehicles.TYPES)}")
+    return v
+
+
+# A type id from crashlens/vehicle_types.yaml, or a legacy id that maps to one (cases saved before the list existed).
+VehicleTypeId = Annotated[str, AfterValidator(_known_vehicle_type)]
 SignalState = Literal["red", "yellow", "green", "green_arrow", "unknown"]
 
 
@@ -28,7 +40,7 @@ class TrackSample(BaseModel):
 
 class Vehicle(BaseModel):
     id: Actor
-    type: Literal["car", "pickup", "suv", "bus", "truck", "motorcycle"]
+    type: VehicleTypeId
     size: tuple[float, float]  # length, width (m)
     color: str
     track: list[TrackSample]
@@ -113,7 +125,7 @@ class CaseMeta(BaseModel):
     weather: str | None = None
     surface: Literal["dry", "wet"] | None = None
     sample: bool = False
-    vehicle_type: Literal["car", "suv_pickup", "box_truck", "semi"] = "car"  # the camera car: sets its camera-height prior
+    vehicle_type: VehicleTypeId = "compact_sedan"  # the camera vehicle (A): its size and camera-height prior
 
 
 # ---------------------------------------------------------------- verdict (Slice 1)
