@@ -139,6 +139,27 @@ def heading_change(tr: Tracks, actor: Actor) -> tuple[float, float | None]:
     return total, start
 
 
+MIN_LINE_SIGMA_M = 0.3  # lateral sigma floor when judging a footprint against the centre line
+
+
+def footprint_crossed(tr: Tracks, actor: Actor, i0: int, k: int, h0: float) -> bool:
+    """Whether the vehicle started with its centre in its own half (lateral < 0 relative to its approach heading h0,
+    road centre through the origin) and its footprint later reached past the centre line by at least one lateral
+    sigma, judged on usable (measured / short-gap) samples in [i0, k] only."""
+    x, y, h, s = (tr.get(actor, q) for q in ("x", "y", "heading", "sigma"))
+    L, W = tr.v[actor]["size"][:2]
+    lat = -x * math.sin(h0) + y * math.cos(h0)
+    if not lat[i0] < 0:
+        return False
+    use = tr.usable(actor)
+    for i in range(i0, k + 1):
+        d = float(h[i]) - h0
+        reach = float(lat[i]) + abs(math.sin(d)) * L / 2 + abs(math.cos(d)) * W / 2
+        if use[i] and reach >= max(float(s[i]), MIN_LINE_SIGMA_M):
+            return True
+    return False
+
+
 def left_turn(tr: Tracks, actor: Actor, other: Actor, lane_w: float) -> tuple[float, float] | None:
     """(heading change deg, turn start time) if `actor` turned left before the impact, else None.
 
@@ -161,10 +182,10 @@ def left_turn(tr: Tracks, actor: Actor, other: Actor, lane_w: float) -> tuple[fl
     if float(left[-1]) < 0.5 * lane_w:
         return None
     # A left turn across traffic crosses the road's centre line (template coords: the road through the origin
-    # along the vehicle's approach). Drift within its own half of the road is not a turn.
-    lat0 = -x[i0] * math.sin(h0) + y[i0] * math.cos(h0)
-    lat_k = -x[k] * math.sin(h0) + y[k] * math.cos(h0)
-    if not (lat0 < 0 <= lat_k):
+    # along the vehicle's approach). Drift within its own half of the road is not a turn. Crossing means any part
+    # of the footprint (as in the centre-line rule), past the line by at least its lateral sigma (floored like that
+    # rule), on a measured or short-gap sample.
+    if not footprint_crossed(tr, actor, i0, k, h0):
         return None
     start = next((float(t[i0 + j]) for j in range(len(left)) if left[j] > 0.3), t_turn)
     return total, (start if start is not None else float(t[k]))
