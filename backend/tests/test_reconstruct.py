@@ -479,7 +479,7 @@ def test_a_height_near_the_edge_of_the_prior_is_flagged():
     H, cam = _cam_at(3.9)
     semi = rc.solve_camera(H, cam.w, cam.h_px, height_range=rc.CAMERA_HEIGHT["semi"][:2], vehicle="semi")
     assert semi.focal_source == "homography" and semi.height_edge
-    assert any("near the edge" in w for w in semi.warnings)
+    assert any("close to the limit" in w for w in semi.warnings)
 
 
 def test_footprints_far_apart_at_the_confirmed_impact_are_a_reconstruction_failure():
@@ -487,7 +487,7 @@ def test_footprints_far_apart_at_the_confirmed_impact_are_a_reconstruction_failu
     pen, msg = rc.impact_consistency(1.5)
     assert pen == 0.1 and "1.5 m" in msg
     pen, msg = rc.impact_consistency(15.2)
-    assert pen == 0.25 and "reconstruction failure" in msg and "15.2 m" in msg and "closest approach" not in msg
+    assert pen == 0.25 and "positions are wrong" in msg and "15.2 m" in msg and "closest approach" not in msg
 
 
 # ---------------------------------------------------------------- 2.1 coordinate conventions end to end

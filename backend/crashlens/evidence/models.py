@@ -31,7 +31,7 @@ class SignTag(BaseModel):
     @model_validator(mode="after")
     def _limit(self) -> "SignTag":
         if self.sign == "speed_limit" and self.speed_mph is None:
-            raise ValueError("a speed limit sign needs its speed (speed_mph)")
+            raise ValueError("A speed limit sign needs its speed in mph.")
         return self
 
 

@@ -61,7 +61,11 @@ async def _cap_upload_size(request: Request, call_next):  # type: ignore[no-unty
 
 
 def _not_found(case_id: str) -> HTTPException:
-    return HTTPException(status_code=404, detail=f"case not found: {case_id}")
+    return HTTPException(
+        status_code=404,
+        detail=f"There is no case {case_id} on this machine. Pick it from the list of earlier cases, or upload the "
+        "video again.",
+    )
 
 
 @app.get("/health")
@@ -227,7 +231,9 @@ def upload_case(
 def get_status(case_id: str) -> Status:
     st = read_status(_dir(case_id))
     if st is None:
-        raise HTTPException(status_code=404, detail="no pipeline status for this case")
+        raise HTTPException(
+            status_code=404, detail="This case has no progress to show yet. Upload the video again if it never started."
+        )
     return st
 
 
@@ -304,7 +310,11 @@ def confirm_impact(case_id: str, body: ImpactConfirm, background: BackgroundTask
             raise HTTPException(status_code=409, detail="This case is not ready for an impact time right now")
         info = VideoInfo.model_validate(_json_file(d, "video.json", "video analysis"))
         if not math.isfinite(body.t) or not 0 <= body.t <= info.duration_s:
-            raise HTTPException(status_code=422, detail=f"t must be between 0 and {info.duration_s:.2f} s")
+            raise HTTPException(
+                status_code=422,
+                detail=f"The impact time must be between 0 and {info.duration_s:.2f} s. Scrub to the moment of contact "
+                "and set it again.",
+            )
         from .pipeline import layout
 
         rv = body.road_view
@@ -317,7 +327,9 @@ def confirm_impact(case_id: str, body: ImpactConfirm, background: BackgroundTask
         impact.road_view = rv
         write_json_atomic(d / "impact.json", impact.model_dump())
         pipeline_run.clear_derived(d)  # new frames invalidate detections, calibration and results
-        new = write_status(d, "extracting", 0, "Extracting frames at 10 fps")  # visible before the task starts
+        new = write_status(
+            d, "extracting", 0, "Preparing the frames around the crash"
+        )  # visible before the task starts
     background.add_task(jobs.run, pipeline_run.extract_and_detect, d)
     return new
 
@@ -492,7 +504,7 @@ def post_calibration(case_id: str, body: CalibrationRequest, background: Backgro
         pipeline_run.clear_derived(d, keep_detections=True)
         (d / "type_change.json").unlink(missing_ok=True)  # a new analysis: an earlier before/after no longer applies
         write_json_atomic(d / "calibration.json", calib.model_dump())
-        new = write_status(d, "reconstructing", 0, "Calibrating the road plane")
+        new = write_status(d, "reconstructing", 0, "Measuring the road")
     background.add_task(jobs.run, pipeline_run.reconstruct_and_judge, d)
     return new
 
@@ -714,7 +726,10 @@ def put_crash_time(case_id: str, body: _CrashTime) -> dict:
     except ev_storage.EvidenceRejected as e:
         raise _ev_error(e) from None
     except ValueError:
-        raise HTTPException(status_code=422, detail="crash_time must be an ISO date and time") from None
+        raise HTTPException(
+            status_code=422,
+            detail="The crash time isn't a valid date and time. Enter it again, for example 2026-11-20 08:15.",
+        ) from None
     return {"crash_time": ev_storage.crash_time(d)}
 
 
