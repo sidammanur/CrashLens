@@ -169,8 +169,10 @@ def realistic_points(case_dir: Path, n: int, hood_row, size) -> tuple[list | Non
             low.append((f, k))
         else:
             reasons.append(f.reason)
-    ranked = sorted(found, key=lambda fk: (-fk[0].snapped, -sum(fk[0].dashed), -min(fk[0].support_px), fk[1]))
-    ranked += sorted(low, key=lambda fk: (-fk[0].snapped, -min(fk[0].support_px), fk[1]))
+    ranked = sorted(
+        found, key=lambda fk: (-fk[0].straddles, -fk[0].snapped, -sum(fk[0].dashed), -min(fk[0].support_px), fk[1])
+    )
+    ranked += sorted(low, key=lambda fk: (-fk[0].straddles, -fk[0].snapped, -min(fk[0].support_px), fk[1]))
     for f, k in ranked:  # the first the app accepts without a camera-height warning
         try:
             cal = realworld.realistic_calibration(f.points, size, lens_hfov(size))
@@ -179,7 +181,8 @@ def realistic_points(case_dir: Path, n: int, hood_row, size) -> tuple[list | Non
             continue
         why = app_rejects(cal, case_dir, k, size)
         if why is None:
-            how = {"source": "automatic", "frame": k, "snapped": f.snapped, "dashed": list(f.dashed)}
+            how = {"source": "automatic", "frame": k, "snapped": f.snapped, "dashed": list(f.dashed),
+                   "straddles": f.straddles}  # fmt: skip
             if f.low_confidence:
                 how |= {"low_confidence": True, "why": f.reason}
             return f.points, how
