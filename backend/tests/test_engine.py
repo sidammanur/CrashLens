@@ -83,7 +83,7 @@ def test_single_sided_split_has_degenerate_range():
 
 def test_other_actor_condition_and_any_group():
     facts = [
-        fact("I", "B", "impact", {"impact_type": "rear_end"}),
+        fact("I", "B", "impact", {"impact_type": "rear_end", "follower_certain": True}),
         fact("G", "B", "following_time_gap", {"gap_s": 1.2}),
     ]
     res = evaluate(facts, RULES, "A")

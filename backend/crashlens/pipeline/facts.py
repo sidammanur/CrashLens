@@ -661,10 +661,18 @@ def extract(
     kp = int(np.argmin(np.abs(tr.t - max(0.0, t_imp - 1.0))))
     same_dir = abs((hb[kp] - ha[kp] + math.pi) % (2 * math.pi) - math.pi) < math.radians(20)
     impact_actor: Actor = "A"
+    follower_certain = False
     if same_dir:
         ax_, ay_ = tr.get("A", "x")[kp], tr.get("A", "y")[kp]
         bx_, by_ = tr.get("B", "x")[kp], tr.get("B", "y")[kp]
-        ahead_b = (bx_ - ax_) * math.cos(ha[kp]) + (by_ - ay_) * math.sin(ha[kp]) > 0
+        d_ahead = (bx_ - ax_) * math.cos(ha[kp]) + (by_ - ay_) * math.sin(ha[kp])
+        ahead_b = d_ahead > 0
+        # Who is following is only firm if the cars' order holds by 2 sigma of the measured along-road error
+        # (crashlens/fault/error_model.py), on measured samples; otherwise no rule may charge either as the follower.
+        use_a, use_b = tr.usable("A"), tr.usable("B")
+        follower_certain = bool(
+            use_a[kp] and use_b[kp] and abs(d_ahead) > 2 * em.along_sigma(_range(tr, "B", float(tr.t[kp])))
+        )
         follower: Actor = "A" if ahead_b else "B"
         lead = other[follower]
         impact_actor = follower  # rules read the impact type off the driver they charge
@@ -676,7 +684,16 @@ def extract(
             + (ly - fy) * math.sin(fh)
             - (tr.v[follower]["size"][0] + tr.v[lead]["size"][0]) / 2
         )
-        if fv > 1.0:
+        # Following applies only with both cars confidently in the same lane: their across-road offset (in the
+        # follower's frame) is under half a lane by 2 sigma of the measured across-road error, on measured samples.
+        kg = int(np.argmin(np.abs(tr.t - tg)))
+        lat_off = -(lx - fx) * math.sin(fh) + (ly - fy) * math.cos(fh)
+        lw_g = float(scene["road"]["lane_width_m"])
+        same_lane = (
+            bool(tr.usable(follower)[kg] and tr.usable(lead)[kg])
+            and abs(lat_off) + 2 * em.lat_sigma(_range(tr, "B", tg)) < lw_g / 2
+        )
+        if fv > 1.0 and same_lane:
             facts.append(
                 Fact(
                     id=nid(),
@@ -873,7 +890,12 @@ def extract(
             actor=impact_actor,
             type="impact",
             t=round(t_imp, 2),
-            value={"impact_type": imp["type"], "contact": imp["contact"], "closing_speed_ms": imp["closing_speed"]},
+            value={
+                "impact_type": imp["type"],
+                "contact": imp["contact"],
+                "closing_speed_ms": imp["closing_speed"],
+                **({"follower_certain": follower_certain} if same_dir else {}),
+            },
             confidence=round(min(0.95, base + 0.05), 2),
             evidence={**tr.span(t_imp - 0.2, t_imp + 0.2), "method": "first overlap of the two footprints"},
         )
