@@ -158,6 +158,30 @@
  ],
  "frontend": [
   {
+   "name": "@fontsource/ibm-plex-mono",
+   "range": "5.3.2",
+   "version": "5.3.2",
+   "license": "OFL-1.1",
+   "url": "https://fontsource.org/fonts/ibm-plex-mono",
+   "purpose": "The IBM Plex Mono typeface (numbers and hashes), bundled."
+  },
+  {
+   "name": "@fontsource/ibm-plex-sans",
+   "range": "5.3.1",
+   "version": "5.3.1",
+   "license": "OFL-1.1",
+   "url": "https://fontsource.org/fonts/ibm-plex-sans",
+   "purpose": "The IBM Plex Sans typeface, bundled so the app loads no outside fonts."
+  },
+  {
+   "name": "@fontsource/ibm-plex-serif",
+   "range": "5.3.1",
+   "version": "5.3.1",
+   "license": "OFL-1.1",
+   "url": "https://fontsource.org/fonts/ibm-plex-serif",
+   "purpose": "The IBM Plex Serif typeface (headings), bundled."
+  },
+  {
    "name": "@react-three/drei",
    "range": "^10.0.7",
    "version": "10.0.7",
@@ -608,6 +632,21 @@
    "name": "@babel/runtime",
    "version": "7.29.15",
    "license": "MIT"
+  },
+  {
+   "name": "@fontsource/ibm-plex-mono",
+   "version": "5.3.2",
+   "license": "OFL-1.1"
+  },
+  {
+   "name": "@fontsource/ibm-plex-sans",
+   "version": "5.3.1",
+   "license": "OFL-1.1"
+  },
+  {
+   "name": "@fontsource/ibm-plex-serif",
+   "version": "5.3.1",
+   "license": "OFL-1.1"
   },
   {
    "name": "@mediapipe/tasks-vision",

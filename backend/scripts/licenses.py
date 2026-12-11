@@ -57,6 +57,9 @@ PURPOSE = {
     "@react-three/fiber": "Connects the 3D replay to the user interface.",
     "@react-three/drei": "Ready-made 3D helpers: camera controls, labels, model loading.",
     "zustand": "Keeps the replay's time and play/pause in step across the screen.",
+    "@fontsource/ibm-plex-sans": "The IBM Plex Sans typeface, bundled so the app loads no outside fonts.",
+    "@fontsource/ibm-plex-serif": "The IBM Plex Serif typeface (headings), bundled.",
+    "@fontsource/ibm-plex-mono": "The IBM Plex Mono typeface (numbers and hashes), bundled.",
 }
 
 

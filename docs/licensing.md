@@ -19,7 +19,7 @@ installed package's metadata), and the official pages linked below.
 | imageio-ffmpeg 0.8.2 (dev only) | BSD-2-Clause; the FFmpeg binary it bundles has its own (LGPL or GPL) licence | dev tool, not shipped | `make eval-real` only |
 | Every other runtime library (79 Python and 62 JavaScript packages in all) | MIT, BSD, Apache-2.0, ISC, PSF, Zlib, CC0, public domain | permissive | see the Credits page |
 | Kenney Car Kit models | CC0 1.0 | public domain | 3D replay |
-| IBM Plex fonts | SIL OFL 1.1 | permissive for fonts | loaded from Google Fonts, not bundled |
+| IBM Plex fonts (Fontsource packages) | SIL OFL 1.1 | permissive for fonts | bundled with the app; licence texts in `frontend/public/fonts/` |
 | KITTI (raw + tracking) | CC BY-NC-SA 3.0 | **non-commercial, share-alike** | evaluation only, never redistributed |
 | Texas statutes, TxDOT CR-3 code sheet / CR-100 | public government documents | n/a | rule citations, form field names |
 | Apple Vision framework | macOS platform API (Apple's terms) | n/a | on-device text recognition, macOS |
@@ -99,6 +99,7 @@ installs it is covered by section 13 either way. Cleanest when paired with a per
 
 ## One related privacy note
 
-The app's fonts load from Google Fonts. Opening the app therefore makes a request to Google, which sees the
-visitor's IP address, even though case data never leaves the computer. Bundling the IBM Plex files (allowed by the
-OFL; the licence text would then ship with them) would remove that request. Not changed in this round.
+Until 2026-12-11 the fonts loaded from Google Fonts, so opening the app contacted Google. They are now bundled
+(Fontsource packages, OFL licence texts shipped in `frontend/public/fonts/`), and
+`frontend/src/privacy/noExternalRequests.test.tsx` checks that the page, the styles and the code load nothing from
+another origin and that opening a case only calls the app's own API.
