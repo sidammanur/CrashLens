@@ -286,6 +286,9 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
     pts, w, length = clicks(truth, frames["clip_start_s"], rng, noise)
     r = client.post(f"/cases/{case}/calibration", json={"points": pts, "width_m": w, "length_m": length, "other": None,
                           "left_line": meta.get("left_line", "unknown")})  # fmt: skip
+    if r.status_code == 422:
+        return {"sample": name, "expect": meta["expect"], "outcome": None,
+                "status": {"stage": "failed", "message": f"calibration refused: {r.text[:300]}"}}  # fmt: skip
     r.raise_for_status()
     st = client.get(f"/cases/{case}/status").json()
     out: dict = {
