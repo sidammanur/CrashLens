@@ -19,6 +19,10 @@ describe('factSentence', () => {
     expect(factSentence(fact('could_avoid', { could_avoid: false, stop_distance_m: 51.5, gap_m: 47.6, speed_mph: 41 })))
       .toBe("Driver A couldn't have stopped in time: stopping from 41 mph takes about 52 m, and the gap was 48 m.")
   })
+  it('leaves out a number the fact does not carry instead of printing undefined', () => {
+    const s = factSentence(fact('could_avoid', { could_avoid: false, stop_distance_m: 51.5, gap_m: 47.6 }))
+    expect(s).toBe("Driver A couldn't have stopped in time: stopping takes about 52 m, and the gap was 48 m.")
+  })
   it('never shows a field name, even for a fact type it does not know', () => {
     const s = factSentence(fact('new_kind_of_fact', { some_field: 'a_value', other_number: 3 }))
     expect(s).not.toMatch(/[a-z]+_[a-z]+/)

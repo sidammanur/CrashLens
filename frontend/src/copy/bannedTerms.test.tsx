@@ -60,6 +60,7 @@ const verdict = {
     fact('F1', 'A', 'speed_over_limit', { speed_mph: 41, limit_mph: 35, over_mph: 6 }),
     fact('F2', 'B', 'turning_left', { heading_change_deg: 74 }),
     fact('F3', 'B', 'oncoming_ttc_s', { ttc_s: 2.6, other: 'A', distance_m: 30 }),
+    fact('F7', 'B', 'could_avoid', { could_avoid: true, stop_distance_m: 20.1, gap_m: 25 }),
     fact('F4', 'A', 'could_avoid', { could_avoid: false, stop_distance_m: 248.3, gap_m: 28.9, speed_mph: 109.6,
       stop_distance_range_m: { 0: 248.3, 1: 277.4 }, vehicle_type: 'compact_sedan', within_braking_uncertainty: false }),
     fact('F5', 'A', 'impact', { impact_type: 'head_on', contact: { A: 'front', B: 'front' }, closing_speed_ms: 67.46 }),
@@ -135,6 +136,7 @@ describe('plain language on every screen', () => {
     expect(text).toContain("Driver A's light on entry was green; this rule needs red.")
     expect(text).toContain('within its own margin of error')
     expect(document.querySelector('[data-technical-details]')?.textContent).toMatch(/F1.*speed_over_limit/)
+    expect(text).not.toMatch(/\bundefined\b|\bNaN\b|\[object /)
     expect(bannedIn(text)).toEqual([])
   })
 
