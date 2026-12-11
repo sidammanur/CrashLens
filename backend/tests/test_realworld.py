@@ -122,3 +122,36 @@ def test_realistic_calibration_follows_the_app_defaults():
     assert cal.width_m == realworld.APP_LANE_WIDTH_M == 3.66 and cal.hfov_deg == realworld.APP_HFOV_DEG == 110.0
     assert cal.length_m == pytest.approx(rc.length_from_lens(pts, 3.66, 1242, 375, 110.0), rel=1e-9)
     assert cal.oracle is None
+
+
+def _road_with(left: str, right: str) -> np.ndarray:
+    """Rendered road with the ego lane's left and right boundary drawn as dashed paint, solid paint, or a curb (a
+    bright kerbstone surface beyond the line: a step, not a stripe)."""
+    tex = (texture() * 0.5).astype(np.uint8)
+    for x, kind in ((-1.75, left), (1.75, right)):
+        c = int((x - TEX_X[0]) * PX_PER_M)
+        if kind == "curb":
+            side = slice(0, c) if x < 0 else slice(c, tex.shape[1])
+            tex[:, side] = 200
+            continue
+        for r0 in range(0, tex.shape[0], 12 * PX_PER_M if kind == "dashed" else tex.shape[0]):
+            r1 = r0 + (3 * PX_PER_M if kind == "dashed" else tex.shape[0])
+            cv2.rectangle(tex, (c - 2, r0), (c + 2, min(r1, tex.shape[0] - 1)), (235, 235, 235), -1)
+    return tex
+
+
+def _view(tex) -> np.ndarray:
+    cam = Cam(width=1242, height=375, hfov=81.0, h=1.65, pitch_deg=0.5)
+    return cv2.cvtColor(cam.render((0.0, 0.0, math.pi / 2), tex), cv2.COLOR_BGR2GRAY)
+
+
+def test_lanefind_notices_dashes():
+    found = lanefind.propose(_view(_road_with("dashed", "solid")))
+    assert found.ok and found.dashed == (True, False)
+
+
+def test_lanefind_never_calls_a_curb_paint_and_offers_it_as_low_confidence():
+    found = lanefind.propose(_view(_road_with("solid", "curb")))
+    assert not found.ok and found.low_confidence
+    assert "curb" in found.reason or "edge" in found.reason
+    assert len(found.points) == 4  # the geometric pair, for the low-confidence path

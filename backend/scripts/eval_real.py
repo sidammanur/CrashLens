@@ -34,6 +34,7 @@ import numpy as np
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
+from crashlens import lens  # noqa: E402
 from crashlens.evaluation import av2, degrade, lanefind, provenance, realworld  # noqa: E402
 from crashlens.evaluation import kitti_tracking as kt  # noqa: E402
 from crashlens.schemas import Detections  # noqa: E402
@@ -44,6 +45,13 @@ CACHE = BACKEND / "data" / "eval_cache"
 VARIANTS = ("clean", "h264_heavy", "scale_0.67", "scale_0.44", "barrel", "fps_half", "motion_blur")
 LANE_RANGE_M = 40.0
 STRAIGHT_DEG = 3.0  # camera-car heading change over +-1 s below which a stretch counts as straight
+LENS = {"mode": "camera_type", "camera_type": "other"}  # set from --lens: "camera_type" (the app now) or "app110"
+
+
+def lens_hfov(size) -> float:
+    """The lens angle the realistic calibration assumes: the camera type's prior (KITTI's and Argoverse 2's cameras
+    are "other"), or the app's old fixed 110 degrees for the before/after comparison."""
+    return realworld.APP_HFOV_DEG if LENS["mode"] == "app110" else lens.hfov_for(LENS["camera_type"], *size)
 
 
 # ------------------------------------------------------------------ datasets
@@ -147,7 +155,9 @@ def app_rejects(cal: realworld.Calibration, case_dir: Path, k: int, size) -> str
 
 
 def realistic_points(case_dir: Path, n: int, hood_row, size) -> tuple[list | None, dict]:
-    reasons, found = [], []
+    """Corners a user would place: a painted pair if any frame has one (most corners on paint, then dashes, then the
+    most visible line); else the low-confidence path (a curb or road edge on one side), labelled as such."""
+    reasons, found, low = [], [], []
     for k in range(0, n, 20):  # one try every 2 s
         g = realworld.first_gray(case_dir, k)
         if g is None:
@@ -155,18 +165,24 @@ def realistic_points(case_dir: Path, n: int, hood_row, size) -> tuple[list | Non
         f = lanefind.propose(g, hood_row)
         if f.ok:
             found.append((f, k))
+        elif f.low_confidence:
+            low.append((f, k))
         else:
             reasons.append(f.reason)
-    # Most corners on paint first, then most paint; the first the app accepts without a height warning is used.
-    for f, k in sorted(found, key=lambda fk: (-fk[0].snapped, -min(fk[0].support_px), fk[1])):
+    ranked = sorted(found, key=lambda fk: (-fk[0].snapped, -sum(fk[0].dashed), -min(fk[0].support_px), fk[1]))
+    ranked += sorted(low, key=lambda fk: (-fk[0].snapped, -min(fk[0].support_px), fk[1]))
+    for f, k in ranked:  # the first the app accepts without a camera-height warning
         try:
-            cal = realworld.realistic_calibration(f.points, size)
+            cal = realworld.realistic_calibration(f.points, size, lens_hfov(size))
         except Exception as e:  # noqa: BLE001 - the app refuses these corners
             reasons.append(f"calibration refused: {e}")
             continue
         why = app_rejects(cal, case_dir, k, size)
         if why is None:
-            return f.points, {"source": "automatic", "frame": k, "snapped": f.snapped}
+            how = {"source": "automatic", "frame": k, "snapped": f.snapped, "dashed": list(f.dashed)}
+            if f.low_confidence:
+                how |= {"low_confidence": True, "why": f.reason}
+            return f.points, how
         reasons.append(f"the app would warn: {why}")
     common = max(set(reasons), key=reasons.count) if reasons else "no frames"
     return None, {"source": "automatic", "failed": True, "tries": len(reasons), "most_common_reason": common}
@@ -317,9 +333,11 @@ def run(items: list[Item], variants: list[str], label: str, dataset_meta: dict, 
                 pts = None if pts0 is None else transform_points(pts0, kind, (w, h), item.size)
                 how = dict(how0) | {"from": "clean corners, mapped into this variant"}
             mode = "manual" if calibration == "manual" else "realistic"
+            if how.get("low_confidence"):
+                mode = "realistic_lowconf"  # scored separately: the corners rest on a curb or road edge
             if pts is not None:
                 try:
-                    cal = realworld.realistic_calibration(pts, (w, h))
+                    cal = realworld.realistic_calibration(pts, (w, h), lens_hfov((w, h)))
                     cal.mode = mode
                     cals.append((cal, case, info, dets, how))
                 except Exception as e:  # noqa: BLE001 - the app would refuse these corners too
@@ -380,7 +398,7 @@ def method_meta(variants: list[str]) -> dict:
         "variants": variants,
         "oracle_rectangle_m": realworld.ORACLE_RECT,
         "app_lane_width_m": realworld.APP_LANE_WIDTH_M,
-        "app_hfov_deg": realworld.APP_HFOV_DEG,
+        "lens": dict(LENS),
         "lane_width_truth_m": realworld.LANE_W_TRUTH,
         "speed_warmup_frames": realworld.SPEED_WARMUP,
         "match_iou": 0.5,
@@ -487,11 +505,14 @@ def main() -> None:
     ap.add_argument("--variants", help=f"comma-separated subset of {','.join(VARIANTS)}")
     ap.add_argument("--calibration", choices=["auto", "manual"], default="auto",
                     help="auto: corners found in the picture; manual: validation/kitti_clicks.json only")  # fmt: skip
+    ap.add_argument("--lens", choices=["camera_type", "app110"], default="camera_type",
+                    help="camera_type: the camera-type prior ('other' here); app110: the old fixed lens")  # fmt: skip
     ap.add_argument("--resummarize", type=Path, help="summarise an earlier run's pairs.json for --split instead")
     a = ap.parse_args()
+    LENS["mode"] = a.lens
     variants = a.variants.split(",") if a.variants else list(VARIANTS)
     clicks = json.loads(CLICKS.read_text())["sequences"] if CLICKS.is_file() else {}
-    suffix = "" if a.calibration == "auto" else "_manual"
+    suffix = ("" if a.calibration == "auto" else "_manual") + ("_app110" if a.lens == "app110" else "")
     if a.dataset == "av2":
         root = a.root or BACKEND / "data" / "av2" / "val"
         if not (root / "logs.txt").is_file():
