@@ -86,3 +86,23 @@ def test_bias_moves_b_in_a_frame_and_scales_speeds():
     # After the impact nothing is perturbed (that part of the track is the post-impact model).
     late = out["vehicles"][1]["track"][-1]
     assert late["y"] == 25.0 and late["speed"] == 5.0
+
+
+def test_smooth_model_varies_the_bias_continuously_with_distance_and_the_harsh_one_jumps_at_band_edges():
+    """Owner: the smooth model's bias varies smoothly with distance (interpolated between band centres); the
+    band-jumping model stays as the harsh stress test."""
+    m = _bias_only_model()
+    for b, lat in zip(m["position"], (0.0, 2.0, 2.0, 2.0)):
+        b["lat_bias"] = {"s": lat}
+        b["long_bias"] = {"s": 0.0}
+    sc = _scene()
+    ta, tb = sc["vehicles"][0]["track"], sc["vehicles"][1]["track"]
+    sc["vehicles"][1]["track"] = [dict(p, y=a["y"] + r) for p, a, r in zip(tb[:2], ta[:2], (9.9, 10.1))]
+    rng = np.random.default_rng(0)
+
+    def shifts(smooth: bool) -> list[float]:  # A heads north, so its right is +x: a lateral bias moves B along x
+        return [q["x"] for q in noise.perturb(sc, m, 1.0, rng, smooth=smooth)["vehicles"][1]["track"]]
+
+    harsh, smooth = shifts(False), shifts(True)
+    assert harsh == pytest.approx([0.0, 2.0])  # jumps at 10 m
+    assert smooth == pytest.approx([0.98, 1.02])  # between the 5 m (0) and 15 m (2) centres
