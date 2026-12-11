@@ -4,7 +4,9 @@ Run from backend/: PYTHONPATH=. .venv/bin/python scripts/microbench/yolo_device.
 Used for the predictions in docs/perf-notes.md (committed as run; machine: see the bench results of the same day).
 """
 
-import time, statistics, cv2, sys
+import time
+import statistics
+import cv2
 from ultralytics import YOLO
 
 img = None

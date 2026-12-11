@@ -3,7 +3,6 @@
 Run from backend/: PYTHONPATH=. .venv/bin/python scripts/microbench/projection_and_ego_scale.py
 """
 
-import dataclasses
 import json
 import sys
 import time
@@ -60,5 +59,6 @@ for s in (1.0, 0.5):
         r = [rc.ego_window_features(w_, c, roi) for w_ in wins]
         ts.append(time.perf_counter() - t)
     print(
-        f"scale {s}: {1000 * min(ts) / len(wins):.1f} ms per 0.2 s window; windows accepted {sum(x.ok for x in r)}/{len(wins)}"
+        f"scale {s}: {1000 * min(ts) / len(wins):.1f} ms per 0.2 s window; windows accepted "
+        f"{sum(x.ok for x in r)}/{len(wins)}"
     )

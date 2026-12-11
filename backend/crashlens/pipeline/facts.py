@@ -297,12 +297,15 @@ def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: fl
         )
         exceptions = {
             "passing (§ 545.051(a)(1), § 545.053)": "not assessed: only the two vehicles involved are reconstructed",
-            "obstruction (§ 545.051(a)(2))": "not assessed: only the two vehicles involved are reconstructed; the statute "
+            "obstruction (§ 545.051(a)(2))": "not assessed: only the two vehicles involved are reconstructed; the "
+            "statute "
             "still requires yielding to a vehicle that is an immediate hazard",
-            "left turn into an alley, private road or driveway (§ 545.051(c)(3))": "possible: the vehicle turned left before the impact"
+            "left turn into an alley, private road or driveway (§ 545.051(c)(3))": "possible: the vehicle turned "
+            "left before the impact"
             if turned_left
             else "excluded: no left turn",
-            "three marked lanes or one-way roadway (§ 545.051(a)(3)-(4))": "excluded: the user marked a centre line between opposing traffic",
+            "three marked lanes or one-way roadway (§ 545.051(a)(3)-(4))": "excluded: the user marked a centre line "
+            "between opposing traffic",
         }
         ts = [i for i in np.nonzero(win)[0][:: max(1, int(round(0.5 / dt)))]]
         out.append(
@@ -414,7 +417,7 @@ def extract(
     nid = _Ids()
     facts: list[Fact] = []
     base = float(report.get("confidence", 0.8))
-    t_imp, k = tr.t_imp, tr.k_imp
+    t_imp = tr.t_imp
     off = float(scene["road"].get("stop_line_offset_m", 7.5))
     template = scene["road"]["template"]
     other: dict[Actor, Actor] = {"A": "B", "B": "A"}
@@ -551,7 +554,8 @@ def extract(
                     confidence=track_confidence(tr, actor, t_turn, t_imp, base),
                     evidence={
                         **tr.span(t_turn, t_imp),
-                        "method": "turned left across the oncoming lane before impact (heading change and leftward drift)",
+                        "method": "turned left across the oncoming lane before impact (heading change and leftward "
+                        "drift)",
                     },
                 )
             )

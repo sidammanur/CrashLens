@@ -1,4 +1,5 @@
-"""Speed-error metrics and the results table (MAE in mph, median % error, worst clip with reason), split by conditions."""
+"""Speed-error metrics and the results table (MAE in mph, median % error, worst clip with reason), split by
+conditions."""
 
 from __future__ import annotations
 
@@ -80,7 +81,8 @@ def markdown_table(title: str, header: dict, rows: list[dict], summary: dict) ->
     for r in rows:
         cond = ", ".join(f"{k}={r.get('conditions', {}).get(k, 'unknown')}" for k in CONDITION_KEYS)
         lines.append(
-            f"| {r['clip']} | {cond} | {r.get('n', 0)} | {_fmt(r.get('mae_mph'))} | {_fmt(r.get('median_pct'), ' %')} | "
+            f"| {r['clip']} | {cond} | {r.get('n', 0)} | {_fmt(r.get('mae_mph'))} | "
+            f"{_fmt(r.get('median_pct'), ' %')} | "
             f"{_fmt(r.get('max_abs_mph'))} | {r.get('reason') or ''} |"
         )
     lines += [

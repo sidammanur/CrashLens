@@ -4,7 +4,9 @@ Run from backend/: PYTHONPATH=. .venv/bin/python scripts/microbench/yolo_batch.p
 Used for the predictions in docs/perf-notes.md (committed as run; machine: see the bench results of the same day).
 """
 
-import time, statistics, cv2
+import time
+import statistics
+import cv2
 from ultralytics import YOLO
 
 cap = cv2.VideoCapture("../samples/left-turn/dashcam.mp4")

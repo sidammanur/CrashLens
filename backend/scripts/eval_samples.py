@@ -214,7 +214,8 @@ def write_synthetic_results(results: list[dict], header: dict, tag: str) -> Path
         + "".join(f"| {r['clip']} | {r['outcome']} | {r['split']} |\n" for r in rows)
     )
     md += (
-        "\n## Other-vehicle position error vs distance\n\n| Distance | Samples | Median (m) | p90 (m) |\n|---|---|---|---|\n"
+        "\n## Other-vehicle position error vs distance\n\n| Distance | Samples | Median (m) | p90 (m) "
+        "|\n|---|---|---|---|\n"
         + "".join(f"| {k} | {v['n']} | {v['median_m']} | {v['p90_m']} |\n" for k, v in by_dist.items())
     )
     ft = provenance.flags_tag(header["perf_flags"])

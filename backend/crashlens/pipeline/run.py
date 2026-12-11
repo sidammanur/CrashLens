@@ -193,10 +193,13 @@ def reconstruct_and_judge(case_dir: Path) -> None:
             rep["warnings"] = [
                 *rep["warnings"],
                 (
-                    f"Scale calibrated from overlay speed: distances along the road were multiplied by {scale:.2f} so the "
-                    "camera car's speed matches the dashcam's own speed display. The overlay is calibration here, not a check."
+                    f"Scale calibrated from overlay speed: distances along the road were multiplied by {scale:.2f} "
+                    "so the "
+                    "camera car's speed matches the dashcam's own speed display. The overlay is calibration here, "
+                    "not a check."
                     if scale is not None
-                    else "Scale from overlay speed was requested but not applied: fewer than 3 overlay readings, or the factor "
+                    else "Scale from overlay speed was requested but not applied: fewer than 3 overlay readings, or "
+                    "the factor "
                     "needed was outside 0.5-2 (then something other than the rectangle's length is wrong)."
                 ),
             ]
@@ -225,8 +228,8 @@ def reconstruct_and_judge(case_dir: Path) -> None:
 
 
 def read_overlay(case_dir: Path, manifest: FramesManifest, sha: str) -> dict:
-    """OCR the burned-in overlay (own speed, posted limit) on full analysis frames every 0.5 s; cached in overlay.json."""
-    import cv2
+    """OCR the burned-in overlay (own speed, posted limit) on full analysis frames every 0.5 s; cached in
+    overlay.json."""
 
     from . import overlay
 

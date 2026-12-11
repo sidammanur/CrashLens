@@ -111,7 +111,8 @@ def check() -> tuple[list[str], list[str]]:
     free = parse_free_pct(_sh("memory_pressure", "-Q"))
     swap = parse_swap_used_mb(_sh("sysctl", "-n", "vm.swapusage"))
     lines.append(
-        f"memory:       {free if free is not None else 'n/a'} % free · swap used {swap if swap is not None else 'n/a'} MB"
+        f"memory:       {free if free is not None else 'n/a'} % free · swap used "
+        f"{swap if swap is not None else 'n/a'} MB"
     )
     if free is not None and free < MIN_FREE_PCT:
         warn.append(f"only {free} % memory free (want ≥ {MIN_FREE_PCT} %)")

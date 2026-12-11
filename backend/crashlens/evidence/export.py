@@ -125,7 +125,8 @@ def build(case_dir: Path, meta: dict, verdict: dict, include_personal: bool) -> 
     md = [
         f"# CrashLens case {report['case_id']}",
         "",
-        f"Personal data: {report['personal_data']}. Photos: {'included without EXIF/GPS' if include_personal else 'not included'}.",
+        f"Personal data: {report['personal_data']}. Photos: "
+        f"{'included without EXIF/GPS' if include_personal else 'not included'}.",
         "",
         "## Evidence",
         "",

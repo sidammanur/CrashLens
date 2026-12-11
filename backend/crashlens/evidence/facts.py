@@ -129,7 +129,8 @@ def build(items: list[dict], video: list[Fact], rules: list[Rule], meta: CaseMet
                                     "code": code,
                                     "kind": kind,
                                     "unit": u["unit"],
-                                    "detail": f"officer's {'contributing' if kind == 'officer_factor' else 'may have contributed'} "
+                                    "detail": "officer's "
+                                    f"{'contributing' if kind == 'officer_factor' else 'may have contributed'} "
                                     f"factor {code} for unit {u['unit']}: {cr3.FACTORS[code]}",
                                 },
                                 conf,
@@ -226,7 +227,8 @@ def _sign(out: EvidenceFacts, item: dict, tag: dict, video: list[Fact], tr, add)
                 {
                     **rec,
                     "evidence_value": f"posted limit {limit:.0f} mph",
-                    "video_value": f"limit {measured.value['limit_mph']:.0f} mph ({measured.value.get('limit_source')})",
+                    "video_value": f"limit {measured.value['limit_mph']:.0f} mph "
+                    f"({measured.value.get('limit_source')})",
                     "video_fact": measured.id,
                 }
             )

@@ -133,12 +133,15 @@ def main() -> None:
     md = [
         "# Own speed vs dashcam GPS overlay",
         "",
-        f"- git `{header['git_sha']}` · {header['created_at']} · not KITTI: ground truth = the speed each camera printed "
+        f"- git `{header['git_sha']}` · {header['created_at']} · not KITTI: ground truth = the speed each camera "
+        "printed "
         "on its video, read by on-device OCR (lags GPS by ~0.5-1 s, 1 mph steps)",
-        f"- **{summary['clips']} clips: mean absolute error {summary['mae_mph']} mph, median {summary['median_pct']} %, "
+        f"- **{summary['clips']} clips: mean absolute error {summary['mae_mph']} mph, median {summary['median_pct']} "
+        "%, "
         f"worst clip {summary['worst_pct']} %**; {summary['excluded']} excluded (below)",
         "",
-        "| Clip (SHA-256 prefix) | Readings | Overlay median (mph) | Reconstructed median (mph) | MAE (mph) | Median % | Bias (mph) |",
+        "| Clip (SHA-256 prefix) | Readings | Overlay median (mph) | Reconstructed median (mph) | MAE (mph) | Median "
+        "% | Bias (mph) |",
         "|---|---|---|---|---|---|---|",
         *[
             f"| {r['clip']} | {r['overlay_readings']} | {r['overlay_mph_median']} | {r['reconstructed_mph_median']} | "

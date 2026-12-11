@@ -16,7 +16,8 @@ records, without changing pipeline code:
 While running, a run that exceeds 2x the median of the earlier runs of the same clip (--stall-s before there is one)
 prints "STALL?" with the PID, so `sudo py-spy dump --pid <pid>` can be taken during it. The summary flags a run as a
 stall if it took more than 2x the median of its clip, the same rule as bench-rr; with --procs it also reports
-which background processes were active, the thermal-pressure level and Low Power Mode at each stall. scripts/diagnose_stall.sh (make diagnose-stall) does all of this, plus `py-spy record --idle`.
+which background processes were active, the thermal-pressure level and Low Power Mode at each stall.
+scripts/diagnose_stall.sh (make diagnose-stall) does all of this, plus `py-spy record --idle`.
 py-spy needs root on macOS; the in-process sampler here is the no-sudo fallback.
 """
 
@@ -173,7 +174,8 @@ def _summary_one(raw: dict) -> dict:
         "command": raw.get("command"),
         "runs": len(runs),
         "clips": sorted(clip_med),
-        "stall_rule": f"run > {STALL_FACTOR:g}x the median of its clip ({', '.join(f'{c} {m:.2f} s' for c, m in sorted(clip_med.items()))})",
+        "stall_rule": f"run > {STALL_FACTOR:g}x the median of its clip "
+        f"({', '.join(f'{c} {m:.2f} s' for c, m in sorted(clip_med.items()))})",
         "total_s": {"min": round(min(tot), 2), "median": round(med, 2), "max": round(max(tot), 2)},
         "reconstruct_s": {
             "min": round(min(rec), 2),
@@ -245,8 +247,10 @@ def summarize(paths: list[Path], notes: list[str], procs: list[Path] | None = No
     md = [
         "# Stall diagnosis",
         "",
-        f"- git `{header['git_sha']}`{' (dirty tree)' if header.get('dirty') else ''} · {header['created_at']} · `{header['command']}`",
-        f"- machine: {m.get('chip')} ({m.get('cpu_cores_performance')}P+{m.get('cpu_cores_efficiency')}E CPU, {m.get('ram_gb')} GB, "
+        f"- git `{header['git_sha']}`{' (dirty tree)' if header.get('dirty') else ''} · {header['created_at']} · "
+        f"`{header['command']}`",
+        f"- machine: {m.get('chip')} ({m.get('cpu_cores_performance')}P+{m.get('cpu_cores_efficiency')}E CPU, "
+        f"{m.get('ram_gb')} GB, "
         f"{m.get('power')}) · {m.get('os')}",
         *[f"- note: {n}" for n in notes],
         "",
@@ -271,7 +275,8 @@ def summarize(paths: list[Path], notes: list[str], procs: list[Path] | None = No
             "|---|---|---|---|",
             *[f"| `{c['fn']}` | {c['max_s']} | {c['calls']} | {c['sum_s']} |" for c in x["slowest_single_calls"]],
             "",
-            f"Slowest reconstruction (run {x['slowest_reconstruct_run']['run']}, {x['slowest_reconstruct_run']['clip']}, "
+            f"Slowest reconstruction (run {x['slowest_reconstruct_run']['run']}, "
+            f"{x['slowest_reconstruct_run']['clip']}, "
             f"{x['slowest_reconstruct_run']['reconstruct_s']} s), most frequent main-thread leaf stacks:",
             "",
             *[f"- {s['samples']} × `{s['stack']}`" for s in x["slowest_reconstruct_run"]["top_leaf_stacks"]],

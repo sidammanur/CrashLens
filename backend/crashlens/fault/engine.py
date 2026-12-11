@@ -235,7 +235,8 @@ FACT_SOURCE = {
     "stopped_at_stop_sign": "only at a stop-sign intersection (reconstruction of the approach)",
     "turning_left": "when the driver's heading turned left across the opposing half (reconstruction)",
     "oncoming_ttc_s": "with a left turn, from the other vehicle's distance and speed (reconstruction)",
-    "following_time_gap": "when one vehicle followed the other in the same lane before a rear-end impact (reconstruction)",
+    "following_time_gap": "when one vehicle followed the other in the same lane before a rear-end impact "
+    "(reconstruction)",
     "could_avoid": "when the other vehicle was visible early enough to compute stopping distance (reconstruction)",
     "lane_change": "when a vehicle moved across a lane line before impact (reconstruction)",
     "speed_over_limit": "only when a posted limit is known (entered by the user or read from the dashcam overlay)",
@@ -276,7 +277,8 @@ def _explain_node(node: Node, facts: Sequence[Fact], d: Actor) -> tuple[bool, li
     status = f" [{f.status}]" if f.status != "measured" else ""
     if ok:
         return True, [
-            f"held: {node.fact}.{node.field or ''} = {val} ({node.op} {node.operand}), confidence {f.confidence:.2f}{status}"
+            f"held: {node.fact}.{node.field or ''} = {val} ({node.op} {node.operand}), confidence "
+            f"{f.confidence:.2f}{status}"
         ]
     return False, [
         f"false: {node.fact}.{node.field} = {val} for {actor} (needs {node.op} {node.operand}), "
