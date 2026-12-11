@@ -19,4 +19,5 @@ pyobjc-framework-Vision==13.1; sys_platform == "darwin"  # on-device OCR of burn
 # dev
 py-spy==0.4.4  # make profile
 pytest==8.3.5
+ruff==0.17.7  # make lint
 httpx==0.28.1

@@ -3,6 +3,7 @@
 #   make demo    run the app with the cached demo case (no GPU, no video processing, no API key)
 #   make dev     run the app for real uploads
 #   make test    backend + frontend tests
+#   make lint    ruff (backend, blender) + eslint (frontend)
 #   make eval    end-to-end accuracy against the rendered ground-truth samples (results/ with the git SHA)
 #   make kitti-download / eval-kitti / eval-obd   real-world own-speed validation (see README, Validation)
 
@@ -10,7 +11,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-kitti eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
+.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-kitti eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -29,6 +30,10 @@ dev:
 test:
 	cd backend && .venv/bin/python -m pytest -q
 	cd frontend && npx vitest run
+
+lint:
+	$(BIN)/ruff check backend blender
+	cd frontend && npx eslint src
 
 # Regression cases on real footage that is never committed (skipped where it isn't on disk). ~1-2 minutes.
 test-local:

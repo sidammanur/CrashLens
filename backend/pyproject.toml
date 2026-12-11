@@ -6,3 +6,12 @@ requires-python = ">=3.11"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = [".venv", ".export-venv", "data", "models"]
+
+[tool.ruff.lint]
+# Baseline: pyflakes (F) + pycodestyle errors and warnings (E, W). Pinned so the check doesn't change with ruff's defaults.
+select = ["E", "F", "W"]
