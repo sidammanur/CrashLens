@@ -1,0 +1,159 @@
+"""Measured real-world error, injected into reconstructed crash scenes to test the fault layer under it.
+
+model_from_pairs() turns the scored pairs of the real-world evaluation (realworld / scripts/eval_real.py) into an
+error model with two parts per quantity, because calibration error is systematic within a clip:
+  * a per-clip bias: each sequence's median error, keyed by sequence; a trial draws one sequence and uses its
+    biases for every quantity (one clip's calibration error moves them together), and
+  * frame-to-frame noise: the pooled SD of the residuals around each sequence's median, with the lag-1
+    autocorrelation (rho, per 0.1 s) measured on consecutive frames of the same matched vehicle.
+Quantities: the other vehicle's longitudinal and lateral position error in the camera car's frame (by range
+bucket), its speed error (m/s), and the camera car's relative speed error.
+
+perturb() applies one draw of that model, times a scale factor, to a scene (the app's scene.json): B moves in A's
+frame, B's speed shifts, A's speed is scaled; only samples up to the impact (afterwards the track is the
+post-impact model). The tracks' sigma fields are left alone: the app is not told about the extra error, so the
+fault layer's own uncertainty handling is what's being tested.
+"""
+
+from __future__ import annotations
+
+import copy
+import math
+from collections import defaultdict
+
+import numpy as np
+
+from .realworld import BUCKETS, SPEED_WARMUP
+
+MIN_PCT_SPEED = 2.0  # m/s: relative ego-speed error only where the truth is at least this
+
+
+def _bias_and_resid(groups: dict[str, list[float]]) -> tuple[dict[str, float], float, int]:
+    """Per-sequence median (sequences with at least 5 values) and the pooled SD of the residuals around it."""
+    bias, resid = {}, []
+    for seq, vals in groups.items():
+        if len(vals) < 5:
+            continue
+        med = float(np.median(vals))
+        bias[seq] = med
+        resid += [v - med for v in vals]
+    return bias, float(np.std(resid)) if resid else 0.0, len(resid)
+
+
+def _rho(pairs: list[dict], key) -> float:
+    """Lag-1 autocorrelation of the residual (error minus its sequence median) over consecutive frames."""
+    by_seq: dict[str, list[float]] = defaultdict(list)
+    for p in pairs:
+        by_seq[p["seq"]].append(key(p))
+    med = {s: float(np.median(v)) for s, v in by_seq.items()}
+    runs: dict[tuple, dict[int, float]] = defaultdict(dict)
+    for p in pairs:
+        runs[(p["seq"], p["gt_track"])][p["k"]] = key(p) - med[p["seq"]]
+    x0, x1 = [], []
+    for r in runs.values():
+        for k, v in r.items():
+            if k + 1 in r:
+                x0.append(v)
+                x1.append(r[k + 1])
+    if len(x0) < 10 or np.std(x0) == 0 or np.std(x1) == 0:
+        return 0.0
+    return float(np.corrcoef(x0, x1)[0, 1])
+
+
+def model_from_pairs(pairs: list[dict], ego: dict[str, tuple[np.ndarray, np.ndarray]]) -> dict:
+    """pairs: scored pairs (seq, gt_track, k, gt, est, gt_speed, est_speed, age); ego: seq -> (estimate, truth)."""
+    position = []
+    for lo, hi, name in BUCKETS:
+        sel = [p for p in pairs if lo <= math.hypot(*p["gt"]) < hi]
+        lg: dict[str, list[float]] = defaultdict(list)
+        lt: dict[str, list[float]] = defaultdict(list)
+        for p in sel:
+            lg[p["seq"]].append(p["est"][1] - p["gt"][1])
+            lt[p["seq"]].append(p["est"][0] - p["gt"][0])
+        lb, lsd, n = _bias_and_resid(lg)
+        tb, tsd, _ = _bias_and_resid(lt)
+        position.append({"range": name, "n": n, "long_bias": lb, "long_sd": lsd, "lat_bias": tb, "lat_sd": tsd})
+    sp: dict[str, list[float]] = defaultdict(list)
+    for p in pairs:
+        if p.get("gt_speed") is not None and p.get("age", 0) >= SPEED_WARMUP:
+            sp[p["seq"]].append(p["est_speed"] - p["gt_speed"])
+    sb, ssd, sn = _bias_and_resid(sp)
+    rel: dict[str, list[float]] = {}
+    for s, (est, truth) in ego.items():
+        est, truth = np.asarray(est, float), np.asarray(truth, float)
+        m = truth >= MIN_PCT_SPEED
+        rel[s] = list((est[m] - truth[m]) / truth[m])
+    eb, esd, en = _bias_and_resid(rel)
+    seqs = sorted(set(sb) | set(eb) | {s for b in position for s in b["long_bias"]})
+    return {
+        "seqs": seqs,
+        "position": position,
+        "other_speed_bias": sb,
+        "other_speed_sd": ssd,
+        "other_speed_n": sn,
+        "ego_speed_rel_bias": eb,
+        "ego_speed_rel_sd": esd,
+        "ego_speed_n": en,
+        "rho": _rho(pairs, lambda p: p["est"][1] - p["gt"][1]),
+    }
+
+
+def _bucket(model: dict, r: float) -> dict:
+    for (lo, hi, name), b in zip(BUCKETS, model["position"]):
+        if lo <= r < hi:
+            return b
+    return model["position"][-1]
+
+
+def _ar1(n: int, rho: float, rng: np.random.Generator) -> np.ndarray:
+    z = np.empty(n)
+    z[0] = rng.normal()
+    s = math.sqrt(max(0.0, 1 - rho * rho))
+    for k in range(1, n):
+        z[k] = rho * z[k - 1] + s * rng.normal()
+    return z
+
+
+def _bias(vals: dict[str, float], seq: str, rng: np.random.Generator) -> float:
+    """The drawn sequence's bias; if it has none for this quantity, another sequence's (drawn at random)."""
+    if seq in vals:
+        return float(vals[seq])
+    return float(list(vals.values())[rng.integers(len(vals))]) if vals else 0.0
+
+
+def perturb(scene: dict, model: dict, scale: float, rng: np.random.Generator) -> dict:
+    out = copy.deepcopy(scene)
+    if scale == 0:
+        return out
+    va = next(v for v in out["vehicles"] if v["id"] == "A")
+    vb = next(v for v in out["vehicles"] if v["id"] == "B")
+    t_imp = float(out["impact"]["t"])
+    a_by_t = {round(p["t"], 3): p for p in va["track"]}
+    rho = float(model.get("rho", 0.0))
+    # One clip = one sequence's biases for every quantity.
+    seqs = model.get("seqs") or [""]
+    seq = seqs[int(rng.integers(len(seqs)))]
+    biases = {b["range"]: (_bias(b["long_bias"], seq, rng), _bias(b["lat_bias"], seq, rng)) for b in model["position"]}
+    sb = _bias(model["other_speed_bias"], seq, rng)
+    eb = _bias(model["ego_speed_rel_bias"], seq, rng)
+    n = max(len(va["track"]), len(vb["track"]))
+    zl, zt, zs, ze = (_ar1(n, rho, rng) for _ in range(4))
+    for k, p in enumerate(va["track"]):
+        if p["t"] <= t_imp:
+            p["speed"] = max(0.0, p["speed"] * (1 + scale * (eb + model["ego_speed_rel_sd"] * ze[k])))
+    for k, p in enumerate(vb["track"]):
+        if p["t"] > t_imp:
+            continue
+        a = a_by_t.get(round(p["t"], 3))
+        if a is None:
+            continue
+        h = a["heading"]
+        fwd, right = np.array([math.cos(h), math.sin(h)]), np.array([math.sin(h), -math.cos(h)])
+        rel = np.array([p["x"] - a["x"], p["y"] - a["y"]])
+        b = _bucket(model, float(np.hypot(*rel)))
+        lb, tb = biases[b["range"]]
+        dlong = scale * (lb + b["long_sd"] * zl[k])
+        dlat = scale * (tb + b["lat_sd"] * zt[k])
+        p["x"], p["y"] = (float(v) for v in np.array([p["x"], p["y"]]) + dlong * fwd + dlat * right)
+        p["speed"] = max(0.0, p["speed"] + scale * (sb + model["other_speed_sd"] * zs[k]))
+    return out

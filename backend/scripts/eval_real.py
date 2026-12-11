@@ -247,10 +247,13 @@ def run_kitti(a) -> None:
                         continue
                     sc = score(seq, gt, m, kind, (w, h), info["n"])
                     key = f"{kind}/{cal.mode}"
-                    acc = per.setdefault(key, {"pairs": [], "ego_est": [], "ego_truth": [], "recall": [0, 0]})
+                    acc = per.setdefault(
+                        key, {"pairs": [], "ego_est": [], "ego_truth": [], "ego_by_seq": {}, "recall": [0, 0]}
+                    )
                     acc["pairs"] += sc["pairs"]
                     acc["ego_est"] += sc["ego"]["est"]
                     acc["ego_truth"] += sc["ego"]["truth"]
+                    acc["ego_by_seq"][s] = [sc["ego"]["est"], sc["ego"]["truth"]]
                     acc["recall"] = [acc["recall"][0] + sc["recall"][0], acc["recall"][1] + sc["recall"][1]]
                     row = {
                         "seq": s,
