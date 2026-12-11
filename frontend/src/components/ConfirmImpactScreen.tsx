@@ -3,6 +3,7 @@ import { api, BASE } from '../api'
 import type { Layout, RoadView, Status, VideoInfo } from '../types'
 import { clampView } from '../lib/roadView'
 import { RoadViewPicker } from './RoadViewPicker'
+import { plainError } from '../lib/plain'
 
 const LONG_S = 45
 
@@ -39,7 +40,7 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
           pendingSeek.current = v.impact.auto_t
         }
       })
-      .catch((e: unknown) => alive && setLoadError(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) => alive && setLoadError(plainError(e)))
     api.getLayout(caseId)
       .then((l) => { if (alive) setLayout(l) })
       .catch(() => { /* no layout check available: treat the frame as one camera view */ })
@@ -74,7 +75,7 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
     try {
       onConfirmed(await api.postImpact(caseId, t, view))
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(plainError(e))
       setBusy(false)
     }
   }

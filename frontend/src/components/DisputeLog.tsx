@@ -1,4 +1,8 @@
-import { formatFields, pct } from '../lib/format'
+import { pct } from '../lib/format'
+import { fieldLabel, plainValue } from '../lib/plain'
+
+const change = (v: Record<string, unknown>) =>
+  Object.entries(v).map(([k, x]) => `${fieldLabel(k)}: ${plainValue(x)}`).join(', ')
 import type { DisputeRecord } from '../types'
 
 interface Props {
@@ -31,11 +35,11 @@ export function DisputeLog({ disputes, onReset, busy }: Props) {
         <ol className="divide-y divide-slate-800">
           {disputes.map((d) => (
             <li key={d.id} className="grid gap-1 px-4 py-3 text-sm md:grid-cols-[5rem_1fr_auto]">
-              <span className="font-mono text-slate-400">#{d.id} {d.fact_id}</span>
+              <span className="font-mono text-slate-400">#{d.id}</span>
               <div>
-                <span className="font-mono text-xs">{formatFields(d.old_value)} → {formatFields(d.new_value)}</span>
+                <span className="text-xs">{change(d.old_value)} → {change(d.new_value)}</span>
                 <div className="text-xs text-slate-400">
-                  {d.evidence_type.replace('_', ' ')} ({pct(d.evidence_confidence)}%){d.note ? ` · “${d.note}”` : ''}
+                  {plainValue(d.evidence_type)} ({pct(d.evidence_confidence)}%){d.note ? ` · “${d.note}”` : ''}
                 </div>
               </div>
               <div className="text-right">

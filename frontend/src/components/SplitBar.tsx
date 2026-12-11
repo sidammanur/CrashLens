@@ -1,3 +1,4 @@
+import { confidenceReason } from '../lib/plain'
 import { pct } from '../lib/format'
 import { useTween } from '../lib/useTween'
 import type { Recovery, Split, SplitRange } from '../types'
@@ -33,7 +34,7 @@ export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
           <p className="font-semibold">
             {split.B > split.A ? 'B' : 'A'} likely primarily responsible: low confidence
           </p>
-          <ul className="ml-4 list-disc text-xs text-amber-100/80">{lowConfidence.map((r) => <li key={r}>{r}</li>)}</ul>
+          <ul className="ml-4 list-disc text-xs text-amber-100/80">{lowConfidence.map((r) => <li key={r}>{confidenceReason(r)}</li>)}</ul>
         </div>
       )}
       <div className="mb-1 flex items-baseline justify-between font-mono tabular-nums">

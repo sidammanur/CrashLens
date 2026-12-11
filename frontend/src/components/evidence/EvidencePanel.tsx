@@ -4,6 +4,7 @@ import type { EvidenceItem, EvidenceKind, EvidenceList, PoliceReport } from '../
 import { PhotoAnnotator } from './PhotoAnnotator'
 import { PoliceReportForm } from './PoliceReportForm'
 import { WitnessForm } from './WitnessForm'
+import { plainError } from '../../lib/plain'
 
 const KINDS: [EvidenceKind, string][] = [['police_report', 'Police crash report (PDF or photo)'], ['photo', 'Photo'],
   ['witness', 'Witness statement'], ['video', 'Second video (stored, not analysed)'], ['other', 'Other document']]
@@ -40,7 +41,7 @@ export function EvidencePanel({ caseId, onChanged }: { caseId: string; onChanged
   const changed = async () => { await load(); onChanged() }
   const run = async (f: () => Promise<unknown>) => {
     setBusy(true); setError(null)
-    try { await f(); await changed() } catch (e) { setError(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
+    try { await f(); await changed() } catch (e) { setError(plainError(e)) } finally { setBusy(false) }
   }
   const add = () => run(async () => {
     const form = new FormData()

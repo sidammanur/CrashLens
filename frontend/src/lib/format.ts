@@ -42,3 +42,18 @@ export function evidenceWindow(evidence: Record<string, unknown>): string | null
   }
   return parts.join(' · ')
 }
+
+/** The same, in plain words for the main screen: "From 2.6–4.9 s of the video (9 moments measured, 16 filled in)". */
+export function plainWindow(evidence: Record<string, unknown>): string | null {
+  const w = evidence.window_s as [number, number] | undefined
+  const k = evidence.samples as Record<string, number> | undefined
+  if (!w && !k) return null
+  const span = w ? `From ${w[0].toFixed(1)}–${w[1].toFixed(1)} s of the video` : 'From the video'
+  if (!k) return span
+  const parts = [
+    k.measured ? `${k.measured} moments measured` : '',
+    k.interpolated ? `${k.interpolated} filled in over short gaps` : '',
+    k.assumed ? `${k.assumed} assumed (not visible)` : '',
+  ].filter(Boolean)
+  return parts.length ? `${span} (${parts.join(', ')})` : span
+}

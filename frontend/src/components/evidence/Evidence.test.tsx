@@ -131,12 +131,12 @@ describe('EvidenceNotes', () => {
     expect(screen.getByText(/Video alone: insufficient evidence/)).toBeInTheDocument()
     expect(screen.getByText(/With the evidence: A 20% · B 80%/)).toBeInTheDocument()
     expect(screen.getByText(/Ran a red light \(B\)/)).toBeInTheDocument()
-    const c = screen.getByRole('listitem', { name: /Conflict contact_point A/ })
+    const c = screen.getByRole('listitem', { name: /Conflict about where the damage is, driver A/ })
     expect(within(c).getByText(/photo says rear/)).toBeInTheDocument()
     expect(within(c).getByText(/video measured front/)).toBeInTheDocument()
     fireEvent.click(within(c).getByRole('button', { name: /Dispute the video/ }))
     expect(onDispute).toHaveBeenCalledWith('F7', 'E1')
-    expect(screen.getByText(/police_report agrees: left_turn_yield \(B\)/)).toBeInTheDocument()
+    expect(screen.getByText(/The police report agrees: failed to yield on a left turn \(driver B\)/)).toBeInTheDocument()
   })
 })
 
@@ -154,7 +154,7 @@ describe('FactsTable with evidence facts', () => {
       id: 'E1.1', actor: 'A', type: 'speed_over_limit', t: 4, value: { limit_mph: 35 }, confidence: 0.7, source: 'photo',
       evidence: { evidence_id: 'E1', label: 'based on photo, not measured from video' }, status: 'measured', alternative: null,
     }]} />)
-    const row = screen.getByText('E1.1').closest('tr')!
+    const row = screen.getByRole('button', { name: /Dispute speed over the limit, driver A in table/ }).closest('tr')!
     expect(within(row).getByText(/based on photo, not measured from video \(evidence E1\)/)).toBeInTheDocument()
     expect(within(row).queryByText(/^measured$/)).not.toBeInTheDocument()
   })

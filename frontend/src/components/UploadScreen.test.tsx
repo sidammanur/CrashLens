@@ -77,8 +77,10 @@ describe('UploadScreen', () => {
     render(<UploadScreen onUploaded={vi.fn()} onOpen={vi.fn()} />)
     pick(clip())
     fireEvent.click(screen.getByRole('button', { name: 'Upload and analyze' }))
-    FakeXHR.last.reply(400, { detail: 'Not a readable video: no decodable frames' })
-    expect(await screen.findByRole('alert')).toHaveTextContent('400 Not a readable video')
+    FakeXHR.last.reply(400, { detail: 'No pictures could be read from this file; it may be damaged.' })
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('No pictures could be read from this file')
+    expect(alert).not.toHaveTextContent('400')
     expect(screen.getByRole('button', { name: 'Upload and analyze' })).toBeEnabled()
   })
 

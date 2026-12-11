@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import { mph } from '../lib/format'
+import { diagnosticReason, plainError } from '../lib/plain'
+import { TechnicalDetails } from './TechnicalDetails'
 import { preImpactReading } from '../lib/track'
 import { CaseHeader } from './CaseHeader'
 import { DisputeDialog } from './DisputeDialog'
@@ -51,7 +53,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
         setVerdict(v)
         setDuration(s.duration_s)
       })
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) => alive && setError(plainError(e)))
     // Reconstructed (real-video) cases carry a quality report; bundled sample cases don't.
     api.getRecon(caseId).then((r) => alive && setRecon(r)).catch(() => alive && setRecon(null))
     api.getTypeChange(caseId).then((c) => alive && setTypeChange(c?.changed ? c : null)).catch(() => alive && setTypeChange(null))
@@ -76,7 +78,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
     try {
       onRerun(await api.postVehicleTypes(caseId, body))
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : String(e))
+      setActionError(plainError(e))
       setRerunning(false)
     }
   }, [caseId, onRerun])
@@ -99,7 +101,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
     try {
       setVerdict(await api.resetDisputes(caseId))
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : String(e))
+      setActionError(plainError(e))
     } finally {
       setResetting(false)
     }
@@ -109,10 +111,10 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
     return (
       <main className="p-6">
         <p role="alert" className="max-w-xl rounded border border-red-800 bg-red-950/50 p-4 text-red-200">
-          Could not load case “{caseId}”: {error}
+          Couldn&apos;t open case “{caseId}”: {error}
           <span className="mt-1 block text-sm text-red-300/80">
-            Is the API running on :8000? Start it with{' '}
-            <code className="font-mono">backend/.venv/bin/uvicorn crashlens.api:app --app-dir backend --port 8000</code>
+            Check that CrashLens is running on this computer (make dev, or make demo for the sample case), then reload
+            the page.
           </span>
         </p>
       </main>
@@ -147,10 +149,10 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
               {scene.vehicles.map((v) => {
                 const r = preImpactReading(v.track, scene.impact.t)
                 if (!r) return `${v.id} not measured in the last second (${v.id === 'A' ? 'own motion lost' : 'not visible'})`
-                return `${v.id} ${mph(r.speed)} mph` + (r.kind ? ` (${r.kind}, at ${r.t.toFixed(1)} s)` : '')
+                return `${v.id} ${mph(r.speed)} mph` + (r.kind ? ` (${r.kind === 'interpolated' ? 'filled in over a short gap' : r.kind}, at ${r.t.toFixed(1)} s)` : '')
               }).join(', ')}
               <span className="mt-1 block text-xs text-slate-500">
-                The last measured (or short-gap) speed at least 0.3 s before contact; an assumed speed is never shown here.
+                The last measured (or filled-in, short-gap) speed at least 0.3 s before contact; an assumed speed is never shown here.
                 The motion after contact is a modelled slide to rest, not measured.
               </span>
             </p>
@@ -160,16 +162,16 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
           {verdict.diagnostics && verdict.diagnostics.length > 0 && (
             <details open={verdict.status === 'insufficient_evidence'} className="rounded border border-slate-800 bg-slate-900 p-3 text-sm">
               <summary className="cursor-pointer font-medium text-slate-200">
-                {verdict.status === 'insufficient_evidence' ? 'Why no rule fired' : 'How every rule was evaluated'}
+                {verdict.status === 'insufficient_evidence' ? 'Why no rule applied' : 'How every rule was checked'}
               </summary>
               <ul className="mt-2 space-y-2">
                 {verdict.diagnostics.map((d) => (
                   <li key={`${d.rule_id}-${d.driver}`}>
                     <p className={d.fired ? 'text-amber-200' : 'text-slate-300'}>
-                      {d.title} ({d.driver === 'A' ? 'Vehicle A' : 'Vehicle B'}): {d.fired ? 'fired' : 'did not fire'}
+                      {d.title} ({d.driver === 'A' ? 'Vehicle A' : 'Vehicle B'}): {d.fired ? 'applies' : 'does not apply'}
                     </p>
                     <ul className="ml-4 list-disc text-xs text-slate-400">
-                      {d.reasons.map((r) => <li key={r}>{r}</li>)}
+                      {d.reasons.map((r) => <li key={r}>{diagnosticReason(r)}</li>)}
                     </ul>
                   </li>
                 ))}
@@ -192,6 +194,8 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
       <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={(f) => { setDisputeWith(undefined); setDisputing(f) }} />
       {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
       <DisputeLog disputes={verdict.disputes} onReset={reset} busy={resetting} />
+
+      <TechnicalDetails verdict={verdict} recon={recon} />
 
       <footer className="border-t border-slate-800 pt-4 text-xs text-slate-500">{verdict.disclaimer}</footer>
 

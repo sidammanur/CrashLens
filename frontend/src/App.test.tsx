@@ -74,7 +74,7 @@ describe('Results screen', () => {
   it('renders header, split, rule card with statute link, facts and disclaimer', async () => {
     render(<App />)
     expect(await screen.findByText('B 91%')).toBeInTheDocument()
-    expect(screen.getByText('abc123')).toBeInTheDocument()
+    expect(screen.getAllByText('abc123').length).toBeGreaterThan(0)
     const link = screen.getByRole('link', { name: 'Tex. Transp. Code § 545.152' })
     expect(link).toHaveAttribute('href', 'https://example.test/545.152')
     expect(link).toHaveAttribute('target', '_blank')
@@ -85,9 +85,9 @@ describe('Results screen', () => {
   it('dispute flow: open from rule card, submit, verdict updates and the log shows the dispute; reset clears it', async () => {
     render(<App />)
     await screen.findByText('B 91%')
-    fireEvent.click(screen.getByRole('button', { name: 'Dispute fact F4' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Dispute the light on entry (driver B)' }))
     const dialog = screen.getByRole('dialog')
-    fireEvent.change(within(dialog).getByLabelText('signal_state'), { target: { value: 'green_arrow' } })
+    fireEvent.change(within(dialog).getByLabelText('Light colour'), { target: { value: 'green_arrow' } })
     fireEvent.click(within(dialog).getByRole('button', { name: /submit dispute/i }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const log = screen.getByRole('region', { name: 'Dispute log' })
@@ -102,9 +102,9 @@ describe('Results screen', () => {
         reasons: ['missing: speed_over_limit for B was not extracted; it is produced only when a posted limit is known'] },
     ] })
     render(<App />)
-    expect(await screen.findByText('Why no rule fired')).toBeInTheDocument()
-    expect(screen.getByText('Unsafe speed (Vehicle B): did not fire')).toBeInTheDocument()
-    expect(screen.getByText(/only when a posted limit is known/)).toBeInTheDocument()
+    expect(await screen.findByText('Why no rule applied')).toBeInTheDocument()
+    expect(screen.getByText('Unsafe speed (Vehicle B): does not apply')).toBeInTheDocument()
+    expect(screen.getByText("Speed over the limit wasn't measured for driver B: it is worked out only when a posted limit is known.")).toBeInTheDocument()
   })
 
   it('shows an actionable error when the API is down', async () => {

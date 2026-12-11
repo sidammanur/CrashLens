@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { formatReceived, humanize } from '../lib/format'
 import type { CaseMeta } from '../types'
+import { plainError } from '../lib/plain'
 
 export function RecentCases({ onOpen }: { onOpen: (id: string) => void }) {
   const [cases, setCases] = useState<CaseMeta[] | null>(null)
@@ -10,7 +11,7 @@ export function RecentCases({ onOpen }: { onOpen: (id: string) => void }) {
     let alive = true
     api.listCases()
       .then((c) => alive && setCases(c))
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) => alive && setError(plainError(e)))
     return () => { alive = false }
   }, [])
   return (
