@@ -32,7 +32,7 @@ test:
 	cd frontend && npx vitest run
 
 lint:
-	$(BIN)/ruff check backend blender
+	$(BIN)/ruff check --config backend/pyproject.toml backend blender
 	cd frontend && npx eslint src
 
 # Regression cases on real footage that is never committed (skipped where it isn't on disk). ~1-2 minutes.
