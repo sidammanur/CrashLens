@@ -15,6 +15,14 @@ fact and a Texas traffic statute, with a live dispute flow. Engineering project;
   time-to-collision, following gap) go through a deterministic rule set citing Texas statutes. No evidence for a
   primary violation means "insufficient evidence", never a made-up 50/50.
 - **Lets you dispute it:** challenge any fact and the split is recomputed live, with an uncertainty range.
+- **Knows what each vehicle is:** compact/sedan, SUV, pickup, van, box truck, semi tractor, semi with trailer, bus or
+  motorcycle sets the vehicle's footprint, the camera-height prior (a truck cab camera can sit ~4 m up), braking
+  for the stopping distance, and its 3D model. A's type is asked at upload; B's is suggested from the detector and
+  the user confirms or changes it. Changing a type later re-runs only what depends on it.
+- **Takes outside evidence without letting it overrule the video:** a police crash report (Texas CR-3 fields),
+  photos (damage, signs, road condition), witness statements, a second video or other documents. Annotated evidence
+  fills what the video can't see, corroborates it, or is shown as a conflict with both values; uploads stay on this
+  machine.
 
 ## How it works
 
@@ -44,6 +52,32 @@ flowchart LR
 
 A Blender renderer (`blender/`) produces a realistic replay on request.
 
+**Vehicle types.** One config, `backend/crashlens/vehicle_types.yaml`, defines each type's length, width, height,
+ground-contact-to-centre offset, camera-height prior, braking range and 3D model, each value with its source or a
+stated assumption. Heavy vehicles brake less hard, and a stopping-distance answer that flips inside the type's braking
+range loses confidence. A semi with trailer is one rectangle; when it turns, facts using its footprint or rear
+position lose confidence and the report says why. The Texas statutes the rules encode were checked for type-specific
+provisions (`fault/statutes/tx_transp_vehicle_types.md`): none changes a rule.
+
+**Outside evidence.** Each file is hashed (SHA-256) and stamped when it arrives, typed by content (PDF, JPEG, PNG,
+HEIC, kept as uploaded and converted to JPEG for display; MP4/MOV for a second video), with size limits per file and
+per case. Nothing is interpreted automatically: the user annotates.
+- Photos: damage clicked on a car diagram (corroborates or contradicts the video's contact point), signs and signals
+  and the approach they govern (fills signage the dashcam couldn't see, such as a posted limit), road condition
+  (feeds the stopping-distance friction). EXIF time is shown next to the crash time and flagged beyond 24 h.
+- Police report: a form on the Texas Peace Officer's Crash Report (CR-3), with the field names from TxDOT's CR-100
+  instructions and the code lists from the CR-3 code sheet (4/1/2023). Units are mapped to A and B by the user. The
+  report's text (PDF text layer or on-device OCR) can pre-fill the form; every field is confirmed by the user.
+- Witness statements: where they were, what they saw, which vehicle did what, and the full text.
+
+Evidence facts carry their source and a confidence (officer's finding 0.75, citation 0.8, photo 0.7, witness 0.6).
+They fire a rule only where the video can't judge it, and every such rule card says "based on police report, not
+measured from video" (a citation adds "a citation is not a civil fault finding"). Where the video measured
+otherwise, the evidence is a conflict with both values; the video's value stays unless the user disputes it with
+that evidence. Evidence alone never gives a confident split: the range then spans 50% and the verdict is low
+confidence. The exported report lists every item with its hash; personal data (names, dates of birth, addresses,
+licence, plate and citation numbers) is redacted by default, and exported photos never carry EXIF or GPS.
+
 **Pixels to metres.** A flat-road homography from the four lane corners maps the *bottom centre* of each
 vehicle box (where the tyres meet the road) to the ground plane. Depth error grows with distance squared, so
 facts only use samples the tracker is confident about.
@@ -56,16 +90,19 @@ Measured on **3 synthetic rendered clips** (left turn, red light, rear-end; `sam
 click-noise seeds per noise level, so 9 runs per row. These are clean Blender renders with exact ground truth,
 **not real-world accuracy**: no rain, glare, night, blur, rolling shutter, compression or lens distortion.
 
-Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_71fd770.json` (`make eval-sweep`, commit `71fd770`; identical figures at `0c7ea29`, `fe83292`, `f772f59` and `67a0ae7`,
-Apple M5, 24 GB, macOS 26.6.2). Every eval reports the wrong-driver count, which must stay 0: it is 0/18. Since `ed121b8`
+Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_d0f7b0b.json` (`make eval-sweep` in a clean worktree, commit `d0f7b0b`,
+2026-12-10, Apple M5, 24 GB, macOS 26.6.2, AC power). Every eval reports the wrong-driver count, which must stay 0: it is 0/18.
+Against `71fd770`: verdicts and own-speed figures unchanged; B's position error rose 0.03-0.32 m per bin because B now
+gets its suggested type's size (2 of 3 samples: an SUV, matching the truth; edge case V-02); two ±3 px splits moved
+under 0.2 points. Since `ed121b8`
 facts use only measured samples and short (<= 0.3 s) interpolated gaps; the figures did not move. An intermediate sweep
 at `45aa510` gave 16/18 (two +-3 px red-light runs abstained) because the pre-detection prior parked cross traffic off
 its road; fixed in `fe83292`.
 
 | Simulated click noise | Correct verdicts | Own-speed median error per run | Own-speed MAE per run | Other-car position error, 20–40 m (median per run) |
 |---|---|---|---|---|
-| ±1.5 px | 9/9 (0 wrong driver) | 0.5–6.3 % (median 3.3 %) | 0.34–2.71 mph | 0.68–2.35 m |
-| ±3.0 px | 9/9 (0 wrong driver) | 1.1–10.2 % (median 5.6 %) | 0.54–4.73 mph | 2.49–3.72 m |
+| ±1.5 px | 9/9 (0 wrong driver) | 0.5–6.3 % (median 3.3 %) | 0.34–2.71 mph | 0.68–2.50 m |
+| ±3.0 px | 9/9 (0 wrong driver) | 1.1–10.2 % (median 5.6 %) | 0.54–4.73 mph | 2.49–3.82 m |
 
 Against the previous figures (`a9beb29`: 9/9 and 7/9, median 2.5 % / 5.1 %, worst run 6.8 % / 14.4 %): the two
 abstentions at ±3 px are now correct and the worst runs improved; the median speed error rose (3.3 % / 5.6 %),
@@ -179,7 +216,21 @@ Every known edge case with its severity, current tested behaviour and status: [d
 - The line-scan speed cue ignores motion slower than ~7 mph (it can't tell it from image-fixed structure); slower
   speeds come from feature tracking.
 - Burned-in speed / limit overlays are read with Apple Vision (macOS only); elsewhere they are ignored.
-- The camera-height prior depends on the user's vehicle type (car, SUV/pickup, box truck, semi).
+- The camera-height prior depends on the camera vehicle's type, which the user states at upload; a wrong type can
+  reject the true camera height (the bridge clip uploaded as a car: 4.04 m rejected; as a semi: 3.55 m accepted).
+- Vehicle sizes are typical values per type, not the actual vehicles'. A box's bottom edge is taken as the vehicle's
+  nearest end at road level (contact-to-centre = half the length); the real contact is often a tyre, closer to the
+  centre. On the synthetic clips, giving B its true (longer) size raised B's median position error by 0.15 m in
+  every distance bin (1.13 -> 1.28 m at 0-10 m), so this offset is part of that error (docs/edge-cases.md V-02).
+- B's suggested type comes from its detector class and a height measured from its boxes; the height can misread
+  (on the bridge clip a car measured 2.9-3.3 m and was suggested as a van). It is a suggestion the user confirms.
+- A semi with trailer is one rectangle; the trailer's swing in a turn isn't modelled (its facts lose confidence).
+- Outside evidence is never interpreted automatically: photos are tagged by the user, and pre-fill only suggests.
+  The pre-fill parser looks for CR-3 field labels and misses fields on layouts it doesn't recognise; scanned PDFs
+  without a text layer aren't OCR'd (upload a photo of the page instead). HEIC and OCR need macOS.
+- Police contributing-factor codes and cited statutes map to a rule only where the code names the same duty
+  (`evidence/cr3.py`); other codes are shown but change nothing. Snow, slush and ice use the wet friction (an
+  over-estimate): the stopping-distance model has only dry and wet.
 - Refused for now, with a reason: rear-facing cameras, footage from a camera car that wasn't in the crash, crashes
   with a third vehicle in or near contact, and a suspected track swap near the impact that the user hasn't confirmed.
 - One case is analysed at a time; others wait with a "queued" status.
@@ -198,7 +249,9 @@ Every known edge case with its severity, current tested behaviour and status: [d
 | `backend/crashlens/schemas.py` | Locked JSON contracts (scene, facts, case, detections, calibration). Mirrored in `frontend/src/types.ts`. |
 | `backend/crashlens/api.py` | FastAPI app |
 | `backend/crashlens/pipeline/` | Stages: ingest, frames, perception, reconstruct, facts, run |
-| `backend/crashlens/fault/` | Deterministic fault engine + `rules.yaml` |
+| `backend/crashlens/fault/` | Deterministic fault engine + `rules.yaml`; statute texts in `fault/statutes/` |
+| `backend/crashlens/vehicle_types.yaml` | Every vehicle type's dimensions, camera-height prior, braking and 3D model |
+| `backend/crashlens/evidence/` | Outside evidence: storage and hashing, CR-3 codes, annotations, facts, pre-fill, export |
 | `blender/` | Procedural vehicles/road/signals; dashcam renderer, replay renderer, glTF export |
 | `samples/` | Rendered dashcam clips with exact ground truth and accuracy scores |
 | `backend/fixtures/demo-left-turn/` | Cached demo case (shown with `make demo`) |
@@ -206,23 +259,14 @@ Every known edge case with its severity, current tested behaviour and status: [d
 
 ## Future work
 
-**External evidence upload (designed, not built).** Deferred: it can't be tested without real documents and it
-brings personal-data handling. The design:
-- An "Add evidence" button on the results page accepts a police crash report (PDF or photo), scene and damage photos,
-  witness statements and a second video. Each file is hashed with SHA-256 on upload, like the main video, and listed
-  in the report's evidence section with its type.
-- Texas police reports (Peace Officer's Crash Report, CR-3): a structured entry form for the key fields (units and
-  drivers, contributing factors, citations and statutes cited, the officer's narrative, the diagram), with field names
-  and contributing-factor codes taken from TxDOT's official CR-3 documentation, not guessed. Optional local text
-  extraction (the PDF's text layer, or on-device OCR of a photo) only pre-fills the form for the user to confirm.
-- Each item becomes facts with source police_report / photo / witness / second_video and a confidence by type
-  (second video 0.9, photo 0.7, witness 0.6, officer findings ~0.75, the user's word 0.3). A citation is evidence,
-  labelled as such, not a civil fault determination. Evidence that contradicts a video fact is shown as a conflict and
-  never silently overrides it; the split recalculates like a dispute, with the changes highlighted.
-- Privacy: uploads stay inside the case folder, are never sent anywhere or committed, and names, addresses, dates of
-  birth and licence numbers are redacted from exported reports by default.
-- Tests on synthetic fixtures marked "SAMPLE: NOT A REAL REPORT": report agrees with the video, contradicts it, names
-  the wrong unit, cites the camera car; an illegible upload, a wrong file type, a huge file.
+**Second-video analysis.** A second video is stored, hashed and listed, but not analysed: reconstructing from two
+unsynchronised cameras needs time alignment and a shared ground plane.
+
+**AI photo interpretation.** Photos are tagged by the user; nothing reads damage, signs or road conditions from the
+pixels.
+
+**Articulated tractor-trailer.** A semi with trailer is one long rectangle; modelling the tractor and trailer as two
+linked bodies would follow the trailer's swing in a turn instead of only lowering confidence.
 
 **Rear-facing cameras and witness footage (refused today).** A rear camera reverses the geometry (the scene recedes
 from the camera, the camera car is the one being approached); witness footage needs both drivers to be other
@@ -244,4 +288,8 @@ official fault determination.
 
 The rendered samples in `samples/{left-turn,red-light,rear-end}` are generated by this repo's Blender scripts.
 YOLO11 weights are from Ultralytics (AGPL-3.0) and are downloaded, not redistributed.
+3D vehicle models in `frontend/public/models/kenney/` are from Kenney's Car Kit 3.1 (CC0 1.0; licence file included,
+sources in `frontend/public/models/LICENSES.md`). The CR-3 code lists in `backend/crashlens/evidence/cr3.py` are copied
+from TxDOT's CR-3 code sheet (4/1/2023). Evidence test fixtures are generated in code and marked "SAMPLE: NOT A REAL
+REPORT / NOT A REAL PHOTO"; no real document or photo is committed.
 <!-- TODO: source and license of samples/real clips; project license once agreed with the team. -->
