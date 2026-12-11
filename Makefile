@@ -14,7 +14,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise eval-real-plots licenses licenses-check eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
+.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise eval-real-plots av2-download licenses licenses-check eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -60,6 +60,9 @@ eval-real: eval-kitti eval-av2
 # calibration, dashcam degradations. ARGS="--seqs 0000,0004 --variants clean" for a subset.
 eval-kitti:
 	cd backend && .venv/bin/python scripts/eval_real.py --dataset kitti $(ARGS)
+
+av2-download:
+	cd backend && .venv/bin/python scripts/av2_download.py $(ARGS)
 
 eval-av2:
 	cd backend && .venv/bin/python scripts/eval_real.py --dataset av2 $(ARGS)
