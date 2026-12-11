@@ -874,15 +874,25 @@ def test_a_following_gap_needs_both_cars_confidently_in_the_same_lane(well_calib
     assert [f for f in same_lane if f.type == "following_time_gap"]
 
 
-def test_who_is_ahead_must_be_clear_by_two_sigma_or_neither_driver_is_charged_with_following_too_closely():
-    """With the measured realistic error (along-road sigma of metres at these ranges) a short gap leaves the order of
-    the two cars uncertain: the rear-end impact says so and follow_too_close can't charge either driver."""
-    facts = _truth_facts(SAMPLES / "rear-end" / "truth.json")
+def test_a_car_the_forward_camera_sees_ahead_is_ahead_whatever_the_calibration_error():
+    """Owner: A is the camera car; a B the forward camera sees has positive depth, so A follows it. That needs no
+    world-coordinate margin: even with the measured realistic error model the follower is A."""
+    imp = next(f for f in _truth_facts(SAMPLES / "rear-end" / "truth.json") if f.type == "impact")
+    assert imp.value["impact_type"] == "rear_end" and imp.value["follower_certain"] is True
+
+
+def test_a_car_beside_the_camera_car_leaves_the_order_ambiguous():
+    """B more than half a lane to the side (or overlapping A along the road) is beside A, not ahead of it."""
+    truth = json.loads((SAMPLES / "rear-end" / "truth.json").read_text())
+    for p in truth["vehicles"][1]["track"]:
+        p["x"] -= 3.66  # B one lane over
+    m = truth["meta"]
+    meta = CaseMeta(case_id="t", evidence_sha256="0" * 64, received_at="2026-01-01T00:00:00Z",
+                    location_type=m["location_type"], posted_limit_mph=m["posted_limit_mph"])  # fmt: skip
+    scene = {k: v for k, v in truth.items() if k != "meta"}
+    facts = facts_stage.extract(scene, meta, {"confidence": 0.85, "signals_inferred": ["SB"]})
     imp = next(f for f in facts if f.type == "impact")
-    assert imp.value["impact_type"] == "rear_end" and "follower_certain" in imp.value
-    if not imp.value["follower_certain"]:
-        res = evaluate(facts, load_rules(), "A")
-        assert "follow_too_close" not in {r.rule_id for r in res.fired_rules}
+    assert imp.value.get("follower_certain") is False
 
 
 def test_with_a_well_calibrated_camera_the_follower_is_clear(well_calibrated):
