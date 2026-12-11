@@ -1,19 +1,20 @@
-"""Real-world measurement accuracy of the CrashLens pipeline on a labelled driving dataset.
+"""Real-world measurement accuracy of the CrashLens pipeline on labelled driving data (KITTI tracking, Argoverse 2).
 
-  python scripts/eval_real.py --dataset kitti                       # all 21 KITTI tracking training sequences
-  python scripts/eval_real.py --dataset kitti --seqs 0000,0004 --variants clean
+  python scripts/eval_real.py --dataset kitti --split test            # KITTI-TEST (validation/kitti_split.json)
+  python scripts/eval_real.py --dataset kitti --split tune --variants clean
+  python scripts/eval_real.py --dataset av2                           # the 25 downloaded Argoverse 2 logs (clean)
+  python scripts/eval_real.py --dataset kitti --split all --resummarize data/eval_real/kitti_<sha>/pairs.json
 
 For every sequence and video variant (clean, then the dashcam degradations): encode the frames as H.264, extract
-10-fps analysis frames with the app's extractor, detect and track with the app's detector, then measure with an
-ORACLE calibration (true intrinsics and height; clean video only) and a REALISTIC one (lane corners found in the
-picture and snapped by the app, the app's default lane width and lens). Scores:
-  * camera-car speed vs OXTS forward speed (first second of the sequence skipped: the smoother is warming up)
-  * each matched vehicle's position (longitudinal and lateral, in the camera car's frame) vs its 3D label, by range
-  * its ground speed vs the speed from consecutive labels (+-0.2 s), first second of each track skipped
-  * its lane relative to the camera car (labelled lateral offset / 3.5 m) on straight stretches within 40 m
-Writes results/real_kitti_<sha>.json and .md (summaries) and backend/data/eval_real/kitti_<sha>/ (every scored
-pair, gitignored; the noise sweep reads it). Videos and frames are made in a temporary folder that is removed when
-each variant is done; nothing derived from the dataset is written into the repository.
+10-fps analysis frames with the app's extractor, detect and track with the app's detector, then measure with
+  ORACLE     the dataset's true intrinsics and camera height (clean video; Argoverse 2 frames are undistorted first)
+  REALISTIC  what a user gets: lane corners found in the picture (or hand-placed: MANUAL) and the app's calibration
+Scores: camera-car speed vs GPS/IMU or poses (first second skipped), each matched vehicle's position along and
+across the road vs its 3D label by range, its speed vs consecutive labels, and its lane on straight stretches.
+
+Rules (the owner's): tuning uses KITTI-TUNE only; numbers for the README or resume come from KITTI-TEST or Argoverse 2.
+Detections are cached in backend/data/eval_cache/ (gitignored; calibration never changes them). Summaries go to
+results/real_<dataset>[_<split>][_<calibration>]_<sha>.{json,md}; every scored pair to backend/data/eval_real/.
 """
 
 from __future__ import annotations
@@ -22,9 +23,10 @@ import argparse
 import json
 import math
 import sys
-import tempfile
 import time
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 
 import cv2
 import numpy as np
@@ -32,19 +34,88 @@ import numpy as np
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
-from crashlens.evaluation import degrade, lanefind, provenance, realworld  # noqa: E402
+from crashlens.evaluation import av2, degrade, lanefind, provenance, realworld  # noqa: E402
 from crashlens.evaluation import kitti_tracking as kt  # noqa: E402
+from crashlens.schemas import Detections  # noqa: E402
 
-CLICKS = BACKEND.parent / "validation" / "kitti_clicks.json"  # hand-placed corners, if the user adds any
+CLICKS = BACKEND.parent / "validation" / "kitti_clicks.json"  # hand-placed corners (MANUAL calibration)
+SPLIT = BACKEND.parent / "validation" / "kitti_split.json"
+CACHE = BACKEND / "data" / "eval_cache"
 VARIANTS = ("clean", "h264_heavy", "scale_0.67", "scale_0.44", "barrel", "fps_half", "motion_blur")
 LANE_RANGE_M = 40.0
 STRAIGHT_DEG = 3.0  # camera-car heading change over +-1 s below which a stretch counts as straight
 
 
-def yaw(seq: kt.Sequence) -> np.ndarray:
-    return np.unwrap(np.arctan2(seq.poses[:, 1, 2], seq.poses[:, 0, 2]))  # camera z axis (forward) in the world
+# ------------------------------------------------------------------ datasets
+@dataclass
+class Item:
+    """One sequence of a dataset, in the form the evaluation needs."""
+
+    dataset: str
+    name: str
+    src_fps: float
+    size: tuple[int, int]
+    yaw: np.ndarray  # per analysis frame
+    ego_speed: np.ndarray  # per analysis frame
+    true_height: float
+    true_f: float
+    frames: Callable  # frames(undistort: bool) -> iterable of BGR images
+    truth: Callable  # truth(distorted: bool) -> ground-truth tracks
+    oracle: Callable  # oracle() -> realworld.Calibration (for undistorted frames)
+    distorted: bool = False  # the raw frames carry lens distortion (the oracle undistorts them)
+    variants: tuple[str, ...] = ("clean",)
+    extra: dict = field(default_factory=dict)
 
 
+def kitti_items(root: Path, seqs: list[str]) -> list[Item]:
+    out = []
+    for s in seqs:
+        seq = kt.load_sequence(root, s)
+        yw = np.unwrap(np.arctan2(seq.poses[:, 1, 2], seq.poses[:, 0, 2]))  # camera z axis (forward) in the world
+        out.append(
+            Item(
+                "kitti", s, kt.FPS, seq.size, yw, seq.ego_speed, kt.CAMERA_HEIGHT_M, float(seq.P2[0, 0]),
+                frames=lambda undistort, seq=seq: [cv2.imread(str(p)) for p in seq.frames],
+                truth=lambda distorted, seq=seq: kt.ground_truth_tracks(seq),
+                oracle=lambda seq=seq: realworld.oracle_calibration(seq.P2, seq.size, kt.CAMERA_HEIGHT_M),
+                variants=VARIANTS,
+            )
+        )  # fmt: skip
+    return out
+
+
+def av2_items(root: Path) -> list[Item]:
+    out = []
+    for name in (root / "logs.txt").read_text().split():
+        log = av2.load_log(root / name)
+        out.append(
+            Item(
+                "av2", name, log.src_fps, log.size, log.yaw, log.ego_speed, log.cam_height, log.fx,
+                frames=lambda undistort, log=log: av2.frames(log, undistort),
+                truth=lambda distorted, log=log: av2.ground_truth(log, distorted),
+                oracle=lambda log=log: av2.oracle_calibration(log),
+                distorted=True,
+            )
+        )  # fmt: skip
+    return out
+
+
+# ---------------------------------------------- cases (cached: detections never depend on calibration)
+def case_for(item: Item, kind: str, undistort: bool) -> tuple[Path, dict, Detections]:
+    d = CACHE / item.dataset / item.name / (kind + ("-undistorted" if undistort else ""))
+    info_p, det_p = d / "info.json", d / "detections.json"
+    if info_p.is_file() and det_p.is_file():
+        info = json.loads(info_p.read_text())
+        info["video"] = d / "original.mp4"
+        return d, info, Detections.model_validate_json(det_p.read_text())
+    info = realworld.prepare_case(item.frames(undistort), item.src_fps, kind, d)
+    dets = realworld.detect(d)
+    det_p.write_text(dets.model_dump_json())
+    info_p.write_text(json.dumps({k: (str(v) if isinstance(v, Path) else v) for k, v in info.items()}))
+    return d, info, dets
+
+
+# ------------------------------------------------------------------ calibration helpers
 def transform_box(b, kind: str, size: tuple[int, int], orig: tuple[int, int]):
     x1, y1, x2, y2 = b
     if kind.startswith("scale_"):
@@ -58,14 +129,6 @@ def transform_box(b, kind: str, size: tuple[int, int], orig: tuple[int, int]):
     return b
 
 
-def app_rejects(cal: realworld.Calibration, case_dir: Path, k: int, size) -> str | None:
-    """What the app's calibration screen would tell the user to fix: an implausible camera height, or one near the
-    edge of the plausible range for a car (reconstruct.solve_camera's warnings). None if it accepts the corners."""
-    cam = realworld.camera_for(cal, *size, realworld.first_gray(case_dir, k))
-    bad = [w for w in cam.warnings if "camera height" in w.lower() or "could not be recovered" in w.lower()]
-    return bad[0] if bad else None
-
-
 def transform_points(pts, kind: str, size: tuple[int, int], orig: tuple[int, int]) -> list:
     if kind.startswith("scale_"):
         s = size[0] / orig[0]
@@ -75,9 +138,15 @@ def transform_points(pts, kind: str, size: tuple[int, int], orig: tuple[int, int
     return [list(p) for p in pts]
 
 
-def realistic_points(case_dir: Path, seq: str, n: int, hood_row, clicks: dict, size) -> tuple[list | None, dict]:
-    if seq in clicks:
-        return clicks[seq]["points"], {"source": "hand-placed", "frame": clicks[seq].get("frame", 0)}
+def app_rejects(cal: realworld.Calibration, case_dir: Path, k: int, size) -> str | None:
+    """What the app's calibration screen would tell the user to fix: an implausible camera height, or one near the
+    edge of the plausible range for a car (reconstruct.solve_camera's warnings). None if it accepts the corners."""
+    cam = realworld.camera_for(cal, *size, realworld.first_gray(case_dir, k))
+    bad = [w for w in cam.warnings if "camera height" in w.lower() or "could not be recovered" in w.lower()]
+    return bad[0] if bad else None
+
+
+def realistic_points(case_dir: Path, n: int, hood_row, size) -> tuple[list | None, dict]:
     reasons, found = [], []
     for k in range(0, n, 20):  # one try every 2 s
         g = realworld.first_gray(case_dir, k)
@@ -103,35 +172,34 @@ def realistic_points(case_dir: Path, seq: str, n: int, hood_row, clicks: dict, s
     return None, {"source": "automatic", "failed": True, "tries": len(reasons), "most_common_reason": common}
 
 
-def score(seq: kt.Sequence, gt: dict, m: dict, kind: str, size, n: int) -> dict:
-    orig = seq.size
-    yw = yaw(seq)
+# ------------------------------------------------------------------ scoring
+def score(item: Item, gt: dict, m: dict, kind: str, size, n: int) -> dict:
+    yw = item.yaw
     pairs, recall_hits, recall_all = [], 0, 0
     gt_by_frame: dict[int, list] = {}
     for tid, g in gt.items():
         for j, k in enumerate(g["frames"]):
             gt_by_frame.setdefault(int(k), []).append((tid, j))
-    for k in range(min(n, len(seq.frames))):
+    for k in range(min(n, len(yw))):
         est = [(tid, tuple(tr["frames"][k]["bbox"])) for tid, tr in m["tracks"].items() if k in tr["frames"]]
         gl = gt_by_frame.get(k, [])
-        gboxes = [(f"{tid}:{j}", transform_box(gt[tid]["bbox"][j], kind, size, orig)) for tid, j in gl]
+        gboxes = [((tid, j), transform_box(gt[tid]["bbox"][j], kind, size, item.size)) for tid, j in gl]
         matched = realworld.match(est, gboxes)
         hit = {g for _, g in matched}
         for tid, j in gl:
             g = gt[tid]
             if math.hypot(*g["ego"][j]) <= LANE_RANGE_M and g["truncated"][j] < 0.3 and g["occluded"][j] <= 1:
                 recall_all += 1
-                recall_hits += f"{tid}:{j}" in hit
-        for e_id, g_id in matched:
-            tid, j = (int(v) for v in g_id.split(":"))
+                recall_hits += (tid, j) in hit
+        for e_id, (tid, j) in matched:
             g, tr = gt[tid], m["tracks"][e_id]
             fr = tr["frames"][k]
             straight = 10 <= k < len(yw) - 10 and abs(math.degrees(yw[k + 10] - yw[k - 10])) < STRAIGHT_DEG
             pairs.append(
                 {
-                    "seq": seq.name,
+                    "seq": item.name,
                     "k": k,
-                    "gt_track": tid,
+                    "gt_track": str(tid),
                     "kind": g["kind"],
                     "cls": tr["cls"],
                     "occluded": int(g["occluded"][j]),
@@ -144,8 +212,8 @@ def score(seq: kt.Sequence, gt: dict, m: dict, kind: str, size, n: int) -> dict:
                     "straight": bool(straight),
                 }
             )
-    ks = np.arange(10, min(n, len(seq.ego_speed)))
-    ego = {"est": m["ego_speed"][ks].tolist(), "truth": seq.ego_speed[ks].tolist()}
+    ks = np.arange(10, min(n, len(item.ego_speed)))
+    ego = {"est": m["ego_speed"][ks].tolist(), "truth": item.ego_speed[ks].tolist()}
     return {"pairs": pairs, "recall": [recall_hits, recall_all], "ego": ego}
 
 
@@ -155,6 +223,7 @@ def summarize(pairs: list[dict], ego_est, ego_truth, recall) -> dict:
     lw = realworld.LANE_W_TRUTH
     lane_ok = [realworld.lane_of(p["est"][0], lw) == realworld.lane_of(p["gt"][0], lw) for p in lane]
     return {
+        "sequences": len({p["seq"] for p in pairs}),
         "ego_speed": realworld.speed_summary(np.array(ego_est), np.array(ego_truth)),
         "position": realworld.position_buckets(pairs),
         "position_unsmoothed": realworld.position_buckets(pairs, key="raw"),
@@ -178,133 +247,173 @@ def summarize(pairs: list[dict], ego_est, ego_truth, recall) -> dict:
     }
 
 
-def ego_reasons(row: dict, truth: np.ndarray, seq: kt.Sequence) -> list[str]:
+def summarize_per(per: dict, keep: set[str] | None = None) -> dict:
+    out = {}
+    for key, v in per.items():
+        pairs = [p for p in v["pairs"] if keep is None or p["seq"] in keep]
+        seqs = [s for s in v["ego_by_seq"] if keep is None or s in keep]
+        est = [x for s in seqs for x in v["ego_by_seq"][s][0]]
+        truth = [x for s in seqs for x in v["ego_by_seq"][s][1]]
+        rec = v.get("recall_by_seq", {})
+        recall = [sum(rec[s][0] for s in seqs if s in rec), sum(rec[s][1] for s in seqs if s in rec)]
+        if pairs or est:
+            out[key] = summarize(pairs, est, truth, recall)
+    return out
+
+
+def ego_reasons(row: dict, truth: np.ndarray, item: Item) -> list[str]:
     out = []
     if row["ego_tracked_fraction"] < 0.6:
         out.append(f"road texture/lines tracked on only {round(100 * row['ego_tracked_fraction'])}% of steps")
     if float(np.median(truth)) < 2.0:
         out.append("camera car mostly stopped (median speed under 2 m/s)")
     h = row["camera"]["cam_height_m"]
-    if h is not None and abs(h - kt.CAMERA_HEIGHT_M) > 0.3:
-        out.append(f"recovered camera height {h:.2f} m (true {kt.CAMERA_HEIGHT_M} m)")
-    turn = abs(math.degrees(float(yaw(seq)[-1] - yaw(seq)[0])))
+    if h is not None and abs(h - item.true_height) > 0.3:
+        out.append(f"recovered camera height {h:.2f} m (true {item.true_height:.2f} m)")
+    f = row["camera"]["f"]
+    if row["mode"] != "oracle" and abs(f - item.true_f) > 0.15 * item.true_f:
+        out.append(f"focal length {f:.0f} px (true {item.true_f:.0f} px)")
+    turn = abs(math.degrees(float(item.yaw[-1] - item.yaw[0])))
     if turn > 45:
         out.append(f"turns {turn:.0f} degrees over the sequence")
     return out
 
 
-def run_kitti(a) -> None:
-    root = a.root or BACKEND / "data" / "kitti_tracking"
-    seqs = a.seqs.split(",") if a.seqs else [f"{i:04d}" for i in range(21)]
-    variants = a.variants.split(",") if a.variants else list(VARIANTS)
-    clicks = json.loads(CLICKS.read_text())["sequences"] if CLICKS.is_file() else {}
+# ------------------------------------------------------------------ the run
+def run(items: list[Item], variants: list[str], label: str, dataset_meta: dict, calibration: str, clicks: dict) -> None:
     header = provenance.header(" ".join(["python", "scripts/eval_real.py", *sys.argv[1:]]))
     tag = header["git_sha"] + ("-dirty" if header["dirty"] else "")
-    raw_dir = BACKEND / "data" / "eval_real" / f"kitti_{tag}"
+    raw_dir = BACKEND / "data" / "eval_real" / f"{label}_{tag}"
     raw_dir.mkdir(parents=True, exist_ok=True)
     per: dict[str, dict] = {}  # "<variant>/<mode>" -> accumulated pairs, ego, recall
     seq_rows: list[dict] = []
     calib_fail: dict[str, dict] = {}
     t_start = time.time()
-    for s in seqs:
-        seq = kt.load_sequence(root, s)
-        gt = kt.ground_truth_tracks(seq)
-        frames = [cv2.imread(str(p)) for p in seq.frames]
+    for item in items:
         clean_corners: tuple = (None, {"failed": True, "most_common_reason": "clean variant not run"})
-        for kind in ["clean"] + [v for v in variants if v != "clean"]:  # clean first: its corners are reused
+        kinds = ["clean"] + [v for v in variants if v != "clean" and v in item.variants]
+        for kind in kinds:
             t0 = time.time()
-            with tempfile.TemporaryDirectory(prefix=f"crashlens_eval_{s}_{kind}_") as tmp:
-                case = Path(tmp)
-                info = realworld.prepare_case(frames, kt.FPS, kind, case)
-                dets = realworld.detect(case)
-                w, h = info["size"]
-                cals = []
-                if kind == "clean":
-                    cals.append(realworld.oracle_calibration(seq.P2, seq.size, kt.CAMERA_HEIGHT_M))
-                if kind == "clean":
-                    pts, how = realistic_points(case, s, info["n"], dets.hood_row, clicks, (w, h))
-                    clean_corners = (pts, how)
-                else:  # the same lane the user clicked on the clean video, mapped into this variant's frame
-                    pts0, how0 = clean_corners
-                    pts = None if pts0 is None else transform_points(pts0, kind, (w, h), seq.size)
-                    how = dict(how0) | {"from": "clean corners, mapped into this variant"}
-                    auto = realistic_points(case, s, info["n"], dets.hood_row, {}, (w, h))[1]
-                    how["automatic_on_this_variant"] = "found" if not auto.get("failed") else auto["most_common_reason"]
-                if pts is not None:
-                    try:
-                        cals.append(realworld.realistic_calibration(pts, (w, h)))
-                    except Exception as e:  # noqa: BLE001 - the app would refuse these corners too
-                        how = how | {"failed": True, "most_common_reason": f"calibration refused: {e}"}
-                if how.get("failed"):
-                    calib_fail[f"{s}/{kind}"] = how
-                for cal in cals:
-                    gray = realworld.first_gray(case, how.get("frame", 0) if cal.mode == "realistic" else 0)
-                    cam = realworld.camera_for(cal, w, h, gray)
-                    try:
-                        m = realworld.measure(case, info, dets, cam, cal)
-                    except Exception as e:  # noqa: BLE001 - recorded as a failure of this sequence
-                        seq_rows.append({"seq": s, "variant": kind, "mode": cal.mode, "error": str(e)})
+            case, info, dets = case_for(item, kind, undistort=False)
+            w, h = info["size"]
+            cals: list[tuple[realworld.Calibration, Path, dict, Detections, dict]] = []
+            if kind == "clean" and calibration != "manual":
+                if item.distorted:
+                    o_case, o_info, o_dets = case_for(item, kind, undistort=True)
+                    cals.append((item.oracle(), o_case, o_info, o_dets, {"source": "oracle (undistorted frames)"}))
+                else:
+                    cals.append((item.oracle(), case, info, dets, {"source": "oracle"}))
+            if kind == "clean":
+                if calibration == "manual":
+                    if item.name not in clicks:
                         continue
-                    sc = score(seq, gt, m, kind, (w, h), info["n"])
-                    key = f"{kind}/{cal.mode}"
-                    acc = per.setdefault(
-                        key, {"pairs": [], "ego_est": [], "ego_truth": [], "ego_by_seq": {}, "recall": [0, 0]}
-                    )
-                    acc["pairs"] += sc["pairs"]
-                    acc["ego_est"] += sc["ego"]["est"]
-                    acc["ego_truth"] += sc["ego"]["truth"]
-                    acc["ego_by_seq"][s] = [sc["ego"]["est"], sc["ego"]["truth"]]
-                    acc["recall"] = [acc["recall"][0] + sc["recall"][0], acc["recall"][1] + sc["recall"][1]]
-                    row = {
-                        "seq": s,
-                        "variant": kind,
-                        "mode": cal.mode,
-                        "calibration": how if cal.mode == "realistic" else {"source": "oracle"},
-                        "points": [[round(u, 1), round(v, 1)] for u, v in cal.points],
-                        "length_m": round(cal.length_m, 3),
-                        "camera": m["camera"],
-                        "ego_tracked_fraction": round(m["ego_tracked_fraction"], 3),
-                        "kbps": info["kbps"],
-                        "ego_speed": realworld.speed_summary(np.array(sc["ego"]["est"]), np.array(sc["ego"]["truth"])),
-                        "pairs": len(sc["pairs"]),
-                    }
-                    row["ego_reasons"] = ego_reasons(row, np.array(sc["ego"]["truth"]), seq)
-                    seq_rows.append(row)
-                    print(json.dumps({k: row[k] for k in ("seq", "variant", "mode", "ego_speed", "pairs")}), flush=True)
-            print(f"  {s}/{kind}: {time.time() - t0:.0f} s", flush=True)
+                    c = clicks[item.name]
+                    pts, how = c["points"], {"source": "hand-placed", "frame": c.get("frame", 0)}
+                else:
+                    pts, how = realistic_points(case, info["n"], dets.hood_row, (w, h))
+                clean_corners = (pts, how)
+            else:  # the same lane, mapped into this variant's frame
+                pts0, how0 = clean_corners
+                pts = None if pts0 is None else transform_points(pts0, kind, (w, h), item.size)
+                how = dict(how0) | {"from": "clean corners, mapped into this variant"}
+            mode = "manual" if calibration == "manual" else "realistic"
+            if pts is not None:
+                try:
+                    cal = realworld.realistic_calibration(pts, (w, h))
+                    cal.mode = mode
+                    cals.append((cal, case, info, dets, how))
+                except Exception as e:  # noqa: BLE001 - the app would refuse these corners too
+                    how = how | {"failed": True, "most_common_reason": f"calibration refused: {e}"}
+            if how.get("failed"):
+                calib_fail[f"{item.name}/{kind}"] = how
+            for cal, c_case, c_info, c_dets, c_how in cals:
+                gray = realworld.first_gray(c_case, c_how.get("frame", 0))
+                cam = realworld.camera_for(cal, w, h, gray)
+                try:
+                    m = realworld.measure(c_case, c_info, c_dets, cam, cal)
+                except Exception as e:  # noqa: BLE001 - recorded as a failure of this sequence
+                    seq_rows.append({"seq": item.name, "variant": kind, "mode": cal.mode, "error": str(e)})
+                    continue
+                gt = item.truth(distorted=item.distorted and c_case == case)
+                sc = score(item, gt, m, kind, (w, h), c_info["n"])
+                acc = per.setdefault(f"{kind}/{cal.mode}", {"pairs": [], "ego_by_seq": {}, "recall_by_seq": {}})
+                acc["pairs"] += sc["pairs"]
+                acc["ego_by_seq"][item.name] = [sc["ego"]["est"], sc["ego"]["truth"]]
+                acc["recall_by_seq"][item.name] = sc["recall"]
+                row = {
+                    "seq": item.name,
+                    "variant": kind,
+                    "mode": cal.mode,
+                    "calibration": c_how,
+                    "points": [[round(u, 1), round(v, 1)] for u, v in cal.points],
+                    "length_m": round(cal.length_m, 3),
+                    "camera": m["camera"],
+                    "ego_tracked_fraction": round(m["ego_tracked_fraction"], 3),
+                    "kbps": c_info["kbps"],
+                    "ego_speed": realworld.speed_summary(np.array(sc["ego"]["est"]), np.array(sc["ego"]["truth"])),
+                    "pairs": len(sc["pairs"]),
+                }
+                row["ego_reasons"] = ego_reasons(row, np.array(sc["ego"]["truth"]), item)
+                seq_rows.append(row)
+                print(json.dumps({k: row[k] for k in ("seq", "variant", "mode", "ego_speed", "pairs")}), flush=True)
+            print(f"  {item.name}/{kind}: {time.time() - t0:.0f} s", flush=True)
         (raw_dir / "pairs.json").write_text(realworld.to_json(per))  # checkpoint after each sequence
-    summary = {k: summarize(v["pairs"], v["ego_est"], v["ego_truth"], v["recall"]) for k, v in per.items()}
     payload = {
         **header,
         "kind": "real-world measurement accuracy",
-        "dataset": {
-            "name": "KITTI tracking benchmark, training split",
-            "files": "data_tracking_image_2.zip, data_tracking_label_2.zip, data_tracking_calib.zip, "
-            "data_tracking_oxts.zip (https://www.cvlibs.net/datasets/kitti/eval_tracking.php)",
-            "license": "CC BY-NC-SA 3.0",
-            "sequences": seqs,
-        },
-        "method": {
-            "variants": variants,
-            "oracle_rectangle_m": realworld.ORACLE_RECT,
-            "app_lane_width_m": realworld.APP_LANE_WIDTH_M,
-            "app_hfov_deg": realworld.APP_HFOV_DEG,
-            "lane_width_truth_m": realworld.LANE_W_TRUTH,
-            "speed_warmup_frames": realworld.SPEED_WARMUP,
-            "match_iou": 0.5,
-            "gt_speed": "central difference of labelled world positions over +-2 frames (0.4 s)",
-            "crf_clean": degrade.CRF_CLEAN,
-            "crf_heavy": degrade.CRF_HEAVY,
-            "barrel_k": degrade.BARREL_K,
-            "blur_px": degrade.BLUR_PX,
-        },
+        "label": label,
+        "calibration": calibration,
+        "dataset": dataset_meta | {"sequences": [i.name for i in items]},
+        "method": method_meta(variants),
         "wall_time_s": round(time.time() - t_start),
-        "summary": summary,
+        "summary": summarize_per(per),
         "sequences": seq_rows,
         "calibration_failures": calib_fail,
         "raw_pairs": str(raw_dir.relative_to(BACKEND.parent)),
     }
-    path = provenance.write_results("real_kitti", payload, markdown(payload))
+    path = provenance.write_results(f"real_{label}", payload, markdown(payload))
+    print(f"wrote {path}")
+
+
+def method_meta(variants: list[str]) -> dict:
+    return {
+        "variants": variants,
+        "oracle_rectangle_m": realworld.ORACLE_RECT,
+        "app_lane_width_m": realworld.APP_LANE_WIDTH_M,
+        "app_hfov_deg": realworld.APP_HFOV_DEG,
+        "lane_width_truth_m": realworld.LANE_W_TRUTH,
+        "speed_warmup_frames": realworld.SPEED_WARMUP,
+        "match_iou": 0.5,
+        "gt_speed": "central difference of labelled world positions over +-0.2 s",
+        "crf_clean": degrade.CRF_CLEAN,
+        "crf_heavy": degrade.CRF_HEAVY,
+        "barrel_k": degrade.BARREL_K,
+        "blur_px": degrade.BLUR_PX,
+    }
+
+
+def resummarize(pairs_path: Path, keep: set[str], label: str, source: dict) -> None:
+    """Summaries of an earlier run's scored pairs for a subset of sequences (e.g. the baseline split into TUNE/TEST)."""
+    header = provenance.header(" ".join(["python", "scripts/eval_real.py", *sys.argv[1:]]))
+    per = json.loads(pairs_path.read_text())
+    for v in per.values():  # older runs kept the camera-car series per sequence but recall only pooled
+        v.setdefault("recall_by_seq", {})
+    payload = {
+        **header,
+        "kind": "real-world measurement accuracy (re-summarised from saved pairs)",
+        "label": label,
+        "from_pairs": str(pairs_path),
+        "source_run": source,
+        "dataset": {"sequences": sorted(keep)},
+        "summary": summarize_per(per, keep),
+        "note": "detection recall is not available per sequence in the source run, so it is left out",
+        "sequences": [r for r in source.get("sequences", []) if r.get("seq") in keep],
+        "calibration_failures": {
+            k: v for k, v in source.get("calibration_failures", {}).items() if k.split("/")[0] in keep
+        },
+        "wall_time_s": 0,
+    }
+    path = provenance.write_results(f"real_{label}", payload, markdown(payload))
     print(f"wrote {path}")
 
 
@@ -315,24 +424,24 @@ def _fmt(v, nd=2):
 def markdown(p: dict) -> str:
     m = p["machine"]
     out = [
-        "# Real-world measurement accuracy: KITTI tracking (training, 21 sequences)",
+        f"# Real-world measurement accuracy: {p.get('label', '')}",
         "",
         f"Commit `{p['git_sha']}`{' (dirty)' if p['dirty'] else ''} · {p['created_at']} · {m.get('chip', '')} "
         f"{m.get('memory_gb', '')} GB · `{p['command']}` · {p['wall_time_s']} s",
         "",
-        f"Dataset: {p['dataset']['name']} ({p['dataset']['license']}).",
+        f"Sequences ({len(p['dataset']['sequences'])}): {', '.join(p['dataset']['sequences'])}",
         "",
         "## Summary by variant and calibration",
         "",
-        "| Variant / calibration | Ego speed MAE (m/s) | Ego median % | Other speed MAE (m/s) | Lane accuracy | "
+        "| Variant / calibration | Seqs | Ego speed MAE (m/s) | Ego median % | Other speed MAE (m/s) | Lane accuracy | "
         "Recall ≤40 m |",
-        "|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|",
     ]
     for k, s in p["summary"].items():
         out.append(
-            f"| {k} | {_fmt(s['ego_speed'].get('mae_ms'))} | {_fmt(s['ego_speed'].get('median_pct'), 1)} | "
-            f"{_fmt(s['other_speed'].get('mae_ms'))} | {_fmt(s['lane']['accuracy'], 3)} (n={s['lane']['n']}) | "
-            f"{_fmt(s['detection_recall_40m']['rate'], 3)} |"
+            f"| {k} | {s.get('sequences', '–')} | {_fmt(s['ego_speed'].get('mae_ms'))} | "
+            f"{_fmt(s['ego_speed'].get('median_pct'), 1)} | {_fmt(s['other_speed'].get('mae_ms'))} | "
+            f"{_fmt(s['lane']['accuracy'], 3)} (n={s['lane']['n']}) | {_fmt(s['detection_recall_40m']['rate'], 3)} |"
         )
     for k, s in p["summary"].items():
         out += [
@@ -349,18 +458,19 @@ def markdown(p: dict) -> str:
                 f"{_fmt(b.get('long_p90_m'))} | {_fmt(b.get('long_bias_m'))} | {_fmt(b.get('long_median_pct'), 1)} | "
                 f"{_fmt(b.get('lat_mae_m'))} | {_fmt(b.get('lat_median_m'))} | {_fmt(b.get('lat_p90_m'))} |"
             )
-    if p["calibration_failures"]:
+    if p.get("calibration_failures"):
         out += ["", "## Automatic lane corners failed (candidates for hand-placed corners)", ""]
         out += [f"- {k}: {v.get('most_common_reason')}" for k, v in p["calibration_failures"].items()]
-    rows = [r for r in p["sequences"] if "error" not in r and r["variant"] == "clean"]
-    out += ["", "## Ego speed per sequence (clean video)", "", "| Seq | Mode | MAE m/s | Median % | Reasons |"]
-    out += ["|---|---|---|---|---|"]
-    for r in sorted(rows, key=lambda r: -(r["ego_speed"].get("mae_ms") or 0)):
-        out.append(
-            f"| {r['seq']} | {r['mode']} | {_fmt(r['ego_speed'].get('mae_ms'))} | "
-            f"{_fmt(r['ego_speed'].get('median_pct'), 1)} | {'; '.join(r['ego_reasons']) or '–'} |"
-        )
-    errs = [r for r in p["sequences"] if "error" in r]
+    rows = [r for r in p.get("sequences", []) if "error" not in r and r["variant"] == "clean"]
+    if rows:
+        out += ["", "## Ego speed per sequence (clean video)", "", "| Seq | Mode | MAE m/s | Median % | Reasons |"]
+        out += ["|---|---|---|---|---|"]
+        for r in sorted(rows, key=lambda r: -(r["ego_speed"].get("mae_ms") or 0)):
+            out.append(
+                f"| {r['seq']} | {r['mode']} | {_fmt(r['ego_speed'].get('mae_ms'))} | "
+                f"{_fmt(r['ego_speed'].get('median_pct'), 1)} | {'; '.join(r.get('ego_reasons', [])) or '–'} |"
+            )
+    errs = [r for r in p.get("sequences", []) if "error" in r]
     if errs:
         out += ["", "## Runs that failed", ""] + [
             f"- {r['seq']}/{r['variant']}/{r['mode']}: {r['error']}" for r in errs
@@ -372,13 +482,37 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", choices=["kitti", "av2"], default="kitti")
     ap.add_argument("--root", type=Path)
-    ap.add_argument("--seqs", help="comma-separated, e.g. 0000,0004 (default: all)")
+    ap.add_argument("--split", choices=["tune", "test", "all"], default="all", help="KITTI only")
+    ap.add_argument("--seqs", help="comma-separated, overrides --split (KITTI only)")
     ap.add_argument("--variants", help=f"comma-separated subset of {','.join(VARIANTS)}")
+    ap.add_argument("--calibration", choices=["auto", "manual"], default="auto",
+                    help="auto: corners found in the picture; manual: validation/kitti_clicks.json only")  # fmt: skip
+    ap.add_argument("--resummarize", type=Path, help="summarise an earlier run's pairs.json for --split instead")
     a = ap.parse_args()
+    variants = a.variants.split(",") if a.variants else list(VARIANTS)
+    clicks = json.loads(CLICKS.read_text())["sequences"] if CLICKS.is_file() else {}
+    suffix = "" if a.calibration == "auto" else "_manual"
     if a.dataset == "av2":
-        print("Argoverse 2: not downloaded yet (waiting for the owner's OK on the download size); skipping.")
+        root = a.root or BACKEND / "data" / "av2" / "val"
+        if not (root / "logs.txt").is_file():
+            sys.exit("Argoverse 2 is not downloaded: run make av2-download ARGS=--accept-license")
+        meta = {"name": "Argoverse 2 Sensor, validation split, first 25 logs (front-centre camera)",
+                "license": "CC BY-NC-SA 4.0"}  # fmt: skip
+        run(av2_items(root), ["clean"], f"av2{suffix}", meta, a.calibration, clicks)
         return
-    run_kitti(a)
+    split = json.loads(SPLIT.read_text())
+    seqs = a.seqs.split(",") if a.seqs else split[a.split] if a.split != "all" else split["tune"] + split["test"]
+    seqs = sorted(seqs)
+    label = f"kitti_{a.split}{suffix}" if not a.seqs else f"kitti_custom{suffix}"
+    if a.resummarize:
+        src = a.resummarize.parent.name.removeprefix("kitti_")
+        src_results = BACKEND.parent / "results" / f"real_kitti_{src}.json"
+        source = json.loads(src_results.read_text()) if src_results.is_file() else {}
+        resummarize(a.resummarize, set(seqs), f"{label}_from_{src}", source)
+        return
+    meta = {"name": "KITTI tracking benchmark, training split", "license": "CC BY-NC-SA 3.0", "split": a.split}
+    root = a.root or BACKEND / "data" / "kitti_tracking"
+    run(kitti_items(root, seqs), variants, label, meta, a.calibration, clicks)
 
 
 if __name__ == "__main__":
