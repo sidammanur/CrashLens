@@ -16,7 +16,9 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - name: Install (CPU-only torch keeps the download small)
         run: pip install -r backend/requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
-      - name: Tests
+      - name: Lint
+        run: ruff check --config backend/pyproject.toml backend blender
+      - name: Tests (local-footage regressions skip: no CRASHLENS_LOCAL, no footage)
         working-directory: backend
         run: python -m pytest -q
 
@@ -31,5 +33,5 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
         working-directory: frontend
-      - run: npx tsc -b && npx vitest run
+      - run: npx eslint src && npx tsc -b && npx vitest run
         working-directory: frontend
