@@ -30,3 +30,13 @@ def test_committed_truth_files_match_the_generator():
     for d in sorted((ROOT / "samples" / "expanded").glob("*/")):
         truth = json.loads((d / "truth.json").read_text())
         assert truth["meta"]["expect"] == sc.SCENARIOS[d.name]().expect
+
+
+def test_the_harness_taps_the_ground_truth_vehicles_box_centre():
+    """A user's tap on the other vehicle: the projected centre of B's box on the requested frame."""
+    truth = json.loads((ROOT / "samples" / "rear-end" / "truth.json").read_text())
+    u, v = es.tap_other(truth, clip_start_s=0.0, fps=10, frame=20)
+    assert abs(u - es.WIDTH / 2) < 60  # the car ahead in the same lane: near the image's centre column
+    assert 0 < v < es.HEIGHT
+    a, b = es.interp_pose(truth["vehicles"][0]["track"], 2.0), es.interp_pose(truth["vehicles"][1]["track"], 2.0)
+    assert b["y"] > a["y"]  # it is ahead of the camera

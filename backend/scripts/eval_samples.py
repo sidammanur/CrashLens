@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import os
 import sys
 import tempfile
@@ -46,6 +47,18 @@ def project(P: np.ndarray, cam: np.ndarray, heading: float) -> tuple[float, floa
     xc, yc, zc = d @ right, d @ up, d @ f
     foc = (WIDTH / 2) / math.tan(math.radians(HFOV_DEG) / 2)
     return WIDTH / 2 + foc * xc / zc, HEIGHT / 2 - foc * yc / zc
+
+
+BOX_CENTRE_Z = 0.75  # m: the middle of a car's height, where a user taps its box
+
+
+def tap_other(truth: dict, clip_start_s: float, fps: float, frame: int) -> tuple[float, float]:
+    """A user's tap on the other vehicle (B): its box centre on clip frame `frame`, through the render camera."""
+    t = clip_start_s + frame / fps
+    a, b = interp_pose(truth["vehicles"][0]["track"], t), interp_pose(truth["vehicles"][1]["track"], t)
+    cam = np.array([a["x"] + MOUNT[0] * math.cos(a["heading"]), a["y"] + MOUNT[0] * math.sin(a["heading"]), MOUNT[2]])
+    u, v = project(np.array([b["x"], b["y"], BOX_CENTRE_Z]), cam, a["heading"])
+    return float(u), float(v)
 
 
 def interp_pose(track: list[dict], t: float) -> dict:
@@ -284,14 +297,39 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
     dets = client.get(f"/cases/{case}/detections").json()
     rng = np.random.default_rng(seed)
     pts, w, length = clicks(truth, frames["clip_start_s"], rng, noise)
-    r = client.post(f"/cases/{case}/calibration", json={"points": pts, "width_m": w, "length_m": length, "other": None,
-                          "left_line": meta.get("left_line", "unknown")})  # fmt: skip
+    body = {
+        "points": pts,
+        "width_m": w,
+        "length_m": length,
+        "other": None,
+        "left_line": meta.get("left_line", "unknown"),
+    }
+    r = client.post(f"/cases/{case}/calibration", json=body)
+    tapped: dict | None = None  # the app asked which car is B and the harness tapped it from the ground truth
+
+    def tap(frame: int, why: str) -> None:
+        nonlocal tapped
+        u, v = tap_other(truth, frames["clip_start_s"], frames["fps"], frame)
+        body["other"] = {"frame": int(frame), "u": round(u, 1), "v": round(v, 1)}
+        tapped = {"why": why, **body["other"]}
+
+    if r.status_code == 422 and "Tap the other vehicle" in r.text:
+        # the frame a user would tap on: 1 s before the impact the app marked (B is in view and not yet hit)
+        tap(max(0, int(round((frames["impact_t_clip"] - 1.0) * frames["fps"]))), r.json()["detail"])
+        r = client.post(f"/cases/{case}/calibration", json=body)
     if r.status_code == 422:
         return {"sample": name, "expect": meta["expect"], "outcome": None,
                 "status": {"stage": "failed", "message": f"calibration refused: {r.text[:300]}"}}  # fmt: skip
     r.raise_for_status()
     st = client.get(f"/cases/{case}/status").json()
+    m = re.search(r"Tap the other vehicle on frame (\d+)", st.get("message") or "")
+    if st["stage"] != "done" and m:  # a possible track switch: tap B on the frame the app names
+        tap(int(m.group(1)), st["message"])
+        r = client.post(f"/cases/{case}/calibration", json=body)
+        r.raise_for_status()
+        st = client.get(f"/cases/{case}/status").json()
     out: dict = {
+        "tapped": tapped,
         "sample": name,
         "location_type": meta["location_type"],
         "case_id": case,
