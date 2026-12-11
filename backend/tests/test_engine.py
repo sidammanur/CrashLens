@@ -50,7 +50,9 @@ def test_worked_example_91_9():
 
 
 def test_failed_to_avoid_fires_without_primary_and_is_gated_by_primary():
-    could = fact("X1", "A", "could_avoid", {"could_avoid": True, "stop_distance_m": 30.0, "gap_m": 40.0})
+    could = fact(
+        "X1", "A", "could_avoid", {"could_avoid": True, "stop_distance_m": 30.0, "gap_m": 40.0, "margin_m": 10.0}
+    )
     res = evaluate([could], RULES, "A")
     assert [r.rule_id for r in res.fired_rules] == ["failed_to_avoid"]
     assert res.fired_rules[0].contribution == pytest.approx(0.2 * 0.9 * 0.5)
@@ -149,7 +151,9 @@ def test_optional_condition_counts_only_once_its_fact_is_disputed():
 
 
 def test_secondary_rules_alone_never_produce_a_split():
-    could = fact("X", "A", "could_avoid", {"could_avoid": True, "stop_distance_m": 20.0, "gap_m": 30.0})
+    could = fact(
+        "X", "A", "could_avoid", {"could_avoid": True, "stop_distance_m": 20.0, "gap_m": 30.0, "margin_m": 10.0}
+    )
     res = evaluate([could], RULES, "A")
     assert res.status == "insufficient_evidence" and res.split is None
     assert [r.rule_id for r in res.fired_rules] == ["failed_to_avoid"]  # still shown, just not turned into a split

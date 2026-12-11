@@ -15,6 +15,7 @@ from collections.abc import Sequence
 import numpy as np
 
 from .. import vehicles
+from ..fault import error_model as em
 from ..schemas import Actor, CaseMeta, Fact
 
 MPH = 2.23694
@@ -141,6 +142,32 @@ def heading_change(tr: Tracks, actor: Actor) -> tuple[float, float | None]:
 
 
 MIN_LINE_SIGMA_M = 0.3  # lateral sigma floor when judging a footprint against the centre line
+CAM_AHEAD_M = 0.9  # the dashcam sits this far ahead of the camera car's centre
+
+
+def _range(tr: Tracks, actor: Actor, t: float) -> float:
+    """Distance from the camera car's camera to `actor` at t (0 for the camera car itself)."""
+    if actor == "A":
+        return 0.0
+    ax, ay, ah = (tr.at("A", k, t) for k in ("x", "y", "heading"))
+    bx, by = tr.at(actor, "x", t), tr.at(actor, "y", t)
+    return math.hypot(bx - ax - CAM_AHEAD_M * math.cos(ah), by - ay - CAM_AHEAD_M * math.sin(ah))
+
+
+def _speed_sigma(actor: Actor, v: float) -> float:
+    """1-sigma of a measured speed (m/s), from the measured error model (crashlens/fault/error_model.py)."""
+    return em.ego_speed_sigma(v) if actor == "A" else em.other_speed_sigma()
+
+
+def _dist_sigma(tr: Tracks, actor: Actor, t: float, d: float) -> float:
+    """1-sigma of a distance `d` (m) measured along `actor`'s path at t: the camera car's distances scale with the
+    calibration (relative error); another vehicle's position carries the along-road error at its range."""
+    return abs(d) * em.MODEL["ego_speed_rel_total"] if actor == "A" else em.along_sigma(_range(tr, actor, t))
+
+
+def _lat_change_sigma(tr: Tracks, actor: Actor, t: float, seconds: float) -> float:
+    """1-sigma of `actor`'s across-road displacement over `seconds` (the camera car: the nearest band)."""
+    return em.lat_change_sigma(max(5.0, _range(tr, actor, t)), seconds)
 
 
 def footprint_crossed(tr: Tracks, actor: Actor, i0: int, k: int, h0: float) -> bool:
@@ -168,7 +195,15 @@ def left_turn(tr: Tracks, actor: Actor, other: Actor, lane_w: float) -> tuple[fl
     vehicle (opposite approach) that veers left across the other's path is also a left turn once it has
     turned at least 12° and moved more than half a lane to its left."""
     total, t_turn = heading_change(tr, actor)
-    if total > 45 and t_turn is not None:
+    span0 = tr.measured_span(actor)
+    if span0 is None:
+        return None
+    t_a, t_b = float(tr.get(actor, "t")[span0[0]]), float(tr.get(actor, "t")[span0[1]])
+    sig_lat = _lat_change_sigma(tr, actor, t_b, max(0.1, t_b - t_a))
+    travel = max(1.0, float(np.sum(np.hypot(np.diff(tr.get(actor, "x")[span0[0] : span0[1] + 1]),
+                                            np.diff(tr.get(actor, "y")[span0[0] : span0[1] + 1])))))  # fmt: skip
+    sig_h = math.degrees(math.atan2(sig_lat, travel))  # heading error from the across-road error over the path
+    if total - 2 * sig_h > 45 and t_turn is not None:  # a full turn, by 2 sigma
         return total, t_turn
     span, ospan = tr.measured_span(actor), tr.measured_span(other)
     if span is None or ospan is None:
@@ -180,7 +215,7 @@ def left_turn(tr: Tracks, actor: Actor, other: Actor, lane_w: float) -> tuple[fl
         return None
     t, x, y = tr.get(actor, "t"), tr.get(actor, "x"), tr.get(actor, "y")
     left = -(x[i0 : k + 1] - x[i0]) * math.sin(h0) + (y[i0 : k + 1] - y[i0]) * math.cos(h0)  # displacement to its left
-    if float(left[-1]) < 0.5 * lane_w:
+    if float(left[-1]) - 2 * sig_lat < 0.5 * lane_w:  # moved more than half a lane left, by 2 sigma
         return None
     # A left turn across traffic crosses the road's centre line (template coords: the road through the origin
     # along the vehicle's approach). Drift within its own half of the road is not a turn. Crossing means any part
@@ -322,6 +357,8 @@ def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: fl
                     "over_duration_s": round(float((over[win] > OVER_LINE_M).sum()) * dt, 1),
                     "direction": "same as the camera car" if north else "opposite to the camera car",
                     "lateral_sigma_m": round(float(sg[k]), 2),
+                    # the larger of the track's own sigma and the measured across-road error at its range
+                    "over_at_impact_m_sigma": round(max(float(sg[k]), em.lat_sigma(_range(tr, actor, float(t[k])))), 2),
                     "exceptions": exceptions,
                     "timeline": [[round(float(t[i]), 2), round(float(over[i]), 2)] for i in ts],
                 },
@@ -452,6 +489,8 @@ def extract(
             }
             if len(ocr) >= 2 and rec_mph is not None:
                 value["reconstructed_mph"] = round(rec_mph, 1)
+            if len(ocr) < 2:  # a reconstructed speed: its measured error (the overlay's own GPS error isn't modelled)
+                value["over_mph_sigma"] = round(_speed_sigma(actor, mph / MPH) * MPH, 2)
             facts.append(
                 Fact(
                     id=nid(),
@@ -523,13 +562,29 @@ def extract(
                 run = run + 1 if s else 0
                 best = max(best, run)
             stopped = best / scene["fps"] >= 0.5
+            hold = max(1, int(round(0.5 * scene["fps"])))
+            sm = sp[m]
+            stop_speed = (
+                float(min(sm[i : i + hold].max() for i in range(len(sm) - hold + 1))) if len(sm) >= hold else None
+            )  # the lowest speed held for 0.5 s: "stopped" is this under 0.5 m/s
             facts.append(
                 Fact(
                     id=nid(),
                     actor=actor,
                     type="stopped_at_stop_sign",
                     t=round(t_cross, 2),
-                    value={"stopped": stopped, "min_speed_mph": round(float(sp[m].min()) * MPH if m.any() else 0.0, 1)},
+                    value={
+                        "stopped": stopped,
+                        "min_speed_mph": round(float(sp[m].min()) * MPH if m.any() else 0.0, 1),
+                        **(
+                            {
+                                "stop_speed_ms": round(stop_speed, 2),
+                                "stop_speed_ms_sigma": round(_speed_sigma(actor, stop_speed), 2),
+                            }
+                            if stop_speed is not None
+                            else {}
+                        ),
+                    },
                     confidence=track_confidence(tr, actor, t_cross - 3.0, t_cross, base),
                     evidence={
                         **tr.span(t_cross - 3.0, t_cross),
@@ -573,7 +628,19 @@ def extract(
                         actor=actor,
                         type="oncoming_ttc_s",
                         t=round(t_turn, 2),
-                        value={"ttc_s": round(ttc, 2), "other": o, "distance_m": round(dist, 1)},
+                        value={
+                            "ttc_s": round(ttc, 2),
+                            "ttc_s_sigma": round(
+                                ttc * math.sqrt(2) * em.MODEL["ego_speed_rel_sd"]  # the camera car: scale cancels
+                                if o == "A"
+                                else math.hypot(
+                                    _dist_sigma(tr, o, t_turn, dist) / ov, dist * _speed_sigma(o, ov) / ov**2
+                                ),
+                                2,
+                            ),
+                            "other": o,
+                            "distance_m": round(dist, 1),
+                        },
                         confidence=round(
                             min(
                                 track_confidence(tr, o, t_turn, t_imp, base),
@@ -616,7 +683,17 @@ def extract(
                     actor=follower,
                     type="following_time_gap",
                     t=round(tg, 2),
-                    value={"gap_s": round(max(0.0, gap) / fv, 2), "gap_m": round(max(0.0, gap), 1)},
+                    value={
+                        "gap_s": round(max(0.0, gap) / fv, 2),
+                        "gap_s_sigma": round(
+                            math.hypot(
+                                em.along_sigma(_range(tr, "B", tg)) / fv,
+                                max(0.0, gap) * _speed_sigma(follower, fv) / fv**2,
+                            ),
+                            2,
+                        ),
+                        "gap_m": round(max(0.0, gap), 1),
+                    },
                     confidence=round(
                         min(
                             track_confidence(tr, follower, tg, t_imp, base), track_confidence(tr, lead, tg, t_imp, base)
@@ -678,7 +755,8 @@ def extract(
             continue
         h0 = float(h[win][0])
         lat = -(x[win] - x[win][0]) * math.sin(h0) + (y[win] - y[win][0]) * math.cos(h0)
-        if abs(float(lat[-1])) > 0.6 * lw:
+        sig_lc = _lat_change_sigma(tr, actor, t_imp, 3.0)
+        if abs(float(lat[-1])) - 2 * sig_lc > 0.6 * lw:  # more than 60 % of a lane, by 2 sigma of the measured error
             o = other[actor]
             t_lc = float(t[win][int(np.argmax(np.abs(lat) > 0.5 * lw))])
             px, py, ph, pv = (tr.at(o, k2, t_lc) for k2 in ("x", "y", "heading", "speed"))
@@ -694,11 +772,24 @@ def extract(
                         actor=actor,
                         type="lane_change",
                         t=round(t_lc, 2),
-                        value={"gap_s": round(max(0.0, gap) / pv, 2), "direction": "left" if lat[-1] > 0 else "right"},
+                        value={
+                            "gap_s": round(max(0.0, gap) / pv, 2),
+                            "gap_s_sigma": round(
+                                math.hypot(
+                                    em.along_sigma(_range(tr, "B", t_lc)) / pv,
+                                    max(0.0, gap) * _speed_sigma(o, pv) / pv**2,
+                                ),
+                                2,
+                            ),
+                            "lateral_move_m": round(float(lat[-1]), 2),
+                            "lateral_move_m_sigma": round(sig_lc, 2),
+                            "direction": "left" if lat[-1] > 0 else "right",
+                        },
                         confidence=track_confidence(tr, actor, t_lc - 1, t_imp, base * 0.9),
                         evidence={
                             **tr.span(t_lc - 0.5, t_imp),
-                            "method": "lateral move > 60% of a lane, gap to the car in the target lane",
+                            "method": "lateral move > 60% of a lane by 2 sigma of the measured error, gap to the "
+                            "car in the target lane",
                         },
                     )
                 )
@@ -731,6 +822,9 @@ def extract(
         dx, dy, dh = tr.at(driver, "x", th), tr.at(driver, "y", th), tr.at(driver, "heading", th)
         nose = (dx + math.cos(dh) * tr.v[driver]["size"][0] / 2, dy + math.sin(dh) * tr.v[driver]["size"][0] / 2)
         gap_m = max(0.0, math.hypot(ix - nose[0], iy - nose[1]))
+        a_eff = min(g_typ, MU.get(meta.surface or "dry", 0.7)) * G
+        sig_stop = (T_REACT + v / a_eff) * _speed_sigma(driver, v)  # d(stop distance)/dv x speed error
+        sig_margin = math.hypot(_dist_sigma(tr, driver, th, gap_m), sig_stop)
         facts.append(
             Fact(
                 id=nid(),
@@ -739,6 +833,8 @@ def extract(
                 t=round(th, 2),
                 value={
                     "could_avoid": d_stop < gap_m,
+                    "margin_m": round(gap_m - d_stop, 1),
+                    "margin_m_sigma": round(sig_margin, 2),
                     "stop_distance_m": round(d_stop, 1),
                     "gap_m": round(gap_m, 1),
                     "speed_mph": round(v * MPH, 1),

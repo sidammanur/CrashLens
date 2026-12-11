@@ -72,16 +72,42 @@ def _find(facts: Sequence[Fact], ftype: str, actor: Actor) -> Fact | None:
     return next((f for f in facts if f.type == ftype and f.actor == actor), None)
 
 
+MARGIN_SIGMA = 2.0  # a numeric condition must still hold with the value moved this many sigma against it
+_USE_MARGIN = [True]  # switched off while the +-1/2 sigma re-test perturbs the raw values itself
+
+
 def _test(cond: Condition, fact: Fact) -> bool:
+    """A condition on one fact. A numeric comparison on a field that carries `<field>_sigma` (its measured 1-sigma
+    uncertainty, crashlens/fault/error_model.py) only holds if it still holds MARGIN_SIGMA sigma against it."""
     if cond.op == "exists":
         present = cond.field is None or cond.field in fact.value
         return present == bool(cond.operand)
     if cond.field is None or cond.field not in fact.value:
         return False
+    v = fact.value[cond.field]
+    sig = fact.value.get(f"{cond.field}_sigma")
+    if _USE_MARGIN[0] and cond.op in ("gt", "gte", "lt", "lte") and isinstance(v, (int, float)) and sig:
+        v = v - MARGIN_SIGMA * sig if cond.op in ("gt", "gte") else v + MARGIN_SIGMA * sig
     try:
-        return _CMP[cond.op](fact.value[cond.field], cond.operand)
+        return _CMP[cond.op](v, cond.operand)
     except TypeError:
         return False
+
+
+def leaves(node: Node) -> list[Condition]:
+    return [node] if isinstance(node, Condition) else [c for ch in node.children for c in leaves(ch)]
+
+
+def retested_fields() -> dict[tuple[str, str], str]:
+    """(fact, field) -> its sigma field, for every numeric field a rule compares: the +-1/2 sigma re-test covers all."""
+    from .rules import load_rules
+
+    out = dict(SIGMA_FIELDS_LEGACY)
+    for r in load_rules():
+        for c in leaves(r.when):
+            if c.op in ("gt", "gte", "lt", "lte") and c.field:
+                out.setdefault((c.fact, c.field), f"{c.field}_sigma")
+    return out
 
 
 def _match(node: Node, facts: Sequence[Fact], d: Actor) -> _Match | None:
@@ -375,7 +401,7 @@ def recovery_for(user: Actor, split: Split) -> Recovery:
 MIN_PRIMARY_EVIDENCE = 0.30
 # Facts whose deciding value has a measurement error: (value field, sigma field). The split is re-scored with the
 # value at +-1 and +-2 sigma.
-SIGMA_FIELDS = {"left_of_center": ("over_at_impact_m", "lateral_sigma_m")}
+SIGMA_FIELDS_LEGACY = {("left_of_center", "over_at_impact_m"): "lateral_sigma_m"}  # facts from before <field>_sigma
 
 
 def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) -> FaultResult:
@@ -423,18 +449,28 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
             f"the evidence for a primary violation is weak ({primary:.2f}; a confident split needs "
             f"{MIN_PRIMARY_EVIDENCE:.2f})"
         )
-    for f in facts:
-        fld, sfld = SIGMA_FIELDS.get(f.type, (None, None))
-        if fld is None or not isinstance(f.value.get(fld), (int, float)) or not f.value.get(sfld):
+    fields = retested_fields()
+    todo = [
+        (f, fld, f.value.get(f"{fld}_sigma") or f.value.get(sfld))
+        for f in facts
+        for (ft, fld), sfld in fields.items()
+        if f.type == ft and isinstance(f.value.get(fld), (int, float))
+    ]
+    for f, fld, sig in todo:
+        if not sig:
             continue
-        sig = float(f.value[sfld])
+        sig = float(sig)
         failed = None
         for k in (-1, 1, -2, 2):
             mod = [
                 g.model_copy(update={"value": {**g.value, fld: g.value[fld] + k * sig}}) if g.id == f.id else g
                 for g in facts
             ]
-            h2 = fire_rules(mod, rules)
+            _USE_MARGIN[0] = False  # the re-test asks: does the raw comparison survive the value being k sigma off?
+            try:
+                h2 = fire_rules(mod, rules)
+            finally:
+                _USE_MARGIN[0] = True
             fa = _fault_a(*_scores(h2)) if any(h.rule.primary for h in h2) else None
             if fa is None:  # with this fact k sigma off, nothing is determined
                 lo, hi = min(lo, 0.5), max(hi, 0.5)

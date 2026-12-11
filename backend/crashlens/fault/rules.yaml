@@ -31,10 +31,10 @@ rules:
     primary: true
     weight: 0.85
     causation: 1.0
-    when:
+    when:  # not stopped: the lowest speed held for 0.5 s before the line is over 0.5 m/s (by 2 sigma)
       fact: stopped_at_stop_sign
-      field: stopped
-      eq: false
+      field: stop_speed_ms
+      gt: 0.5
     explain: "{driver} did not come to a stop at the stop sign."
 
   - id: left_turn_yield
@@ -66,7 +66,7 @@ rules:
         - {fact: impact, field: impact_type, eq: rear_end}
         - any:
             - {fact: following_time_gap, field: gap_s, lt: 2.0}
-            - {fact: could_avoid, field: could_avoid, eq: true}
+            - {fact: could_avoid, field: margin_m, gt: 0}
     explain: "{driver} struck the vehicle ahead without keeping a safe following distance."
 
   # Left of the centre line. § 545.051(a): "An operator on a roadway of sufficient width shall drive on the right
@@ -129,8 +129,8 @@ rules:
     weight: 0.20
     causation: 0.5
     unless_primary_fired: true
-    when:
+    when:  # could have stopped: the gap exceeded the stopping distance (by 2 sigma)
       fact: could_avoid
-      field: could_avoid
-      eq: true
+      field: margin_m
+      gt: 0
     explain: "{driver} had room to stop or steer clear ({stop_distance_m:.0f} m needed, {gap_m:.0f} m available) but did not."
