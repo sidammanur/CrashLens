@@ -1,0 +1,3 @@
+# Mechanical reformatting commits: git blame --ignore-revs-file .git-blame-ignore-revs (GitHub applies it automatically)
+# style: ruff format (backend, blender)
+38ca890a40f52d027453c6279fcdb8c7ee1c39d2
