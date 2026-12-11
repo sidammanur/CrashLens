@@ -64,6 +64,7 @@ rules:
     when:
       all:
         - {fact: impact, field: impact_type, eq: rear_end}
+        - {fact: impact, field: follower_certain, eq: true}  # the cars' order holds by 2 sigma (facts.py)
         - any:
             - {fact: following_time_gap, field: gap_s, lt: 2.0}
             - {fact: could_avoid, field: margin_m, gt: 0}

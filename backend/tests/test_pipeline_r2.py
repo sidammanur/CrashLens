@@ -848,3 +848,43 @@ def test_with_the_measured_realistic_error_the_ground_truth_samples_are_never_ch
     res = evaluate(facts, load_rules(), "A")
     wrong = "A" if truth["meta"]["expect"].strip()[0] == "B" else "B"
     assert res.split is None or res.split.model_dump()[wrong] < 0.5
+
+
+def _truth_facts(path: Path, lead_shift_m: float = 0.0):
+    truth = json.loads(path.read_text())
+    meta = CaseMeta(
+        case_id="t",
+        evidence_sha256="0" * 64,
+        received_at="2026-01-01T00:00:00Z",
+        location_type=truth["meta"]["location_type"],
+        posted_limit_mph=truth["meta"]["posted_limit_mph"],
+    )
+    scene = {k: v for k, v in truth.items() if k != "meta"}
+    return facts_stage.extract(scene, meta, {"confidence": 0.85, "signals_inferred": ["SB"]})
+
+
+def test_a_following_gap_needs_both_cars_confidently_in_the_same_lane(well_calibrated):
+    """Owner: the following-gap rule only applies when both vehicles are confidently in the same lane. In the cut-in,
+    the car ahead is still in the next lane 3 s before the impact: no following gap; A is not charged."""
+    facts = _truth_facts(SAMPLES / "expanded" / "cut-in" / "truth.json")
+    assert not [f for f in facts if f.type == "following_time_gap"]
+    res = evaluate(facts, load_rules(), "A")
+    assert res.split is not None and res.split.B > 0.5, res.fired_rules
+    same_lane = _truth_facts(SAMPLES / "rear-end" / "truth.json")
+    assert [f for f in same_lane if f.type == "following_time_gap"]
+
+
+def test_who_is_ahead_must_be_clear_by_two_sigma_or_neither_driver_is_charged_with_following_too_closely():
+    """With the measured realistic error (along-road sigma of metres at these ranges) a short gap leaves the order of
+    the two cars uncertain: the rear-end impact says so and follow_too_close can't charge either driver."""
+    facts = _truth_facts(SAMPLES / "rear-end" / "truth.json")
+    imp = next(f for f in facts if f.type == "impact")
+    assert imp.value["impact_type"] == "rear_end" and "follower_certain" in imp.value
+    if not imp.value["follower_certain"]:
+        res = evaluate(facts, load_rules(), "A")
+        assert "follow_too_close" not in {r.rule_id for r in res.fired_rules}
+
+
+def test_with_a_well_calibrated_camera_the_follower_is_clear(well_calibrated):
+    imp = next(f for f in _truth_facts(SAMPLES / "rear-end" / "truth.json") if f.type == "impact")
+    assert imp.value["follower_certain"] is True
