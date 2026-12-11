@@ -1,0 +1,29 @@
+{
+ "_note": "Fixed before any tuning of the realistic calibration (2026-12-11). Tune only on TUNE; every number on the README or resume comes from TEST or Argoverse 2, never TUNE.",
+ "rule": "TUNE = tracking sequences cut from the KITTI raw drives used while developing the automatic lane-corner finder (2011_09_26 drives 0005, 0009, 0011, 0013, 0014 -> tracking 0000-0004, matched by OXTS records), plus 5 drawn from 0005-0020 with Python random.Random(0).sample(..., 5). TEST = the other 11.",
+ "tune": [
+  "0000",
+  "0001",
+  "0002",
+  "0003",
+  "0004",
+  "0005",
+  "0009",
+  "0011",
+  "0017",
+  "0020"
+ ],
+ "test": [
+  "0006",
+  "0007",
+  "0008",
+  "0010",
+  "0012",
+  "0013",
+  "0014",
+  "0015",
+  "0016",
+  "0018",
+  "0019"
+ ]
+}
