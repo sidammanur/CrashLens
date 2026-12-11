@@ -1,0 +1,7350 @@
+{
+ "git_sha": "5c9d5cd",
+ "dirty": true,
+ "created_at": "2026-12-11T20:33:20+00:00",
+ "command": "python scripts/eval_fault_noise.py --pairs /Users/agsiddharth/PycharmProjects/CrashLens/backend/data/eval_real/kitti_test_1229a02/pairs.json --scales 0,1,2 --trials 200",
+ "perf_flags": {},
+ "machine": {
+  "os": "macOS-26.6.2-arm64-arm-64bit",
+  "arch": "arm64",
+  "python": "3.11.18",
+  "chip": "Apple M5",
+  "cpu_cores_total": 10,
+  "cpu_cores_performance": 4,
+  "cpu_cores_efficiency": 6,
+  "ram_gb": 24.0,
+  "gpu_cores": 10,
+  "os_version": "26.6.2",
+  "power": "Battery Power",
+  "versions": {
+   "numpy": "2.4.6",
+   "opencv": "4.11.0",
+   "torch": "2.15.0",
+   "ultralytics": "8.3.120",
+   "coremltools": "9.0"
+  }
+ },
+ "kind": "fault layer under real-world measurement error",
+ "pairs": "/Users/agsiddharth/PycharmProjects/CrashLens/backend/data/eval_real/kitti_test_1229a02/pairs.json",
+ "trials_per_level": 200,
+ "seed": 1,
+ "scales": [
+  0.0,
+  1.0,
+  2.0
+ ],
+ "noise_models": {
+  "clean/realistic": {
+   "seqs": [
+    "0006",
+    "0007",
+    "0008",
+    "0010",
+    "0013",
+    "0015",
+    "0016",
+    "0018",
+    "0019"
+   ],
+   "position": [
+    {
+     "range": "0-10 m",
+     "n": 414,
+     "long_bias": {
+      "0006": -1.3777370224578367,
+      "0007": -0.17768909139731015,
+      "0008": 2.535163794572197,
+      "0010": 2.5884142018204352,
+      "0015": -3.7380852879985267,
+      "0018": 1.5970866316693115,
+      "0019": -3.8738311055808112
+     },
+     "long_sd": 1.4733512406308595,
+     "lat_bias": {
+      "0006": -0.2559993734472923,
+      "0007": 0.09225535623683045,
+      "0008": -1.84894873428842,
+      "0010": 1.5635153952836145,
+      "0015": 0.6226959767109441,
+      "0018": -3.224341557511411,
+      "0019": 3.4813733826281843
+     },
+     "lat_sd": 0.8649661970292668
+    },
+    {
+     "range": "10-20 m",
+     "n": 1280,
+     "long_bias": {
+      "0006": -3.998867311766853,
+      "0007": -2.4900831995818953,
+      "0008": 8.445774074480902,
+      "0010": 4.816758315992761,
+      "0013": -9.093066961872895,
+      "0015": -8.217942195250549,
+      "0018": 3.646377229742927,
+      "0019": -6.246130835818118
+     },
+     "long_sd": 3.3835171758699825,
+     "lat_bias": {
+      "0006": -0.4671839685461958,
+      "0007": -0.5264726627952176,
+      "0008": -1.8880681119899143,
+      "0010": -0.2633694683705077,
+      "0013": 3.0277495982704363,
+      "0015": 1.0466987970473318,
+      "0018": -2.790631734657786,
+      "0019": 3.208760575531375
+     },
+     "lat_sd": 1.4772548421347915
+    },
+    {
+     "range": "20-40 m",
+     "n": 2806,
+     "long_bias": {
+      "0006": -10.180561866255168,
+      "0007": -8.403970609306558,
+      "0008": 45.45029491680775,
+      "0010": 5.618385590083989,
+      "0013": -23.039955163140263,
+      "0015": -18.87569571967978,
+      "0016": -11.700548601736564,
+      "0018": 10.614964430289955,
+      "0019": 6.223887303583972
+     },
+     "long_sd": 9.427229758583703,
+     "lat_bias": {
+      "0006": -0.41941962952878753,
+      "0007": -0.9334948987413707,
+      "0008": 1.280797281711998,
+      "0010": -0.5445636454125868,
+      "0013": 2.9243317471777917,
+      "0015": -1.5062151983892944,
+      "0016": -5.543554096343588,
+      "0018": -2.502482264895729,
+      "0019": 3.1348126088864503
+     },
+     "lat_sd": 4.831771771590572
+    },
+    {
+     "range": "40+ m",
+     "n": 1095,
+     "long_bias": {
+      "0006": -20.05650539101397,
+      "0007": -22.739341666154846,
+      "0008": 35.555103595827845,
+      "0010": 9.980389744571848,
+      "0013": -30.780837183984204,
+      "0015": -34.50180527145784,
+      "0018": 24.373648501479636
+     },
+     "long_sd": 9.355008060248304,
+     "lat_bias": {
+      "0006": -0.6297363738260231,
+      "0007": -0.9117384305777739,
+      "0008": 19.618466707594212,
+      "0010": -1.2725495068608996,
+      "0013": 1.6543026036346524,
+      "0015": 5.335790345824245,
+      "0018": -3.4842322601072313
+     },
+     "lat_sd": 4.634897827567991
+    }
+   ],
+   "other_speed_bias": {
+    "0006": -4.7138747895723965,
+    "0007": 1.6915020835272907,
+    "0008": 7.630056235152892,
+    "0010": 1.4934496105891224,
+    "0013": 1.5056631503147604,
+    "0015": -3.713181835066199,
+    "0016": 0.1435634276666155,
+    "0018": 0.6241407009091002,
+    "0019": 0.9589035169256117
+   },
+   "other_speed_sd": 4.336654782454642,
+   "other_speed_n": 4709,
+   "ego_speed_rel_bias": {
+    "0006": -0.3638928188547931,
+    "0007": -0.13934715659301944,
+    "0008": 0.28955509777372457,
+    "0010": 0.12946350644382137,
+    "0013": -0.408860766707049,
+    "0015": -0.6462059770987296,
+    "0018": 0.26113715795357323,
+    "0019": 0.8764005939051369
+   },
+   "ego_speed_rel_sd": 0.7374151127447426,
+   "ego_speed_n": 2769,
+   "rho": 0.9662962729653295
+  },
+  "clean/oracle": {
+   "seqs": [
+    "0006",
+    "0007",
+    "0008",
+    "0010",
+    "0012",
+    "0013",
+    "0014",
+    "0015",
+    "0016",
+    "0018",
+    "0019"
+   ],
+   "position": [
+    {
+     "range": "0-10 m",
+     "n": 414,
+     "long_bias": {
+      "0006": 1.36800683236673,
+      "0007": 1.2352707982871927,
+      "0008": 1.1121695042007103,
+      "0010": 1.3387640310810998,
+      "0015": 1.3664578359761013,
+      "0018": 1.3194012835879096,
+      "0019": 1.627715061948321
+     },
+     "long_sd": 1.3571116068211515,
+     "lat_bias": {
+      "0006": 0.9613676897232324,
+      "0007": 0.7791725116363237,
+      "0008": -0.7626680488378736,
+      "0010": 0.810448052136989,
+      "0015": -0.8756058032653862,
+      "0018": -0.7789589768249621,
+      "0019": -0.7689125274260351
+     },
+     "lat_sd": 1.008846986912761
+    },
+    {
+     "range": "10-20 m",
+     "n": 1316,
+     "long_bias": {
+      "0006": 1.327202773394406,
+      "0007": 0.5948976039473841,
+      "0008": -0.05802398425771926,
+      "0010": 0.5890541097519701,
+      "0013": 0.7122340848964832,
+      "0014": 1.8331267167771426,
+      "0015": 2.1703113140767254,
+      "0018": 2.3488443935160825,
+      "0019": 2.4910180657432823
+     },
+     "long_sd": 1.3605890235621028,
+     "lat_bias": {
+      "0006": 0.6223488818917631,
+      "0007": 0.17285981643451187,
+      "0008": 0.0086760494721001,
+      "0010": 0.14646110614381735,
+      "0013": -0.5429526208927316,
+      "0014": 0.36230102817327814,
+      "0015": -0.6059161662708581,
+      "0018": -0.44038888210602756,
+      "0019": 0.6416273819358418
+     },
+     "lat_sd": 0.6251666536156639
+    },
+    {
+     "range": "20-40 m",
+     "n": 3449,
+     "long_bias": {
+      "0006": 1.9000688489662583,
+      "0007": -0.6288264436818594,
+      "0008": -1.9592582917120769,
+      "0010": 0.05151590112076754,
+      "0012": -1.3754321430725298,
+      "0013": 0.18480267619206536,
+      "0014": 8.765935607611505,
+      "0015": 12.86189458177693,
+      "0016": 5.3765409388202805,
+      "0018": 9.334385052972173,
+      "0019": 6.368142672972997
+     },
+     "long_sd": 8.776308561040642,
+     "lat_bias": {
+      "0006": 0.3802584861270746,
+      "0007": 0.14403441012170148,
+      "0008": 0.2119832550277469,
+      "0010": 0.11177055315304106,
+      "0012": 0.20520884115307414,
+      "0013": -0.10462617766231963,
+      "0014": -1.0473677058798447,
+      "0015": 0.8654166055726991,
+      "0016": 3.4412834505339394,
+      "0018": -0.2570760872475917,
+      "0019": -0.33935064651534796
+     },
+     "lat_sd": 3.4918845577209865
+    },
+    {
+     "range": "40+ m",
+     "n": 1855,
+     "long_bias": {
+      "0006": 1.0931735277771466,
+      "0007": -7.019985848341168,
+      "0008": -6.1812097031478785,
+      "0010": -3.945090918338778,
+      "0012": -10.386849695558908,
+      "0013": 2.9426642056490095,
+      "0014": -5.341742554763805,
+      "0015": 19.250380660225602,
+      "0018": 19.168228174134896,
+      "0019": 26.090471680549555
+     },
+     "long_sd": 11.831697965680533,
+     "lat_bias": {
+      "0006": 0.3091670244064062,
+      "0007": 0.17432612374461143,
+      "0008": 0.4616215926184095,
+      "0010": 1.1433579262123663,
+      "0012": -0.8592616776412498,
+      "0013": 0.1824580151750365,
+      "0014": -1.061737431783766,
+      "0015": -3.6979412339909183,
+      "0018": -1.4189498998893866,
+      "0019": -0.9400388711730943
+     },
+     "lat_sd": 2.1756685829734645
+    }
+   ],
+   "other_speed_bias": {
+    "0006": 0.2854516185800593,
+    "0007": 1.1563028172422878,
+    "0008": -1.1463078046544526,
+    "0010": -0.5359855883701705,
+    "0012": 0.0026995062455954138,
+    "0013": 0.6596644850682443,
+    "0014": 8.309197304139861,
+    "0015": 2.9865235430323462,
+    "0016": 0.8791091367103189,
+    "0018": 0.25568513417567684,
+    "0019": 1.1709349030896905
+   },
+   "other_speed_sd": 4.315540839336644,
+   "other_speed_n": 6047,
+   "ego_speed_rel_bias": {
+    "0006": -0.021062258353511082,
+    "0007": 0.056792124977158256,
+    "0008": -0.03982674348140841,
+    "0010": -0.05286012721692625,
+    "0013": 0.11624592188529806,
+    "0014": 0.09877193053386216,
+    "0015": 0.40560900105498454,
+    "0018": 0.18469563732813557,
+    "0019": 0.27543185287226846
+   },
+   "ego_speed_rel_sd": 0.22784787134908793,
+   "ego_speed_n": 2854,
+   "rho": 0.9776360841669779
+  }
+ },
+ "baseline": {
+  "left-turn": {
+   "outcome": "abstained",
+   "split": null,
+   "fired": [],
+   "expect": "B (failed to yield turning left, \u00a7 545.152)"
+  },
+  "red-light": {
+   "outcome": "correct",
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "red_light",
+     "B",
+     0.495
+    ]
+   ],
+   "expect": "B (ran a red light, \u00a7 544.007)"
+  },
+  "rear-end": {
+   "outcome": "abstained",
+   "split": null,
+   "fired": [],
+   "expect": "A (followed too closely, \u00a7 545.062)"
+  },
+  "expanded/centre-line-barely": {
+   "outcome": "abstained",
+   "split": null,
+   "fired": [],
+   "expect": "B (drove left of the centre line, \u00a7 545.051)"
+  },
+  "expanded/cut-in": {
+   "outcome": "correct",
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "unsafe_lane_change",
+     "B",
+     0.285
+    ]
+   ],
+   "expect": "B (unsafe lane change, \u00a7 545.060)"
+  },
+  "expanded/head-on": {
+   "outcome": "abstained",
+   "split": null,
+   "fired": [],
+   "expect": "B (drove left of the centre line, \u00a7 545.051)"
+  },
+  "expanded/lane-change-camera-car": {
+   "outcome": null,
+   "split": null,
+   "fired": null,
+   "expect": null,
+   "error": "Reconstruction failed: The other vehicle's track may switch to a different vehicle at 2.4 s (frame 24). Tap the other vehicle on frame 24 or later to confirm which one it is."
+  },
+  "expanded/left-turn-camera-car": {
+   "outcome": null,
+   "split": null,
+   "fired": null,
+   "expect": "A (failed to yield turning left, \u00a7 545.152)",
+   "error": "calibration refused: {\"detail\":\"Tap the other vehicle: none is clearly approaching yours before the impact.\"}"
+  },
+  "expanded/left-turn-late": {
+   "outcome": "abstained",
+   "split": null,
+   "fired": [],
+   "expect": "B (failed to yield turning left, \u00a7 545.152)"
+  },
+  "expanded/rear-end-drift": {
+   "outcome": "abstained",
+   "split": null,
+   "fired": [],
+   "expect": "A (followed too closely, \u00a7 545.062)"
+  },
+  "expanded/rear-end-longer-gap": {
+   "outcome": "abstained",
+   "split": null,
+   "fired": [],
+   "expect": "A (followed too closely, \u00a7 545.062)"
+  },
+  "expanded/rear-end-weave": {
+   "outcome": "abstained",
+   "split": null,
+   "fired": [],
+   "expect": "A (followed too closely, \u00a7 545.062)"
+  },
+  "expanded/red-light-camera-car": {
+   "outcome": null,
+   "split": null,
+   "fired": null,
+   "expect": null,
+   "error": "Reconstruction failed: The other vehicle's track may switch to a different vehicle at 3.6 s (frame 36). Tap the other vehicle on frame 36 or later to confirm which one it is."
+  },
+  "expanded/red-light-speeding": {
+   "outcome": "abstained",
+   "split": null,
+   "fired": [],
+   "expect": "B (ran a red light, \u00a7 544.007)"
+  },
+  "expanded/stop-sign": {
+   "outcome": null,
+   "split": null,
+   "fired": null,
+   "expect": "B (did not stop at the stop sign, \u00a7 545.153)",
+   "error": "calibration refused: {\"detail\":\"Tap the other vehicle: none is clearly approaching yours before the impact.\"}"
+  },
+  "expanded/stop-sign-rolling": {
+   "outcome": null,
+   "split": null,
+   "fired": null,
+   "expect": "B (did not stop at the stop sign, \u00a7 545.153)",
+   "error": "calibration refused: {\"detail\":\"Tap the other vehicle: none is clearly approaching yours before the impact.\"}"
+  },
+  "expanded/turn-barely-crosses": {
+   "outcome": "abstained",
+   "split": null,
+   "fired": [],
+   "expect": "B (failed to yield turning left, \u00a7 545.152)"
+  }
+ },
+ "rows": [
+  {
+   "sample": "left-turn",
+   "model": "clean/realistic/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "left-turn",
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 2,
+   "abstained": 198,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "left-turn",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 5,
+   "abstained": 195,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "left-turn",
+   "model": "clean/realistic/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "left-turn",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 2,
+   "abstained": 198,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "left-turn",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 9,
+   "abstained": 191,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "left-turn",
+   "model": "clean/oracle/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "left-turn",
+   "model": "clean/oracle/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 1,
+   "abstained": 199,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "left-turn",
+   "model": "clean/oracle/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 1,
+   "abstained": 199,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "left-turn",
+   "model": "clean/oracle/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "left-turn",
+   "model": "clean/oracle/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 0,
+   "abstained": 200,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "left-turn",
+   "model": "clean/oracle/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 4,
+   "abstained": 196,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "red-light",
+   "model": "clean/realistic/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 1,
+   "abstained": 0,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "red-light",
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 188,
+   "abstained": 12,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "red-light",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 161,
+   "abstained": 39,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "red-light",
+   "model": "clean/realistic/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 1,
+   "abstained": 0,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "red-light",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 177,
+   "abstained": 23,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "red-light",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 145,
+   "abstained": 55,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "red-light",
+   "model": "clean/oracle/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 1,
+   "abstained": 0,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "red-light",
+   "model": "clean/oracle/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 200,
+   "abstained": 0,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "red-light",
+   "model": "clean/oracle/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 199,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "red-light",
+   "model": "clean/oracle/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 1,
+   "abstained": 0,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "red-light",
+   "model": "clean/oracle/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 200,
+   "abstained": 0,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "red-light",
+   "model": "clean/oracle/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 194,
+   "abstained": 6,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 50,
+   "abstained": 149,
+   "wrong_driver": 1,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 51,
+   "abstained": 106,
+   "wrong_driver": 43,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 57,
+   "abstained": 140,
+   "wrong_driver": 3,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 51,
+   "abstained": 124,
+   "wrong_driver": 25,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/oracle/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/oracle/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 13,
+   "abstained": 187,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/oracle/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 35,
+   "abstained": 163,
+   "wrong_driver": 2,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/oracle/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/oracle/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 22,
+   "abstained": 178,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/oracle/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 45,
+   "abstained": 153,
+   "wrong_driver": 2,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/centre-line-barely",
+   "model": "clean/realistic/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/centre-line-barely",
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 0,
+   "abstained": 200,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/centre-line-barely",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 0,
+   "abstained": 200,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/centre-line-barely",
+   "model": "clean/realistic/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/centre-line-barely",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 0,
+   "abstained": 200,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/centre-line-barely",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 0,
+   "abstained": 200,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/centre-line-barely",
+   "model": "clean/oracle/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/centre-line-barely",
+   "model": "clean/oracle/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 0,
+   "abstained": 200,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/centre-line-barely",
+   "model": "clean/oracle/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 0,
+   "abstained": 200,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/centre-line-barely",
+   "model": "clean/oracle/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/centre-line-barely",
+   "model": "clean/oracle/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 0,
+   "abstained": 200,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/centre-line-barely",
+   "model": "clean/oracle/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 0,
+   "abstained": 200,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/cut-in",
+   "model": "clean/realistic/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 1,
+   "abstained": 0,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/cut-in",
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 35,
+   "abstained": 164,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 1
+  },
+  {
+   "sample": "expanded/cut-in",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 54,
+   "abstained": 125,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 21
+  },
+  {
+   "sample": "expanded/cut-in",
+   "model": "clean/realistic/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 1,
+   "abstained": 0,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/cut-in",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 45,
+   "abstained": 152,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 3
+  },
+  {
+   "sample": "expanded/cut-in",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 38,
+   "abstained": 139,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 23
+  },
+  {
+   "sample": "expanded/cut-in",
+   "model": "clean/oracle/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 1,
+   "abstained": 0,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/cut-in",
+   "model": "clean/oracle/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 24,
+   "abstained": 176,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/cut-in",
+   "model": "clean/oracle/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 19,
+   "abstained": 181,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/cut-in",
+   "model": "clean/oracle/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 1,
+   "abstained": 0,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/cut-in",
+   "model": "clean/oracle/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 28,
+   "abstained": 172,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/cut-in",
+   "model": "clean/oracle/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 29,
+   "abstained": 171,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/head-on",
+   "model": "clean/realistic/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/head-on",
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 10,
+   "abstained": 190,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/head-on",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 40,
+   "abstained": 160,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/head-on",
+   "model": "clean/realistic/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/head-on",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 12,
+   "abstained": 188,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/head-on",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 48,
+   "abstained": 152,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/head-on",
+   "model": "clean/oracle/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/head-on",
+   "model": "clean/oracle/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 0,
+   "abstained": 200,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/head-on",
+   "model": "clean/oracle/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 3,
+   "abstained": 197,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/head-on",
+   "model": "clean/oracle/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/head-on",
+   "model": "clean/oracle/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 0,
+   "abstained": 200,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/head-on",
+   "model": "clean/oracle/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 8,
+   "abstained": 192,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/left-turn-late",
+   "model": "clean/realistic/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/left-turn-late",
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 6,
+   "abstained": 194,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/left-turn-late",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 6,
+   "abstained": 194,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/left-turn-late",
+   "model": "clean/realistic/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/left-turn-late",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 1,
+   "abstained": 199,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/left-turn-late",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 7,
+   "abstained": 193,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/left-turn-late",
+   "model": "clean/oracle/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/left-turn-late",
+   "model": "clean/oracle/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 1,
+   "abstained": 199,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/left-turn-late",
+   "model": "clean/oracle/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 0,
+   "abstained": 200,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/left-turn-late",
+   "model": "clean/oracle/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/left-turn-late",
+   "model": "clean/oracle/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 1,
+   "abstained": 199,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/left-turn-late",
+   "model": "clean/oracle/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 1,
+   "abstained": 199,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-drift",
+   "model": "clean/realistic/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-drift",
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 69,
+   "abstained": 126,
+   "wrong_driver": 5,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-drift",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 49,
+   "abstained": 124,
+   "wrong_driver": 27,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-drift",
+   "model": "clean/realistic/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-drift",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 74,
+   "abstained": 124,
+   "wrong_driver": 2,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-drift",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 51,
+   "abstained": 121,
+   "wrong_driver": 28,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-drift",
+   "model": "clean/oracle/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-drift",
+   "model": "clean/oracle/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 19,
+   "abstained": 181,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-drift",
+   "model": "clean/oracle/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 41,
+   "abstained": 157,
+   "wrong_driver": 2,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-drift",
+   "model": "clean/oracle/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-drift",
+   "model": "clean/oracle/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 18,
+   "abstained": 182,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-drift",
+   "model": "clean/oracle/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 35,
+   "abstained": 163,
+   "wrong_driver": 2,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-longer-gap",
+   "model": "clean/realistic/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-longer-gap",
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 32,
+   "abstained": 160,
+   "wrong_driver": 8,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-longer-gap",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 38,
+   "abstained": 137,
+   "wrong_driver": 25,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-longer-gap",
+   "model": "clean/realistic/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-longer-gap",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 58,
+   "abstained": 140,
+   "wrong_driver": 2,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-longer-gap",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 47,
+   "abstained": 129,
+   "wrong_driver": 24,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-longer-gap",
+   "model": "clean/oracle/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-longer-gap",
+   "model": "clean/oracle/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 3,
+   "abstained": 197,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-longer-gap",
+   "model": "clean/oracle/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 26,
+   "abstained": 173,
+   "wrong_driver": 1,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-longer-gap",
+   "model": "clean/oracle/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-longer-gap",
+   "model": "clean/oracle/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 14,
+   "abstained": 186,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-longer-gap",
+   "model": "clean/oracle/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 48,
+   "abstained": 151,
+   "wrong_driver": 1,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-weave",
+   "model": "clean/realistic/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-weave",
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 63,
+   "abstained": 136,
+   "wrong_driver": 1,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-weave",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 51,
+   "abstained": 121,
+   "wrong_driver": 28,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-weave",
+   "model": "clean/realistic/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-weave",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 54,
+   "abstained": 144,
+   "wrong_driver": 2,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-weave",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 46,
+   "abstained": 123,
+   "wrong_driver": 31,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-weave",
+   "model": "clean/oracle/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-weave",
+   "model": "clean/oracle/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 12,
+   "abstained": 188,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-weave",
+   "model": "clean/oracle/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 40,
+   "abstained": 156,
+   "wrong_driver": 4,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-weave",
+   "model": "clean/oracle/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-weave",
+   "model": "clean/oracle/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 16,
+   "abstained": 184,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/rear-end-weave",
+   "model": "clean/oracle/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 41,
+   "abstained": 155,
+   "wrong_driver": 4,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/red-light-speeding",
+   "model": "clean/realistic/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/red-light-speeding",
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 68,
+   "abstained": 132,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/red-light-speeding",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 51,
+   "abstained": 149,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/red-light-speeding",
+   "model": "clean/realistic/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/red-light-speeding",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 66,
+   "abstained": 134,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/red-light-speeding",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 64,
+   "abstained": 136,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/red-light-speeding",
+   "model": "clean/oracle/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/red-light-speeding",
+   "model": "clean/oracle/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 87,
+   "abstained": 113,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/red-light-speeding",
+   "model": "clean/oracle/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 80,
+   "abstained": 120,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/red-light-speeding",
+   "model": "clean/oracle/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/red-light-speeding",
+   "model": "clean/oracle/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 87,
+   "abstained": 113,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/red-light-speeding",
+   "model": "clean/oracle/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 77,
+   "abstained": 123,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/turn-barely-crosses",
+   "model": "clean/realistic/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/turn-barely-crosses",
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 2,
+   "abstained": 198,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/turn-barely-crosses",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 3,
+   "abstained": 197,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/turn-barely-crosses",
+   "model": "clean/realistic/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/turn-barely-crosses",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 2,
+   "abstained": 198,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/turn-barely-crosses",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 9,
+   "abstained": 191,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/turn-barely-crosses",
+   "model": "clean/oracle/smooth",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/turn-barely-crosses",
+   "model": "clean/oracle/smooth",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 1,
+   "abstained": 199,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/turn-barely-crosses",
+   "model": "clean/oracle/smooth",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 4,
+   "abstained": 196,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/turn-barely-crosses",
+   "model": "clean/oracle/harsh",
+   "scale": 0.0,
+   "trials": 1,
+   "correct": 0,
+   "abstained": 1,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/turn-barely-crosses",
+   "model": "clean/oracle/harsh",
+   "scale": 1.0,
+   "trials": 200,
+   "correct": 0,
+   "abstained": 200,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  },
+  {
+   "sample": "expanded/turn-barely-crosses",
+   "model": "clean/oracle/harsh",
+   "scale": 2.0,
+   "trials": 200,
+   "correct": 1,
+   "abstained": 199,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0
+  }
+ ],
+ "summary": [
+  {
+   "model": "clean/realistic/smooth",
+   "scale": 0.0,
+   "trials": 12,
+   "correct": 2,
+   "abstained": 10,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0,
+   "correct_rate": 0.1667,
+   "abstained_rate": 0.8333,
+   "wrong_driver_rate": 0.0,
+   "right_driver_wrong_rule_rate": 0.0
+  },
+  {
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trials": 2400,
+   "correct": 525,
+   "abstained": 1859,
+   "wrong_driver": 15,
+   "right_driver_wrong_rule": 1,
+   "correct_rate": 0.2188,
+   "abstained_rate": 0.7746,
+   "wrong_driver_rate": 0.0063,
+   "right_driver_wrong_rule_rate": 0.0004
+  },
+  {
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trials": 2400,
+   "correct": 509,
+   "abstained": 1747,
+   "wrong_driver": 123,
+   "right_driver_wrong_rule": 21,
+   "correct_rate": 0.2121,
+   "abstained_rate": 0.7279,
+   "wrong_driver_rate": 0.0512,
+   "right_driver_wrong_rule_rate": 0.0088
+  },
+  {
+   "model": "clean/realistic/harsh",
+   "scale": 0.0,
+   "trials": 12,
+   "correct": 2,
+   "abstained": 10,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0,
+   "correct_rate": 0.1667,
+   "abstained_rate": 0.8333,
+   "wrong_driver_rate": 0.0,
+   "right_driver_wrong_rule_rate": 0.0
+  },
+  {
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trials": 2400,
+   "correct": 548,
+   "abstained": 1840,
+   "wrong_driver": 9,
+   "right_driver_wrong_rule": 3,
+   "correct_rate": 0.2283,
+   "abstained_rate": 0.7667,
+   "wrong_driver_rate": 0.0037,
+   "right_driver_wrong_rule_rate": 0.0013
+  },
+  {
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trials": 2400,
+   "correct": 515,
+   "abstained": 1754,
+   "wrong_driver": 108,
+   "right_driver_wrong_rule": 23,
+   "correct_rate": 0.2146,
+   "abstained_rate": 0.7308,
+   "wrong_driver_rate": 0.045,
+   "right_driver_wrong_rule_rate": 0.0096
+  },
+  {
+   "model": "clean/oracle/smooth",
+   "scale": 0.0,
+   "trials": 12,
+   "correct": 2,
+   "abstained": 10,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0,
+   "correct_rate": 0.1667,
+   "abstained_rate": 0.8333,
+   "wrong_driver_rate": 0.0,
+   "right_driver_wrong_rule_rate": 0.0
+  },
+  {
+   "model": "clean/oracle/smooth",
+   "scale": 1.0,
+   "trials": 2400,
+   "correct": 361,
+   "abstained": 2039,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0,
+   "correct_rate": 0.1504,
+   "abstained_rate": 0.8496,
+   "wrong_driver_rate": 0.0,
+   "right_driver_wrong_rule_rate": 0.0
+  },
+  {
+   "model": "clean/oracle/smooth",
+   "scale": 2.0,
+   "trials": 2400,
+   "correct": 448,
+   "abstained": 1943,
+   "wrong_driver": 9,
+   "right_driver_wrong_rule": 0,
+   "correct_rate": 0.1867,
+   "abstained_rate": 0.8096,
+   "wrong_driver_rate": 0.0037,
+   "right_driver_wrong_rule_rate": 0.0
+  },
+  {
+   "model": "clean/oracle/harsh",
+   "scale": 0.0,
+   "trials": 12,
+   "correct": 2,
+   "abstained": 10,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0,
+   "correct_rate": 0.1667,
+   "abstained_rate": 0.8333,
+   "wrong_driver_rate": 0.0,
+   "right_driver_wrong_rule_rate": 0.0
+  },
+  {
+   "model": "clean/oracle/harsh",
+   "scale": 1.0,
+   "trials": 2400,
+   "correct": 386,
+   "abstained": 2014,
+   "wrong_driver": 0,
+   "right_driver_wrong_rule": 0,
+   "correct_rate": 0.1608,
+   "abstained_rate": 0.8392,
+   "wrong_driver_rate": 0.0,
+   "right_driver_wrong_rule_rate": 0.0
+  },
+  {
+   "model": "clean/oracle/harsh",
+   "scale": 2.0,
+   "trials": 2400,
+   "correct": 483,
+   "abstained": 1908,
+   "wrong_driver": 9,
+   "right_driver_wrong_rule": 0,
+   "correct_rate": 0.2013,
+   "abstained_rate": 0.795,
+   "wrong_driver_rate": 0.0037,
+   "right_driver_wrong_rule_rate": 0.0
+  }
+ ],
+ "wrong_driver_examples": [
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 1.0,
+   "trial": 99,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 30.3,
+      "limit_mph": 45.0,
+      "over_mph": -14.7,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 26.26
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 22.5,
+      "limit_mph": 45.0,
+      "over_mph": -22.5,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "A",
+     {
+      "gap_s": 0.61,
+      "gap_s_sigma": 0.71,
+      "gap_m": 14.2
+     }
+    ],
+    [
+     "braking_onset",
+     "B",
+     {
+      "t_before_impact_s": 1.65,
+      "speed_mph": 42.5
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.22,
+      "gap_s_sigma": 0.24,
+      "lateral_move_m": -8.29,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "right"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -47.1,
+      "margin_m_sigma": 103.01,
+      "stop_distance_m": 75.3,
+      "gap_m": 28.2,
+      "speed_mph": 52.5,
+      "stop_distance_range_m": [
+       75.3,
+       81.9
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -10.4,
+      "margin_m_sigma": 22.69,
+      "stop_distance_m": 47.5,
+      "gap_m": 37.1,
+      "speed_mph": 38.5,
+      "stop_distance_range_m": [
+       47.5,
+       53.4
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "A",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 7,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 42.0,
+      "limit_mph": 45.0,
+      "over_mph": -3.0,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 36.42
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 16.3,
+      "limit_mph": 45.0,
+      "over_mph": -28.7,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.33,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -41.9,
+      "margin_m_sigma": 28.15,
+      "stop_distance_m": 80.7,
+      "gap_m": 38.8,
+      "speed_mph": 54.9,
+      "stop_distance_range_m": [
+       80.7,
+       92.7
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 12,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.544
+    ],
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 19.4,
+      "limit_mph": 45.0,
+      "over_mph": -25.6,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 16.82
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 10.9,
+      "limit_mph": 45.0,
+      "over_mph": -34.1,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.28,
+      "gap_s_sigma": 0.34,
+      "lateral_move_m": -4.95,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "right"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 3.2,
+      "margin_m_sigma": 65.64,
+      "stop_distance_m": 42.2,
+      "gap_m": 45.4,
+      "speed_mph": 35.5,
+      "stop_distance_range_m": [
+       42.2,
+       45.2
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 41.7,
+      "margin_m_sigma": 10.57,
+      "stop_distance_m": 3.9,
+      "gap_m": 45.7,
+      "speed_mph": 5.3,
+      "stop_distance_range_m": [
+       3.9,
+       4.1
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 13,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 112.2,
+      "limit_mph": 45.0,
+      "over_mph": 67.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 97.31
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 12.7,
+      "limit_mph": 45.0,
+      "over_mph": -32.3,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.95,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "braking_onset",
+     "B",
+     {
+      "t_before_impact_s": 1.71,
+      "speed_mph": 53.3
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.46,
+      "gap_s_sigma": 0.54,
+      "lateral_move_m": -4.44,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "right"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -292.1,
+      "margin_m_sigma": 484.44,
+      "stop_distance_m": 321.5,
+      "gap_m": 29.4,
+      "speed_mph": 127.4,
+      "stop_distance_range_m": [
+       321.5,
+       360.8
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -88.4,
+      "margin_m_sigma": 39.62,
+      "stop_distance_m": 91.4,
+      "gap_m": 3.0,
+      "speed_mph": 59.5,
+      "stop_distance_range_m": [
+       91.4,
+       105.4
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 16,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 0.0,
+      "limit_mph": 45.0,
+      "over_mph": -45.0,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 0.0
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 37.1,
+      "limit_mph": 45.0,
+      "over_mph": -7.9,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.33,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -134.6,
+      "margin_m_sigma": 351.12,
+      "stop_distance_m": 231.7,
+      "gap_m": 97.1,
+      "speed_mph": 105.2,
+      "stop_distance_range_m": [
+       231.7,
+       258.6
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -40.3,
+      "margin_m_sigma": 30.6,
+      "stop_distance_m": 87.3,
+      "gap_m": 47.0,
+      "speed_mph": 57.8,
+      "stop_distance_range_m": [
+       87.3,
+       100.6
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 20,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 8.4,
+      "limit_mph": 45.0,
+      "over_mph": -36.6,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 7.26
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 15.2,
+      "limit_mph": 45.0,
+      "over_mph": -29.8,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.37,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 1.35,
+      "gap_s_sigma": 1.69,
+      "lateral_move_m": 5.58,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "left"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 25.9,
+      "margin_m_sigma": 45.11,
+      "stop_distance_m": 19.5,
+      "gap_m": 45.4,
+      "speed_mph": 20.2,
+      "stop_distance_range_m": [
+       19.5,
+       20.5
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -31.3,
+      "margin_m_sigma": 35.6,
+      "stop_distance_m": 98.1,
+      "gap_m": 66.8,
+      "speed_mph": 62.2,
+      "stop_distance_range_m": [
+       98.1,
+       113.5
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 21,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 45.5,
+      "limit_mph": 45.0,
+      "over_mph": 0.5,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 39.47
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 20.2,
+      "limit_mph": 45.0,
+      "over_mph": -24.8,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "A",
+     {
+      "gap_s": 0.58,
+      "gap_s_sigma": 0.73,
+      "gap_m": 21.0
+     }
+    ],
+    [
+     "braking_onset",
+     "B",
+     {
+      "t_before_impact_s": 1.68,
+      "speed_mph": 50.8
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.03,
+      "gap_s_sigma": 0.19,
+      "lateral_move_m": 12.96,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "left"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -87.8,
+      "margin_m_sigma": 163.94,
+      "stop_distance_m": 116.6,
+      "gap_m": 28.8,
+      "speed_mph": 69.4,
+      "stop_distance_range_m": [
+       116.6,
+       128.3
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -73.8,
+      "margin_m_sigma": 32.78,
+      "stop_distance_m": 98.4,
+      "gap_m": 24.6,
+      "speed_mph": 62.4,
+      "stop_distance_range_m": [
+       98.4,
+       113.8
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "A",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 26,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.544
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 42.8,
+      "limit_mph": 45.0,
+      "over_mph": -2.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 37.13
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 0.4,
+      "limit_mph": 45.0,
+      "over_mph": -44.6,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 84.5,
+      "margin_m_sigma": 78.91,
+      "stop_distance_m": 6.2,
+      "gap_m": 90.7,
+      "speed_mph": 7.9,
+      "stop_distance_range_m": [
+       6.2,
+       6.3
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 47.1,
+      "margin_m_sigma": 13.44,
+      "stop_distance_m": 8.9,
+      "gap_m": 56.0,
+      "speed_mph": 10.8,
+      "stop_distance_range_m": [
+       8.9,
+       9.4
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 27,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ],
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 34.8,
+      "limit_mph": 45.0,
+      "over_mph": -10.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 30.23
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 39.4,
+      "limit_mph": 45.0,
+      "over_mph": -5.6,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.11,
+      "gap_s_sigma": 0.15,
+      "gap_m": 4.6
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.12,
+      "gap_s_sigma": 0.18,
+      "lateral_move_m": 6.12,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "left"
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -33.0,
+      "margin_m_sigma": 30.39,
+      "stop_distance_m": 89.7,
+      "gap_m": 56.7,
+      "speed_mph": 58.8,
+      "stop_distance_range_m": [
+       89.7,
+       103.5
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 29,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 61.0,
+      "limit_mph": 45.0,
+      "over_mph": 16.0,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 52.94
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 6.1,
+      "limit_mph": 45.0,
+      "over_mph": -38.9,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.22,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 7.4,
+      "margin_m_sigma": 61.08,
+      "stop_distance_m": 38.0,
+      "gap_m": 45.4,
+      "speed_mph": 33.0,
+      "stop_distance_range_m": [
+       38.0,
+       40.6
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 4.1,
+      "margin_m_sigma": 23.59,
+      "stop_distance_m": 51.7,
+      "gap_m": 55.8,
+      "speed_mph": 40.9,
+      "stop_distance_range_m": [
+       51.7,
+       58.4
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": true
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 33,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.544
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 24.2,
+      "limit_mph": 45.0,
+      "over_mph": -20.8,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 20.98
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 13.4,
+      "limit_mph": 45.0,
+      "over_mph": -31.6,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.31,
+      "gap_s_sigma": 1.01,
+      "gap_m": 1.2
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 38.6,
+      "margin_m_sigma": 15.93,
+      "stop_distance_m": 14.3,
+      "gap_m": 52.8,
+      "speed_mph": 15.8,
+      "stop_distance_range_m": [
+       14.3,
+       15.3
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 34,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.544
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 19.8,
+      "limit_mph": 45.0,
+      "over_mph": -25.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 17.17
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 11.3,
+      "limit_mph": 45.0,
+      "over_mph": -33.7,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 1.23,
+      "gap_s_sigma": 1.17,
+      "gap_m": 16.7
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 54.7,
+      "margin_m_sigma": 16.4,
+      "stop_distance_m": 7.4,
+      "gap_m": 62.1,
+      "speed_mph": 9.2,
+      "stop_distance_range_m": [
+       7.4,
+       7.7
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 44,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ],
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 57.4,
+      "limit_mph": 45.0,
+      "over_mph": 12.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 49.84
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 18.3,
+      "limit_mph": 45.0,
+      "over_mph": -26.7,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.15,
+      "gap_s_sigma": 0.21,
+      "gap_m": 3.3
+     }
+    ],
+    [
+     "braking_onset",
+     "A",
+     {
+      "t_before_impact_s": 0.98,
+      "speed_mph": 105.0
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.58,
+      "lateral_move_m": -4.61,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "right"
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 6.9,
+      "margin_m_sigma": 14.01,
+      "stop_distance_m": 12.0,
+      "gap_m": 18.9,
+      "speed_mph": 13.8,
+      "stop_distance_range_m": [
+       12.0,
+       12.8
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 48,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 23.0,
+      "limit_mph": 45.0,
+      "over_mph": -22.0,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 19.99
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 23.1,
+      "limit_mph": 45.0,
+      "over_mph": -21.9,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.23,
+      "gap_s_sigma": 0.42,
+      "gap_m": 5.7
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 25.9,
+      "margin_m_sigma": 31.98,
+      "stop_distance_m": 50.8,
+      "gap_m": 76.7,
+      "speed_mph": 40.4,
+      "stop_distance_range_m": [
+       50.8,
+       57.2
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 50,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 145.4,
+      "limit_mph": 45.0,
+      "over_mph": 100.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 126.16
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 12.2,
+      "limit_mph": 45.0,
+      "over_mph": -32.8,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.59,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "braking_onset",
+     "B",
+     {
+      "t_before_impact_s": 2.11,
+      "speed_mph": 71.8
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.52,
+      "gap_s_sigma": 0.58,
+      "lateral_move_m": 9.06,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "left"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -676.2,
+      "margin_m_sigma": 1122.69,
+      "stop_distance_m": 713.6,
+      "gap_m": 37.4,
+      "speed_mph": 199.6,
+      "stop_distance_range_m": [
+       713.6,
+       810.2
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -159.6,
+      "margin_m_sigma": 43.94,
+      "stop_distance_m": 182.6,
+      "gap_m": 22.9,
+      "speed_mph": 91.3,
+      "stop_distance_range_m": [
+       182.6,
+       215.6
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 62,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.544
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 5.0,
+      "limit_mph": 45.0,
+      "over_mph": -40.0,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 4.3
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 26.4,
+      "limit_mph": 45.0,
+      "over_mph": -18.6,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 1.41,
+      "gap_s_sigma": 1.57,
+      "gap_m": 20.3
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 34.5,
+      "margin_m_sigma": 16.06,
+      "stop_distance_m": 17.9,
+      "gap_m": 52.4,
+      "speed_mph": 18.9,
+      "stop_distance_range_m": [
+       17.9,
+       19.3
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 66,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 59.4,
+      "limit_mph": 45.0,
+      "over_mph": 14.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 51.55
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 26.8,
+      "limit_mph": 45.0,
+      "over_mph": -18.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.11,
+      "gap_s_sigma": 0.16,
+      "gap_m": 3.4
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 61.3,
+      "margin_m_sigma": 64.15,
+      "stop_distance_m": 11.3,
+      "gap_m": 72.6,
+      "speed_mph": 13.1,
+      "stop_distance_range_m": [
+       11.3,
+       11.7
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 11.2,
+      "margin_m_sigma": 37.53,
+      "stop_distance_m": 75.8,
+      "gap_m": 87.0,
+      "speed_mph": 52.7,
+      "stop_distance_range_m": [
+       75.8,
+       86.8
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 67,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.544
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 9.5,
+      "limit_mph": 45.0,
+      "over_mph": -35.5,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 8.2
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 11.8,
+      "limit_mph": 45.0,
+      "over_mph": -33.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 3.58,
+      "gap_s_sigma": 3.34,
+      "gap_m": 34.0
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.73,
+      "gap_s_sigma": 0.8,
+      "lateral_move_m": 7.68,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "left"
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 69.6,
+      "margin_m_sigma": 27.11,
+      "stop_distance_m": 11.0,
+      "gap_m": 80.6,
+      "speed_mph": 12.8,
+      "stop_distance_range_m": [
+       11.0,
+       11.6
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 72,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 1.3,
+      "limit_mph": 45.0,
+      "over_mph": -43.7,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 1.14
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 11.9,
+      "limit_mph": 45.0,
+      "over_mph": -33.1,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.61,
+      "gap_s_sigma": 0.69,
+      "gap_m": 16.2
+     }
+    ],
+    [
+     "braking_onset",
+     "B",
+     {
+      "t_before_impact_s": 1.78,
+      "speed_mph": 50.0
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -46.7,
+      "margin_m_sigma": 40.63,
+      "stop_distance_m": 120.9,
+      "gap_m": 74.2,
+      "speed_mph": 71.0,
+      "stop_distance_range_m": [
+       120.9,
+       140.9
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 75,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 1.3,
+      "limit_mph": 45.0,
+      "over_mph": -43.7,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 1.12
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 22.2,
+      "limit_mph": 45.0,
+      "over_mph": -22.8,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.09,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 61.5,
+      "margin_m_sigma": 93.06,
+      "stop_distance_m": 34.4,
+      "gap_m": 95.9,
+      "speed_mph": 30.7,
+      "stop_distance_range_m": [
+       34.4,
+       36.7
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -72.3,
+      "margin_m_sigma": 33.75,
+      "stop_distance_m": 120.4,
+      "gap_m": 48.1,
+      "speed_mph": 70.8,
+      "stop_distance_range_m": [
+       120.4,
+       140.3
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 76,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 1.3,
+      "limit_mph": 45.0,
+      "over_mph": -43.7,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 1.14
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 32.6,
+      "limit_mph": 45.0,
+      "over_mph": -12.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.28,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 43.2,
+      "margin_m_sigma": 39.4,
+      "stop_distance_m": 2.2,
+      "gap_m": 45.4,
+      "speed_mph": 3.1,
+      "stop_distance_range_m": [
+       2.2,
+       2.2
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 9.9,
+      "margin_m_sigma": 18.72,
+      "stop_distance_m": 30.3,
+      "gap_m": 40.2,
+      "speed_mph": 28.1,
+      "stop_distance_range_m": [
+       30.3,
+       33.5
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 79,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.544
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 0.6,
+      "limit_mph": 45.0,
+      "over_mph": -44.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 0.5
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 8.8,
+      "limit_mph": 45.0,
+      "over_mph": -36.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 65.4,
+      "margin_m_sigma": 24.35,
+      "stop_distance_m": 8.4,
+      "gap_m": 73.8,
+      "speed_mph": 10.2,
+      "stop_distance_range_m": [
+       8.4,
+       8.8
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 83,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 27.7,
+      "limit_mph": 45.0,
+      "over_mph": -17.3,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 24.0
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 32.0,
+      "limit_mph": 45.0,
+      "over_mph": -13.0,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.13,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 30.7,
+      "margin_m_sigma": 42.49,
+      "stop_distance_m": 14.7,
+      "gap_m": 45.4,
+      "speed_mph": 16.2,
+      "stop_distance_range_m": [
+       14.7,
+       15.3
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -32.4,
+      "margin_m_sigma": 34.19,
+      "stop_distance_m": 98.7,
+      "gap_m": 66.3,
+      "speed_mph": 62.5,
+      "stop_distance_range_m": [
+       98.7,
+       114.2
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 96,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 119.6,
+      "limit_mph": 45.0,
+      "over_mph": 74.6,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 103.81
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 55.4,
+      "limit_mph": 45.0,
+      "over_mph": 10.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.85,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "braking_onset",
+     "A",
+     {
+      "t_before_impact_s": 2.11,
+      "speed_mph": 177.2
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -768.1,
+      "margin_m_sigma": 1287.5,
+      "stop_distance_m": 813.5,
+      "gap_m": 45.4,
+      "speed_mph": 214.5,
+      "stop_distance_range_m": [
+       813.5,
+       925.1
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -116.5,
+      "margin_m_sigma": 41.26,
+      "stop_distance_m": 130.2,
+      "gap_m": 13.6,
+      "speed_mph": 74.3,
+      "stop_distance_range_m": [
+       130.2,
+       152.1
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 103,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 0.5,
+      "limit_mph": 45.0,
+      "over_mph": -44.5,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 0.46
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 25.8,
+      "limit_mph": 45.0,
+      "over_mph": -19.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.89,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -74.2,
+      "margin_m_sigma": 38.19,
+      "stop_distance_m": 96.8,
+      "gap_m": 22.6,
+      "speed_mph": 61.7,
+      "stop_distance_range_m": [
+       96.8,
+       112.0
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 108,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 117.2,
+      "limit_mph": 45.0,
+      "over_mph": 72.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 101.65
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 17.8,
+      "limit_mph": 45.0,
+      "over_mph": -27.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.3,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -46.4,
+      "margin_m_sigma": 31.53,
+      "stop_distance_m": 75.3,
+      "gap_m": 28.9,
+      "speed_mph": 52.5,
+      "stop_distance_range_m": [
+       75.3,
+       86.2
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 114,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.544
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 24.7,
+      "limit_mph": 45.0,
+      "over_mph": -20.3,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 21.41
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 5.4,
+      "limit_mph": 45.0,
+      "over_mph": -39.6,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 14.41,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.68,
+      "gap_s_sigma": 0.75,
+      "lateral_move_m": -4.49,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "right"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 26.8,
+      "margin_m_sigma": 117.83,
+      "stop_distance_m": 65.8,
+      "gap_m": 92.6,
+      "speed_mph": 48.0,
+      "stop_distance_range_m": [
+       65.8,
+       71.4
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 58.9,
+      "margin_m_sigma": 14.37,
+      "stop_distance_m": 3.6,
+      "gap_m": 62.5,
+      "speed_mph": 4.9,
+      "stop_distance_range_m": [
+       3.6,
+       3.7
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 116,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.544
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 97.3,
+      "limit_mph": 45.0,
+      "over_mph": 52.3,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 84.41
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 10.2,
+      "limit_mph": 45.0,
+      "over_mph": -34.8,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.74,
+      "gap_s_sigma": 1.52,
+      "gap_m": 5.9
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 2.5,
+      "gap_s_sigma": 4.41,
+      "lateral_move_m": 12.37,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "left"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -10.8,
+      "margin_m_sigma": 82.38,
+      "stop_distance_m": 56.2,
+      "gap_m": 45.4,
+      "speed_mph": 43.2,
+      "stop_distance_range_m": [
+       56.2,
+       60.7
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 51.9,
+      "margin_m_sigma": 14.49,
+      "stop_distance_m": 7.9,
+      "gap_m": 59.8,
+      "speed_mph": 9.7,
+      "stop_distance_range_m": [
+       7.9,
+       8.3
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 124,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 8.3,
+      "limit_mph": 45.0,
+      "over_mph": -36.7,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 7.22
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 2.7,
+      "limit_mph": 45.0,
+      "over_mph": -42.3,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.43,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 64.8,
+      "margin_m_sigma": 92.03,
+      "stop_distance_m": 31.7,
+      "gap_m": 96.5,
+      "speed_mph": 29.0,
+      "stop_distance_range_m": [
+       31.7,
+       33.8
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -3.0,
+      "margin_m_sigma": 21.89,
+      "stop_distance_m": 29.7,
+      "gap_m": 26.7,
+      "speed_mph": 27.7,
+      "stop_distance_range_m": [
+       29.7,
+       32.7
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 126,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 5.4,
+      "limit_mph": 45.0,
+      "over_mph": -39.6,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 4.72
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 0.0,
+      "limit_mph": 45.0,
+      "over_mph": -45.0,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.23,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 57.9,
+      "margin_m_sigma": 14.11,
+      "stop_distance_m": 4.0,
+      "gap_m": 61.9,
+      "speed_mph": 5.4,
+      "stop_distance_range_m": [
+       4.0,
+       4.1
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 127,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ],
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 27.6,
+      "limit_mph": 45.0,
+      "over_mph": -17.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 23.91
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 0.3,
+      "limit_mph": 45.0,
+      "over_mph": -44.7,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.14,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.13,
+      "gap_s_sigma": 0.18,
+      "lateral_move_m": 7.13,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "left"
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -4.2,
+      "margin_m_sigma": 21.91,
+      "stop_distance_m": 43.9,
+      "gap_m": 39.7,
+      "speed_mph": 36.5,
+      "stop_distance_range_m": [
+       43.9,
+       49.2
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 136,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ],
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 19.2,
+      "limit_mph": 45.0,
+      "over_mph": -25.8,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 16.65
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 35.7,
+      "limit_mph": 45.0,
+      "over_mph": -9.3,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.56,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "braking_onset",
+     "B",
+     {
+      "t_before_impact_s": 3.81,
+      "speed_mph": 33.7
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.37,
+      "gap_s_sigma": 0.46,
+      "lateral_move_m": 7.43,
+      "lateral_move_m_sigma": 1.02,
+      "direction": "left"
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -2.7,
+      "margin_m_sigma": 25.19,
+      "stop_distance_m": 26.1,
+      "gap_m": 23.4,
+      "speed_mph": 25.2,
+      "stop_distance_range_m": [
+       26.1,
+       28.6
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 137,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 4.9,
+      "limit_mph": 45.0,
+      "over_mph": -40.1,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 4.27
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 10.6,
+      "limit_mph": 45.0,
+      "over_mph": -34.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.29,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "braking_onset",
+     "B",
+     {
+      "t_before_impact_s": 2.41,
+      "speed_mph": 67.7
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -62.5,
+      "margin_m_sigma": 36.21,
+      "stop_distance_m": 123.5,
+      "gap_m": 60.9,
+      "speed_mph": 71.9,
+      "stop_distance_range_m": [
+       123.5,
+       144.0
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 143,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 12.5,
+      "limit_mph": 45.0,
+      "over_mph": -32.5,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 10.87
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 13.6,
+      "limit_mph": 45.0,
+      "over_mph": -31.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.6,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -30.0,
+      "margin_m_sigma": 26.32,
+      "stop_distance_m": 69.6,
+      "gap_m": 39.6,
+      "speed_mph": 49.9,
+      "stop_distance_range_m": [
+       69.6,
+       79.5
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 145,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 39.6,
+      "limit_mph": 45.0,
+      "over_mph": -5.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 34.37
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 48.3,
+      "limit_mph": 45.0,
+      "over_mph": 3.3,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.47,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -183.3,
+      "margin_m_sigma": 338.37,
+      "stop_distance_m": 228.7,
+      "gap_m": 45.4,
+      "speed_mph": 104.4,
+      "stop_distance_range_m": [
+       228.7,
+       255.1
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -63.0,
+      "margin_m_sigma": 30.68,
+      "stop_distance_m": 94.3,
+      "gap_m": 31.3,
+      "speed_mph": 60.7,
+      "stop_distance_range_m": [
+       94.3,
+       108.9
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 146,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 26.8,
+      "limit_mph": 45.0,
+      "over_mph": -18.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 23.27
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 13.7,
+      "limit_mph": 45.0,
+      "over_mph": -31.3,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.19,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 75.5,
+      "margin_m_sigma": 77.15,
+      "stop_distance_m": 12.1,
+      "gap_m": 87.6,
+      "speed_mph": 13.9,
+      "stop_distance_range_m": [
+       12.1,
+       12.6
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 14.3,
+      "margin_m_sigma": 18.06,
+      "stop_distance_m": 28.3,
+      "gap_m": 42.6,
+      "speed_mph": 26.7,
+      "stop_distance_range_m": [
+       28.3,
+       31.2
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 162,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 6.9,
+      "limit_mph": 45.0,
+      "over_mph": -38.1,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 6.01
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 54.3,
+      "limit_mph": 45.0,
+      "over_mph": 9.3,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.72,
+      "gap_s_sigma": 0.64,
+      "gap_m": 21.5
+     }
+    ],
+    [
+     "braking_onset",
+     "A",
+     {
+      "t_before_impact_s": 3.08,
+      "speed_mph": 181.6
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.36,
+      "gap_s_sigma": 0.45,
+      "lateral_move_m": 8.26,
+      "lateral_move_m_sigma": 1.1,
+      "direction": "left"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -283.2,
+      "margin_m_sigma": 581.54,
+      "stop_distance_m": 378.6,
+      "gap_m": 95.4,
+      "speed_mph": 139.9,
+      "stop_distance_range_m": [
+       378.6,
+       426.1
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -25.6,
+      "margin_m_sigma": 38.34,
+      "stop_distance_m": 110.5,
+      "gap_m": 85.0,
+      "speed_mph": 67.1,
+      "stop_distance_range_m": [
+       110.5,
+       128.4
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 164,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 33.3,
+      "limit_mph": 45.0,
+      "over_mph": -11.7,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 28.91
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 7.3,
+      "limit_mph": 45.0,
+      "over_mph": -37.7,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 1.32,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "braking_onset",
+     "A",
+     {
+      "t_before_impact_s": 3.01,
+      "speed_mph": 84.2
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.09,
+      "gap_s_sigma": 0.51,
+      "lateral_move_m": 25.38,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "left"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 43.0,
+      "margin_m_sigma": 108.46,
+      "stop_distance_m": 53.7,
+      "gap_m": 96.6,
+      "speed_mph": 41.9,
+      "stop_distance_range_m": [
+       53.7,
+       58.0
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 31.2,
+      "margin_m_sigma": 19.48,
+      "stop_distance_m": 20.9,
+      "gap_m": 52.1,
+      "speed_mph": 21.3,
+      "stop_distance_range_m": [
+       20.9,
+       22.7
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 169,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ],
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 50.4,
+      "limit_mph": 45.0,
+      "over_mph": 5.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 43.69
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 29.2,
+      "limit_mph": 45.0,
+      "over_mph": -15.8,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.08,
+      "gap_s_sigma": 0.13,
+      "gap_m": 3.0
+     }
+    ],
+    [
+     "braking_onset",
+     "B",
+     {
+      "t_before_impact_s": 2.88,
+      "speed_mph": 82.4
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.06,
+      "lateral_move_m": -6.51,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "right"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -143.1,
+      "margin_m_sigma": 288.65,
+      "stop_distance_m": 196.2,
+      "gap_m": 53.1,
+      "speed_mph": 95.3,
+      "stop_distance_range_m": [
+       196.2,
+       218.2
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 31.8,
+      "margin_m_sigma": 14.84,
+      "stop_distance_m": 15.9,
+      "gap_m": 47.7,
+      "speed_mph": 17.3,
+      "stop_distance_range_m": [
+       15.9,
+       17.1
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 177,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 25.8,
+      "limit_mph": 45.0,
+      "over_mph": -19.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 22.39
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 26.3,
+      "limit_mph": 45.0,
+      "over_mph": -18.7,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.6,
+      "gap_s_sigma": 0.54,
+      "gap_m": 16.7
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -44.8,
+      "margin_m_sigma": 32.61,
+      "stop_distance_m": 103.8,
+      "gap_m": 59.0,
+      "speed_mph": 64.5,
+      "stop_distance_range_m": [
+       103.8,
+       120.3
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 183,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ],
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 25.6,
+      "limit_mph": 45.0,
+      "over_mph": -19.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 22.17
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 20.6,
+      "limit_mph": 45.0,
+      "over_mph": -24.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.04,
+      "gap_s_sigma": 0.16,
+      "gap_m": 1.0
+     }
+    ],
+    [
+     "braking_onset",
+     "A",
+     {
+      "t_before_impact_s": 3.08,
+      "speed_mph": 179.7
+     }
+    ],
+    [
+     "braking_onset",
+     "B",
+     {
+      "t_before_impact_s": 2.18,
+      "speed_mph": 70.0
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.07,
+      "lateral_move_m": 5.32,
+      "lateral_move_m_sigma": 1.1,
+      "direction": "left"
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -22.7,
+      "margin_m_sigma": 27.64,
+      "stop_distance_m": 78.0,
+      "gap_m": 55.3,
+      "speed_mph": 53.7,
+      "stop_distance_range_m": [
+       78.0,
+       89.4
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 188,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 6.7,
+      "limit_mph": 45.0,
+      "over_mph": -38.3,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 5.8
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 20.9,
+      "limit_mph": 45.0,
+      "over_mph": -24.1,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.58,
+      "gap_s_sigma": 0.56,
+      "gap_m": 14.1
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -173.7,
+      "margin_m_sigma": 400.45,
+      "stop_distance_m": 264.4,
+      "gap_m": 90.7,
+      "speed_mph": 113.7,
+      "stop_distance_range_m": [
+       264.4,
+       295.7
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -17.2,
+      "margin_m_sigma": 28.72,
+      "stop_distance_m": 77.6,
+      "gap_m": 60.5,
+      "speed_mph": 53.5,
+      "stop_distance_range_m": [
+       77.6,
+       89.0
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 190,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ],
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 10.4,
+      "limit_mph": 45.0,
+      "over_mph": -34.6,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 9.06
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 10.0,
+      "limit_mph": 45.0,
+      "over_mph": -35.0,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.14,
+      "gap_s_sigma": 0.22,
+      "gap_m": 2.7
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.03,
+      "gap_s_sigma": 0.26,
+      "lateral_move_m": -5.09,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "right"
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 18.4,
+      "margin_m_sigma": 26.36,
+      "stop_distance_m": 48.1,
+      "gap_m": 66.5,
+      "speed_mph": 38.9,
+      "stop_distance_range_m": [
+       48.1,
+       54.1
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/smooth",
+   "scale": 2.0,
+   "trial": 193,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 18.4,
+      "limit_mph": 45.0,
+      "over_mph": -26.6,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 15.98
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 12.1,
+      "limit_mph": 45.0,
+      "over_mph": -32.9,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.21,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -41.1,
+      "margin_m_sigma": 29.67,
+      "stop_distance_m": 88.0,
+      "gap_m": 46.9,
+      "speed_mph": 58.1,
+      "stop_distance_range_m": [
+       88.0,
+       101.3
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trial": 19,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 15.8,
+      "limit_mph": 45.0,
+      "over_mph": -29.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 13.75
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 25.6,
+      "limit_mph": 45.0,
+      "over_mph": -19.4,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.11,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "braking_onset",
+     "B",
+     {
+      "t_before_impact_s": 1.91,
+      "speed_mph": 51.3
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -48.1,
+      "margin_m_sigma": 112.95,
+      "stop_distance_m": 81.4,
+      "gap_m": 33.4,
+      "speed_mph": 55.2,
+      "stop_distance_range_m": [
+       81.4,
+       88.8
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -29.0,
+      "margin_m_sigma": 27.66,
+      "stop_distance_m": 78.0,
+      "gap_m": 49.0,
+      "speed_mph": 53.7,
+      "stop_distance_range_m": [
+       78.0,
+       89.4
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trial": 51,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 36.9,
+      "limit_mph": 45.0,
+      "over_mph": -8.1,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 31.99
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 22.4,
+      "limit_mph": 45.0,
+      "over_mph": -22.6,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "A",
+     {
+      "gap_s": 0.99,
+      "gap_s_sigma": 1.17,
+      "gap_m": 14.0
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.35,
+      "gap_s_sigma": 0.41,
+      "lateral_move_m": -7.56,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "right"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 1.7,
+      "margin_m_sigma": 67.28,
+      "stop_distance_m": 43.6,
+      "gap_m": 45.4,
+      "speed_mph": 36.4,
+      "stop_distance_range_m": [
+       43.6,
+       46.8
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": true
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -22.9,
+      "margin_m_sigma": 24.22,
+      "stop_distance_m": 51.8,
+      "gap_m": 28.9,
+      "speed_mph": 40.9,
+      "stop_distance_range_m": [
+       51.8,
+       58.4
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "A",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/harsh",
+   "scale": 1.0,
+   "trial": 170,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 55.5,
+      "limit_mph": 45.0,
+      "over_mph": 10.5,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 48.16
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 14.9,
+      "limit_mph": 45.0,
+      "over_mph": -30.1,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "A",
+     {
+      "gap_s": 0.64,
+      "gap_s_sigma": 0.85,
+      "gap_m": 11.2
+     }
+    ],
+    [
+     "braking_onset",
+     "B",
+     {
+      "t_before_impact_s": 2.91,
+      "speed_mph": 64.7
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.28,
+      "gap_s_sigma": 0.35,
+      "lateral_move_m": 12.61,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "left"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -46.5,
+      "margin_m_sigma": 144.88,
+      "stop_distance_m": 100.2,
+      "gap_m": 53.7,
+      "speed_mph": 63.1,
+      "stop_distance_range_m": [
+       100.2,
+       109.9
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": false,
+      "margin_m": -39.3,
+      "margin_m_sigma": 29.1,
+      "stop_distance_m": 61.9,
+      "gap_m": 22.6,
+      "speed_mph": 46.1,
+      "stop_distance_range_m": [
+       61.9,
+       70.4
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "A",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trial": 2,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 37.7,
+      "limit_mph": 45.0,
+      "over_mph": -7.3,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 32.75
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 14.8,
+      "limit_mph": 45.0,
+      "over_mph": -30.2,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.14,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "braking_onset",
+     "B",
+     {
+      "t_before_impact_s": 3.05,
+      "speed_mph": 66.4
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 13.9,
+      "margin_m_sigma": 17.13,
+      "stop_distance_m": 22.2,
+      "gap_m": 36.1,
+      "speed_mph": 22.3,
+      "stop_distance_range_m": [
+       22.2,
+       24.1
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trial": 5,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ],
+    [
+     "unsafe_lane_change",
+     "B",
+     0.54
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 170.8,
+      "limit_mph": 45.0,
+      "over_mph": 125.8,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 148.2
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 35.1,
+      "limit_mph": 45.0,
+      "over_mph": -9.9,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.0,
+      "gap_s_sigma": 0.64,
+      "gap_m": 0.0
+     }
+    ],
+    [
+     "lane_change",
+     "B",
+     {
+      "gap_s": 0.11,
+      "gap_s_sigma": 0.12,
+      "lateral_move_m": -15.82,
+      "lateral_move_m_sigma": 0.98,
+      "direction": "right"
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": false,
+      "margin_m": -955.0,
+      "margin_m_sigma": 1596.78,
+      "stop_distance_m": 1000.4,
+      "gap_m": 45.4,
+      "speed_mph": 240.2,
+      "stop_distance_range_m": [
+       1000.4,
+       1140.3
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 0.9,
+      "margin_m_sigma": 26.4,
+      "stop_distance_m": 16.3,
+      "gap_m": 17.2,
+      "speed_mph": 17.6,
+      "stop_distance_range_m": [
+       16.3,
+       17.5
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": true
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  },
+  {
+   "sample": "rear-end",
+   "model": "clean/realistic/harsh",
+   "scale": 2.0,
+   "trial": 6,
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "fired": [
+    [
+     "follow_too_close",
+     "B",
+     0.64
+    ]
+   ],
+   "facts": [
+    [
+     "speed_over_limit",
+     "A",
+     {
+      "speed_mph": 0.0,
+      "limit_mph": 45.0,
+      "over_mph": -45.0,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 0.0
+     }
+    ],
+    [
+     "speed_over_limit",
+     "B",
+     {
+      "speed_mph": 1.3,
+      "limit_mph": 45.0,
+      "over_mph": -43.7,
+      "limit_source": "entered by the user",
+      "over_mph_sigma": 12.3
+     }
+    ],
+    [
+     "following_time_gap",
+     "B",
+     {
+      "gap_s": 0.16,
+      "gap_s_sigma": 0.23,
+      "gap_m": 3.1
+     }
+    ],
+    [
+     "could_avoid",
+     "A",
+     {
+      "could_avoid": true,
+      "margin_m": 72.7,
+      "margin_m_sigma": 89.64,
+      "stop_distance_m": 25.0,
+      "gap_m": 97.7,
+      "speed_mph": 24.4,
+      "stop_distance_range_m": [
+       25.0,
+       26.4
+      ],
+      "brake_decel_g": [
+       0.6,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "compact_sedan",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "could_avoid",
+     "B",
+     {
+      "could_avoid": true,
+      "margin_m": 54.2,
+      "margin_m_sigma": 29.04,
+      "stop_distance_m": 21.8,
+      "gap_m": 75.9,
+      "speed_mph": 22.0,
+      "stop_distance_range_m": [
+       21.8,
+       23.7
+      ],
+      "brake_decel_g": [
+       0.55,
+       0.8,
+       0.7
+      ],
+      "vehicle_type": "suv",
+      "within_braking_uncertainty": false
+     }
+    ],
+    [
+     "impact",
+     "B",
+     {
+      "impact_type": "rear_end",
+      "contact": {
+       "A": "front",
+       "B": "rear"
+      },
+      "closing_speed_ms": 10.98
+     }
+    ]
+   ]
+  }
+ ],
+ "wall_time_s": 228
+}
