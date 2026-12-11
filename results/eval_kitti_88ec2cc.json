@@ -1,0 +1,246 @@
+{
+ "git_sha": "88ec2cc",
+ "dirty": false,
+ "created_at": "2026-12-11T07:00:47+00:00",
+ "command": "python scripts/eval_kitti.py",
+ "perf_flags": {},
+ "machine": {
+  "os": "macOS-26.6.2-arm64-arm-64bit",
+  "arch": "arm64",
+  "python": "3.11.18",
+  "chip": "Apple M5",
+  "cpu_cores_total": 10,
+  "cpu_cores_performance": 4,
+  "cpu_cores_efficiency": 6,
+  "ram_gb": 24.0,
+  "gpu_cores": 10,
+  "os_version": "26.6.2",
+  "power": "AC Power",
+  "versions": {
+   "numpy": "2.4.6",
+   "opencv": "4.11.0",
+   "torch": "2.15.0",
+   "ultralytics": "8.3.120",
+   "coremltools": "9.0"
+  }
+ },
+ "kind": "own-speed vs KITTI OXTS",
+ "rows": [
+  {
+   "clip": "2011_09_26_drive_0001",
+   "source": "kitti",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "seconds": 11.0,
+   "tracked_fraction": 0.86,
+   "n": 101,
+   "mae_mph": 1.86,
+   "median_pct": 7.0,
+   "max_abs_mph": 6.62,
+   "reason": ""
+  },
+  {
+   "clip": "2011_09_26_drive_0002",
+   "source": "kitti",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "seconds": 7.8,
+   "tracked_fraction": 0.58,
+   "n": 69,
+   "mae_mph": 2.79,
+   "median_pct": 8.1,
+   "max_abs_mph": 6.93,
+   "reason": "road texture tracked on only 58% of steps"
+  },
+  {
+   "clip": "2011_09_26_drive_0005",
+   "source": "kitti",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "seconds": 15.8,
+   "tracked_fraction": 0.5,
+   "n": 148,
+   "mae_mph": 1.69,
+   "median_pct": 13.7,
+   "max_abs_mph": 6.46,
+   "reason": "road texture tracked on only 50% of steps"
+  },
+  {
+   "clip": "2011_09_26_drive_0009",
+   "source": "kitti",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "seconds": 46.2,
+   "tracked_fraction": 0.77,
+   "n": 452,
+   "mae_mph": 2.27,
+   "median_pct": 12.2,
+   "max_abs_mph": 12.1,
+   "reason": ""
+  },
+  {
+   "clip": "2011_09_26_drive_0011",
+   "source": "kitti",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "seconds": 24.0,
+   "tracked_fraction": 0.89,
+   "n": 231,
+   "mae_mph": 0.61,
+   "median_pct": 5.5,
+   "max_abs_mph": 4.68,
+   "reason": ""
+  },
+  {
+   "clip": "2011_09_26_drive_0013",
+   "source": "kitti",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "seconds": 14.8,
+   "tracked_fraction": 0.77,
+   "n": 139,
+   "mae_mph": 1.85,
+   "median_pct": 6.2,
+   "max_abs_mph": 7.18,
+   "reason": ""
+  },
+  {
+   "clip": "2011_09_26_drive_0014",
+   "source": "kitti",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "seconds": 32.4,
+   "tracked_fraction": 0.76,
+   "n": 315,
+   "mae_mph": 3.11,
+   "median_pct": 9.5,
+   "max_abs_mph": 11.29,
+   "reason": ""
+  },
+  {
+   "clip": "2011_09_26_drive_0015",
+   "source": "kitti",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "seconds": 30.7,
+   "tracked_fraction": 0.86,
+   "n": 297,
+   "mae_mph": 2.25,
+   "median_pct": 6.9,
+   "max_abs_mph": 7.93,
+   "reason": ""
+  },
+  {
+   "clip": "2011_09_26_drive_0017",
+   "source": "kitti",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "seconds": 11.7,
+   "tracked_fraction": 1.0,
+   "n": 108,
+   "mae_mph": 0.01,
+   "median_pct": null,
+   "max_abs_mph": 0.02,
+   "reason": ""
+  },
+  {
+   "clip": "2011_09_26_drive_0018",
+   "source": "kitti",
+   "conditions": {
+    "light": "unknown",
+    "surface": "unknown",
+    "road": "unknown"
+   },
+   "seconds": 27.9,
+   "tracked_fraction": 0.93,
+   "n": 269,
+   "mae_mph": 0.62,
+   "median_pct": 7.9,
+   "max_abs_mph": 6.62,
+   "reason": ""
+  }
+ ],
+ "summary": {
+  "overall": {
+   "clips": 10,
+   "mae_mph": 1.71,
+   "median_pct": 7.9,
+   "worst": {
+    "clip": "2011_09_26_drive_0005",
+    "median_pct": 13.7,
+    "mae_mph": 1.69,
+    "reason": "road texture tracked on only 50% of steps"
+   }
+  },
+  "by_condition": {
+   "light=unknown": {
+    "clips": 10,
+    "mae_mph": 1.71,
+    "median_pct": 7.9,
+    "worst": {
+     "clip": "2011_09_26_drive_0005",
+     "median_pct": 13.7,
+     "mae_mph": 1.69,
+     "reason": "road texture tracked on only 50% of steps"
+    }
+   },
+   "surface=unknown": {
+    "clips": 10,
+    "mae_mph": 1.71,
+    "median_pct": 7.9,
+    "worst": {
+     "clip": "2011_09_26_drive_0005",
+     "median_pct": 13.7,
+     "mae_mph": 1.69,
+     "reason": "road texture tracked on only 50% of steps"
+    }
+   },
+   "road=unknown": {
+    "clips": 10,
+    "mae_mph": 1.71,
+    "median_pct": 7.9,
+    "worst": {
+     "clip": "2011_09_26_drive_0005",
+     "median_pct": 13.7,
+     "mae_mph": 1.69,
+     "reason": "road texture tracked on only 50% of steps"
+    }
+   }
+  }
+ },
+ "method": {
+  "rect_width_m": 3.5,
+  "near_m": 8.0,
+  "far_m": 20.0,
+  "cam_height_m": 1.65,
+  "pitch_deg": 0.0,
+  "skip_first_s": 1.0
+ }
+}
