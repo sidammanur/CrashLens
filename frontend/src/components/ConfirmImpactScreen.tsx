@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, BASE } from '../api'
 import type { Layout, RoadView, Status, VideoInfo } from '../types'
-import { clampView, RoadViewPicker } from './RoadViewPicker'
+import { clampView } from '../lib/roadView'
+import { RoadViewPicker } from './RoadViewPicker'
 
 const LONG_S = 45
 
