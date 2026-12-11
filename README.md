@@ -277,7 +277,16 @@ needs per-pair facts and a split across three or more parties.
 
 ## Team and contributions
 
-<!-- TODO: list each teammate and the stages they built; mark later solo work (validation, performance). -->
+<!-- PLACEHOLDER: fill in names (and optional profile links); keep or edit the stage split. Remove this comment. -->
+
+| Name | Built |
+|---|---|
+| [NAME] | [stages, e.g. ingest and frames (1-2)] |
+| [NAME] | [stages, e.g. detection and reconstruction (3-4)] |
+| [NAME] | [stages, e.g. facts, fault rules and disputes (5-6), frontend] |
+
+Later solo work by [NAME]: validation and accuracy evaluation, performance work (`docs/perf-notes.md`), vehicle types,
+external evidence.
 
 ## Disclaimer
 
@@ -292,4 +301,5 @@ YOLO11 weights are from Ultralytics (AGPL-3.0) and are downloaded, not redistrib
 sources in `frontend/public/models/LICENSES.md`). The CR-3 code lists in `backend/crashlens/evidence/cr3.py` are copied
 from TxDOT's CR-3 code sheet (4/1/2023). Evidence test fixtures are generated in code and marked "SAMPLE: NOT A REAL
 REPORT / NOT A REAL PHOTO"; no real document or photo is committed.
-<!-- TODO: source and license of samples/real clips; project license once agreed with the team. -->
+Project license: see [LICENSE](LICENSE) (PLACEHOLDER until the team picks one).
+<!-- TODO: source and license of samples/real clips. -->
