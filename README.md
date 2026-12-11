@@ -145,6 +145,16 @@ flat-road rectangle in front of a level camera 1.65 m up), not from painted line
 not used on KITTI. On the rendered clips the same setup measured 9.4 % and 15.9 % median own-speed error versus
 4–6 % with lane-line clicks (harness self-test, not a KITTI result).
 
+**KITTI tracking benchmark** (`make eval-kitti`): the 21 training sequences, with 3D labels of the other vehicles and
+each sequence's OXTS GPS/IMU record (the raw drives' records for those frames, shipped as `data_tracking_oxts.zip`).
+Same licence, CC BY-NC-SA 3.0 (https://creativecommons.org/licenses/by-nc-sa/3.0/): non-commercial use with
+attribution; anything redistributed that is built from the data must carry the same licence. CrashLens redistributes
+none of it (`backend/data/` is gitignored, degraded videos are made in a temporary folder and removed); committed
+results are aggregate statistics and plots, which must not be used in commercial material. Cite: A. Geiger, P. Lenz,
+R. Urtasun, *Are we ready for Autonomous Driving? The KITTI Vision Benchmark Suite*, CVPR 2012, and the IJRR 2013
+paper above. Argoverse 2 and nuScenes are not used; Waymo Open is excluded (its licence rules out
+litigation-directed use).
+
 Cost of the 10 manifest drives: **8.84 GB to download** (sizes from HTTP HEAD, `make kitti-download ARGS=--dry-run`),
 ≈ 17.7 GB of disk with the zips kept. `make eval-kitti-raw` caps each drive at 60 s (600 frames); one capped
 KITTI-format drive took **15.9 s** on the M5 (battery power, 0.92 GB peak RSS, rendered frames repackaged at
@@ -302,5 +312,9 @@ YOLO11 weights are from Ultralytics (AGPL-3.0) and are downloaded, not redistrib
 sources in `frontend/public/models/LICENSES.md`). The CR-3 code lists in `backend/crashlens/evidence/cr3.py` are copied
 from TxDOT's CR-3 code sheet (4/1/2023). Evidence test fixtures are generated in code and marked "SAMPLE: NOT A REAL
 REPORT / NOT A REAL PHOTO"; no real document or photo is committed.
+Every library, model, asset, font, dataset and legal source is credited, with its licence, on the app's
+**Credits & licenses** page (footer of every screen, or `?page=credits`; regenerated from the manifests by
+`make licenses`, checked in CI). The licence audit, including what Ultralytics' AGPL-3.0 means for this repo and the
+options, is in [docs/licensing.md](docs/licensing.md).
 Project license: see [LICENSE](LICENSE) (PLACEHOLDER until the team picks one).
 <!-- TODO: source and license of samples/real clips. -->
