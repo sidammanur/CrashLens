@@ -49,6 +49,7 @@ export function plainValue(v: unknown): string {
   if (v === true || v === 'True' || v === 'true') return 'yes'
   if (v === false || v === 'False' || v === 'false') return 'no'
   if (typeof v === 'number') return num(v, 2)
+  if (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v)) return num(Number(v), 2)
   if (v !== null && typeof v === 'object')
     return Object.entries(v as Record<string, unknown>).map(([k, x]) => `${words(k)} ${plainValue(x)}`).join(', ')
   return words(String(v))
@@ -139,6 +140,7 @@ export function diagnosticReason(r: string): string {
     return `${subj}${join}${plainValue(m[3])}; this rule needs ${OP[m[5]] ?? ''}${plainValue(m[6])}.`
   }
   m = r.match(/^held: (\w+)\.(\w*) = (.+?) \((\w+) (.+?)\)/)
+  if (m && (!m[2] || m[4] === 'exists')) return `${Cap(FACT_LABEL[m[1]] ?? words(m[1]))} was measured.`
   if (m) return `${Cap(FACT_LABEL[m[1]] ?? words(m[1]))}: ${plainValue(m[3])} (needed ${OP[m[4]] ?? ''}${plainValue(m[5])}).`
   if (r.startsWith('none of the alternatives held')) return 'None of these held:'
   m = r.match(/^optional (\w+) for ([AB]): not extracted/)

@@ -42,6 +42,11 @@ describe('diagnosticReason', () => {
     expect(diagnosticReason('false: could_avoid.could_avoid = False for B (needs eq True), confidence 0.39'))
       .toBe('Whether driver B could have stopped in time: no; this rule needs yes.')
   })
+  it('says a condition that held, plainly', () => {
+    expect(diagnosticReason('held: turning_left. = present (exists True), confidence 0.92')).toBe('A left turn was measured.')
+    expect(diagnosticReason('held: oncoming_ttc_s.ttc_s = 2.6 (lt 4.0), confidence 0.85'))
+      .toBe('How far away the oncoming vehicle was: 2.6 (needed less than 4).')
+  })
   it('falls back to plain words for anything else', () => {
     expect(diagnosticReason('some_new reason_text')).not.toMatch(/[a-z]+_[a-z]+/)
   })
