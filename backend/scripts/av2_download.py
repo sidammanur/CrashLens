@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -38,13 +39,24 @@ the same licence. CrashLens never commits the data (backend/data/ is gitignored)
 ========================================================================================================"""
 
 
+def _open(url: str, timeout: int):
+    """urlopen with retries: the public bucket sometimes resets connections."""
+    for attempt in range(6):
+        try:
+            return urllib.request.urlopen(url, timeout=timeout)  # noqa: S310 - fixed https host
+        except OSError:
+            if attempt == 5:
+                raise
+            time.sleep(2**attempt)
+
+
 def ls(prefix: str, delimiter: str | None = None) -> tuple[list[tuple[str, int]], list[str]]:
     keys, prefixes, token = [], [], None
     while True:
         q = {"list-type": "2", "prefix": prefix} | ({"delimiter": delimiter} if delimiter else {})
         if token:
             q["continuation-token"] = token
-        with urllib.request.urlopen(BUCKET + "?" + urllib.parse.urlencode(q), timeout=60) as r:  # noqa: S310
+        with _open(BUCKET + "?" + urllib.parse.urlencode(q), 60) as r:
             x = ET.fromstring(r.read())
         keys += [(c.find(NS + "Key").text, int(c.find(NS + "Size").text)) for c in x.findall(NS + "Contents")]
         prefixes += [p.find(NS + "Prefix").text for p in x.findall(NS + "CommonPrefixes")]
@@ -67,8 +79,15 @@ def fetch(key: str) -> int:
         return 0
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(out.suffix + ".part")
-    with urllib.request.urlopen(BUCKET + urllib.parse.quote(key), timeout=120) as r, open(tmp, "wb") as fh:  # noqa: S310
-        fh.write(r.read())
+    for attempt in range(6):
+        try:
+            with _open(BUCKET + urllib.parse.quote(key), 120) as r:
+                tmp.write_bytes(r.read())
+            break
+        except OSError:  # a reset mid-body: try the whole file again
+            if attempt == 5:
+                raise
+            time.sleep(2**attempt)
     tmp.rename(out)
     return out.stat().st_size
 
