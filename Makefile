@@ -6,13 +6,14 @@
 #   make lint    ruff (backend, blender) + eslint (frontend)
 #   make eval    end-to-end accuracy against the rendered ground-truth samples (results/ with the git SHA)
 #   make eval-real   real-world measurement accuracy on labelled driving data (eval-kitti; eval-av2 once downloaded)
+#   make eval-fault-noise PAIRS=...   verdicts on the rendered samples with that measured error injected
 #   make kitti-download ARGS="--accept-license --tracking" / eval-kitti / eval-kitti-raw / eval-obd   (README, Validation)
 
 PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
+.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -55,6 +56,10 @@ eval-kitti:
 
 eval-av2:
 	cd backend && .venv/bin/python scripts/eval_real.py --dataset av2 $(ARGS)
+
+# The fault layer under the error measured by eval-kitti: PAIRS=backend/data/eval_real/kitti_<sha>/pairs.json
+eval-fault-noise:
+	cd backend && .venv/bin/python scripts/eval_fault_noise.py --pairs $(abspath $(PAIRS)) $(ARGS)
 
 # KITTI raw drives (validation/kitti_drives.json): own speed only, fixed calibration rectangle
 eval-kitti-raw:
