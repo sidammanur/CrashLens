@@ -131,7 +131,14 @@ def fact_check(truth: dict, facts: list[dict], clip_start: float) -> dict:
     return {"compared": rows, "missing": missing, "spurious": spurious}
 
 
-STATUTE_RULE = {"545.152": "left_turn_yield", "544.007": "red_light", "545.062": "follow_too_close"}
+STATUTE_RULE = {
+    "545.152": "left_turn_yield",
+    "544.007": "red_light",
+    "545.062": "follow_too_close",
+    "545.153": "stop_sign",
+    "545.060": "unsafe_lane_change",
+    "545.051": "left_of_center",
+}
 
 
 def _verdict_correct(expect: str, verdict: dict) -> bool | None:
@@ -277,7 +284,8 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
     dets = client.get(f"/cases/{case}/detections").json()
     rng = np.random.default_rng(seed)
     pts, w, length = clicks(truth, frames["clip_start_s"], rng, noise)
-    r = client.post(f"/cases/{case}/calibration", json={"points": pts, "width_m": w, "length_m": length, "other": None})
+    r = client.post(f"/cases/{case}/calibration", json={"points": pts, "width_m": w, "length_m": length, "other": None,
+                          "left_line": meta.get("left_line", "unknown")})  # fmt: skip
     r.raise_for_status()
     st = client.get(f"/cases/{case}/status").json()
     out: dict = {
