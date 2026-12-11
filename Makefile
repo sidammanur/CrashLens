@@ -14,7 +14,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise licenses licenses-check eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
+.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise eval-real-plots licenses licenses-check eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -67,6 +67,10 @@ eval-av2:
 # The fault layer under the error measured by eval-kitti: PAIRS=backend/data/eval_real/kitti_<sha>/pairs.json
 eval-fault-noise:
 	cd backend && .venv/bin/python scripts/eval_fault_noise.py --pairs $(abspath $(PAIRS)) $(ARGS)
+
+# REAL=results/real_kitti_<sha>.json [FAULT=results/fault_noise_<sha>.json]
+eval-real-plots:
+	cd backend && .venv/bin/python scripts/plot_real.py --real $(abspath $(REAL)) $(if $(FAULT),--fault $(abspath $(FAULT)))
 
 # KITTI raw drives (validation/kitti_drives.json): own speed only, fixed calibration rectangle
 eval-kitti-raw:
