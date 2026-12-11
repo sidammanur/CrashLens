@@ -451,7 +451,7 @@ export interface CalibrationRequest {
   other: OtherVehiclePick | null
   frame?: number // the frame the corners were placed on
   mode?: 'dashes' | 'width_only'
-  hfov_deg?: number
+  hfov_deg?: number | null
   left_line?: 'lane' | 'centre' | 'unknown' // what the left line of the user's lane is
   scale_from_overlay?: boolean // opt-in: distances rescaled from the dashcam's speed overlay
   other_type?: VehicleTypeId | null // B's vehicle type

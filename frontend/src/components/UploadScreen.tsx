@@ -31,6 +31,7 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
   const [vehicleType, setVehicleType] = useState<string>('compact_sedan')
   const types = useVehicleTypes()
   const [facing, setFacing] = useState<'front' | 'rear'>('front')
+  const [cameraType, setCameraType] = useState<'dashcam' | 'phone' | 'other'>('dashcam')
   const [involved, setInvolved] = useState<'yes' | 'no'>('yes')
   const [description, setDescription] = useState('')
   const [limit, setLimit] = useState('')
@@ -59,7 +60,7 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
     setError(null)
     setProgress(0)
     const fields: UploadFields = { location_type: location, user_vehicle: vehicle, description, posted_limit_mph: limit, weather, surface,
-                                   vehicle_type: vehicleType, camera_facing: facing, camera_car_involved: involved }
+                                   vehicle_type: vehicleType, camera_facing: facing, camera_type: cameraType, camera_car_involved: involved }
     try {
       const res = await uploadCase(file, fields, setProgress)
       setDone(res)
@@ -123,6 +124,15 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
               {types.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
             <span className="block text-xs text-slate-500">Sets its size and how high the camera can be (up to about 4 m in a truck cab).</span>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium">What recorded the video?</span>
+            <select className={field} value={cameraType} onChange={(e) => setCameraType(e.target.value as 'dashcam' | 'phone' | 'other')}>
+              <option value="dashcam">A dashcam</option>
+              <option value="phone">A phone</option>
+              <option value="other">Something else, or not sure</option>
+            </select>
+            <span className="block text-xs text-slate-500">Sets how wide the lens is assumed to be when the road gives no way to measure it.</span>
           </label>
           <label className="block space-y-1">
             <span className="text-sm font-medium">Which way does the camera face?</span>

@@ -47,6 +47,7 @@ export interface UploadFields {
   surface?: 'dry' | 'wet' | ''
   vehicle_type?: CaseMeta['vehicle_type']
   camera_facing?: 'front' | 'rear'
+  camera_type?: 'dashcam' | 'phone' | 'other'
   camera_car_involved?: 'yes' | 'no'
 }
 
