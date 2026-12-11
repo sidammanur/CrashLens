@@ -167,3 +167,23 @@ def test_camera_for_falls_back_to_the_clicked_corners_when_snapping_breaks_the_s
     monkeypatch.setattr(rc, "snap_corners", lambda gray, p: (bad, 4))
     cam = realworld.camera_for(cal, 1242, 375, np.zeros((375, 1242), np.uint8))
     assert any("0 of 4 corners snapped" in w for w in cam.warnings)
+
+
+def test_lanefind_picks_the_lane_the_camera_car_is_in_among_several_painted_lanes():
+    """Three painted lanes (lines at -5.25, -1.75, 1.75, 5.25 m, the outer ones dashed and brighter): the pair that
+    straddles the bottom-centre of the frame (the camera car's own lane) wins, not a wider or neighbouring pair."""
+    tex = (texture() * 0.5).astype(np.uint8)
+    for x, dashed in ((-5.25, True), (-1.75, False), (1.75, False), (5.25, True)):
+        c = int((x - TEX_X[0]) * PX_PER_M)
+        step = 12 * PX_PER_M if dashed else tex.shape[0]
+        for r0 in range(0, tex.shape[0], step):
+            r1 = r0 + (3 * PX_PER_M if dashed else tex.shape[0])
+            cv2.rectangle(tex, (c - 2, r0), (c + 2, min(r1, tex.shape[0] - 1)), (245, 245, 245), -1)
+    cam = Cam(width=1242, height=375, hfov=81.0, h=1.65, pitch_deg=0.5)
+    pose = (0.0, 0.0, math.pi / 2)
+    found = lanefind.propose(cv2.cvtColor(cam.render(pose, tex), cv2.COLOR_BGR2GRAY))
+    assert found.ok and found.straddles
+    Hinv = np.linalg.inv(cam.ground_h(pose))
+    for (u, v), want in zip(found.points, (-1.75, 1.75, 1.75, -1.75)):
+        g = Hinv @ np.array([u, v, 1.0])
+        assert g[0] / g[2] == pytest.approx(want, abs=0.25)

@@ -38,6 +38,7 @@ class Found:
     snapped: int = 0  # corners the app's snapping moved onto lane paint (of 4)
     dashed: tuple[bool, bool] = (False, False)  # left / right line is dashed paint
     low_confidence: bool = False  # the pair rests on a curb or road edge, not paint on both sides
+    straddles: bool = False  # the lines pass either side of the bottom-centre: the camera car's own lane
 
 
 def _hough(mask: np.ndarray, h: int) -> np.ndarray:
@@ -176,11 +177,13 @@ def _try_pair(L, R, h: int, w: int, y0: int, y1: int, g32: np.ndarray, top: np.n
     pts = [(float(u), float(v)) for u, v in pts]
     snapped = sum(1 for u, v in pts if rc.snap_one(g32, u, v)[1])
     dashed = (_is_dashed(pL), _is_dashed(pR))
+    straddles = xs(h - 1)[0] < w / 2 < xs(h - 1)[1]  # extended to the bottom row: the camera sits between them
     if painted_pair and snapped >= MIN_SNAPPED:
-        return Found(True, pts, support_px=sup, snapped=snapped, dashed=dashed)
+        return Found(True, pts, support_px=sup, snapped=snapped, dashed=dashed, straddles=straddles)
     return Found(
         False,
         pts,
+        straddles=straddles,
         reason=f"no painted lane line on both sides (only {snapped} of 4 corners on paint: a curb or road edge)",
         support_px=sup,
         snapped=snapped,
@@ -200,15 +203,20 @@ def propose(gray: np.ndarray, hood_row: int | None = None, tries: int = 3) -> Fo
     g32 = gray.astype(np.float32)
     pl, pr = _clusters(paint, -1, y1, w / 2, w)[:tries], _clusters(paint, +1, y1, w / 2, w)[:tries]
     first: Found | None = None
-    for L in pl:  # painted pairs, innermost first; among those that work, prefer more corners on paint, then dashes
-        good = []
-        for R in pr:
-            f = _try_pair(L, R, h, w, y0, y1, g32, top, painted_pair=True)
-            if f.ok:
-                good.append(f)
-            first = first or f
-        if good:
-            return max(good, key=lambda f: (f.snapped, sum(f.dashed)))
+    # Painted pairs, innermost first (the old finder's order): the first valid pair that straddles the bottom-centre
+    # (the camera car's own lane) wins; corners on paint and dashes only break ties at the same rank.
+    ranked = sorted(((i + j, i, j) for i in range(len(pl)) for j in range(len(pr))))
+    valid: list[tuple[int, Found]] = []
+    for rank, i, j in ranked:
+        f = _try_pair(pl[i], pr[j], h, w, y0, y1, g32, top, painted_pair=True)
+        if f.ok:
+            valid.append((rank, f))
+        first = first or f
+    for want in (True, False):
+        same = [(r, f) for r, f in valid if f.straddles == want]
+        if same:
+            r0 = min(r for r, _ in same)
+            return max((f for r, f in same if r == r0), key=lambda f: (f.snapped, sum(f.dashed)))
     el, er = _clusters(edge, -1, y1, w / 2, w)[:tries], _clusters(edge, +1, y1, w / 2, w)[:tries]
     for L in pl + el:  # low-confidence path: at least one side is a curb or road edge
         for R in pr + er:
