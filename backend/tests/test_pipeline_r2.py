@@ -81,7 +81,7 @@ def test_clean_tracks_merges_interleaved_ids_on_one_car():
         ("rear-end", "follow_too_close", "A"),
     ],
 )
-def test_facts_from_ground_truth_fire_the_right_statute(name, expect_rule, charged):
+def test_facts_from_ground_truth_fire_the_right_statute(name, expect_rule, charged, well_calibrated):
     path = SAMPLES / name / "truth.json"
     if not path.is_file():
         pytest.skip("samples not generated")
@@ -219,7 +219,7 @@ def _straight_scene(a_drift_x: float) -> dict:
     }
 
 
-def test_drifting_within_own_half_is_not_a_left_turn_but_crossing_the_centre_is():
+def test_drifting_within_own_half_is_not_a_left_turn_but_crossing_the_centre_is(well_calibrated):
     meta = CaseMeta(
         case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="intersection_signal"
     )
@@ -404,7 +404,7 @@ def _drift(t0, t1, x0, x1):
     return lambda t: x0 + (x1 - x0) * min(1.0, max(0.0, (t - t0) / (t1 - t0)))
 
 
-def test_crossing_the_centre_line_into_oncoming_traffic_charges_that_driver():
+def test_crossing_the_centre_line_into_oncoming_traffic_charges_that_driver(well_calibrated):
     facts, v = _verdict(_two_way_scene(_drift(3.0, 4.8, -1.83, 1.2)))
     b = next(f for f in facts if f.type == "left_of_center" and f.actor == "B")
     a = next(f for f in facts if f.type == "left_of_center" and f.actor == "A")
@@ -424,7 +424,7 @@ def test_a_completed_pass_is_recorded_but_not_charged():
     assert ("left_of_center", "B") not in {(r.rule_id, r.charges) for r in v.fired_rules}
 
 
-def test_an_obstruction_claim_lowers_the_charge_but_never_moves_fault_to_the_other_driver():
+def test_an_obstruction_claim_lowers_the_charge_but_never_moves_fault_to_the_other_driver(well_calibrated):
     from crashlens.disputes import Dispute
 
     scene = _two_way_scene(_drift(3.0, 4.8, -1.83, 1.2))
@@ -545,7 +545,7 @@ def _late_turner(cross_after_last_measurement: bool) -> dict:
     return sc
 
 
-def test_a_left_turn_is_judged_on_measured_samples_only():
+def test_a_left_turn_is_judged_on_measured_samples_only(well_calibrated):
     lw = 3.66
     seen = facts_stage.Tracks(_late_turner(cross_after_last_measurement=False))
     turn = facts_stage.left_turn(seen, "B", "A", lw)
@@ -574,7 +574,7 @@ def _footprint_turner(end_x: float, sigma: float, last_measured: float = 4.9) ->
     return sc
 
 
-def test_a_left_turn_counts_once_the_measured_footprint_crosses_the_centre_line_by_one_sigma():
+def test_a_left_turn_counts_once_the_measured_footprint_crosses_the_centre_line_by_one_sigma(well_calibrated):
     """User decision (2026-12-10): crossing means any part of the vehicle, as in the centre-line rule, by more than
     its lateral uncertainty, on measured samples only."""
     lw = 3.66
@@ -829,3 +829,22 @@ def test_changing_vehicle_types_rejects_unknown_types_and_busy_cases(clip):
     )
     assert client.post(f"/cases/{case}/vehicle-types", json={"vehicle_type": "tank"}).status_code == 422
     assert client.get(f"/cases/{case}/type-change").status_code == 404  # no change made
+
+
+@pytest.mark.parametrize("name", ["left-turn", "rear-end", "red-light"])
+def test_with_the_measured_realistic_error_the_ground_truth_samples_are_never_charged_to_the_wrong_driver(name):
+    """With the measured KITTI-TEST error model (realistic calibration), the margins may make CrashLens abstain on the
+    ground-truth scenes, but whatever fires never charges the wrong driver."""
+    truth = json.loads((SAMPLES / name / "truth.json").read_text())
+    meta = CaseMeta(
+        case_id=name,
+        evidence_sha256="0" * 64,
+        received_at="2026-01-01T00:00:00Z",
+        location_type=truth["meta"]["location_type"],
+        posted_limit_mph=truth["meta"]["posted_limit_mph"],
+    )
+    scene = {k: v for k, v in truth.items() if k != "meta"}
+    facts = facts_stage.extract(scene, meta, {"confidence": 0.85, "signals_inferred": ["SB"]})
+    res = evaluate(facts, load_rules(), "A")
+    wrong = "A" if truth["meta"]["expect"].strip()[0] == "B" else "B"
+    assert res.split is None or res.split.model_dump()[wrong] < 0.5
