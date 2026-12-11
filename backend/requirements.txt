@@ -21,4 +21,5 @@ py-spy==0.4.4  # make profile
 pytest==8.3.5
 ruff==0.17.7  # make lint
 imageio-ffmpeg==0.8.2  # make eval-real: H.264 encoding of dataset frames and the dashcam degradations
+pyarrow==26.0.1  # make eval-av2: reads Argoverse 2 labels and poses (Feather)
 httpx==0.28.1
