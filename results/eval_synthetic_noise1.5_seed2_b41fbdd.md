@@ -1,0 +1,42 @@
+# Synthetic samples: own-speed error
+
+- git: `b41fbdd`
+- run: 2026-12-11T21:29:53+00:00 · `python scripts/eval_samples.py --noise 1.5 --seed 2`
+- machine: Apple M5 · 24.0 GB · macOS-26.6.2-arm64-arm-64bit
+
+## Per clip
+
+| Clip | Conditions | Samples | MAE (mph) | Median error | Worst sample (mph) | Notes |
+|---|---|---|---|---|---|---|
+| left-turn | light=day, surface=dry, road=intersection_signal | 142 | 2.17 | 5.9 % | 3.18 | ego frames measured 60/69 |
+| rear-end | light=day, surface=dry, road=multilane_road | 142 | 2.71 | 6.2 % | 5.46 | ego frames measured 57/69 |
+| red-light | light=day, surface=dry, road=intersection_signal | 142 | 2.61 | 6.3 % | 4.77 | ego frames measured 52/69 |
+
+## Summary
+
+| Group | Clips | MAE (mph) | Median % error | Worst clip (why) |
+|---|---|---|---|---|
+| all | 3 | 2.5 | 6.2 % | red-light: 6.3 % (ego frames measured 52/69) |
+| light=day | 3 | 2.5 | 6.2 % | red-light: 6.3 % (ego frames measured 52/69) |
+| surface=dry | 3 | 2.5 | 6.2 % | red-light: 6.3 % (ego frames measured 52/69) |
+| road=intersection_signal | 2 | 2.39 | 6.1 % | red-light: 6.3 % (ego frames measured 52/69) |
+| road=multilane_road | 1 | 2.71 | 6.2 % | rear-end: 6.2 % (ego frames measured 57/69) |
+
+## Verdicts
+
+**Wrong driver: 0/3** (must be 0) · correct 1 · abstained 2 · right driver, wrong rule 0
+
+| Clip | Outcome | Split |
+|---|---|---|
+| left-turn | abstained | None |
+| rear-end | abstained | None |
+| red-light | correct | {'A': 0.0, 'B': 1.0} |
+
+## Other-vehicle position error vs distance
+
+| Distance | Samples | Median (m) | p90 (m) |
+|---|---|---|---|
+| 0-10 m | 8 | 1.61 | 1.65 |
+| 10-20 m | 51 | 1.67 | 1.88 |
+| 20-40 m | 159 | 2.5 | 2.86 |
+| 40-60 m | 49 | 1.99 | 2.49 |
