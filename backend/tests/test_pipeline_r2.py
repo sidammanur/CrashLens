@@ -714,9 +714,12 @@ def test_could_avoid_uses_the_drivers_braking_range_and_widens_its_uncertainty()
         location_type="multilane_road",
         surface="dry",
     )
-    get = lambda sc: next(
-        f for f in facts_stage.extract(sc, meta, {"confidence": 0.85}) if f.type == "could_avoid" and f.actor == "A"
-    )
+
+    def get(sc):
+        return next(
+            f for f in facts_stage.extract(sc, meta, {"confidence": 0.85}) if f.type == "could_avoid" and f.actor == "A"
+        )
+
     car, semi = get(_following("compact_sedan", 30.0)), get(_following("semi_trailer", 30.0))
     assert semi.value["stop_distance_m"] > car.value["stop_distance_m"]
     lo, hi = semi.value["stop_distance_range_m"]

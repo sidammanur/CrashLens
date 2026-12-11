@@ -376,9 +376,10 @@ def summarize(frames: list[list[DetObject]]) -> list[TrackSummary]:
 
 # ------------------------------------------------------------------ static regions (hood, dashboard, overlays)
 def static_mask(gray_frames: list[np.ndarray]) -> tuple[np.ndarray, int | None]:
-    """(Consecutive frames.) Pixels that never change while the world moves past: the camera car's hood/dashboard (a contiguous band at
-    the bottom of the frame) plus textured overlays such as stickers, mounts and the timestamp. Returns a uint8 mask
-    (255 = static, never road or another vehicle) and the hood's first row (None when no hood is visible)."""
+    """(Consecutive frames.) Pixels that never change while the world moves past: the camera car's hood/dashboard (a
+    contiguous band at the bottom of the frame) plus textured overlays such as stickers, mounts and the timestamp.
+    Returns a uint8 mask (255 = static, never road or another vehicle) and the hood's first row (None when no hood
+    is visible)."""
     h, w = gray_frames[0].shape[:2]
     fs = [f.astype(np.float32) for f in gray_frames]
     diff = np.mean([np.abs(fs[i + 1] - fs[i]) for i in range(len(fs) - 1)], axis=0)

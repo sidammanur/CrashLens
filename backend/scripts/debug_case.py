@@ -513,9 +513,11 @@ def draw_frame(img, i, ctx) -> np.ndarray:
     s = ctx["series"]
     txt = [
         f"t={s['t'][i]:.1f} s (clip)  src={ctx['src_t'][i]:.2f} s  impact {ctx['impact_t']:.1f} s",
-        f"A Kalman {s['a_smooth'][i] * MPH:.0f} mph  raw {s['a_raw'][i] * MPH:.0f} mph  replay label {s['a_scene'][i] * MPH:.0f} mph",
+        f"A Kalman {s['a_smooth'][i] * MPH:.0f} mph  raw {s['a_raw'][i] * MPH:.0f} mph  replay label "
+        f"{s['a_scene'][i] * MPH:.0f} mph",
         f"B Kalman {s['b_smooth'][i] * MPH:.0f} mph  B {s['b_ego_y'][i]:.1f} m ahead, {s['b_ego_x'][i]:.1f} m right",
-        f"samples: A {ctx['a_kind'][i]}, B {ctx['b_kind'][i]}  (B box: magenta measured, yellow interpolated, grey assumed)",
+        f"samples: A {ctx['a_kind'][i]}, B {ctx['b_kind'][i]}  (B box: magenta measured, yellow interpolated, grey "
+        "assumed)",
         "magenta = reconstruction projected back; white grid = 1 m on the road plane",
     ]
     for k, line in enumerate(txt):
@@ -883,7 +885,8 @@ def debug_case(case_dir: Path, truth_path: Path | None = None) -> Path:
             "what": "optical centre at the centre of the whole frame",
             "value": [cam.width / 2, cam.height / 2],
             "used": True,
-            "affects": "focal length, camera height, camera ground point (origin of every ego distance), signal geometry",
+            "affects": "focal length, camera height, camera ground point (origin of every ego distance), signal "
+            "geometry",
         },
         {
             "what": "lens angle",

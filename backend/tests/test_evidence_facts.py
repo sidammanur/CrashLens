@@ -8,7 +8,6 @@ import json
 import secrets
 import shutil
 
-import pytest
 from fastapi.testclient import TestClient
 
 from crashlens import store

@@ -1,6 +1,7 @@
 """Render a reconstructed CrashLens scene.json as a realistic replay video (Blender EEVEE).
 
-    Blender -b --python blender/render_scene.py -- <scene.json> <out.mp4> [--width 1280 --height 720 --view chase|aerial]
+    Blender -b --python blender/render_scene.py -- <scene.json> <out.mp4>
+        [--width 1280 --height 720 --view chase|aerial]
 
 Same procedural road, signals and vehicles as the dashcam renderer, driven by the reconstructed tracks. The
 camera follows the two vehicles from an elevated three-quarter view and settles on the impact point, so the

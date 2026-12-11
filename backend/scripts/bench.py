@@ -252,27 +252,34 @@ def round_robin(configs: list[tuple[str, dict[str, str]]], rounds: int, prefligh
     md = [
         f"# Interleaved benchmark ({rounds} rounds)",
         "",
-        f"- git `{header['git_sha']}`{' (dirty tree)' if header.get('dirty') else ''} · {header['created_at']} · `{header['command']}`",
+        f"- git `{header['git_sha']}`{' (dirty tree)' if header.get('dirty') else ''} · {header['created_at']} · "
+        f"`{header['command']}`",
         f"- machine: {m.get('chip')} ({m.get('cpu_cores_performance')}P+{m.get('cpu_cores_efficiency')}E CPU, "
         f"{m.get('gpu_cores')}-core GPU, {m.get('ram_gb')} GB, {m.get('power')}) · {m.get('os')}",
         *([f"- preflight warnings: {'; '.join(preflight['warnings'])}"] if preflight and preflight["warnings"] else []),
-        "- each round runs every config once per clip (fresh process: 1 warm-up + 1 timed run); totals are the sum over "
+        "- each round runs every config once per clip (fresh process: 1 warm-up + 1 timed run); totals are the sum "
+        "over "
         f"the {len(CLIPS)} clips; speedup = median over rounds of baseline/config within a round",
         f"- **stalls ({stalls['rule']}): {n_stall} of {n_runs} clip runs ({100 * (stalls['rate'] or 0):.1f} %)**. "
         "Stalled runs stay in every median below; the 'excl. stalled' columns drop rounds where this config or the "
         "baseline stalled",
         "",
-        "| Config | Median total (s) | Speedup vs baseline (median, range) | Stalled clip runs (rounds) | Excl. stalled: total (s) · speedup (rounds) | detect_track | reconstruct | extract_frames | Peak RSS (MB) | Own-speed error | Verdicts |",
+        "| Config | Median total (s) | Speedup vs baseline (median, range) | Stalled clip runs (rounds) | Excl. "
+        "stalled: total (s) · speedup (rounds) | detect_track | reconstruct | extract_frames | Peak RSS (MB) | "
+        "Own-speed error | Verdicts |",
         "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for x in summary:
         st = x["stages_s_median"]
         md.append(
-            f"| {x['label']} | {x['total_s_median']} | {x['speedup_vs_baseline_median']}× ({x['speedup_range'][0]}–{x['speedup_range'][1]}) | "
+            f"| {x['label']} | {x['total_s_median']} | {x['speedup_vs_baseline_median']}× "
+            f"({x['speedup_range'][0]}–{x['speedup_range'][1]}) | "
             f"{x['stalled_clip_runs']} ({', '.join(str(r + 1) for r in x['stalled_rounds']) or 'none'}) | "
-            f"{x['total_s_median_excl_stalled']} · {x['speedup_excl_stalled_median']}× ({x['speedup_excl_stalled_rounds']}) | "
+            f"{x['total_s_median_excl_stalled']} · {x['speedup_excl_stalled_median']}× "
+            f"({x['speedup_excl_stalled_rounds']}) | "
             f"{st['detect_track']} | {st['reconstruct']} | {st['extract_frames']} | {x['peak_rss_mb']} | "
-            f"{' / '.join(f'{v} %' for v in x['a_speed_median_pct'])} | {'all correct' if x['verdicts_correct_all_rounds'] else 'NOT all correct'} |"
+            f"{' / '.join(f'{v} %' for v in x['a_speed_median_pct'])} | "
+            f"{'all correct' if x['verdicts_correct_all_rounds'] else 'NOT all correct'} |"
         )
     md += ["", *procmon.markdown(background)]
     return provenance.write_results("bench_rr", payload, "\n".join(md) + "\n")
@@ -308,7 +315,8 @@ def markdown(b: dict) -> str:
         "",
         f"- git `{b['git_sha']}`{' (dirty tree)' if b.get('dirty') else ''} · {b['created_at']} · `{b['command']}`",
         f"- machine: {m.get('chip')} ({m.get('cpu_cores_performance')}P+{m.get('cpu_cores_efficiency')}E CPU, "
-        f"{m.get('gpu_cores')}-core GPU, {m.get('ram_gb')} GB, {m.get('power') or 'power n/a'}) · {m.get('os')} · Python {m.get('python')} · "
+        f"{m.get('gpu_cores')}-core GPU, {m.get('ram_gb')} GB, {m.get('power') or 'power n/a'}) · {m.get('os')} · "
+        f"Python {m.get('python')} · "
         f"torch {m['versions'].get('torch')} · OpenCV {m['versions'].get('opencv')}",
         f"- flags: {b['flags'] or 'none'} · median of {b['runs_per_clip']} runs per clip after 1 discarded warm-up",
         "",
@@ -319,7 +327,8 @@ def markdown(b: dict) -> str:
         lines.append(
             f"| {c['clip']} | {c['total_s']} | "
             + " | ".join(str(c["stages_s"][s]) for s in STAGES)
-            + f" | {c['peak_rss_mb']} | {c['a_speed_median_pct']} % | {'correct' if c['verdict_correct'] else 'WRONG'} |"
+            + f" | {c['peak_rss_mb']} | {c['a_speed_median_pct']} % | "
+            f"{'correct' if c['verdict_correct'] else 'WRONG'} |"
         )
     lines.append(
         f"| **all clips** | {b['sum_of_median_totals_s']} | "

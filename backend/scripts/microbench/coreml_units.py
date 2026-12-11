@@ -1,10 +1,14 @@
-"""(d) Core ML FP16 ms per frame per compute unit + agreement with PyTorch-MPS boxes (IoU>=0.7, same class); needs make coreml-export. The GPU unit aborts the process on macOS 26.6.2 / coremltools 9.0: run one unit per process.
+"""(d) Core ML FP16 ms per frame per compute unit + agreement with PyTorch-MPS boxes (IoU>=0.7, same class); needs
+make coreml-export. The GPU unit aborts the process on macOS 26.6.2 / coremltools 9.0: run one unit per process.
 
 Run from backend/: PYTHONPATH=. .venv/bin/python scripts/microbench/coreml_units.py
 Used for the predictions in docs/perf-notes.md (committed as run; machine: see the bench results of the same day).
 """
 
-import time, statistics, functools, cv2, numpy as np
+import time
+import statistics
+import functools
+import cv2
 import coremltools as ct
 from ultralytics import YOLO
 
@@ -43,6 +47,7 @@ for name, unit in UNITS.items():
             total += 1
             matched += any(iou(a, b) >= 0.7 and ca == cb for b, cb in zip(r.boxes.xyxy.tolist(), r.boxes.cls.tolist()))
     print(
-        f"coreml {name}: {1000 * statistics.median(ts):.1f} ms/frame; recall of PyTorch boxes (IoU>=0.7, same class) {matched}/{total}"
+        f"coreml {name}: {1000 * statistics.median(ts):.1f} ms/frame; recall of PyTorch boxes (IoU>=0.7, same class) "
+        f"{matched}/{total}"
     )
 ct.models.MLModel = orig

@@ -749,7 +749,8 @@ def test_a_third_vehicle_in_near_contact_at_the_impact_is_flagged():
     assert rc.near_contact_vehicles({9: [(0.3, 25.0), (0.3, 24.0), (0.3, 23.0)]}, b) == []  # far ahead
 
 
-# ---------------------------------------------------------------- T-01 / T-02: never invent motion and present it as measured
+# ---------------------------------------------------------------- T-01 / T-02: never invent motion and present it as
+# measured
 def _late_case(tmp_path, first_seen: int = 0, gap: tuple[int, int] | None = None):
     """Oncoming B in the left lane (straight, no lateral motion); boxes only from frame first_seen on, and none in
     `gap` (a mid-track occlusion)."""

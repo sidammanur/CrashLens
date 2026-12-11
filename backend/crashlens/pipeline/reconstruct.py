@@ -262,7 +262,8 @@ def lens_sensitivity(
         "depends_on_lens": True,
         "speed_mph_range": [round(lo, 1), round(hi, 1)],
         "penalty": penalty,
-        "text": f"If the lens is {LENS_RANGE_DEG[0]:.0f}-{LENS_RANGE_DEG[1]:.0f}° instead of {hfov_used:.0f}°, the camera "
+        "text": f"If the lens is {LENS_RANGE_DEG[0]:.0f}-{LENS_RANGE_DEG[1]:.0f}° instead of {hfov_used:.0f}°, the "
+        "camera "
         f"car's speed would be {lo:.0f}-{hi:.0f} mph instead of {mid:.0f} mph.",
     }
 
@@ -722,7 +723,8 @@ def _fit_moving(s0: np.ndarray, s1: np.ndarray, cam: "Camera") -> EgoStep | None
 
 LINE_STEP_M = 0.05
 LINE_MIN_PX_PER_M = 1.0  # sample a lane line only where a metre of road spans at least this many pixels (measured: 2.0
-# raised the synthetic own-speed median error to 4.3 % / 6.8 % at ±1.5 / ±3 px clicks, 1.0 gives 3.3 % / 5.6 %; on the bridge
+# raised the synthetic own-speed median error to 4.3 % / 6.8 % at ±1.5 / ±3 px clicks, 1.0 gives 3.3 % / 5.6 %; on the
+# bridge
 # clip both leave 0 % false zeros, which the zero-shift rule below handles)
 LINE_MIN_SPEED_MS = 3.0  # slower than ~7 mph the line-scan can't tell markings from image-fixed structure
 LINE_STATIC_MARGIN = 0.05  # a moving match must beat the zero-shift (image-fixed) match by this much correlation
@@ -1118,7 +1120,8 @@ def ego_to_world(pose: np.ndarray, ego: np.ndarray) -> np.ndarray:
 def kalman_smooth(
     t: np.ndarray, z: list[np.ndarray | None], sig: list[float], accel_std: float
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Constant-velocity Kalman + RTS over all frames; None = no measurement. Returns states (n,4) and pos sigma (n,)."""
+    """Constant-velocity Kalman + RTS over all frames; None = no measurement. Returns states (n,4) and pos sigma
+    (n,)."""
     n = len(t)
     first = next((i for i in range(n) if z[i] is not None), None)
     if first is None:

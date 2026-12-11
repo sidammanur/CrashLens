@@ -176,7 +176,8 @@ def upload_case(
         raise HTTPException(
             status_code=422,
             detail=(
-                "Rear-facing camera footage isn't supported yet: the reconstruction assumes a camera looking forward over "
+                "Rear-facing camera footage isn't supported yet: the reconstruction assumes a camera looking forward "
+                "over "
                 "the hood of the car it is mounted in."
             ),
         )
@@ -184,7 +185,8 @@ def upload_case(
         raise HTTPException(
             status_code=422,
             detail=(
-                "Footage from a camera car that wasn't in the crash (witness footage) isn't supported yet: the analysis "
+                "Footage from a camera car that wasn't in the crash (witness footage) isn't supported yet: the "
+                "analysis "
                 "treats the camera car as one of the two drivers."
             ),
         )
@@ -661,7 +663,8 @@ def post_evidence_prefill(case_id: str, item_id: str) -> dict:
         "text": text,
         "draft": draft,
         "fields": fields,
-        "note": "Suggestions only. Check each field against the report and confirm it; nothing is applied until you save.",
+        "note": "Suggestions only. Check each field against the report and confirm it; nothing is applied until you "
+        "save.",
     }
 
 
@@ -683,7 +686,8 @@ def export_case(case_id: str, include_personal: bool = False) -> Response:
 
 @app.get("/evidence/cr3-codes")
 def cr3_codes() -> dict:
-    """The CR-3 code lists the police report form offers (code sheet CR-3CS 4/1/2023), and which rule each factor maps to."""
+    """The CR-3 code lists the police report form offers (code sheet CR-3CS 4/1/2023), and which rule each factor
+    maps to."""
     from .evidence import cr3
 
     return {
