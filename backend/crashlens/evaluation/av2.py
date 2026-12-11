@@ -22,6 +22,8 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
+import json
+
 import cv2
 import numpy as np
 import pandas as pd
@@ -49,6 +51,7 @@ def _rot(qw: float, qx: float, qy: float, qz: float) -> np.ndarray:
 @dataclass
 class Log:
     name: str
+    dir: Path
     frames: list[Path]
     src_fps: float
     t0_ns: int
@@ -94,6 +97,7 @@ def load_log(d: Path) -> Log:
     K = np.array([[intr.fx_px, 0, intr.cx_px], [0, intr.fy_px, intr.cy_px], [0, 0, 1.0]])
     log = Log(
         name=d.name,
+        dir=d,
         frames=frames,
         src_fps=float(src_fps),
         t0_ns=int(ts[0]),
@@ -108,7 +112,7 @@ def load_log(d: Path) -> Log:
         ground_z=ground_z,
         pose_t=poses.timestamp_ns.to_numpy(np.int64).astype(float),
         pose_R=np.array([_rot(*r) for r in poses[["qw", "qx", "qy", "qz"]].to_numpy()]),
-        pose_p=poses[["tx_m", "ty_m", "tz_m"]].to_numpy(float),
+        pose_p=poses[["tx_m", "ty_m", "tz_m"]].to_numpy(float).copy(),
         ann=ann,
         ego_speed=np.zeros(n),
         yaw=np.zeros(n),
@@ -238,3 +242,101 @@ def frames(log: Log, undistort: bool = False):
     for p in log.frames:
         img = cv2.imread(str(p))
         yield cv2.undistort(img, log.K, log.dist, None, log.K) if undistort else img
+
+
+# ------------------------------------------------------------------ ideal clicks from the HD map
+IDEAL_EDGE_PX = 34  # the app's corner snapping needs this margin from the picture's sides
+IDEAL_FAR_RATIO = 0.45  # as the automatic finder: far pair where the lane looks 0.45x as wide (~2.2x the distance)
+IDEAL_CHAIN_M = 80.0  # follow successor segments this far ahead
+
+
+def _lanes(log: Log) -> list[dict]:
+    files = sorted((log.dir / "map").glob("log_map_archive_*.json"))
+    if not files:
+        return []
+    out = []
+    for seg in json.loads(files[0].read_text())["lane_segments"].values():
+        out.append(
+            {
+                "id": seg["id"],
+                "left": np.array([[q["x"], q["y"], q["z"]] for q in seg["left_lane_boundary"]]),
+                "right": np.array([[q["x"], q["y"], q["z"]] for q in seg["right_lane_boundary"]]),
+                "marks": [seg.get("left_lane_mark_type"), seg.get("right_lane_mark_type")],
+                "successors": seg.get("successors") or [],
+                "intersection": bool(seg.get("is_intersection")),
+                "type": seg.get("lane_type"),
+            }
+        )
+    return out
+
+
+def _at_x(poly: np.ndarray, x: float) -> np.ndarray | None:
+    """The point of a polyline (ego frame) where it crosses forward distance x (first crossing), by interpolation."""
+    for a, b in zip(poly, poly[1:]):
+        if (a[0] - x) * (b[0] - x) <= 0 and a[0] != b[0]:
+            t = (x - a[0]) / (b[0] - a[0])
+            return a + t * (b - a)
+    return None
+
+
+def ideal_clicks(log: Log, k: int, hood_row: int | None = None) -> tuple[list | None, dict]:
+    """The four corners a perfect user would place on frame k: the boundaries of the mapped lane the car is in,
+    projected into the raw (distorted) camera picture at the near and far distances the automatic finder uses."""
+    lanes = _lanes(log)
+    if not lanes:
+        return None, {"reason": "no HD map for this log"}
+    tk = log.t0_ns + log.t[k] * 1e9
+    R, p = log.pose(tk)
+    here = p[:2]
+    seg = None
+    for ln in lanes:
+        if ln["type"] != "VEHICLE":
+            continue
+        poly = np.r_[ln["left"][:, :2], ln["right"][::-1, :2]].astype(np.float32)
+        if cv2.pointPolygonTest(poly, (float(here[0]), float(here[1])), False) >= 0:
+            seg = ln
+            break
+    if seg is None:
+        return None, {"reason": "the car is not in a mapped lane at this frame"}
+    if seg["intersection"]:
+        return None, {"reason": "the car is in an intersection at this frame"}
+    by_id = {ln["id"]: ln for ln in lanes}
+    left, right, cur, length = [seg["left"]], [seg["right"]], seg, 0.0
+    while length < IDEAL_CHAIN_M:  # follow the successor that keeps going straightest
+        length += float(np.linalg.norm(cur["left"][-1, :2] - cur["left"][0, :2]))
+        nxt = [by_id[i] for i in cur["successors"] if i in by_id and not by_id[i]["intersection"]]
+        if not nxt:
+            break
+        d0 = cur["left"][-1, :2] - cur["left"][0, :2]
+        cur = max(nxt, key=lambda n: float(np.dot(d0, n["left"][-1, :2] - n["left"][0, :2])))
+        left.append(cur["left"])
+        right.append(cur["right"])
+    to_ego = lambda P: (P - p) @ R  # noqa: E731 - R^T (P - p) row-wise
+    L, Rb = to_ego(np.vstack(left)), to_ego(np.vstack(right))
+    W, H = log.size
+    v_max = (hood_row - 4) if hood_row else H - 10
+
+    def pair(d: float):
+        a, b = _at_x(L, log.t_es[0] + d), _at_x(Rb, log.t_es[0] + d)
+        if a is None or b is None:
+            return None
+        uv = _project(log, np.array([a, b]), distorted=True)
+        if uv is None or not (IDEAL_EDGE_PX < uv[:, 0].min() and uv[:, 0].max() < W - IDEAL_EDGE_PX):
+            return None
+        if not (0 < uv[:, 1].min() and uv[:, 1].max() < v_max):
+            return None
+        return uv, abs(a[1] - b[1])
+
+    near = next((d for d in np.arange(3.0, 30.0, 0.25) if pair(d) is not None), None)
+    if near is None:
+        return None, {"reason": "the lane's lines don't come into view near the camera"}
+    far = near / IDEAL_FAR_RATIO
+    while far > near + 2 and pair(far) is None:
+        far -= 0.5
+    if pair(far) is None:
+        return None, {"reason": "the lane's lines aren't visible far enough ahead"}
+    (n_uv, w_near), (f_uv, _) = pair(near), pair(far)
+    pts = [[float(n_uv[0, 0]), float(n_uv[0, 1])], [float(n_uv[1, 0]), float(n_uv[1, 1])],
+           [float(f_uv[1, 0]), float(f_uv[1, 1])], [float(f_uv[0, 0]), float(f_uv[0, 1])]]  # fmt: skip
+    return pts, {"near_m": float(near), "far_m": float(far), "lane_width_m": round(float(w_near), 3),
+                 "marks": seg["marks"], "segment": seg["id"]}  # fmt: skip

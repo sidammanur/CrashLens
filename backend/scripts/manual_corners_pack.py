@@ -1,5 +1,8 @@
 """Make the pack for placing calibration corners by hand on KITTI tracking sequences (MANUAL calibration).
 
+UNUSED: the owner chose not to click corners (2026-12-11); Argoverse 2 ideal clicks from the HD map replace it.
+Kept for anyone who wants to try it.
+
   python scripts/manual_corners_pack.py 0007 0012 ...
 
 Writes backend/data/manual_corners/ (gitignored: the frames are KITTI data and never committed):

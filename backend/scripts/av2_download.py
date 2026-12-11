@@ -10,7 +10,7 @@ committed.
   python scripts/av2_download.py --accept-license     # the first 25 validation logs (sorted by log id)
 
 Per log: sensors/cameras/ring_front_center/*.jpg, annotations.feather (3D cuboids), city_SE3_egovehicle.feather
-(ego poses) and calibration/{intrinsics,egovehicle_SE3_sensor}.feather, from the public bucket
+(ego poses), calibration/{intrinsics,egovehicle_SE3_sensor}.feather and map/ (the log's HD map), from the public bucket
 https://argoverse.s3.us-east-1.amazonaws.com/datasets/av2/sensor/val/ (anonymous HTTPS).
 """
 
@@ -69,8 +69,9 @@ def files_for(log_prefix: str) -> list[tuple[str, int]]:
     cam, _ = ls(log_prefix + "sensors/cameras/ring_front_center/")
     top, _ = ls(log_prefix, "/")
     cal, _ = ls(log_prefix + "calibration/")
+    hd, _ = ls(log_prefix + "map/")  # the log's HD map (lane boundaries; ideal-click calibration) and ground height
     want_top = ("annotations.feather", "city_SE3_egovehicle.feather")
-    return cam + [k for k in top if k[0].endswith(want_top)] + [k for k in cal if k[0].endswith(".feather")]
+    return cam + [k for k in top if k[0].endswith(want_top)] + [k for k in cal if k[0].endswith(".feather")] + hd
 
 
 def fetch(key: str) -> int:
