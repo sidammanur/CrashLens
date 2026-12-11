@@ -64,10 +64,13 @@ def oracle_calibration(P: np.ndarray, size: tuple[int, int], cam_height: float) 
     )
 
 
-def realistic_calibration(points, size: tuple[int, int]) -> Calibration:
+def realistic_calibration(
+    points, size: tuple[int, int], hfov_deg: float = APP_HFOV_DEG, width_m: float = APP_LANE_WIDTH_M
+) -> Calibration:
+    """The app's "width only" calibration: corners on the lane lines, a lane width and a lens angle."""
     w, h = size
-    length = rc.length_from_lens(points, APP_LANE_WIDTH_M, w, h, APP_HFOV_DEG)
-    return Calibration("realistic", [list(map(float, p)) for p in points], APP_LANE_WIDTH_M, length, APP_HFOV_DEG)
+    length = rc.length_from_lens(points, width_m, w, h, hfov_deg)
+    return Calibration("realistic", [list(map(float, p)) for p in points], width_m, length, hfov_deg)
 
 
 def camera_for(cal: Calibration, width: int, height: int, gray: np.ndarray | None = None) -> rc.Camera:
@@ -77,7 +80,14 @@ def camera_for(cal: Calibration, width: int, height: int, gray: np.ndarray | Non
     if cal.oracle is None and gray is not None:
         pts, snapped = rc.snap_corners(gray, cal.points)
     H = rc.homography(pts, cal.width_m, cal.length_m)
-    cam = rc.solve_camera(H, width, height, height_range=vehicles.camera_height_range("car"), vehicle="car")
+    cam = rc.solve_camera(
+        H,
+        width,
+        height,
+        height_range=vehicles.camera_height_range("car"),
+        vehicle="car",
+        fallback_hfov_deg=cal.hfov_deg,
+    )
     if cal.oracle is not None:
         cam = dataclasses.replace(
             cam,
