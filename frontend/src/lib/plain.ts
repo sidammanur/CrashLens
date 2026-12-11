@@ -79,7 +79,7 @@ export function factSentence(f: Fact): string {
         ? `${Cap(a)}'s light was ${plainValue(v.signal_state)} as ${a} approached (${a} hadn't reached the stop line).`
         : `${Cap(a)}'s light was ${plainValue(v.signal_state)} when ${a} entered the intersection.`
     case 'could_avoid':
-      return `${Cap(a)} ${v.could_avoid ? 'could' : "couldn't"} have stopped in time: stopping from ${round(v.speed_mph)} mph takes about ${round(v.stop_distance_m)} m, and the gap was ${round(v.gap_m)} m.`
+      return `${Cap(a)} ${v.could_avoid ? 'could' : "couldn't"} have stopped in time: stopping${v.speed_mph != null ? ` from ${round(v.speed_mph)} mph` : ''} takes about ${round(v.stop_distance_m)} m, and the gap was ${round(v.gap_m)} m.`
     case 'impact': {
       const parts = Object.entries((v.contact ?? {}) as Record<string, string>)
       const how = parts.length === 2 ? `: ${D(parts[0][0])}'s ${words(parts[0][1])} hit ${D(parts[1][0])}'s ${words(parts[1][1])}` : ''
