@@ -6,8 +6,8 @@ const v = validation as unknown as { status: string; entries: Entry[] }
 const STEPS: [string, string][] = [
   ['Detect', 'YOLO11'],
   ['Track', 'ByteTrack'],
-  ['Calibrate', 'lane lines → homography'],
-  ['Measure', 'ego-motion + ground plane'],
+  ['Calibrate', 'homography'],
+  ['Measure', 'ground plane'],
   ['Smooth', 'Kalman + RTS'],
   ['Judge', 'rules engine'],
 ]

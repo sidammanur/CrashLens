@@ -51,8 +51,8 @@ export function plainWindow(evidence: Record<string, unknown>): string | null {
   const span = w ? `From ${w[0].toFixed(1)}–${w[1].toFixed(1)} s of the video` : 'From the video'
   if (!k) return span
   const parts = [
-    k.measured ? `${k.measured} moments measured` : '',
-    k.interpolated ? `${k.interpolated} filled in over short gaps` : '',
+    k.measured ? `${k.measured} ${k.measured === 1 ? 'moment' : 'moments'} measured` : '',
+    k.interpolated ? `${k.interpolated} filled in over ${k.interpolated === 1 ? 'a short gap' : 'short gaps'}` : '',
     k.assumed ? `${k.assumed} assumed (not visible)` : '',
   ].filter(Boolean)
   return parts.length ? `${span} (${parts.join(', ')})` : span
