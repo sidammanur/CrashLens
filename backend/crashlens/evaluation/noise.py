@@ -121,7 +121,14 @@ def _bias(vals: dict[str, float], seq: str, rng: np.random.Generator) -> float:
     return float(list(vals.values())[rng.integers(len(vals))]) if vals else 0.0
 
 
-def perturb(scene: dict, model: dict, scale: float, rng: np.random.Generator) -> dict:
+CENTRES_M = (5.0, 15.0, 30.0, 50.0)  # the BUCKETS' representative distances, for the smooth model
+
+
+def perturb(scene: dict, model: dict, scale: float, rng: np.random.Generator, smooth: bool = False) -> dict:
+    """B's positions and both speeds with the measured error injected (one drawn sequence's biases + AR(1) noise).
+
+    smooth=False (the harsh stress test): bias and SD jump at the distance-band edges (10, 20, 40 m).
+    smooth=True: they vary continuously with distance, interpolated between the band centres (held beyond them)."""
     out = copy.deepcopy(scene)
     if scale == 0:
         return out
@@ -150,10 +157,20 @@ def perturb(scene: dict, model: dict, scale: float, rng: np.random.Generator) ->
         h = a["heading"]
         fwd, right = np.array([math.cos(h), math.sin(h)]), np.array([math.sin(h), -math.cos(h)])
         rel = np.array([p["x"] - a["x"], p["y"] - a["y"]])
-        b = _bucket(model, float(np.hypot(*rel)))
-        lb, tb = biases[b["range"]]
-        dlong = scale * (lb + b["long_sd"] * zl[k])
-        dlat = scale * (tb + b["lat_sd"] * zt[k])
+        r = float(np.hypot(*rel))
+        if smooth:
+            pos = model["position"]
+
+            def at(vals: list[float]) -> float:
+                return float(np.interp(r, CENTRES_M[: len(vals)], vals))
+
+            lb, tb = at([biases[b["range"]][0] for b in pos]), at([biases[b["range"]][1] for b in pos])
+            lsd, tsd = at([b["long_sd"] for b in pos]), at([b["lat_sd"] for b in pos])
+        else:
+            b = _bucket(model, r)
+            (lb, tb), lsd, tsd = biases[b["range"]], b["long_sd"], b["lat_sd"]
+        dlong = scale * (lb + lsd * zl[k])
+        dlat = scale * (tb + tsd * zt[k])
         p["x"], p["y"] = (float(v) for v in np.array([p["x"], p["y"]]) + dlong * fwd + dlat * right)
         p["speed"] = max(0.0, p["speed"] + scale * (sb + model["other_speed_sd"] * zs[k]))
     return out

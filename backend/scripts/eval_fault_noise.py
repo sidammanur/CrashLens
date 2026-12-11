@@ -37,7 +37,9 @@ import eval_samples as es  # noqa: E402
 
 from crashlens.evaluation import noise, provenance  # noqa: E402
 
-SAMPLES = ("left-turn", "red-light", "rear-end")
+SAMPLES = ("left-turn", "red-light", "rear-end") + tuple(
+    f"expanded/{n}" for n in sorted(p.name for p in (BACKEND.parent / "samples" / "expanded").glob("*") if p.is_dir())
+)  # the three README samples + the expanded set (scripts/scenarios.py; renders regenerated from truth.json)
 MODELS = ("clean/realistic", "clean/oracle")
 OUTCOMES = ("correct", "abstained", "wrong_driver", "right_driver_wrong_rule")
 
@@ -77,35 +79,40 @@ def run(a) -> None:
         recon = json.loads((d / "recon.json").read_text())
         lights = json.loads((d / "lights.json").read_text())["states"]
         meta = store.load_case(case)
-        for mkey, model in models.items():
-            for scale in scales:
-                n = 1 if scale == 0 else a.trials
-                c: Counter = Counter()
-                for trial in range(n):
-                    sp = noise.perturb(scene, model, scale, rng)
-                    f = facts_stage.extract(sp, meta, recon, lights)
-                    write_json_atomic(d / "facts.json", [x.model_dump() for x in f])
-                    v = verdicts.get_verdict(case).model_dump()
-                    out = es.verdict_outcome(res["expect"], v)
-                    c[out] += 1
-                    if out == "wrong_driver" and len(wrong) < 50:
-                        wrong.append(
-                            {
-                                "sample": name,
-                                "model": mkey,
-                                "scale": scale,
-                                "trial": trial,
-                                "split": v["split"],
-                                "fired": [
-                                    (r["rule_id"], r["charges"], round(r["contribution"], 3)) for r in v["fired_rules"]
-                                ],
-                                "facts": [(x["type"], x["actor"], x["value"]) for x in v["facts"]],
-                            }
-                        )
-                rows.append({"sample": name, "model": mkey, "scale": scale, "trials": n, **{k: c[k] for k in OUTCOMES}})
-                print(json.dumps(rows[-1]), flush=True)
+        for mkey0, model in models.items():
+            for shape in a.shapes.split(","):  # noqa: E111
+                mkey = f"{mkey0}/{shape}"
+                for scale in scales:
+                    n = 1 if scale == 0 else a.trials
+                    c: Counter = Counter()
+                    for trial in range(n):
+                        sp = noise.perturb(scene, model, scale, rng, smooth=shape == "smooth")
+                        f = facts_stage.extract(sp, meta, recon, lights)
+                        write_json_atomic(d / "facts.json", [x.model_dump() for x in f])
+                        v = verdicts.get_verdict(case).model_dump()
+                        out = es.verdict_outcome(res["expect"], v)
+                        c[out] += 1
+                        if out == "wrong_driver" and len(wrong) < 50:
+                            wrong.append(
+                                {
+                                    "sample": name,
+                                    "model": mkey,
+                                    "scale": scale,
+                                    "trial": trial,
+                                    "split": v["split"],
+                                    "fired": [
+                                        (r["rule_id"], r["charges"], round(r["contribution"], 3))
+                                        for r in v["fired_rules"]
+                                    ],
+                                    "facts": [(x["type"], x["actor"], x["value"]) for x in v["facts"]],
+                                }
+                            )
+                    rows.append(
+                        {"sample": name, "model": mkey, "scale": scale, "trials": n, **{k: c[k] for k in OUTCOMES}}
+                    )
+                    print(json.dumps(rows[-1]), flush=True)
     summary = []
-    for mkey in models:
+    for mkey in dict.fromkeys(r["model"] for r in rows):
         for scale in scales:
             sel = [r for r in rows if r["model"] == mkey and r["scale"] == scale]
             tot = sum(r["trials"] for r in sel)
@@ -178,6 +185,7 @@ def main() -> None:
     ap.add_argument("--scales", default="0,0.5,1,1.5,2")
     ap.add_argument("--samples", default=",".join(SAMPLES))
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--shapes", default="smooth,harsh", help="noise shapes: smooth (bias varies with distance), harsh")
     run(ap.parse_args())
 
 
