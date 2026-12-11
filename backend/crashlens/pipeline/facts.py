@@ -666,13 +666,16 @@ def extract(
         ax_, ay_ = tr.get("A", "x")[kp], tr.get("A", "y")[kp]
         bx_, by_ = tr.get("B", "x")[kp], tr.get("B", "y")[kp]
         d_ahead = (bx_ - ax_) * math.cos(ha[kp]) + (by_ - ay_) * math.sin(ha[kp])
-        ahead_b = d_ahead > 0
-        # Who is following is only firm if the cars' order holds by 2 sigma of the measured along-road error
-        # (crashlens/fault/error_model.py), on measured samples; otherwise no rule may charge either as the follower.
-        use_a, use_b = tr.usable("A"), tr.usable("B")
-        follower_certain = bool(
-            use_a[kp] and use_b[kp] and abs(d_ahead) > 2 * em.along_sigma(_range(tr, "B", float(tr.t[kp])))
-        )
+        d_side = -(bx_ - ax_) * math.sin(ha[kp]) + (by_ - ay_) * math.cos(ha[kp])
+        # A is the camera car and the camera faces forward: a B measured (seen) at kp has positive depth, so it is
+        # ahead and A follows. No calibration error can flip that. The order is ambiguous only when B is beside A:
+        # not clear of A along the road (centre distance under the two half-lengths) or more than half a lane to the
+        # side. B not seen at kp (e.g. behind A): the order isn't observed and no one is charged as the follower.
+        seen_b = bool(tr.usable("B")[kp])
+        half_lengths = (tr.v["A"]["size"][0] + tr.v["B"]["size"][0]) / 2
+        beside = d_ahead <= half_lengths or abs(d_side) > float(scene["road"]["lane_width_m"]) / 2
+        ahead_b = True if seen_b else d_ahead > 0
+        follower_certain = bool(seen_b and tr.usable("A")[kp] and not beside)
         follower: Actor = "A" if ahead_b else "B"
         lead = other[follower]
         impact_actor = follower  # rules read the impact type off the driver they charge
