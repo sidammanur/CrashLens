@@ -187,3 +187,20 @@ def test_lanefind_picks_the_lane_the_camera_car_is_in_among_several_painted_lane
     for (u, v), want in zip(found.points, (-1.75, 1.75, 1.75, -1.75)):
         g = Hinv @ np.array([u, v, 1.0])
         assert g[0] / g[2] == pytest.approx(want, abs=0.25)
+
+
+def test_hybrid_measurement_takes_across_road_from_one_calibration_and_along_road_from_the_other():
+    """Owner's rule for the across-road regression: the old corner finder for lateral position and lane, the new one
+    for along-road scale. Frames the lateral calibration didn't measure are dropped, not filled in."""
+    f3 = {"est": [0.5, 20.0], "raw": [0.4, 21.0], "speed": 5.0}
+    f4 = {"est": [0.6, 19.0], "raw": [0.6, 19.5], "speed": 5.0}
+    along = {"ego_speed": [1.0], "tracks": {"t1": {"frames": {3: f3, 4: f4}}}}
+    lat = {
+        "ego_speed": [9.0],
+        "tracks": {"t1": {"frames": {3: {"est": [2.0, 30.0], "raw": [2.1, 31.0], "speed": 7.0}}}},
+    }
+    m, dropped = realworld.merge_lateral(along, lat)
+    assert m["ego_speed"] == [1.0]
+    assert m["tracks"]["t1"]["frames"] == {3: {"est": [2.0, 20.0], "raw": [2.1, 21.0], "speed": 5.0}}
+    assert dropped == 1
+    assert along["tracks"]["t1"]["frames"][3]["est"] == [0.5, 20.0]  # inputs untouched

@@ -294,3 +294,25 @@ def speed_summary(est: np.ndarray, truth: np.ndarray, min_pct_speed: float = 2.0
 
 def to_json(obj) -> str:
     return json.dumps(obj, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
+
+
+def merge_lateral(along: dict, lat: dict) -> tuple[dict, int]:
+    """A hybrid measurement: every track position's along-road coordinate (and speeds, ego speed) from `along`, its
+    across-road coordinate from `lat` (the same detections measured with another calibration; track ids match).
+    Frames `lat` has no position for are dropped. Returns (measurement, frames dropped); inputs are not modified."""
+    import copy
+
+    out = copy.deepcopy(along)
+    dropped = 0
+    for tid, tr in out["tracks"].items():
+        lf = lat["tracks"].get(tid, {}).get("frames", {})
+        keep = {}
+        for k, fr in tr["frames"].items():
+            if k not in lf:
+                dropped += 1
+                continue
+            fr["est"] = [lf[k]["est"][0], fr["est"][1]]
+            fr["raw"] = [lf[k]["raw"][0], fr["raw"][1]]
+            keep[k] = fr
+        tr["frames"] = keep
+    return out, dropped

@@ -35,7 +35,7 @@ BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
 from crashlens import lens  # noqa: E402
-from crashlens.evaluation import av2, degrade, lanefind, provenance, realworld  # noqa: E402
+from crashlens.evaluation import av2, degrade, lanefind, lanefind_v1, provenance, realworld  # noqa: E402
 from crashlens.evaluation import kitti_tracking as kt  # noqa: E402
 from crashlens.schemas import Detections  # noqa: E402
 
@@ -45,6 +45,7 @@ CACHE = BACKEND / "data" / "eval_cache"
 VARIANTS = ("clean", "h264_heavy", "scale_0.67", "scale_0.44", "barrel", "fps_half", "motion_blur")
 LANE_RANGE_M = 40.0
 STRAIGHT_DEG = 3.0  # camera-car heading change over +-1 s below which a stretch counts as straight
+FINDER = {"mode": "new"}  # --finder: new, old (v1, 0d32a01), hybrid (old across the road, new along it)
 LENS = {"mode": "camera_type", "camera_type": "other"}  # set from --lens: "camera_type" (the app now) or "app110"
 
 
@@ -170,7 +171,7 @@ def app_rejects(cal: realworld.Calibration, case_dir: Path, k: int, size) -> str
     return bad[0] if bad else None
 
 
-def realistic_points(case_dir: Path, n: int, hood_row, size) -> tuple[list | None, dict]:
+def realistic_points(case_dir: Path, n: int, hood_row, size, finder=lanefind) -> tuple[list | None, dict]:
     """Corners a user would place: a painted pair if any frame has one (most corners on paint, then dashes, then the
     most visible line); else the low-confidence path (a curb or road edge on one side), labelled as such."""
     reasons, found, low = [], [], []
@@ -178,15 +179,22 @@ def realistic_points(case_dir: Path, n: int, hood_row, size) -> tuple[list | Non
         g = realworld.first_gray(case_dir, k)
         if g is None:
             break
-        f = lanefind.propose(g, hood_row)
+        f = finder.propose(g, hood_row)
         if f.ok:
             found.append((f, k))
-        elif f.low_confidence:
+        elif getattr(f, "low_confidence", False):
             low.append((f, k))
         else:
             reasons.append(f.reason)
     ranked = sorted(
-        found, key=lambda fk: (-fk[0].straddles, -fk[0].snapped, -sum(fk[0].dashed), -min(fk[0].support_px), fk[1])
+        found,
+        key=lambda fk: (
+            -getattr(fk[0], "straddles", 0),
+            -fk[0].snapped,
+            -sum(getattr(fk[0], "dashed", (0,))),
+            -min(fk[0].support_px),
+            fk[1],
+        ),
     )
     ranked += sorted(low, key=lambda fk: (-fk[0].straddles, -fk[0].snapped, -min(fk[0].support_px), fk[1]))
     for f, k in ranked:  # the first the app accepts without a camera-height warning
@@ -197,9 +205,9 @@ def realistic_points(case_dir: Path, n: int, hood_row, size) -> tuple[list | Non
             continue
         why = app_rejects(cal, case_dir, k, size)
         if why is None:
-            how = {"source": "automatic", "frame": k, "snapped": f.snapped, "dashed": list(f.dashed),
-                   "straddles": f.straddles}  # fmt: skip
-            if f.low_confidence:
+            how = {"source": "automatic", "frame": k, "snapped": f.snapped,
+                   "dashed": list(getattr(f, "dashed", ())), "straddles": getattr(f, "straddles", None)}  # fmt: skip
+            if getattr(f, "low_confidence", False):
                 how |= {"low_confidence": True, "why": f.reason}
             return f.points, how
         reasons.append(f"the app would warn: {why}")
@@ -348,13 +356,22 @@ def run(items: list[Item], variants: list[str], label: str, dataset_meta: dict, 
                         continue
                     c = clicks[item.name]
                     pts, how = c["points"], {"source": "hand-placed", "frame": c.get("frame", 0)}
+                elif FINDER["mode"] == "old":
+                    pts, how = realistic_points(case, info["n"], dets.hood_row, (w, h), lanefind_v1)
+                    how = how | {"finder": "old"}
                 else:
                     pts, how = realistic_points(case, info["n"], dets.hood_row, (w, h))
+                    if FINDER["mode"] == "hybrid" and pts is not None:
+                        lp, lhow = realistic_points(case, info["n"], dets.hood_row, (w, h), lanefind_v1)
+                        how = how | {"finder": "hybrid", "lateral": lhow | {"points": lp}}
                 clean_corners = (pts, how)
             else:  # the same lane, mapped into this variant's frame
                 pts0, how0 = clean_corners
                 pts = None if pts0 is None else transform_points(pts0, kind, (w, h), item.size)
                 how = dict(how0) | {"from": "clean corners, mapped into this variant"}
+                lp0 = (how0.get("lateral") or {}).get("points")
+                if lp0 is not None:
+                    how["lateral"] = how0["lateral"] | {"points": transform_points(lp0, kind, (w, h), item.size)}
             mode = {"manual": "manual", "ideal": "ideal"}.get(calibration, "realistic")
             if calibration == "ideal" and "NONE" in (how.get("marks") or []):
                 mode = "ideal_lowconf"  # one of the lane's mapped boundaries has no paint (a curb or road edge)
@@ -374,6 +391,19 @@ def run(items: list[Item], variants: list[str], label: str, dataset_meta: dict, 
                 cam = realworld.camera_for(cal, w, h, gray)
                 try:
                     m = realworld.measure(c_case, c_info, c_dets, cam, cal)
+                    lpts = (c_how.get("lateral") or {}).get("points")
+                    if lpts is not None and cal.mode.startswith("realistic"):
+                        # hybrid: across-road position from the old finder's corners, along-road from the new one's
+                        try:
+                            lcal = realworld.realistic_calibration(lpts, (w, h), lens_hfov((w, h)))
+                            lgray = realworld.first_gray(c_case, c_how["lateral"].get("frame", 0))
+                            lcam = realworld.camera_for(lcal, w, h, lgray)
+                            m, dropped = realworld.merge_lateral(
+                                m, realworld.measure(c_case, c_info, c_dets, lcam, lcal)
+                            )
+                            c_how = c_how | {"lateral": {**c_how["lateral"], "dropped_frames": dropped}}
+                        except Exception as e:  # noqa: BLE001 - the old corners fail here: the new ones alone
+                            c_how = c_how | {"lateral": {**c_how["lateral"], "failed": f"new corners only: {e}"}}
                 except Exception as e:  # noqa: BLE001 - recorded as a failure of this sequence
                     seq_rows.append({"seq": item.name, "variant": kind, "mode": cal.mode, "error": str(e)})
                     continue
@@ -424,6 +454,7 @@ def method_meta(variants: list[str]) -> dict:
         "oracle_rectangle_m": realworld.ORACLE_RECT,
         "app_lane_width_m": realworld.APP_LANE_WIDTH_M,
         "lens": dict(LENS),
+        "finder": FINDER["mode"],
         "lane_width_truth_m": realworld.LANE_W_TRUTH,
         "speed_warmup_frames": realworld.SPEED_WARMUP,
         "match_iou": 0.5,
@@ -530,6 +561,12 @@ def main() -> None:
     ap.add_argument("--variants", help=f"comma-separated subset of {','.join(VARIANTS)}")
     ap.add_argument("--calibration", choices=["auto", "manual", "ideal"], default="auto",
                     help="auto: found in the picture; manual: kitti_clicks.json; ideal: AV2 HD map")  # fmt: skip
+    ap.add_argument(
+        "--finder",
+        choices=["new", "old", "hybrid"],
+        default="new",
+        help="automatic corners: new finder, old (v1) finder, or hybrid (old across the road, new along)",
+    )
     ap.add_argument("--lens", choices=["camera_type", "app110"], default="camera_type",
                     help="camera_type: the camera-type prior ('other' here); app110: the old fixed lens")  # fmt: skip
     ap.add_argument("--resummarize", type=Path, help="summarise an earlier run's pairs.json for --split instead")
@@ -537,7 +574,9 @@ def main() -> None:
     LENS["mode"] = a.lens
     variants = a.variants.split(",") if a.variants else list(VARIANTS)
     clicks = json.loads(CLICKS.read_text())["sequences"] if CLICKS.is_file() else {}
+    FINDER["mode"] = a.finder
     suffix = ("" if a.calibration == "auto" else f"_{a.calibration}") + ("_app110" if a.lens == "app110" else "")
+    suffix += "" if a.finder == "new" else f"_{a.finder}finder"
     if a.dataset == "av2":
         root = a.root or BACKEND / "data" / "av2" / "val"
         if not (root / "logs.txt").is_file():
