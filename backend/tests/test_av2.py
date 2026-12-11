@@ -86,3 +86,49 @@ def test_oracle_points_project_the_ground_rectangle(tmp_path):
     (nlx, nly), (nrx, nry), (frx, fry), (flx, fly) = cal.points
     assert nly == pytest.approx(CY + FX * 1.7 / 8.0) and fly == pytest.approx(CY + FX * 1.7 / 20.0)
     assert nlx < CX < nrx and cal.oracle["f"] == FX and cal.oracle["cam_height"] == pytest.approx(1.7)
+
+
+def _write_map(log: Path, half_w: float = 1.8, ground_z: float = -0.3) -> None:
+    """A straight lane along +x (the ego's path) from x=-20 to x=200, boundaries at y = +-half_w, on the ground."""
+    import json
+
+    (log / "map").mkdir()
+    seg = {
+        "id": 1,
+        "is_intersection": False,
+        "lane_type": "VEHICLE",
+        "left_lane_boundary": [{"x": -20.0, "y": half_w, "z": ground_z}, {"x": 200.0, "y": half_w, "z": ground_z}],
+        "left_lane_mark_type": "DASHED_WHITE",
+        "right_lane_boundary": [{"x": -20.0, "y": -half_w, "z": ground_z}, {"x": 200.0, "y": -half_w, "z": ground_z}],
+        "right_lane_mark_type": "SOLID_WHITE",
+        "successors": [],
+        "predecessors": [],
+    }
+    (log / "map" / "log_map_archive_log-1____TST_city_1.json").write_text(
+        json.dumps({"lane_segments": {"1": seg}, "pedestrian_crossings": {}, "drivable_areas": {}})
+    )
+
+
+def test_ideal_clicks_are_the_lane_boundaries_projected_into_the_camera(tmp_path):
+    d = _write_log(tmp_path)
+    _write_map(d)
+    log = av2.load_log(d)
+    pts, info = av2.ideal_clicks(log, 0)
+    assert pts is not None, info
+    (nlx, nly), (nrx, nry), (frx, fry), (flx, fly) = pts
+    near, far = info["near_m"], info["far_m"]
+    assert far > near > 0 and nly == pytest.approx(nry) and fly == pytest.approx(fry)
+    # Pinhole (no distortion here): u = cx + fx * (-y) / x, v = cy + fx * 1.7 / x, x measured from the camera.
+    assert nlx == pytest.approx(CX - FX * 1.8 / near, abs=0.5) and nrx == pytest.approx(CX + FX * 1.8 / near, abs=0.5)
+    assert nly == pytest.approx(CY + FX * 1.7 / near, abs=0.5) and fly == pytest.approx(CY + FX * 1.7 / far, abs=0.5)
+    assert info["lane_width_m"] == pytest.approx(3.6)
+    assert info["marks"] == ["DASHED_WHITE", "SOLID_WHITE"]
+
+
+def test_no_ideal_clicks_without_a_map_lane_under_the_car(tmp_path):
+    d = _write_log(tmp_path)
+    _write_map(d, half_w=1.8)
+    log = av2.load_log(d)
+    log.pose_p[:, 1] += 50.0  # the car is 50 m to the side of the only lane
+    pts, info = av2.ideal_clicks(log, 0)
+    assert pts is None and "not in a mapped lane" in info["reason"]

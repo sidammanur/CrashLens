@@ -71,6 +71,7 @@ class Item:
     truth: Callable  # truth(distorted: bool) -> ground-truth tracks
     oracle: Callable  # oracle() -> realworld.Calibration (for undistorted frames)
     distorted: bool = False  # the raw frames carry lens distortion (the oracle undistorts them)
+    ideal: Callable | None = None  # ideal(hood_row) -> (points, info): corners from an HD map (Argoverse 2)
     variants: tuple[str, ...] = ("clean",)
     extra: dict = field(default_factory=dict)
 
@@ -92,6 +93,20 @@ def kitti_items(root: Path, seqs: list[str]) -> list[Item]:
     return out
 
 
+def _first_ideal(log, hood_row) -> tuple[list | None, dict]:
+    """Ideal clicks on the first frame (every 1 s) where the car is in a mapped lane with both lines in view."""
+    reasons = []
+    for k in range(0, len(log.t), 10):
+        pts, info = av2.ideal_clicks(log, k, hood_row)
+        if pts is not None:
+            return pts, {"source": "HD map (ideal clicks)", "frame": k} | info
+        reasons.append(info["reason"])
+    return None, {
+        "failed": True,
+        "most_common_reason": max(set(reasons), key=reasons.count) if reasons else "no frames",
+    }
+
+
 def av2_items(root: Path) -> list[Item]:
     out = []
     for name in (root / "logs.txt").read_text().split():
@@ -103,6 +118,7 @@ def av2_items(root: Path) -> list[Item]:
                 truth=lambda distorted, log=log: av2.ground_truth(log, distorted),
                 oracle=lambda log=log: av2.oracle_calibration(log),
                 distorted=True,
+                ideal=lambda hood_row, log=log: _first_ideal(log, hood_row),
             )
         )  # fmt: skip
     return out
@@ -316,14 +332,18 @@ def run(items: list[Item], variants: list[str], label: str, dataset_meta: dict, 
             case, info, dets = case_for(item, kind, undistort=False)
             w, h = info["size"]
             cals: list[tuple[realworld.Calibration, Path, dict, Detections, dict]] = []
-            if kind == "clean" and calibration != "manual":
+            if kind == "clean" and calibration == "auto":
                 if item.distorted:
                     o_case, o_info, o_dets = case_for(item, kind, undistort=True)
                     cals.append((item.oracle(), o_case, o_info, o_dets, {"source": "oracle (undistorted frames)"}))
                 else:
                     cals.append((item.oracle(), case, info, dets, {"source": "oracle"}))
             if kind == "clean":
-                if calibration == "manual":
+                if calibration == "ideal":
+                    if item.ideal is None:
+                        continue
+                    pts, how = item.ideal(dets.hood_row)
+                elif calibration == "manual":
                     if item.name not in clicks:
                         continue
                     c = clicks[item.name]
@@ -335,7 +355,9 @@ def run(items: list[Item], variants: list[str], label: str, dataset_meta: dict, 
                 pts0, how0 = clean_corners
                 pts = None if pts0 is None else transform_points(pts0, kind, (w, h), item.size)
                 how = dict(how0) | {"from": "clean corners, mapped into this variant"}
-            mode = "manual" if calibration == "manual" else "realistic"
+            mode = {"manual": "manual", "ideal": "ideal"}.get(calibration, "realistic")
+            if calibration == "ideal" and "NONE" in (how.get("marks") or []):
+                mode = "ideal_lowconf"  # one of the lane's mapped boundaries has no paint (a curb or road edge)
             if how.get("low_confidence"):
                 mode = "realistic_lowconf"  # scored separately: the corners rest on a curb or road edge
             if pts is not None:
@@ -506,8 +528,8 @@ def main() -> None:
     ap.add_argument("--split", choices=["tune", "test", "all"], default="all", help="KITTI only")
     ap.add_argument("--seqs", help="comma-separated, overrides --split (KITTI only)")
     ap.add_argument("--variants", help=f"comma-separated subset of {','.join(VARIANTS)}")
-    ap.add_argument("--calibration", choices=["auto", "manual"], default="auto",
-                    help="auto: corners found in the picture; manual: validation/kitti_clicks.json only")  # fmt: skip
+    ap.add_argument("--calibration", choices=["auto", "manual", "ideal"], default="auto",
+                    help="auto: found in the picture; manual: kitti_clicks.json; ideal: AV2 HD map")  # fmt: skip
     ap.add_argument("--lens", choices=["camera_type", "app110"], default="camera_type",
                     help="camera_type: the camera-type prior ('other' here); app110: the old fixed lens")  # fmt: skip
     ap.add_argument("--resummarize", type=Path, help="summarise an earlier run's pairs.json for --split instead")
@@ -515,7 +537,7 @@ def main() -> None:
     LENS["mode"] = a.lens
     variants = a.variants.split(",") if a.variants else list(VARIANTS)
     clicks = json.loads(CLICKS.read_text())["sequences"] if CLICKS.is_file() else {}
-    suffix = ("" if a.calibration == "auto" else "_manual") + ("_app110" if a.lens == "app110" else "")
+    suffix = ("" if a.calibration == "auto" else f"_{a.calibration}") + ("_app110" if a.lens == "app110" else "")
     if a.dataset == "av2":
         root = a.root or BACKEND / "data" / "av2" / "val"
         if not (root / "logs.txt").is_file():
