@@ -110,6 +110,13 @@ def snap_one(
     bright = np.nonzero(row > base + 0.5 * contrast)[0]
     runs = np.split(bright, np.nonzero(np.diff(bright) > 1)[0] + 1)
     run = min(runs, key=lambda r: abs(r.mean() - win))
+    if not _is_paint(g, vi, ui - win + int(run[0]), ui - win + int(run[-1]), base + 0.5 * contrast):
+        return (
+            (float(u), float(v)),
+            False,
+            "this looks like a curb or road edge, not painted lane line, so the click was kept",
+            contrast,
+        )
     wts = row[run] - base
     u2 = ui - win + float((run * wts).sum() / wts.sum())
     c = int(round(u2))
@@ -132,6 +139,34 @@ def snap_one(
         f"paint found but more than {win} px away, so the click was kept",
         float(contrast),
     )
+
+
+PAINT_MAX_WIDTH_FRAC = 0.035  # lane paint is a thin stripe: at most this share of the picture's width (min 12 px)
+
+
+def _is_paint(g: np.ndarray, vi: int, x0: int, x1: int, level: float) -> bool:
+    """A bright run on row vi is lane paint if it is a thin ridge: it ends within a few pixels on both sides (a curb
+    or the edge of the road is a step: bright on one side only), and it is narrow (a sidewalk or a strip of concrete
+    is wide)."""
+    h, w = g.shape[:2]
+    prof = g[max(0, vi - 1) : vi + 2].mean(axis=0)
+    max_w = max(12, int(PAINT_MAX_WIDTH_FRAC * w))
+    while x0 > 0 and prof[x0 - 1] > level and x1 - x0 <= max_w:
+        x0 -= 1
+    while x1 < w - 1 and prof[x1 + 1] > level and x1 - x0 <= max_w:
+        x1 += 1
+    if x1 - x0 + 1 > max_w or x0 <= 0 or x1 >= w - 1:
+        return False
+    side = max(3, (x1 - x0 + 1) // 2)
+    left = prof[max(0, x0 - 1 - side) : x0 - 1]
+    right = prof[x1 + 2 : x1 + 2 + side]
+    return bool(len(left) and len(right) and left.mean() < level and right.mean() < level)
+
+
+def paint_penalty(n_snapped: int) -> float:
+    """Confidence lost when fewer than 2 calibration corners are on painted lane lines: the calibration then rests
+    on a curb or road edge and on the lane width the user chose."""
+    return 0.1 if n_snapped < 2 else 0.0
 
 
 def snap_corners(
@@ -327,10 +362,17 @@ def _pose_from_h(H: np.ndarray, f: float, cx: float, cy: float) -> tuple[np.ndar
 
 
 def solve_camera(
-    H: np.ndarray, width: int, height: int, height_range: tuple[float, float] = (0.9, 3.0), vehicle: str | None = None
+    H: np.ndarray,
+    width: int,
+    height: int,
+    height_range: tuple[float, float] = (0.9, 3.0),
+    vehicle: str | None = None,
+    fallback_hfov_deg: float | None = None,
 ) -> Camera:
     """Recover focal length and camera pose from H (principal point at the image centre). A focal length is only
-    accepted if the camera height it implies is plausible for the camera car (height_range)."""
+    accepted if the camera height it implies is plausible for the camera car (height_range); otherwise the lens the
+    calibration assumed (fallback_hfov_deg: the user's lens angle or camera type) is used."""
+    hfov_fallback = DEFAULT_HFOV_DEG if fallback_hfov_deg is None else float(fallback_hfov_deg)
     h_lo, h_hi = height_range
     who = f"a {VEHICLE_LABEL.get(vehicle, vehicle)}" if vehicle else "a dashcam"
     cx, cy = width / 2, height / 2
@@ -350,7 +392,7 @@ def solve_camera(
         f2 = (m2[0] ** 2 + m2[1] ** 2 - m1[0] ** 2 - m1[1] ** 2) / den2
         if f2 > 0:
             cands.append(math.sqrt(f2))
-    f_default = (width / 2) / math.tan(math.radians(DEFAULT_HFOV_DEG) / 2)
+    f_default = (width / 2) / math.tan(math.radians(hfov_fallback) / 2)
     f, source, pose = f_default, "assumed", None
     for fc in cands:
         if 0.2 * width < fc < 3.0 * width:
@@ -362,7 +404,7 @@ def solve_camera(
         pose = _pose_from_h(H, f_default, cx, cy)
         warnings.append(
             "The lens angle couldn't be measured from the lane you marked, so a typical "
-            f"{DEFAULT_HFOV_DEG:.0f}° dashcam lens was assumed. Distances along the road may be off; marking a "
+            f"{hfov_fallback:.0f}° lens was assumed. Distances along the road may be off; marking a "
             "longer stretch of lane helps."
         )
     # Which side of the horizon is road: the bottom-centre pixel is road.
@@ -1816,7 +1858,12 @@ def reconstruct(
     except ReconstructionError:
         H, n_snapped = homography(points, width_m, length_m), 0
     cam = solve_camera(
-        H, dets.width, dets.height, height_range=vehicles.camera_height_range(vehicle_type), vehicle=vehicle_type
+        H,
+        dets.width,
+        dets.height,
+        height_range=vehicles.camera_height_range(vehicle_type),
+        vehicle=vehicle_type,
+        fallback_hfov_deg=hfov_deg,
     )
     warnings = list(cam.warnings)
     missed = sum(1 for c in corners if not c["snapped"])  # per-corner detail stays in the report's "corners"
@@ -2162,6 +2209,7 @@ def reconstruct(
     conf -= 0.2 * max(0.0, 1 - ego_ok / max(1, n - 1) / 0.8)
     conf -= gap_penalty
     conf -= 0.1 if other_frames < 10 else 0
+    conf -= paint_penalty(n_snapped)
     report = {
         "evidence_sha256": sha,
         "other_track": other,

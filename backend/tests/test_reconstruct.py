@@ -869,3 +869,54 @@ def test_lane_prior_follows_the_road_the_vehicle_was_measured_on():
     v[5:] = [3.0, -15.0]
     xy2, v2, hd2 = rc.lane_prior(xy, v, hd, t, 5, [True] * 10)
     assert np.allclose(xy2[:5, 0], -1.8) and np.allclose(hd2[:5], -np.pi / 2)
+
+
+def test_focal_fallback_uses_the_lens_angle_the_calibration_was_made_with():
+    """When the focal length can't be taken from the corners (implausible height), the fallback lens is the one the
+    calibration assumed (the user's lens angle or camera type), not a fixed 110 degrees."""
+    import math
+
+    from crashlens.pipeline import reconstruct as rc
+
+    pts = [[400, 600], [880, 600], [760, 420], [520, 420]]
+    H = rc.homography(pts, 3.66, 12.19)
+    narrow = rc.solve_camera(H, 1280, 720, height_range=(0.1, 0.2), fallback_hfov_deg=80.0)
+    assert narrow.focal_source == "assumed"
+    assert narrow.f == pytest.approx(640 / math.tan(math.radians(40.0)))
+    default = rc.solve_camera(H, 1280, 720, height_range=(0.1, 0.2))
+    assert default.f == pytest.approx(640 / math.tan(math.radians(rc.DEFAULT_HFOV_DEG / 2)))
+    assert any("80°" in w for w in narrow.warnings)
+
+
+def _scene(kind: str):
+    """A 200x400 grey road with one vertical marking near x=200: thin paint, a step (curb or road edge), or a wide
+    bright band (a sidewalk or a strip of concrete)."""
+    import numpy as np
+
+    g = np.full((200, 400), 70.0, np.float32)
+    if kind == "paint":
+        g[:, 196:204] = 220
+    elif kind == "step":
+        g[:, 200:] = 200
+    elif kind == "band":
+        g[:, 170:260] = 210
+    return g
+
+
+def test_snapping_moves_onto_thin_paint_only_never_onto_a_curb_or_road_edge():
+    from crashlens.pipeline import reconstruct as rc
+
+    (u, v), moved, why, _ = rc.snap_one(_scene("paint"), 195.0, 100.0)
+    assert moved and abs(u - 199.5) < 1.0
+    (u, v), moved, why, _ = rc.snap_one(_scene("step"), 197.0, 100.0)
+    assert not moved and (u, v) == (197.0, 100.0) and "curb or road edge" in why
+    (u, v), moved, why, _ = rc.snap_one(_scene("band"), 197.0, 100.0)  # no contrast at all inside a wide band
+    assert not moved and (u, v) == (197.0, 100.0)
+
+
+def test_corners_off_paint_lower_the_reconstruction_confidence():
+    """The low-confidence path: with fewer than 2 of the 4 corners on painted lines (a curb or road edge was used),
+    the reconstruction's confidence drops by 0.1."""
+    from crashlens.pipeline import reconstruct as rc
+
+    assert [rc.paint_penalty(n) for n in range(5)] == [0.1, 0.1, 0.0, 0.0, 0.0]
