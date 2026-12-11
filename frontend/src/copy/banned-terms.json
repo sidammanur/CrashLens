@@ -1,0 +1,8 @@
+{
+  "_note": "Words that must not appear in user-facing text outside the Technical details section, the Credits & licenses page and the How CrashLens works page. Read by frontend/src/copy/bannedTerms.test.tsx and backend/tests/test_ui_copy.py.",
+  "terms": ["YOLO", "ByteTrack", "homography", "Kalman", "RTS", "optical flow", "MPS", "Core ML", "CoreML", "OCR", "filterpy", "OpenCV"],
+  "patterns": {
+    "fact id": "\\bF\\d+\\b",
+    "snake_case field name": "\\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\\b"
+  }
+}
