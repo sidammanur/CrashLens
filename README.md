@@ -130,7 +130,8 @@ The development real clips are not in this repo (no redistribution rights, see
 | Command | Ground truth | Output |
 |---|---|---|
 | `make eval` | 3 rendered clips with exact kinematics | `results/eval_synthetic_<sha>.{json,md}` + error-vs-distance plot |
-| `make kitti-download ARGS=--accept-license` then `make eval-kitti` | KITTI raw OXTS (GPS/IMU) forward speed | `results/eval_kitti_<sha>.{json,md}` |
+| `make kitti-download ARGS=--accept-license` then `make eval-kitti-raw` | KITTI raw OXTS (GPS/IMU) forward speed | `results/eval_kitti_<sha>.{json,md}` |
+| `make kitti-download ARGS="--accept-license --tracking"` then `make eval-kitti` | KITTI tracking: own speed, other vehicles' position, speed and lane vs 3D labels; oracle vs realistic calibration; dashcam degradations | `results/real_kitti_<sha>.{json,md}` |
 | `make eval-obd` | Your own drives with an OBD-II speed log | `results/eval_obd_<sha>.{json,md}` |
 
 Every results file records the git SHA (a `-dirty` suffix if the tree had uncommitted changes), the command and a
@@ -145,7 +146,7 @@ not used on KITTI. On the rendered clips the same setup measured 9.4 % and 15.9 
 4–6 % with lane-line clicks (harness self-test, not a KITTI result).
 
 Cost of the 10 manifest drives: **8.84 GB to download** (sizes from HTTP HEAD, `make kitti-download ARGS=--dry-run`),
-≈ 17.7 GB of disk with the zips kept. `make eval-kitti` caps each drive at 60 s (600 frames); one capped
+≈ 17.7 GB of disk with the zips kept. `make eval-kitti-raw` caps each drive at 60 s (600 frames); one capped
 KITTI-format drive took **15.9 s** on the M5 (battery power, 0.92 GB peak RSS, rendered frames repackaged at
 1242×375 / 10 Hz), so the full manifest is at most ≈ 3 minutes.
 

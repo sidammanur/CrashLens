@@ -8,6 +8,7 @@ Cite: A. Geiger, P. Lenz, C. Stiller, R. Urtasun, "Vision meets Robotics: The KI
   python scripts/kitti_download.py --dry-run                        # + file sizes (HTTP HEAD only) and disk check
   python scripts/kitti_download.py --accept-license                 # drives listed in validation/kitti_drives.json
   python scripts/kitti_download.py --accept-license 2011_09_26_drive_0001
+  python scripts/kitti_download.py --accept-license --tracking      # tracking benchmark: images, labels, calib, OXTS
 
 Nothing touches the network until the license text has been printed.
 """
@@ -25,6 +26,15 @@ from pathlib import Path
 BASE = "https://s3.eu-central-1.amazonaws.com/avg-kitti/raw_data"
 BACKEND = Path(__file__).resolve().parents[1]
 DEST = BACKEND / "data" / "kitti"
+TRACKING_BASE = "https://s3.eu-central-1.amazonaws.com/avg-kitti"
+TRACKING_DEST = BACKEND / "data" / "kitti_tracking"
+# Left colour images (15.8 GB), labels, calibration and the OXTS GPS/IMU record of each sequence. No Velodyne.
+TRACKING_FILES = (
+    "data_tracking_label_2.zip",
+    "data_tracking_calib.zip",
+    "data_tracking_oxts.zip",
+    "data_tracking_image_2.zip",
+)
 MANIFEST = BACKEND.parent / "validation" / "kitti_drives.json"
 
 
@@ -101,6 +111,27 @@ def fetch(url: str, out: Path) -> None:
     tmp.rename(out)
 
 
+def download_tracking(dry_run: bool) -> None:
+    sized = [(f"{TRACKING_BASE}/{f}", remote_size(f"{TRACKING_BASE}/{f}")) for f in TRACKING_FILES]
+    total = sum(n or 0 for _, n in sized)
+    for u, n in sized:
+        print(f"  {u.rsplit('/', 1)[1]:32s} {n / 1e6:9.1f} MB" if n else f"  {u.rsplit('/', 1)[1]:32s}   size unknown")
+    TRACKING_DEST.mkdir(parents=True, exist_ok=True)
+    free = shutil.disk_usage(TRACKING_DEST).free
+    print(f"download total: {total / 1e9:.2f} GB · disk needed ≈ {2 * total / 1e9:.1f} GB · free: {free / 1e9:.0f} GB")
+    if dry_run:
+        print("dry run: nothing downloaded")
+        return
+    if free < 2 * total:
+        sys.exit("not enough disk")
+    for u, _ in sized:
+        z = TRACKING_DEST / u.rsplit("/", 1)[1]
+        fetch(u, z)
+        with zipfile.ZipFile(z) as zf:
+            zf.extractall(TRACKING_DEST)
+    print(f"done: {TRACKING_DEST}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("drives", nargs="*", help="e.g. 2011_09_26_drive_0001 (default: the validation manifest)")
@@ -108,10 +139,16 @@ def main() -> None:
     ap.add_argument(
         "--dry-run", action="store_true", help="print sizes and the disk check (HTTP HEAD only); download nothing"
     )
+    ap.add_argument(
+        "--tracking", action="store_true", help="the tracking benchmark (make eval-kitti) instead of raw drives"
+    )
     a = ap.parse_args()
     print(LICENSE, flush=True)
     if not (a.accept_license or a.dry_run):
         sys.exit("Not downloading. Read the terms above, then rerun with --accept-license (or --dry-run for sizes).")
+    if a.tracking:
+        download_tracking(a.dry_run)
+        return
     drives = a.drives or [d["drive"] for d in json.loads(MANIFEST.read_text())["drives"]]
     print(f"{len(drives)} drive(s): {', '.join(drives)}")
     plan(drives)

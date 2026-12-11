@@ -27,7 +27,7 @@ checks on `7f0db58`. Nothing has been pushed.
 
 ## Make targets that need something a fresh clone doesn't have
 
-`eval-kitti` (needs `make kitti-download ARGS=--accept-license` after the KITTI licence review), `eval-obd` (your drives),
+`eval-kitti-raw` / `eval-kitti` (need `make kitti-download ARGS=--accept-license`, plus `--tracking` for eval-kitti), `eval-obd` (your drives),
 `eval-overlay` (local clips in `validation/overlay_clips.json`), `debug-case` / `diagnose-stall` (a case or bench run),
 `coreml-export` (separate venv, macOS), `profile` (sudo), `bench`, `bench-rr`, `bench-ladder` (run by the owner).
 

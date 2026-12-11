@@ -5,13 +5,14 @@
 #   make test    backend + frontend tests
 #   make lint    ruff (backend, blender) + eslint (frontend)
 #   make eval    end-to-end accuracy against the rendered ground-truth samples (results/ with the git SHA)
-#   make kitti-download / eval-kitti / eval-obd   real-world own-speed validation (see README, Validation)
+#   make eval-real   real-world measurement accuracy on labelled driving data (eval-kitti; eval-av2 once downloaded)
+#   make kitti-download ARGS="--accept-license --tracking" / eval-kitti / eval-kitti-raw / eval-obd   (README, Validation)
 
 PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-kitti eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
+.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -45,7 +46,18 @@ eval:
 kitti-download:
 	cd backend && .venv/bin/python scripts/kitti_download.py $(ARGS)
 
+eval-real: eval-kitti eval-av2
+
+# KITTI tracking (21 labelled sequences): own speed, other vehicles' position/speed/lane, oracle vs realistic
+# calibration, dashcam degradations. ARGS="--seqs 0000,0004 --variants clean" for a subset.
 eval-kitti:
+	cd backend && .venv/bin/python scripts/eval_real.py --dataset kitti $(ARGS)
+
+eval-av2:
+	cd backend && .venv/bin/python scripts/eval_real.py --dataset av2 $(ARGS)
+
+# KITTI raw drives (validation/kitti_drives.json): own speed only, fixed calibration rectangle
+eval-kitti-raw:
 	cd backend && .venv/bin/python scripts/eval_kitti.py $(ARGS)
 
 eval-obd:

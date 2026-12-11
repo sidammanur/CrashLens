@@ -15,7 +15,7 @@ torch 2.15.0, OpenCV 4.11.0**. Date: **2026-11-23**. Power: noted where it matte
 | Synthetic own-speed median error (±1.5 px) | 3.3 % (median of 9 runs; range 0.5–6.3 %; was 2.5 % @ `a9beb29`) | same as row 1 | same | Yes, with "synthetic" |
 | Synthetic own-speed MAE (±1.5 px) | 0.34–2.71 mph per run (was 0.76–2.77) | same as row 1 | same | Yes, with "synthetic" |
 | Synthetic other-car position error at 20–40 m (±1.5 px) | 0.68–2.50 m (median per run; was 0.68–2.35 m @ `71fd770`, before B got its type's size) | same as row 1 | same | Yes, with "synthetic" |
-| Real-world own-speed error vs KITTI OXTS | [PENDING] | `results/eval_kitti_<sha>.md` | `make kitti-download ARGS=--accept-license && make eval-kitti` | No: not measured |
+| Real-world own-speed error vs KITTI OXTS | [PENDING] | `results/eval_kitti_<sha>.md` | `make kitti-download ARGS=--accept-license && make eval-kitti-raw` | No: not measured |
 | Real-world own-speed error vs OBD-II | [PENDING] | `results/eval_obd_<sha>.md` | `make eval-obd` (needs your drives) | No: not measured |
 | Real-world crash-type / verdict accuracy | [PENDING] | n/a | needs footage you have rights to, with known outcomes | No: not measured |
 
