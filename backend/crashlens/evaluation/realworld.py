@@ -79,7 +79,11 @@ def camera_for(cal: Calibration, width: int, height: int, gray: np.ndarray | Non
     snapped = 0
     if cal.oracle is None and gray is not None:
         pts, snapped = rc.snap_corners(gray, cal.points)
-    H = rc.homography(pts, cal.width_m, cal.length_m)
+    try:
+        H = rc.homography(pts, cal.width_m, cal.length_m)
+    except rc.ReconstructionError:  # snapping broke the shape: use the corners as placed (as reconstruct() does)
+        pts, snapped = cal.points, 0
+        H = rc.homography(pts, cal.width_m, cal.length_m)
     cam = rc.solve_camera(
         H,
         width,

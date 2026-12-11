@@ -155,3 +155,15 @@ def test_lanefind_never_calls_a_curb_paint_and_offers_it_as_low_confidence():
     assert not found.ok and found.low_confidence
     assert "curb" in found.reason or "edge" in found.reason
     assert len(found.points) == 4  # the geometric pair, for the low-confidence path
+
+
+def test_camera_for_falls_back_to_the_clicked_corners_when_snapping_breaks_the_shape(monkeypatch):
+    """Like reconstruct(): if the snapped corners no longer form a valid shape, the corners as placed are used."""
+    from crashlens.pipeline import reconstruct as rc
+
+    pts = [[400.0, 340.0], [840.0, 340.0], [700.0, 230.0], [540.0, 230.0]]
+    cal = realworld.realistic_calibration(pts, (1242, 375))
+    bad = [[400.0, 340.0], [840.0, 340.0], [400.0, 340.0], [840.0, 340.0]]  # snapping collapsed the quad
+    monkeypatch.setattr(rc, "snap_corners", lambda gray, p: (bad, 4))
+    cam = realworld.camera_for(cal, 1242, 375, np.zeros((375, 1242), np.uint8))
+    assert any("0 of 4 corners snapped" in w for w in cam.warnings)
