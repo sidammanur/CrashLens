@@ -128,7 +128,7 @@ def reconstruct_and_judge(case_dir: Path) -> None:
             return
         rv = impact.road_view
         crop = None if rv is None else (rv.x, rv.y, rv.w, rv.h)
-        write_status(case_dir, "reconstructing", 0, "Calibrating the road plane")
+        write_status(case_dir, "reconstructing", 0, "Measuring the road")
         from .. import known_clips
 
         known = known_clips.build(
@@ -205,7 +205,7 @@ def reconstruct_and_judge(case_dir: Path) -> None:
             ]
         scene = Scene.model_validate(rec.scene)
         report = ReconReport.model_validate(rep)
-        write_status(case_dir, "judging", 0, "Extracting facts and applying the rules")
+        write_status(case_dir, "judging", 0, "Checking traffic laws")
         with timed(case_dir, "facts"):
             facts = facts_stage.extract(scene.model_dump(), meta, report.model_dump(), rec.light_states, overlay=ov)
         trailer = facts_stage.articulated_warning(scene.model_dump(), facts)

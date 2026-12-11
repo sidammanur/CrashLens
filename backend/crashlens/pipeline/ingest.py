@@ -19,7 +19,7 @@ def find_original(case_dir: Path) -> Path:
         p = case_dir / f"original{ext}"
         if p.is_file():
             return p
-    raise FileNotFoundError("original video missing")
+    raise FileNotFoundError("The uploaded video is missing from this case. Upload it again.")
 
 
 def run_ingest(case_dir: Path, evidence_sha256: str) -> None:
@@ -52,10 +52,10 @@ def _run_ingest(case_dir: Path, evidence_sha256: str) -> None:
             on_progress=lambda f: write_status(case_dir, "analyzing", 2 + 83 * f, msg),
         )
         if sc.frames_read < 2:
-            raise video.VideoError("video has fewer than 2 frames")
+            raise video.VideoError("The video has fewer than 2 frames. Upload a longer clip.")
         duration = sc.frames_read / pr.fps
 
-        write_status(case_dir, "analyzing", 92, "Estimating impact time")
+        write_status(case_dir, "analyzing", 92, "Finding the moment of impact")
         v_t, v_z = imp.peak_time(sc.jolt_values, sc.jolt_times, imp.VISUAL_Z_THRESHOLD)
         audio = imp.audio_onset(src)
         a_t, a_z = audio if audio is not None else (None, None)

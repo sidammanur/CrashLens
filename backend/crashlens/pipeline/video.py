@@ -42,17 +42,24 @@ def probe(path: Path) -> Probe:
     cap = cv2.VideoCapture(str(path))
     try:
         if not cap.isOpened():
-            raise VideoError("OpenCV could not open this file as a video")
+            raise VideoError(
+                "This file couldn't be opened as a video. Export it again as .mp4 or .mov and upload that."
+            )
         ok, frame = cap.read()
         if not ok or frame is None:
-            raise VideoError("no decodable frames in this file")
+            raise VideoError(
+                "No pictures could be read from this file; it may be damaged. Export it again as .mp4 or .mov."
+            )
         fps = float(cap.get(cv2.CAP_PROP_FPS))
         n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         h, w = frame.shape[:2]
     finally:
         cap.release()
     if not (1.0 <= fps <= 240.0) or n < 1:
-        raise VideoError(f"implausible video metadata (fps={fps}, frames={n})")
+        raise VideoError(
+            f"The video's frame rate or length looks wrong ({fps} frames a second, {n} frames). Export it again as "
+            ".mp4 or .mov."
+        )
     return Probe(fps=fps, frame_count=n, duration_s=n / fps, width=w, height=h)
 
 
@@ -157,7 +164,9 @@ def write_crop(path: Path, fps: float, start_s: float, end_s: float, out: Path, 
                 h, w = frame.shape[:2]
                 writer = cv2.VideoWriter(str(tmp), cv2.VideoWriter_fourcc(*"avc1"), fps, (w - w % 2, h - h % 2))
                 if not writer.isOpened():
-                    raise VideoError("this OpenCV build can't write H.264")
+                    raise VideoError(
+                        "This computer can't save a cropped copy of the video (its video encoder is missing)."
+                    )
             writer.write(frame[: frame.shape[0] - frame.shape[0] % 2, : frame.shape[1] - frame.shape[1] % 2])
     finally:
         cap.release()
@@ -165,7 +174,7 @@ def write_crop(path: Path, fps: float, start_s: float, end_s: float, out: Path, 
             writer.release()
     if not tmp.is_file() or tmp.stat().st_size == 0:
         tmp.unlink(missing_ok=True)
-        raise VideoError("could not write the cropped clip")
+        raise VideoError("Couldn't save a cropped copy of the video around the crash.")
     tmp.replace(out)
 
 
@@ -207,7 +216,9 @@ def extract(
                 last = frame
                 pos += 1
             if last is None:
-                raise VideoError("could not decode frames for the requested window")
+                raise VideoError(
+                    "Couldn't read the frames around the crash. Try another impact time, or export the video again."
+                )
             out = last if crop is None else last[crop[1] : crop[1] + crop[3], crop[0] : crop[0] + crop[2]]
             # If decoding ended early, the last decoded frame is repeated.
             cv2.imwrite(str(out_dir / f"{n:03d}.jpg"), out, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY_FRAME])

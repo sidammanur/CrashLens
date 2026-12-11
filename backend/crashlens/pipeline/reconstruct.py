@@ -60,11 +60,13 @@ def homography(points: Sequence[Sequence[float]], width_m: float, length_m: floa
     """Image -> road-rectangle metres. Points: near-left, near-right, far-right, far-left."""
     img = np.float32(points)
     if not np.all(np.isfinite(img)):
-        raise ReconstructionError("calibration points must be finite numbers")
+        raise ReconstructionError("Place all four corners on the picture.")
     quad = img.reshape(-1, 1, 2)
     if not cv2.isContourConvex(quad) or abs(cv2.contourArea(quad)) < 100:
         raise ReconstructionError(
-            "the four points must form a convex shape on the road (near-left, near-right, far-right, far-left)"
+            "The four corners must form a four-sided shape on the road, placed in order: near-left, near-right, "
+            "far-right, "
+            "far-left."
         )
     road = np.array([[0, 0], [width_m, 0], [width_m, length_m], [0, length_m]], dtype=np.float64)
     return _dlt4(np.asarray(points, dtype=np.float64), road)
@@ -242,7 +244,7 @@ def lens_sensitivity(
             "depends_on_lens": False,
             "speed_mph_range": None,
             "penalty": 0.0,
-            "text": "Speeds come from the measured rectangle (a dash cycle); the lens angle doesn't affect them.",
+            "text": "Speeds come from the dashes you measured; the lens angle doesn't affect them.",
         }
     try:
         used = length_from_lens(points, width_m, img_w, img_h, hfov_used)
@@ -359,7 +361,9 @@ def solve_camera(
     if pose is None:
         pose = _pose_from_h(H, f_default, cx, cy)
         warnings.append(
-            f"Focal length could not be measured from the rectangle; assumed a {DEFAULT_HFOV_DEG:.0f}° lens."
+            "The lens angle couldn't be measured from the lane you marked, so a typical "
+            f"{DEFAULT_HFOV_DEG:.0f}° dashcam lens was assumed. Distances along the road may be off; marking a "
+            "longer stretch of lane helps."
         )
     # Which side of the horizon is road: the bottom-centre pixel is road.
     _, w = apply_h(H, np.array([[cx, height - 1]]))
@@ -375,25 +379,29 @@ def solve_camera(
         yaw_deg = math.degrees(math.atan2(axis[0], axis[1]))
         if abs(yaw_deg) > 12:
             warnings.append(
-                f"The camera looks {abs(yaw_deg):.0f}° off the calibrated lane's direction; check the corners."
+                f"The camera seems to point {abs(yaw_deg):.0f}° away from the lane you marked. Check that the four "
+                "corners sit on your own lane's two lines."
             )
         foot, cam_h = C[:2].copy(), float(C[2])
         edge = False
         if not h_lo < cam_h < h_hi:
             warnings.append(
-                f"Recovered camera height {cam_h:.2f} m is implausible for {who} ({h_lo:.1f}-{h_hi:.1f} m); "
-                "the corners are probably off. Adjust the calibration."
+                f"From the lane you marked, the camera would be {cam_h:.2f} m above the road, which isn't possible for "
+                f"{who} ({h_lo:.1f}-{h_hi:.1f} m). The corners are probably off: adjust them, or check the lane width."
             )
         elif min(cam_h - h_lo, h_hi - cam_h) < HEIGHT_EDGE * (h_hi - h_lo):
             edge = True
             warnings.append(
-                f"Recovered camera height {cam_h:.2f} m is near the edge of the plausible range for {who} "
-                f"({h_lo:.1f}-{h_hi:.1f} m): distances may be off; check the corners."
+                f"From the lane you marked, the camera would be {cam_h:.2f} m above the road, close to the limit for "
+                f"{who} ({h_lo:.1f}-{h_hi:.1f} m). Distances may be off: check the corners and the lane width."
             )
     else:
         g, _ = apply_h(H, np.array([[cx, height - 1]]))
         fwd, foot, cam_h = np.array([0.0, 1.0]), g[0] - np.array([0.0, 2.5]), None
-        warnings.append("Camera pose could not be recovered; using a rough fallback (low confidence).")
+        warnings.append(
+            "The camera's position couldn't be worked out from the lane you marked, so a rough estimate was used (low "
+            "confidence). Adjust the corners."
+        )
     return Camera(
         H=H,
         width=width,
@@ -920,7 +928,7 @@ def ego_from_video(
                 )
             progress(
                 40 * (w0 + nstep) / max(1, len(grays)),
-                f"Measuring the camera car's motion ({w0 + nstep}/{len(grays) - 1} video frames)",
+                f"Working out speeds and positions: your car's motion (frame {w0 + nstep} of {len(grays) - 1})",
             )
     finally:
         cap.release()
@@ -1038,7 +1046,10 @@ def integrate_ego(
         if 0 <= i < n:
             fwd[i] = lat[i] = yaw[i] = np.nan
     if int(np.isfinite(fwd).sum()) == 0:
-        raise ReconstructionError("Could not measure the camera car's motion (no road texture tracked between frames).")
+        raise ReconstructionError(
+            "Your car's motion couldn't be measured: the road had nothing to follow from one frame to the next. A clip "
+            "with visible road markings or texture is needed."
+        )
     dt = 1.0 / fps
     with np.errstate(invalid="ignore"):
         fwd[fwd < -0.5 * dt] = np.nan  # no reversing at road speed
@@ -1429,7 +1440,10 @@ def pick_other_track(dets: Detections, tap: tuple[int, float, float] | None, imp
     """The track the user tapped (box containing the tap, else the nearest box centre on that frame);
     without a tap, the vehicle track that is largest in frame around the impact."""
     if not dets.tracks:
-        raise ReconstructionError("No other vehicle was detected in the clip.")
+        raise ReconstructionError(
+            "No other vehicle was found in the clip, so the crash can't be rebuilt. The other vehicle has to be "
+            "visible before the impact."
+        )
     tracked = {t.track for t in dets.tracks}
     if tap is not None:
         fi, u, v = tap
@@ -1672,10 +1686,11 @@ def impact_consistency(gap_m: float) -> tuple[float, str | None]:
     if gap_m <= 0:
         return 0.0, None
     if gap_m <= IMPACT_GAP_FAIL_M:
-        return 0.1, f"The reconstructed footprints come within {gap_m:.1f} m at the impact but don't touch."
+        return 0.1, f"In the rebuilt scene the two vehicles come within {gap_m:.1f} m at the impact but don't touch."
     return 0.25, (
-        f"The reconstructed vehicles are still {gap_m:.1f} m apart at the confirmed impact: their positions are "
-        "wrong (reconstruction failure). Facts that depend on where the vehicles were are unreliable."
+        f"In the rebuilt scene the vehicles are still {gap_m:.1f} m apart at the impact time you set, so their "
+        "positions are wrong. Anything that depends on where the vehicles were is unreliable: check the impact time "
+        "and the corners."
     )
 
 
@@ -1790,7 +1805,7 @@ def reconstruct(
 ) -> Reconstruction:
     n = len(frame_paths)
     if n < 5:
-        raise ReconstructionError("Need at least 5 frames to reconstruct.")
+        raise ReconstructionError("At least 5 frames are needed. Set the impact time later in the clip.")
     t = np.arange(n) / fps
     homography(points, width_m, length_m)  # validate the user's shape first (clear error if it's not a quad)
     ref_img = cv2.imread(str(frame_paths[min(max(0, calib_frame), n - 1)]), cv2.IMREAD_GRAYSCALE)
@@ -1804,9 +1819,12 @@ def reconstruct(
         H, dets.width, dets.height, height_range=vehicles.camera_height_range(vehicle_type), vehicle=vehicle_type
     )
     warnings = list(cam.warnings)
-    for c in corners:
-        if not c["snapped"]:
-            warnings.append(f"Calibration corner {c['corner']} did not snap to lane paint: {c['reason']}.")
+    missed = sum(1 for c in corners if not c["snapped"])  # per-corner detail stays in the report's "corners"
+    if missed:
+        warnings.append(
+            f"{missed} of the 4 corners you placed {'is' if missed == 1 else 'are'} not on a painted lane line. "
+            "If your lane has painted lines, move those corners onto them."
+        )
     impact_frame = int(round(impact_t_clip * fps))
 
     # --- the other vehicle (needed first: its boxes are masked out of the ego-motion features)
@@ -1889,7 +1907,7 @@ def reconstruct(
         steps.append(st)
         prev = cur
         if i % 5 == 0:
-            progress(40 * i / n, f"Measuring the camera car's motion ({i}/{n})")
+            progress(40 * i / n, f"Working out speeds and positions: your car's motion (frame {i} of {n})")
     if hi is not None:
         poses, ego_good, ego_total = hi
         ego_ok = int(round(ego_good / max(1, ego_total) * (n - 1)))  # reported on the analysis-frame scale
@@ -1902,8 +1920,8 @@ def reconstruct(
         poses = remove_yaw_bias(poses, max(2, impact_frame - 3))
     if ego_ok < 0.6 * (n - 1):
         warnings.append(
-            f"Camera motion was measured reliably on only {round(100 * ego_ok / max(1, n - 1))}% of the "
-            "clip (smooth road or lines running along the lane give little to lock onto); gaps were bridged."
+            f"Your car's motion was measured on only {round(100 * ego_ok / max(1, n - 1))}% of the clip (a smooth "
+            "road, or lines running along the lane, give little to follow); the gaps were filled in."
         )
 
     # Camera car: centre is behind the camera.
@@ -1915,10 +1933,13 @@ def reconstruct(
     a_head = headings(a_states)
 
     # --- other vehicle: two passes (second uses its estimated heading for the depth push-back)
-    progress(55, "Projecting the other vehicle onto the road")
+    progress(55, "Working out speeds and positions: the other vehicle")
     z, sig = measure_other(boxes, cam, poses, n, size_b, None, impact_frame)
     if sum(1 for v in z if v is not None) < 3:
-        raise ReconstructionError("The other vehicle was not seen clearly on the road in enough frames (need 3).")
+        raise ReconstructionError(
+            "The other vehicle wasn't seen clearly on the road in enough frames (at least 3). Tap it on a frame where "
+            "it is fully in view."
+        )
     b_states, b_sig = kalman_smooth(t, z, sig, accel_std=6.0)
     b_head = headings(b_states)
     z, sig = measure_other(boxes, cam, poses, n, size_b, b_head, impact_frame)
@@ -1954,7 +1975,10 @@ def reconstruct(
     if gap_warning:
         warnings.append(gap_warning)
     if abs(t_imp - impact_t_clip) > 0.6:
-        warnings.append(f"Track contact ({t_imp:.1f} s) and the confirmed impact ({impact_t_clip:.1f} s) disagree.")
+        warnings.append(
+            f"The vehicles' paths meet at {t_imp:.1f} s, but the impact is set at {impact_t_clip:.1f} s. "
+            "Check the impact time."
+        )
 
     # --- align to the road template
     template = TEMPLATES.get(location_type, "straight_multilane")
@@ -2010,7 +2034,7 @@ def reconstruct(
         signals.append({"id": "SB", "pos": list(signal_pos(b_app, half)), "faces": "B", "states": b_seg})
         inferred.append("SB")
         if not known:
-            warnings.append("No traffic light colour could be read in the clip; signal state is unknown.")
+            warnings.append("No traffic light colour could be read in the clip, so the signal is treated as unknown.")
 
     # --- sample types: measured (a detection / own-motion reading), interpolated (a gap <= 0.3 s between
     # measurements) or assumed (everything else). Facts may only use the first two.
@@ -2126,8 +2150,8 @@ def reconstruct(
     )
     if lens["depends_on_lens"]:
         warnings.append(
-            "The lane has no dashes to measure, so distances along the road (and speeds) rest on an assumed "
-            f"{hfov_deg:.0f}° lens. " + lens["text"] + " Positions across the road are unaffected."
+            "Your lane has no dashes to measure, so distances along the road (and speeds) rest on an assumed "
+            f"{hfov_deg:.0f}° lens angle. " + lens["text"] + " Positions across the road are unaffected."
         )
     conf = 0.9
     conf -= 0.15 if cam.focal_source == "assumed" else 0
@@ -2170,5 +2194,5 @@ def reconstruct(
             "boxes": b_boxes,
         },
     }
-    progress(95, "Scene built")
+    progress(95, "Rebuilding the scene")
     return Reconstruction(scene=scene, report=report, light_states=lights, other_track=other)

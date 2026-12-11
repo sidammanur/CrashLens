@@ -60,7 +60,7 @@ def validate_video(path: Path) -> video.Probe:
     try:
         pr = video.probe(path)
     except video.VideoError as e:
-        raise UploadRejected(400, f"Not a readable video: {e}") from None
+        raise UploadRejected(400, str(e)) from None
     if pr.duration_s > MAX_DURATION_S:
         raise UploadRejected(
             422, f"Video is {pr.duration_s / 60:.0f} min long; the limit is {MAX_DURATION_S / 60:.0f} min."

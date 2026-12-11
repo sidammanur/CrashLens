@@ -54,7 +54,7 @@ def validate(original: Fact, effective: Fact, new_value: dict) -> None:
     """Check a correction against the fact's original schema and its current (effective) value. A fact that lists
     statutory exceptions also accepts {"exception": <one of them>}: a claim that the exception applied."""
     if not new_value:
-        raise DisputeInvalid("new_value must change at least one field")
+        raise DisputeInvalid("Change at least one value to dispute this fact.")
     if _is_exception_claim(original, new_value):
         if new_value["exception"] not in original.value["exceptions"]:
             raise DisputeInvalid(f"exception must be one of: {', '.join(original.value['exceptions'])}")
@@ -73,9 +73,9 @@ def validate(original: Fact, effective: Fact, new_value: dict) -> None:
         if kind == "str" and len(v) > MAX_STR_LEN:
             raise DisputeInvalid(f"field '{k}' is longer than {MAX_STR_LEN} characters")
         if k == "signal_state" and v not in SIGNAL_STATES:
-            raise DisputeInvalid(f"signal_state must be one of {sorted(SIGNAL_STATES)}")
+            raise DisputeInvalid(f"The light colour must be one of: {', '.join(sorted(SIGNAL_STATES))}.")
     if all(effective.value.get(k) == v for k, v in new_value.items()):
-        raise DisputeInvalid("new_value does not change the fact")
+        raise DisputeInvalid("That is the same as the current value. Change it to dispute the fact.")
 
 
 def replay(originals: Sequence[Fact], disputes: Sequence[Dispute]) -> tuple[list[Fact], list[Applied]]:

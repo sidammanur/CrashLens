@@ -464,7 +464,8 @@ def detect(
                     case_dir,
                     "detecting",
                     pct,
-                    f"Detecting vehicles and signals ({k + 1}{'/' + str(n_hint) if n_hint else ''})",
+                    "Finding vehicles and traffic lights and following each one "
+                    f"(frame {k + 1}{' of ' + str(n_hint) if n_hint else ''})",
                 )
 
     if stream is not None:
@@ -541,7 +542,7 @@ def run_detect(case_dir: Path, stream: Iterable | None = None, wait: Callable[[]
     """Detection stage. Ends in `awaiting_calibration` (True) or `failed` (False). With a stream (pipelined mode),
     wait() joins the extraction and says whether it succeeded."""
     try:
-        write_status(case_dir, "detecting", 0, "Loading the detector")
+        write_status(case_dir, "detecting", 0, "Getting ready to find vehicles")
         ok = [True]
 
         def joined() -> None:
@@ -564,7 +565,12 @@ def run_detect(case_dir: Path, stream: Iterable | None = None, wait: Callable[[]
         return False  # the extraction already wrote its own failure status
     except Exception as e:  # noqa: BLE001
         log.exception("detection failed")
-        write_status(case_dir, "failed", 0, f"Detection failed: {e}")
+        write_status(
+            case_dir,
+            "failed",
+            0,
+            f"Finding vehicles failed: {e} Try analysing the case again; if it keeps failing, upload the video again.",
+        )
         return False
 
 

@@ -43,8 +43,8 @@ def run_extract(case_dir: Path, sink=None, final_status: bool = True) -> bool:
         vinfo = VideoInfo.model_validate(json.loads((case_dir / "video.json").read_text()))
         impact = ImpactInfo.model_validate(json.loads((case_dir / "impact.json").read_text()))
         if impact.confirmed_t is None:
-            raise ValueError("impact not confirmed")
-        write_status(case_dir, "extracting", 0, "Extracting frames at 10 fps")
+            raise ValueError("Confirm the moment of impact first.")
+        write_status(case_dir, "extracting", 0, "Preparing the frames around the crash")
         start, _end, src_times = video.window_times(impact.confirmed_t, vinfo.duration_s)
         # Frames go into a fresh versioned dir; the manifest that points at it is written last
         # (atomically), so the served manifest never references missing files.
@@ -57,7 +57,9 @@ def run_extract(case_dir: Path, sink=None, final_status: bool = True) -> bool:
             vinfo.frame_count,
             src_times,
             out,
-            on_progress=lambda f: write_status(case_dir, "extracting", 100 * f, "Extracting frames at 10 fps"),
+            on_progress=lambda f: write_status(
+                case_dir, "extracting", 100 * f, "Preparing the frames around the crash"
+            ),
             keep=keep,
             crop=None
             if impact.road_view is None
@@ -86,5 +88,10 @@ def run_extract(case_dir: Path, sink=None, final_status: bool = True) -> bool:
             write_status(case_dir, "awaiting_calibration", 100, f"{len(src_times)} frames ready")
         return True
     except Exception as e:  # noqa: BLE001
-        write_status(case_dir, "failed", 0, f"Frame extraction failed: {e}")
+        write_status(
+            case_dir,
+            "failed",
+            0,
+            f"Couldn't prepare the frames around the crash: {e} Try another impact time, or upload the video again.",
+        )
         return False

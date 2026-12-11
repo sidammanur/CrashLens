@@ -171,7 +171,7 @@ def test_rejects_wrong_extension(clip):
 
 def test_rejects_non_video_bytes(tmp_path):
     r = upload(tmp_path, name="fake.mp4", data=b"this is not a video" * 1000)
-    assert r.status_code == 400 and "readable video" in r.json()["detail"]
+    assert r.status_code == 400 and "couldn't be opened as a video" in r.json()["detail"]
     _no_leftovers()
 
 

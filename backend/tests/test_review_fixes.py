@@ -24,7 +24,7 @@ def post(fact_id, new_value, evidence="user_word"):
 def test_noop_dispute_rejected_and_does_not_raise_confidence():
     r = post("F4", {"signal_state": "green"}, "second_video")
     assert r.status_code == 422
-    assert "does not change" in r.json()["detail"]
+    assert "same as the current value" in r.json()["detail"]
     assert client.get(f"/cases/{DEMO}/verdict").json()["disputes"] == []
 
 
