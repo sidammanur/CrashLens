@@ -1,0 +1,134 @@
+import validation from '../../credits/validation.json'
+
+type Entry = { label: string; value: string; source: string }
+const v = validation as unknown as { status: string; entries: Entry[] }
+
+const STEPS: [string, string][] = [
+  ['Detect', 'YOLO11'],
+  ['Track', 'ByteTrack'],
+  ['Calibrate', 'lane lines → homography'],
+  ['Measure', 'ego-motion + ground plane'],
+  ['Smooth', 'Kalman + RTS'],
+  ['Judge', 'rules engine'],
+]
+
+/** One-row pipeline diagram (inline SVG): from video to verdict. */
+function Pipeline() {
+  const w = 150
+  return (
+    <svg viewBox={`0 0 ${STEPS.length * w} 90`} role="img" aria-label="Pipeline: detect, track, calibrate, measure, smooth, judge"
+         className="w-full max-w-4xl text-slate-200">
+      {STEPS.map(([name, tool], i) => (
+        <g key={name} transform={`translate(${i * w},0)`}>
+          <rect x={6} y={14} width={w - 30} height={60} rx={6} fill="none" stroke="currentColor" strokeOpacity={0.5} />
+          <text x={(w - 24) / 2 + 3} y={40} textAnchor="middle" fontSize={15} fontWeight={600} fill="currentColor">{name}</text>
+          <text x={(w - 24) / 2 + 3} y={60} textAnchor="middle" fontSize={11} fill="currentColor" fillOpacity={0.7}>{tool}</text>
+          {i < STEPS.length - 1 && <path d={`M${w - 22} 44 h14 m-5 -5 l5 5 l-5 5`} fill="none" stroke="#fbbf24" strokeWidth={2} />}
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+const H = ({ children }: { children: React.ReactNode }) => <h2 className="text-lg font-semibold">{children}</h2>
+const P = ({ children }: { children: React.ReactNode }) => <p className="text-sm leading-relaxed text-slate-300">{children}</p>
+
+/** How CrashLens works: the method, with the technical names, for curious users and reviewers. */
+export function HowItWorksPage() {
+  return (
+    <main className="mx-auto max-w-4xl space-y-7 p-4 lg:p-6">
+      <header>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400">CrashLens</p>
+        <h1 className="text-2xl font-semibold">How CrashLens works</h1>
+        <P>
+          From one dashcam clip to a fault split that cites Texas law, entirely on your own computer. Every tool named here is listed
+          with its license on the <a href="?page=credits" className="text-amber-300 underline">Credits &amp; licenses</a> page.
+        </P>
+      </header>
+      <Pipeline />
+
+      <section className="space-y-2">
+        <H>1. Detection and tracking</H>
+        <P>
+          Each frame (resampled to 10 per second around the impact) goes through a YOLO11 object detector pretrained on COCO, which finds
+          cars, trucks, buses, motorcycles and traffic lights. ByteTrack links the boxes into tracks across frames; CrashLens then merges
+          fragments of the same vehicle, drops boxes that never move with the scene (the hood, overlays), and reads each traffic light&apos;s
+          colour from its pixels, voting along the light&apos;s track.
+        </P>
+      </section>
+
+      <section className="space-y-2">
+        <H>2. Lane-line calibration and the ground plane</H>
+        <P>
+          You place four corners on your own lane&apos;s two lines. CrashLens snaps each corner onto the painted line, and with the lane
+          width (and either a dash cycle or an assumed lens angle) computes a homography: the mapping from image pixels to metres on a flat
+          road. From it the camera&apos;s focal length, height and tilt are recovered, and checked against what is plausible for your
+          vehicle type. A vehicle&apos;s position is the point where the bottom of its box meets the road, pushed back to its centre by half
+          its length.
+        </P>
+      </section>
+
+      <section className="space-y-2">
+        <H>3. Motion estimation</H>
+        <P>
+          Your own car&apos;s motion comes from the road itself: road texture is followed from frame to frame in the ground-plane image
+          (feature tracking with a bird&apos;s-eye alignment fallback), and painted lane dashes give an independent speedometer. Integrating
+          those steps gives your car&apos;s path; the other vehicle&apos;s measured positions are placed in the same world frame.
+        </P>
+      </section>
+
+      <section className="space-y-2">
+        <H>4. Smoothing</H>
+        <P>
+          Each path is smoothed with a constant-velocity Kalman filter and a Rauch-Tung-Striebel (RTS) smoother, which also yields speeds
+          and a position uncertainty for every moment. Every sample is labelled measured, filled in over a short gap (≤ 0.3 s), or assumed
+          (not visible), and an assumed sample never decides a fact.
+        </P>
+      </section>
+
+      <section className="space-y-2">
+        <H>5. The rules engine</H>
+        <P>
+          From the paths CrashLens extracts facts (speed over the limit, the light on entry, a left turn and how far away the oncoming
+          vehicle was, following distance, lane changes, the centre line, whether a driver could have stopped). A declarative rule file maps
+          facts to Texas Transportation Code sections; each rule that holds adds a weighted contribution against a driver, and the split
+          follows Texas proportionate responsibility (Civ. Prac. &amp; Rem. Code § 33.001). Every fact can be disputed, and the verdict
+          recomputes immediately without overwriting what the video measured.
+        </P>
+      </section>
+
+      <section className="space-y-2">
+        <H>6. Uncertainty and abstention</H>
+        <P>
+          Each deciding fact is re-tested at one and two standard deviations of its own measurement error. If the outcome changes, the
+          split&apos;s range widens and the verdict is labelled low confidence; if no rule holds, CrashLens says there is insufficient
+          evidence instead of guessing. Outside evidence (a police report, photos, a witness) adds context but never silently overrides the
+          video.
+        </P>
+      </section>
+
+      <section aria-label="Validation" className="space-y-2">
+        <H>Validation</H>
+        <P>
+          No public dataset pairs crash video with fault outcomes, so the two halves are tested separately: measurement accuracy on real
+          driving data with ground truth, and the fault logic on synthetic crashes, also with the real-world measurement error injected.
+        </P>
+        {v.status === 'pending' || v.entries.length === 0 ? (
+          <p className="text-sm text-slate-400">The real-world results are being measured; they appear here once the runs are complete.</p>
+        ) : (
+          <table className="w-full text-left text-sm">
+            <tbody>
+              {v.entries.map((e) => (
+                <tr key={e.label} className="border-t border-slate-800 align-top">
+                  <td className="py-1.5 pr-3 text-slate-300">{e.label}</td>
+                  <td className="py-1.5 pr-3 font-mono">{e.value}</td>
+                  <td className="py-1.5 text-xs text-slate-500">{e.source}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </main>
+  )
+}

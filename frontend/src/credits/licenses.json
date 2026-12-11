@@ -1,0 +1,918 @@
+{
+ "_generated_by": "make licenses (backend/scripts/licenses.py); do not edit by hand",
+ "generated_on": "Darwin arm64, Python 3.11.18",
+ "backend": [
+  {
+   "name": "fastapi",
+   "version": "0.115.12",
+   "platform": null,
+   "license": "MIT License",
+   "url": "https://github.com/fastapi/fastapi",
+   "installed": "0.115.12",
+   "purpose": "Runs the app's local web server (the interface the browser talks to)."
+  },
+  {
+   "name": "uvicorn",
+   "version": "0.34.2",
+   "platform": null,
+   "license": "BSD-3-Clause",
+   "url": "https://www.uvicorn.org/",
+   "installed": "0.34.2",
+   "purpose": "Serves the app on this computer."
+  },
+  {
+   "name": "pydantic",
+   "version": "2.11.4",
+   "platform": null,
+   "license": "MIT",
+   "url": "https://github.com/pydantic/pydantic",
+   "installed": "2.11.4",
+   "purpose": "Checks the shape of every request and every saved file."
+  },
+  {
+   "name": "pyyaml",
+   "version": "6.0.2",
+   "platform": null,
+   "license": "MIT License",
+   "url": "https://github.com/yaml/pyyaml",
+   "installed": "6.0.2",
+   "purpose": "Reads the traffic-rule and vehicle-type files."
+  },
+  {
+   "name": "python-multipart",
+   "version": "0.0.20",
+   "platform": null,
+   "license": "Apache-2.0",
+   "url": "https://github.com/Kludex/python-multipart",
+   "installed": "0.0.20",
+   "purpose": "Receives uploaded videos and evidence files."
+  },
+  {
+   "name": "numpy",
+   "version": "2.4.6",
+   "platform": null,
+   "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+   "url": "https://numpy.org",
+   "installed": "2.4.6",
+   "purpose": "Number crunching behind every measurement."
+  },
+  {
+   "name": "opencv-python",
+   "version": "4.11.0.86",
+   "platform": null,
+   "license": "Apache Software License",
+   "url": "https://github.com/opencv/opencv-python",
+   "installed": "4.11.0.86",
+   "purpose": "Reads video frames and does the image geometry (OpenCV)."
+  },
+  {
+   "name": "librosa",
+   "version": "0.11.0",
+   "platform": null,
+   "license": "ISC License (ISCL)",
+   "url": "https://github.com/librosa/librosa",
+   "installed": "0.11.0",
+   "purpose": "Listens to the audio track to help find the moment of impact."
+  },
+  {
+   "name": "scipy",
+   "version": "1.15.2",
+   "platform": null,
+   "license": "BSD License",
+   "url": "https://scipy.org/",
+   "installed": "1.15.2",
+   "purpose": "Maths helpers: filtering and optimisation."
+  },
+  {
+   "name": "filterpy",
+   "version": "1.4.5",
+   "platform": null,
+   "license": "MIT License",
+   "url": "https://github.com/rlabbe/filterpy",
+   "installed": "1.4.5",
+   "purpose": "Smooths each vehicle's measured path (Kalman filter and RTS smoother)."
+  },
+  {
+   "name": "shapely",
+   "version": "2.1.0",
+   "platform": null,
+   "license": "BSD License",
+   "url": "https://github.com/shapely/shapely",
+   "installed": "2.1.0",
+   "purpose": "Works out when the two vehicles' outlines touch."
+  },
+  {
+   "name": "ultralytics",
+   "version": "8.3.120",
+   "platform": null,
+   "license": "GNU Affero General Public License v3 or later (AGPLv3+)",
+   "url": "https://ultralytics.com",
+   "installed": "8.3.120",
+   "purpose": "Runs the vehicle and traffic-light detector and the tracker (YOLO11 + ByteTrack)."
+  },
+  {
+   "name": "lap",
+   "version": "0.5.14",
+   "platform": null,
+   "license": "BSD-2-Clause",
+   "url": "https://github.com/gatagat/lap",
+   "installed": "0.5.14",
+   "purpose": "Matches detections to tracks from one frame to the next (used by the tracker)."
+  },
+  {
+   "name": "torch",
+   "version": "2.15.0",
+   "platform": null,
+   "license": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib",
+   "url": "https://pytorch.org",
+   "installed": "2.15.0",
+   "purpose": "Runs the detector's neural network."
+  },
+  {
+   "name": "torchvision",
+   "version": "0.29.2",
+   "platform": null,
+   "license": "BSD",
+   "url": "https://github.com/pytorch/vision",
+   "installed": "0.29.2",
+   "purpose": "Image operations the detector needs."
+  },
+  {
+   "name": "coremltools",
+   "version": "9.0",
+   "platform": "sys_platform == \"darwin\"",
+   "license": "BSD",
+   "url": "https://github.com/apple/coremltools",
+   "installed": "9.0",
+   "purpose": "Optional, macOS: runs the detector on Apple's Neural Engine (Core ML)."
+  },
+  {
+   "name": "pyobjc-framework-vision",
+   "version": "13.1",
+   "platform": "sys_platform == \"darwin\"",
+   "license": "MIT",
+   "url": "https://github.com/ronaldoussoren/pyobjc",
+   "installed": "13.1",
+   "purpose": "macOS: reads speed numbers burned into dashcam video with Apple's on-device text recognition."
+  }
+ ],
+ "frontend": [
+  {
+   "name": "@react-three/drei",
+   "range": "^10.0.7",
+   "version": "10.0.7",
+   "license": "MIT",
+   "url": "https://github.com/pmndrs/drei",
+   "purpose": "Ready-made 3D helpers: camera controls, labels, model loading."
+  },
+  {
+   "name": "@react-three/fiber",
+   "range": "^9.1.2",
+   "version": "9.1.2",
+   "license": "MIT",
+   "url": "https://github.com/pmndrs/react-three-fiber#readme",
+   "purpose": "Connects the 3D replay to the user interface."
+  },
+  {
+   "name": "react",
+   "range": "^19.1.0",
+   "version": "19.3.1",
+   "license": "MIT",
+   "url": "https://react.dev/",
+   "purpose": "Builds the user interface."
+  },
+  {
+   "name": "react-dom",
+   "range": "^19.1.0",
+   "version": "19.3.1",
+   "license": "MIT",
+   "url": "https://react.dev/",
+   "purpose": "Puts the user interface on the page."
+  },
+  {
+   "name": "three",
+   "range": "^0.170.0",
+   "version": "0.170.0",
+   "license": "MIT",
+   "url": "https://threejs.org/",
+   "purpose": "Draws the 3D replay."
+  },
+  {
+   "name": "zustand",
+   "range": "^5.0.3",
+   "version": "5.0.3",
+   "license": "MIT",
+   "url": "https://github.com/pmndrs/zustand",
+   "purpose": "Keeps the replay's time and play/pause in step across the screen."
+  }
+ ],
+ "backend_all": [
+  {
+   "name": "annotated-types",
+   "version": "0.8.0",
+   "license": "MIT"
+  },
+  {
+   "name": "anyio",
+   "version": "4.16.0",
+   "license": "MIT"
+  },
+  {
+   "name": "attrs",
+   "version": "26.1.0",
+   "license": "MIT"
+  },
+  {
+   "name": "audioread",
+   "version": "3.1.0",
+   "license": "MIT"
+  },
+  {
+   "name": "cattrs",
+   "version": "26.2.1",
+   "license": "MIT License"
+  },
+  {
+   "name": "certifi",
+   "version": "2026.11.20",
+   "license": "Mozilla Public License 2.0 (MPL 2.0)"
+  },
+  {
+   "name": "cffi",
+   "version": "2.1.1",
+   "license": "MIT-0"
+  },
+  {
+   "name": "charset-normalizer",
+   "version": "3.5.2",
+   "license": "MIT"
+  },
+  {
+   "name": "click",
+   "version": "8.5.1",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "cloudpickle",
+   "version": "3.1.3",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "contourpy",
+   "version": "1.3.3",
+   "license": "BSD License"
+  },
+  {
+   "name": "coremltools",
+   "version": "9.0",
+   "license": "BSD"
+  },
+  {
+   "name": "cycler",
+   "version": "0.12.1",
+   "license": "BSD License"
+  },
+  {
+   "name": "decorator",
+   "version": "5.3.2",
+   "license": "BSD-2-Clause"
+  },
+  {
+   "name": "fastapi",
+   "version": "0.115.12",
+   "license": "MIT License"
+  },
+  {
+   "name": "filelock",
+   "version": "4.2.12",
+   "license": "MIT"
+  },
+  {
+   "name": "filterpy",
+   "version": "1.4.5",
+   "license": "MIT License"
+  },
+  {
+   "name": "fonttools",
+   "version": "4.68.0",
+   "license": "MIT"
+  },
+  {
+   "name": "fsspec",
+   "version": "2026.9.0",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "h11",
+   "version": "0.16.0",
+   "license": "MIT License"
+  },
+  {
+   "name": "idna",
+   "version": "3.20",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "jinja2",
+   "version": "3.1.6",
+   "license": "BSD License"
+  },
+  {
+   "name": "joblib",
+   "version": "1.6.0",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "kiwisolver",
+   "version": "1.5.1",
+   "license": "BSD License"
+  },
+  {
+   "name": "lap",
+   "version": "0.5.14",
+   "license": "BSD-2-Clause"
+  },
+  {
+   "name": "lazy-loader",
+   "version": "0.6",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "librosa",
+   "version": "0.11.0",
+   "license": "ISC License (ISCL)"
+  },
+  {
+   "name": "llvmlite",
+   "version": "0.50.0",
+   "license": "BSD-2-Clause AND Apache-2.0 WITH LLVM-exception"
+  },
+  {
+   "name": "markupsafe",
+   "version": "3.0.4",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "matplotlib",
+   "version": "3.11.2",
+   "license": "Python Software Foundation License"
+  },
+  {
+   "name": "mpmath",
+   "version": "1.3.0",
+   "license": "BSD License"
+  },
+  {
+   "name": "msgpack",
+   "version": "1.2.4",
+   "license": "Apache-2.0"
+  },
+  {
+   "name": "narwhals",
+   "version": "2.29.0",
+   "license": "MIT"
+  },
+  {
+   "name": "networkx",
+   "version": "3.6.1",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "numba",
+   "version": "0.68.1",
+   "license": "BSD License"
+  },
+  {
+   "name": "numpy",
+   "version": "2.4.6",
+   "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+  },
+  {
+   "name": "opencv-python",
+   "version": "4.11.0.86",
+   "license": "Apache Software License"
+  },
+  {
+   "name": "packaging",
+   "version": "26.3",
+   "license": "Apache-2.0 OR BSD-2-Clause"
+  },
+  {
+   "name": "pandas",
+   "version": "3.1.1",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "pillow",
+   "version": "13.0.0",
+   "license": "MIT-CMU"
+  },
+  {
+   "name": "platformdirs",
+   "version": "4.14.8",
+   "license": "MIT"
+  },
+  {
+   "name": "pooch",
+   "version": "1.9.0",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "protobuf",
+   "version": "7.36.2",
+   "license": "3-Clause BSD License"
+  },
+  {
+   "name": "psutil",
+   "version": "7.2.2",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "py-cpuinfo",
+   "version": "9.0.0",
+   "license": "MIT License"
+  },
+  {
+   "name": "pyaml",
+   "version": "26.7.0",
+   "license": "Public Domain"
+  },
+  {
+   "name": "pycparser",
+   "version": "3.12",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "pydantic",
+   "version": "2.11.4",
+   "license": "MIT"
+  },
+  {
+   "name": "pydantic-core",
+   "version": "2.33.2",
+   "license": "MIT License"
+  },
+  {
+   "name": "pyobjc-core",
+   "version": "13.1",
+   "license": "MIT"
+  },
+  {
+   "name": "pyobjc-framework-cocoa",
+   "version": "13.1",
+   "license": "MIT"
+  },
+  {
+   "name": "pyobjc-framework-coreml",
+   "version": "13.1",
+   "license": "MIT"
+  },
+  {
+   "name": "pyobjc-framework-quartz",
+   "version": "13.1",
+   "license": "MIT"
+  },
+  {
+   "name": "pyobjc-framework-vision",
+   "version": "13.1",
+   "license": "MIT"
+  },
+  {
+   "name": "pyparsing",
+   "version": "3.3.3",
+   "license": "MIT"
+  },
+  {
+   "name": "python-dateutil",
+   "version": "4.0.0",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "python-multipart",
+   "version": "0.0.20",
+   "license": "Apache-2.0"
+  },
+  {
+   "name": "pyyaml",
+   "version": "6.0.2",
+   "license": "MIT License"
+  },
+  {
+   "name": "requests",
+   "version": "2.34.2",
+   "license": "Apache Software License"
+  },
+  {
+   "name": "scikit-learn",
+   "version": "1.9.1",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "scipy",
+   "version": "1.15.2",
+   "license": "BSD License"
+  },
+  {
+   "name": "seaborn",
+   "version": "0.13.2",
+   "license": "BSD License"
+  },
+  {
+   "name": "setuptools",
+   "version": "84.2.1",
+   "license": "MIT"
+  },
+  {
+   "name": "shapely",
+   "version": "2.1.0",
+   "license": "BSD License"
+  },
+  {
+   "name": "soundfile",
+   "version": "0.14.0",
+   "license": "BSD License"
+  },
+  {
+   "name": "soxr",
+   "version": "1.1.0",
+   "license": "LGPL-2.1-or-later"
+  },
+  {
+   "name": "starlette",
+   "version": "0.46.2",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "sympy",
+   "version": "1.14.0",
+   "license": "BSD License"
+  },
+  {
+   "name": "threadpoolctl",
+   "version": "3.8.0",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "torch",
+   "version": "2.15.0",
+   "license": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib"
+  },
+  {
+   "name": "torchvision",
+   "version": "0.29.2",
+   "license": "BSD"
+  },
+  {
+   "name": "tqdm",
+   "version": "4.70.1",
+   "license": "MPL-2.0 AND MIT"
+  },
+  {
+   "name": "typing-extensions",
+   "version": "4.16.0",
+   "license": "PSF-2.0"
+  },
+  {
+   "name": "typing-inspection",
+   "version": "0.4.5",
+   "license": "MIT"
+  },
+  {
+   "name": "tzdata",
+   "version": "2026.6",
+   "license": "Apache-2.0"
+  },
+  {
+   "name": "ultralytics",
+   "version": "8.3.120",
+   "license": "GNU Affero General Public License v3 or later (AGPLv3+)"
+  },
+  {
+   "name": "ultralytics-thop",
+   "version": "2.2.5",
+   "license": "GNU Affero General Public License v3 or later (AGPLv3+)"
+  },
+  {
+   "name": "urllib3",
+   "version": "2.8.0",
+   "license": "MIT"
+  },
+  {
+   "name": "uvicorn",
+   "version": "0.34.2",
+   "license": "BSD-3-Clause"
+  }
+ ],
+ "frontend_all": [
+  {
+   "name": "@babel/runtime",
+   "version": "7.29.15",
+   "license": "MIT"
+  },
+  {
+   "name": "@mediapipe/tasks-vision",
+   "version": "0.10.17",
+   "license": "Apache-2.0"
+  },
+  {
+   "name": "@monogrid/gainmap-js",
+   "version": "3.7.3",
+   "license": "MIT"
+  },
+  {
+   "name": "@react-three/drei",
+   "version": "10.0.7",
+   "license": "MIT"
+  },
+  {
+   "name": "@react-three/fiber",
+   "version": "9.1.2",
+   "license": "MIT"
+  },
+  {
+   "name": "@tweenjs/tween.js",
+   "version": "23.1.3",
+   "license": "MIT"
+  },
+  {
+   "name": "@types/draco3d",
+   "version": "1.4.10",
+   "license": "MIT"
+  },
+  {
+   "name": "@types/offscreencanvas",
+   "version": "2019.7.3",
+   "license": "MIT"
+  },
+  {
+   "name": "@types/react-reconciler",
+   "version": "0.28.9",
+   "license": "MIT"
+  },
+  {
+   "name": "@types/stats.js",
+   "version": "0.17.4",
+   "license": "MIT"
+  },
+  {
+   "name": "@types/three",
+   "version": "0.170.0",
+   "license": "MIT"
+  },
+  {
+   "name": "@types/webxr",
+   "version": "0.5.24",
+   "license": "MIT"
+  },
+  {
+   "name": "@use-gesture/core",
+   "version": "10.3.1",
+   "license": "MIT"
+  },
+  {
+   "name": "@use-gesture/react",
+   "version": "10.3.1",
+   "license": "MIT"
+  },
+  {
+   "name": "@webgpu/types",
+   "version": "0.1.74",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "base64-js",
+   "version": "1.5.1",
+   "license": "MIT"
+  },
+  {
+   "name": "bidi-js",
+   "version": "1.1.0",
+   "license": "MIT"
+  },
+  {
+   "name": "buffer",
+   "version": "6.0.3",
+   "license": "MIT"
+  },
+  {
+   "name": "camera-controls",
+   "version": "2.10.1",
+   "license": "MIT"
+  },
+  {
+   "name": "cross-env",
+   "version": "7.0.3",
+   "license": "MIT"
+  },
+  {
+   "name": "cross-spawn",
+   "version": "7.0.6",
+   "license": "MIT"
+  },
+  {
+   "name": "detect-gpu",
+   "version": "5.0.70",
+   "license": "MIT"
+  },
+  {
+   "name": "draco3d",
+   "version": "1.5.9",
+   "license": "Apache-2.0"
+  },
+  {
+   "name": "fflate",
+   "version": "0.8.3",
+   "license": "MIT"
+  },
+  {
+   "name": "glsl-noise",
+   "version": "0.0.0",
+   "license": "MIT"
+  },
+  {
+   "name": "hls.js",
+   "version": "1.7.4",
+   "license": "Apache-2.0"
+  },
+  {
+   "name": "ieee754",
+   "version": "1.2.1",
+   "license": "BSD-3-Clause"
+  },
+  {
+   "name": "immediate",
+   "version": "3.0.6",
+   "license": "MIT"
+  },
+  {
+   "name": "is-promise",
+   "version": "2.2.2",
+   "license": "MIT"
+  },
+  {
+   "name": "isexe",
+   "version": "2.0.0",
+   "license": "ISC"
+  },
+  {
+   "name": "its-fine",
+   "version": "2.1.1",
+   "license": "MIT"
+  },
+  {
+   "name": "lie",
+   "version": "3.3.0",
+   "license": "MIT"
+  },
+  {
+   "name": "maath",
+   "version": "0.10.8",
+   "license": "MIT"
+  },
+  {
+   "name": "meshline",
+   "version": "3.3.1",
+   "license": "MIT"
+  },
+  {
+   "name": "meshoptimizer",
+   "version": "0.18.1",
+   "license": "MIT"
+  },
+  {
+   "name": "path-key",
+   "version": "3.1.1",
+   "license": "MIT"
+  },
+  {
+   "name": "potpack",
+   "version": "1.0.2",
+   "license": "ISC"
+  },
+  {
+   "name": "promise-worker-transferable",
+   "version": "1.0.4",
+   "license": "Apache-2.0"
+  },
+  {
+   "name": "react",
+   "version": "19.3.1",
+   "license": "MIT"
+  },
+  {
+   "name": "react-dom",
+   "version": "19.3.1",
+   "license": "MIT"
+  },
+  {
+   "name": "react-reconciler",
+   "version": "0.31.0",
+   "license": "MIT"
+  },
+  {
+   "name": "react-use-measure",
+   "version": "2.1.7",
+   "license": "MIT"
+  },
+  {
+   "name": "require-from-string",
+   "version": "2.0.2",
+   "license": "MIT"
+  },
+  {
+   "name": "scheduler",
+   "version": "0.28.0",
+   "license": "MIT"
+  },
+  {
+   "name": "shebang-command",
+   "version": "2.0.0",
+   "license": "MIT"
+  },
+  {
+   "name": "shebang-regex",
+   "version": "3.0.0",
+   "license": "MIT"
+  },
+  {
+   "name": "stats-gl",
+   "version": "2.4.2",
+   "license": "MIT"
+  },
+  {
+   "name": "stats.js",
+   "version": "0.17.0",
+   "license": "MIT"
+  },
+  {
+   "name": "suspend-react",
+   "version": "0.1.3",
+   "license": "MIT"
+  },
+  {
+   "name": "three",
+   "version": "0.170.0",
+   "license": "MIT"
+  },
+  {
+   "name": "three-mesh-bvh",
+   "version": "0.8.3",
+   "license": "MIT"
+  },
+  {
+   "name": "three-stdlib",
+   "version": "2.36.1",
+   "license": "MIT"
+  },
+  {
+   "name": "troika-three-text",
+   "version": "0.52.5",
+   "license": "MIT"
+  },
+  {
+   "name": "troika-three-utils",
+   "version": "0.52.5",
+   "license": "MIT"
+  },
+  {
+   "name": "troika-worker-utils",
+   "version": "0.52.0",
+   "license": "MIT"
+  },
+  {
+   "name": "tunnel-rat",
+   "version": "0.1.2",
+   "license": "MIT"
+  },
+  {
+   "name": "use-sync-external-store",
+   "version": "1.7.0",
+   "license": "MIT"
+  },
+  {
+   "name": "utility-types",
+   "version": "3.11.0",
+   "license": "MIT"
+  },
+  {
+   "name": "webgl-constants",
+   "version": "1.1.1",
+   "license": "MIT License (from its licence file)"
+  },
+  {
+   "name": "webgl-sdf-generator",
+   "version": "1.1.1",
+   "license": "MIT"
+  },
+  {
+   "name": "which",
+   "version": "2.0.2",
+   "license": "ISC"
+  },
+  {
+   "name": "zustand",
+   "version": "5.0.3",
+   "license": "MIT"
+  }
+ ]
+}

@@ -4,6 +4,7 @@
 #   make dev     run the app for real uploads
 #   make test    backend + frontend tests
 #   make lint    ruff (backend, blender) + eslint (frontend)
+#   make licenses   regenerate the Credits & licenses data from the dependency manifests (CI: licenses-check)
 #   make eval    end-to-end accuracy against the rendered ground-truth samples (results/ with the git SHA)
 #   make eval-real   real-world measurement accuracy on labelled driving data (eval-kitti; eval-av2 once downloaded)
 #   make eval-fault-noise PAIRS=...   verdicts on the rendered samples with that measured error injected
@@ -13,7 +14,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
+.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise licenses licenses-check eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -32,6 +33,12 @@ dev:
 test:
 	cd backend && .venv/bin/python -m pytest -q
 	cd frontend && npx vitest run
+
+licenses:
+	$(BIN)/python backend/scripts/licenses.py
+
+licenses-check:
+	$(BIN)/python backend/scripts/licenses.py --check
 
 lint:
 	$(BIN)/ruff check --config backend/pyproject.toml backend blender

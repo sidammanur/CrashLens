@@ -8,9 +8,13 @@ import { ProcessingScreen } from './components/ProcessingScreen'
 import { ResultsScreen } from './components/ResultsScreen'
 import { TopBar } from './components/TopBar'
 import { UploadScreen } from './components/UploadScreen'
+import { SiteFooter } from './components/SiteFooter'
+import { CreditsPage } from './components/pages/CreditsPage'
+import { HowItWorksPage } from './components/pages/HowItWorksPage'
 import { caseIdFromUrl, initialCase, pushCase, pushHome } from './lib/route'
 import { useStatus } from './lib/useStatus'
 import type { Status } from './types'
+import { plainError } from './lib/plain'
 
 type Retry = 'calibrate' | 'impact' | 'reingest'
 
@@ -44,7 +48,7 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   const confirmed = (s: Status) => { setAdjusting(false); setRecalibrating(false); apply(s) }
   const reingest = () => {
     setRetryError(null)
-    api.reingest(caseId).then(apply).catch((e: unknown) => setRetryError(e instanceof Error ? e.message : String(e)))
+    api.reingest(caseId).then(apply).catch((e: unknown) => setRetryError(plainError(e)))
   }
 
   // Cases without a pipeline status are bundled results-only cases (it has its own header).
@@ -55,7 +59,7 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   const stage = status?.stage
   const calibrationStage = stage === 'awaiting_calibration' || ((stage === 'done' || failed) && recalibrating)
   let body
-  if (error) body = <p role="alert" className="text-red-300">Lost contact with the API: {error}</p>
+  if (error) body = <p role="alert" className="text-red-300">Lost contact with CrashLens on this computer: {plainError(error)} Check that it is still running, then reload the page.</p>
   else if (adjusting && (stage === 'awaiting_calibration' || stage === 'done' || failed))
     body = <ConfirmImpactScreen caseId={caseId} onConfirmed={confirmed} />
   else if (failed && !recalibrating)
@@ -82,14 +86,18 @@ export default function App() {
   const [caseId, setCaseId] = useState(() => initialCase(window.location.search))
   const [pendingFile, setPendingFile] = useState<File | null>(null)
   const [dropping, setDropping] = useState(false)
+  const [page, setPage] = useState(() => new URLSearchParams(window.location.search).get('page'))
   useEffect(() => {
-    const onPop = () => setCaseId(caseIdFromUrl(window.location.search))
+    const onPop = () => {
+      setCaseId(caseIdFromUrl(window.location.search))
+      setPage(new URLSearchParams(window.location.search).get('page'))
+    }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
   const open = useCallback((id: string) => { pushCase(id); setPendingFile(null); setCaseId(id) }, [])
-  const home = useCallback(() => { pushHome(); setCaseId(null) }, [])
-  const startUpload = useCallback((f: File) => { setPendingFile(f); pushHome(); setCaseId(null) }, [])
+  const home = useCallback(() => { pushHome(); setPage(null); setCaseId(null) }, [])
+  const startUpload = useCallback((f: File) => { setPendingFile(f); pushHome(); setPage(null); setCaseId(null) }, [])
 
   // On a case page, dropping a video anywhere starts a new upload with that file.
   useEffect(() => {
@@ -111,6 +119,14 @@ export default function App() {
     }
   }, [caseId, startUpload])
 
+  if (page === 'credits' || page === 'how-it-works')
+    return (
+      <>
+        <TopBar onHome={home} onPick={startUpload} />
+        {page === 'credits' ? <CreditsPage /> : <HowItWorksPage />}
+        <SiteFooter />
+      </>
+    )
   if (caseId)
     return (
       <>
@@ -121,12 +137,14 @@ export default function App() {
             Drop the video to start a new case
           </div>
         )}
+        <SiteFooter />
       </>
     )
   return (
     <main className="mx-auto max-w-[1200px] space-y-6 p-4 lg:p-6">
       <PipelineHeader />
       <UploadScreen key={pendingFile ? `${pendingFile.name}-${pendingFile.size}` : 'empty'} initialFile={pendingFile} onUploaded={open} onOpen={open} />
+      <SiteFooter />
     </main>
   )
 }
