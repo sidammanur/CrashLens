@@ -92,14 +92,15 @@ def camera_for(cal: Calibration, width: int, height: int, gray: np.ndarray | Non
 
 
 # ------------------------------------------------------------------ running the pipeline
-def prepare_case(frames: list[np.ndarray], fps: float, kind: str, case_dir: Path) -> dict:
-    """Degrade, encode as H.264, and extract 10-fps analysis frames with the app's own extractor."""
+def prepare_case(frames, fps: float, kind: str, case_dir: Path) -> dict:
+    """Degrade, encode as H.264, and extract 10-fps analysis frames with the app's own extractor. `frames` may be any
+    iterable for the clean variant (streamed); degradations need a list."""
     case_dir.mkdir(parents=True, exist_ok=True)
-    out, out_fps = degrade.apply(frames, fps, kind)
+    out, out_fps = (frames, fps) if kind == "clean" else degrade.apply(list(frames), fps, kind)
     src = case_dir / "original.mp4"
     enc = degrade.write_video(out, out_fps, src, crf=degrade.CRF_HEAVY if kind == "h264_heavy" else degrade.CRF_CLEAN)
     pr = video.probe(src)
-    duration = len(out) / out_fps
+    duration = enc["frames"] / out_fps
     n = max(1, int(math.floor(round(duration * video.OUT_FPS, 6))))
     times = [round(k / video.OUT_FPS, 4) for k in range(n)]
     video.extract(src, pr.fps, pr.frame_count, times, case_dir / "frames")

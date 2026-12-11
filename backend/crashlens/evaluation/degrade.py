@@ -90,9 +90,12 @@ def ffmpeg_exe() -> str:
     return imageio_ffmpeg.get_ffmpeg_exe()
 
 
-def write_video(frames: list[np.ndarray], fps: float, out: Path, crf: int = CRF_CLEAN) -> dict:
-    """H.264 (yuv420p) via ffmpeg. Returns {"kbps": measured bitrate of the written file, "crf": crf}."""
-    h, w = frames[0].shape[:2]
+def write_video(frames, fps: float, out: Path, crf: int = CRF_CLEAN) -> dict:
+    """H.264 (yuv420p) via ffmpeg from a list or any iterable of frames (streamed: a long or large-frame log never
+    sits in memory). Returns {"kbps": measured bitrate of the written file, "crf": crf, "frames": count}."""
+    it = iter(frames)
+    first = next(it)
+    h, w = first.shape[:2]
     w2, h2 = w - w % 2, h - h % 2  # yuv420p needs even sizes
     cmd = [
         ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w2}x{h2}",
@@ -101,10 +104,17 @@ def write_video(frames: list[np.ndarray], fps: float, out: Path, crf: int = CRF_
     ]  # fmt: skip
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     assert proc.stdin is not None
-    for f in frames:
+    count = 0
+    for f in _chain(first, it):
         proc.stdin.write(np.ascontiguousarray(f[:h2, :w2]).tobytes())
+        count += 1
     proc.stdin.close()
     if proc.wait() != 0:
         raise RuntimeError(f"ffmpeg failed writing {out}")
-    seconds = len(frames) / fps
-    return {"kbps": round(out.stat().st_size * 8 / 1000 / seconds, 1), "crf": crf}
+    seconds = count / fps
+    return {"kbps": round(out.stat().st_size * 8 / 1000 / seconds, 1), "crf": crf, "frames": count}
+
+
+def _chain(first, rest):
+    yield first
+    yield from rest
