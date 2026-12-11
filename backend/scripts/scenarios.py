@@ -96,7 +96,9 @@ def integrate(actor: Actor, times: list[float]) -> list[float]:
 
 def footprint(x: float, y: float, h: float, size: tuple[float, float]):
     length, width = size
-    return translate(rotate(box(-length / 2, -width / 2, length / 2, width / 2), h, use_radians=True, origin=(0, 0)), x, y)
+    return translate(
+        rotate(box(-length / 2, -width / 2, length / 2, width / 2), h, use_radians=True, origin=(0, 0)), x, y
+    )
 
 
 @dataclass
@@ -181,7 +183,7 @@ def simulate(sc: Scenario) -> dict:
     for aid, spin, decel in (("A", -0.2, 7.5), ("B", 0.8, 5.5)):
         x0, y0, h0 = tracks[aid][k_imp]["x"], tracks[aid][k_imp]["y"], tracks[aid][k_imp]["heading"]
         stop_t = v0 / decel
-        for p in tracks[aid][k_imp + 1:]:
+        for p in tracks[aid][k_imp + 1 :]:
             tt = min(p["t"] - sc.t_impact, stop_t)
             d = v0 * tt - 0.5 * decel * tt * tt
             p["x"], p["y"] = x0 + ux * d, y0 + uy * d
@@ -199,15 +201,30 @@ def simulate(sc: Scenario) -> dict:
         "fps": FPS,
         "duration_s": sc.duration,
         "clip_offset_s": 0.0,
-        "road": {"template": sc.template, "lanes_per_dir": sc.lanes_per_dir, "lane_width_m": LANE_W, "stop_line_offset_m": 7.5},
+        "road": {
+            "template": sc.template,
+            "lanes_per_dir": sc.lanes_per_dir,
+            "lane_width_m": LANE_W,
+            "stop_line_offset_m": 7.5,
+        },
         "signals": sc.signals,
         "vehicles": [
             {"id": act.id, "type": act.type, "size": list(act.size), "color": act.color, "track": tracks[act.id]}
             for act in (sc.a, sc.b)
         ],
-        "impact": {"t": sc.t_impact, "pos": [round(nose[0], 3), round(nose[1], 3)], "type": sc.impact_type,
-                   "closing_speed": round(closing, 3), "contact": sc.contact},
-        "meta": {"title": sc.title, "location_type": sc.location_type, "posted_limit_mph": sc.limit_mph, "expect": sc.expect},
+        "impact": {
+            "t": sc.t_impact,
+            "pos": [round(nose[0], 3), round(nose[1], 3)],
+            "type": sc.impact_type,
+            "closing_speed": round(closing, 3),
+            "contact": sc.contact,
+        },
+        "meta": {
+            "title": sc.title,
+            "location_type": sc.location_type,
+            "posted_limit_mph": sc.limit_mph,
+            "expect": sc.expect,
+        },
     }
 
 
@@ -223,6 +240,7 @@ def _ramp(t0: float, t1: float, v0: float, v1: float) -> Callable[[float], float
         if t >= t1:
             return v1
         return v0 + (v1 - v0) * (t - t0) / (t1 - t0)
+
     return f
 
 
@@ -235,11 +253,23 @@ def left_turn() -> Scenario:
     b = Actor("B", "pickup", "#b91c1c", b_path, _ramp(2.0, 4.2, 11.0, 6.0))
     green = [{"t": 0.0, "s": "green"}]
     return Scenario(
-        "left-turn", "Left turn across oncoming traffic, both on green", "intersection_signal_4way", "intersection_signal",
-        1, 8.0, 5.0, a, b, 35, [
+        "left-turn",
+        "Left turn across oncoming traffic, both on green",
+        "intersection_signal_4way",
+        "intersection_signal",
+        1,
+        8.0,
+        5.0,
+        a,
+        b,
+        35,
+        [
             {"id": "SA", "pos": [LANE_W + 1.2, 12.0], "faces": "A", "states": green},
             {"id": "SB", "pos": [-LANE_W - 1.2, -12.0], "faces": "B", "states": green},
-        ], "angle", {"A": "front", "B": "right_side"}, "B (failed to yield turning left, § 545.152)",
+        ],
+        "angle",
+        {"A": "front", "B": "right_side"},
+        "B (failed to yield turning left, § 545.152)",
     )
 
 
@@ -248,11 +278,23 @@ def red_light() -> Scenario:
     a = Actor("A", "car", "#3b82f6", Path2(LANE_W / 2, 0.0, math.pi / 2).line(400), _const(15.6))
     b = Actor("B", "suv", "#e5e7eb", Path2(-83.0, -LANE_W / 2, 0.0).line(400), _const(17.0))
     return Scenario(
-        "red-light", "Cross traffic runs a red light", "intersection_signal_4way", "intersection_signal",
-        1, 8.0, 5.0, a, b, 35, [
+        "red-light",
+        "Cross traffic runs a red light",
+        "intersection_signal_4way",
+        "intersection_signal",
+        1,
+        8.0,
+        5.0,
+        a,
+        b,
+        35,
+        [
             {"id": "SA", "pos": [LANE_W + 1.2, 12.0], "faces": "A", "states": [{"t": 0.0, "s": "green"}]},
             {"id": "SB", "pos": [12.0, -LANE_W - 1.2], "faces": "B", "states": [{"t": 0.0, "s": "red"}]},
-        ], "angle", {"A": "front", "B": "left_side"}, "B (ran a red light, § 544.007)",
+        ],
+        "angle",
+        {"A": "front", "B": "left_side"},
+        "B (ran a red light, § 544.007)",
     )
 
 
@@ -262,8 +304,20 @@ def rear_end() -> Scenario:
     a = Actor("A", "car", "#3b82f6", Path2(lane, 0.0, math.pi / 2).line(500), _ramp(3.6, 5.6, 20.0, 9.0))
     b = Actor("B", "suv", "#334155", Path2(lane, 60.0, math.pi / 2).line(500), _ramp(2.6, 4.4, 20.0, 3.0))
     return Scenario(
-        "rear-end", "Following too closely on a multi-lane road", "straight_multilane", "multilane_road",
-        2, 8.0, 5.0, a, b, 45, [], "rear_end", {"A": "front", "B": "rear"}, "A (followed too closely, § 545.062)",
+        "rear-end",
+        "Following too closely on a multi-lane road",
+        "straight_multilane",
+        "multilane_road",
+        2,
+        8.0,
+        5.0,
+        a,
+        b,
+        45,
+        [],
+        "rear_end",
+        {"A": "front", "B": "rear"},
+        "A (followed too closely, § 545.062)",
     )
 
 
@@ -277,7 +331,9 @@ def main(out_dir: Path) -> None:
         truth = simulate(make())
         (d / "truth.json").write_text(json.dumps(truth, indent=1))
         a = truth["vehicles"][0]
-        print(f"{name}: A starts y={a['track'][0]['y']:.1f}, impact t={truth['impact']['t']} at {truth['impact']['pos']}")
+        print(
+            f"{name}: A starts y={a['track'][0]['y']:.1f}, impact t={truth['impact']['t']} at {truth['impact']['pos']}"
+        )
 
 
 if __name__ == "__main__":

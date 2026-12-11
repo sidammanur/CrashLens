@@ -28,11 +28,23 @@ CONF_USER = 0.3
 MAY_HAVE_FACTOR = 0.5  # assumption: "may have contributed" is half as strong as "contributing"
 
 # Damage zone on the car diagram -> the sides of the footprint it touches (the video's contact is one side).
-ZONE_SIDES = {"front_left": {"front", "left_side"}, "front": {"front"}, "front_right": {"front", "right_side"},
-              "right_side": {"right_side"}, "rear_right": {"rear", "right_side"}, "rear": {"rear"},
-              "rear_left": {"rear", "left_side"}, "left_side": {"left_side"}}
-WITNESS_RULE = {"ran_red_light": "red_light", "ran_stop_sign": "stop_sign", "speeding": "unsafe_speed",
-                "crossed_centre_line": "left_of_center", "followed_too_closely": "follow_too_close"}
+ZONE_SIDES = {
+    "front_left": {"front", "left_side"},
+    "front": {"front"},
+    "front_right": {"front", "right_side"},
+    "right_side": {"right_side"},
+    "rear_right": {"rear", "right_side"},
+    "rear": {"rear"},
+    "rear_left": {"rear", "left_side"},
+    "left_side": {"left_side"},
+}
+WITNESS_RULE = {
+    "ran_red_light": "red_light",
+    "ran_stop_sign": "stop_sign",
+    "speeding": "unsafe_speed",
+    "crossed_centre_line": "left_of_center",
+    "followed_too_closely": "follow_too_close",
+}
 STATUTE_RE = re.compile(r"\b(54[45]\.\d{3})\b")
 
 
@@ -49,9 +61,21 @@ def _label(source: str) -> str:
 
 
 def _fact(item: dict, n: int, actor: Actor, ftype: str, value: dict, conf: float, source: str, t: float = 0.0) -> Fact:
-    return Fact(id=f"{item['id']}.{n}", actor=actor, type=ftype, t=t, value=value, confidence=conf, source=source,
-                evidence={"evidence_id": item["id"], "sha256": item.get("sha256"), "label": _label(source),
-                          "method": f"{_label(source)} (evidence {item['id']})"})
+    return Fact(
+        id=f"{item['id']}.{n}",
+        actor=actor,
+        type=ftype,
+        t=t,
+        value=value,
+        confidence=conf,
+        source=source,
+        evidence={
+            "evidence_id": item["id"],
+            "sha256": item.get("sha256"),
+            "label": _label(source),
+            "method": f"{_label(source)} (evidence {item['id']})",
+        },
+    )
 
 
 def _find(facts: list[Fact], ftype: str, actor: Actor) -> Fact | None:
@@ -90,23 +114,45 @@ def build(items: list[dict], video: list[Fact], rules: list[Rule], meta: CaseMet
                 v = u.get("vehicle")
                 if not v:
                     continue
-                for codes, conf, kind in ((u.get("contributing") or [], CONF_OFFICER, "officer_factor"),
-                                          (u.get("may_have_contributed") or [], CONF_OFFICER * MAY_HAVE_FACTOR,
-                                           "officer_may_have")):
+                for codes, conf, kind in (
+                    (u.get("contributing") or [], CONF_OFFICER, "officer_factor"),
+                    (u.get("may_have_contributed") or [], CONF_OFFICER * MAY_HAVE_FACTOR, "officer_may_have"),
+                ):
                     for code in codes:
                         rule = cr3.FACTOR_RULE.get(code)
                         if rule:
-                            add(v, "finding", {"rule_id": rule, "code": code, "kind": kind, "unit": u["unit"],
-                                               "detail": f"officer's {'contributing' if kind == 'officer_factor' else 'may have contributed'} "
-                                                         f"factor {code} for unit {u['unit']}: {cr3.FACTORS[code]}"},
-                                conf, "police_report")
+                            add(
+                                v,
+                                "finding",
+                                {
+                                    "rule_id": rule,
+                                    "code": code,
+                                    "kind": kind,
+                                    "unit": u["unit"],
+                                    "detail": f"officer's {'contributing' if kind == 'officer_factor' else 'may have contributed'} "
+                                    f"factor {code} for unit {u['unit']}: {cr3.FACTORS[code]}",
+                                },
+                                conf,
+                                "police_report",
+                            )
             for c in ann.get("charges") or []:
                 v = unit_vehicle.get(c["unit"])
                 for statute in dict.fromkeys(STATUTE_RE.findall(c["charge"])):
                     rule = cr3.STATUTE_RULE.get(statute)
                     if v and rule:
-                        add(v, "finding", {"rule_id": rule, "statute": statute, "kind": "citation", "unit": c["unit"],
-                                           "detail": f"unit {c['unit']} cited: {c['charge']}"}, CONF_CITATION, "police_report")
+                        add(
+                            v,
+                            "finding",
+                            {
+                                "rule_id": rule,
+                                "statute": statute,
+                                "kind": "citation",
+                                "unit": c["unit"],
+                                "detail": f"unit {c['unit']} cited: {c['charge']}",
+                            },
+                            CONF_CITATION,
+                            "police_report",
+                        )
             surf = ann.get("surface")
             if surf in cr3.SURFACE_FRICTION:
                 _road(out, item, cr3.SURFACE_FRICTION[surf], "police_report", meta, add, label=cr3.SURFACE[surf])
@@ -114,19 +160,38 @@ def build(items: list[dict], video: list[Fact], rules: list[Rule], meta: CaseMet
             for o in ann.get("observations") or []:
                 rule = WITNESS_RULE.get(o["action"])
                 if rule:
-                    add(o["vehicle"], "finding", {"rule_id": rule, "kind": "witness", "detail": f"witness: {o['vehicle']} "
-                        f"{o['action'].replace('_', ' ')}" + (f" ({o['detail']})" if o.get("detail") else "")},
-                        CONF_WITNESS, "witness")
+                    add(
+                        o["vehicle"],
+                        "finding",
+                        {
+                            "rule_id": rule,
+                            "kind": "witness",
+                            "detail": f"witness: {o['vehicle']} "
+                            f"{o['action'].replace('_', ' ')}" + (f" ({o['detail']})" if o.get("detail") else ""),
+                        },
+                        CONF_WITNESS,
+                        "witness",
+                    )
                 elif o["action"] in ("had_red", "had_green"):
                     _signal(out, item, o["vehicle"], "red" if o["action"] == "had_red" else "green", video, add)
                 elif o["action"] == "turned_left":
                     vf = _find(video, "turning_left", o["vehicle"])
-                    rec = {"fact_type": "turning_left", "driver": o["vehicle"], "evidence_id": item["id"], "source": "witness"}
+                    rec = {
+                        "fact_type": "turning_left",
+                        "driver": o["vehicle"],
+                        "evidence_id": item["id"],
+                        "source": "witness",
+                    }
                     if vf is not None:
                         out.corroborations.append(rec)
                     elif any(f.actor == o["vehicle"] for f in video):
-                        out.conflicts.append({**rec, "evidence_value": f"witness: {o['vehicle']} turned left",
-                                              "video_value": f"no left turn measured for {o['vehicle']}"})
+                        out.conflicts.append(
+                            {
+                                **rec,
+                                "evidence_value": f"witness: {o['vehicle']} turned left",
+                                "video_value": f"no left turn measured for {o['vehicle']}",
+                            }
+                        )
     _classify_findings(out, video, rules)
     return out
 
@@ -157,9 +222,14 @@ def _sign(out: EvidenceFacts, item: dict, tag: dict, video: list[Fact], tr, add)
         if abs(float(measured.value["limit_mph"]) - limit) < 0.5:
             out.corroborations.append(rec)
         else:
-            out.conflicts.append({**rec, "evidence_value": f"posted limit {limit:.0f} mph",
-                                  "video_value": f"limit {measured.value['limit_mph']:.0f} mph ({measured.value.get('limit_source')})",
-                                  "video_fact": measured.id})
+            out.conflicts.append(
+                {
+                    **rec,
+                    "evidence_value": f"posted limit {limit:.0f} mph",
+                    "video_value": f"limit {measured.value['limit_mph']:.0f} mph ({measured.value.get('limit_source')})",
+                    "video_fact": measured.id,
+                }
+            )
         return
     if tr is None:
         add(v, "posted_limit", {"limit_mph": limit}, CONF_PHOTO, "photo")
@@ -168,11 +238,23 @@ def _sign(out: EvidenceFacts, item: dict, tag: dict, video: list[Fact], tr, add)
     if mph is None:
         add(v, "posted_limit", {"limit_mph": limit}, CONF_PHOTO, "photo")
         return
-    add(v, "speed_over_limit", {"speed_mph": round(mph, 1), "limit_mph": limit, "over_mph": round(mph - limit, 1),
-                                "limit_source": f"posted limit sign in photo {item['id']}"}, CONF_PHOTO, "photo")
+    add(
+        v,
+        "speed_over_limit",
+        {
+            "speed_mph": round(mph, 1),
+            "limit_mph": limit,
+            "over_mph": round(mph - limit, 1),
+            "limit_source": f"posted limit sign in photo {item['id']}",
+        },
+        CONF_PHOTO,
+        "photo",
+    )
 
 
-def _road(out: EvidenceFacts, item: dict, condition: str, source: str, meta: CaseMeta, add, label: str | None = None) -> None:
+def _road(
+    out: EvidenceFacts, item: dict, condition: str, source: str, meta: CaseMeta, add, label: str | None = None
+) -> None:
     conf = CONF_PHOTO if source == "photo" else CONF_OFFICER
     add("A", "road_condition", {"condition": condition, **({"as_reported": label} if label else {})}, conf, source)
     if condition not in ("wet", "dry"):
@@ -184,7 +266,9 @@ def _road(out: EvidenceFacts, item: dict, condition: str, source: str, meta: Cas
     elif meta.surface == condition:
         out.corroborations.append(rec)
     else:
-        out.conflicts.append({**rec, "evidence_value": condition, "video_value": f"{meta.surface} (entered by the user)"})
+        out.conflicts.append(
+            {**rec, "evidence_value": condition, "video_value": f"{meta.surface} (entered by the user)"}
+        )
 
 
 def _signal(out: EvidenceFacts, item: dict, v: Actor, state: str, video: list[Fact], add) -> None:
@@ -195,8 +279,14 @@ def _signal(out: EvidenceFacts, item: dict, v: Actor, state: str, video: list[Fa
     elif measured.value.get("signal_state") == state:
         out.corroborations.append(rec)
     else:
-        out.conflicts.append({**rec, "evidence_value": state, "video_value": measured.value.get("signal_state"),
-                              "video_fact": measured.id})
+        out.conflicts.append(
+            {
+                **rec,
+                "evidence_value": state,
+                "video_value": measured.value.get("signal_state"),
+                "video_fact": measured.id,
+            }
+        )
 
 
 def _classify_findings(out: EvidenceFacts, video: list[Fact], rules: list[Rule]) -> None:
@@ -209,8 +299,14 @@ def _classify_findings(out: EvidenceFacts, video: list[Fact], rules: list[Rule])
             continue
         rule, d = by_id[f.value["rule_id"]], f.actor
         verdict = engine.judge(rule.when, facts, d)
-        rec = {"fact_type": "finding", "rule_id": rule.id, "driver": d, "evidence_id": f.evidence["evidence_id"],
-               "source": f.source, "fact_id": f.id}
+        rec = {
+            "fact_type": "finding",
+            "rule_id": rule.id,
+            "driver": d,
+            "evidence_id": f.evidence["evidence_id"],
+            "source": f.source,
+            "fact_id": f.id,
+        }
         if verdict == "pass":
             out.corroborations.append(rec)
         elif verdict == "false":
@@ -218,8 +314,16 @@ def _classify_findings(out: EvidenceFacts, video: list[Fact], rules: list[Rule])
             other = engine.other_of(d)
             hint = ""
             if engine.judge(rule.when, facts, other) == "pass":
-                hint = (f"The video shows this for {other}, not {d}: check which unit (or vehicle) the "
-                        f"{'report' if f.source == 'police_report' else 'statement'} means.")
-            out.conflicts.append({**rec, "evidence_value": f.value["detail"],
-                                  "video_value": "; ".join(r for r in reasons if r.startswith(("false:", "missing:"))) or "the video's facts",
-                                  "hint": hint})
+                hint = (
+                    f"The video shows this for {other}, not {d}: check which unit (or vehicle) the "
+                    f"{'report' if f.source == 'police_report' else 'statement'} means."
+                )
+            out.conflicts.append(
+                {
+                    **rec,
+                    "evidence_value": f.value["detail"],
+                    "video_value": "; ".join(r for r in reasons if r.startswith(("false:", "missing:")))
+                    or "the video's facts",
+                    "hint": hint,
+                }
+            )

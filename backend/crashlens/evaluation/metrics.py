@@ -21,9 +21,12 @@ def speed_errors(est_ms: Sequence[float], true_ms: Sequence[float]) -> dict:
     err = np.abs(est - tru)
     moving = tru > MIN_TRUE_SPEED_MS
     pct = 100 * err[moving] / tru[moving]
-    return {"n": int(len(est)), "mae_mph": round(float(err.mean()) * MPS_TO_MPH, 2),
-            "median_pct": round(float(np.median(pct)), 1) if len(pct) else None,
-            "max_abs_mph": round(float(err.max()) * MPS_TO_MPH, 2)}
+    return {
+        "n": int(len(est)),
+        "mae_mph": round(float(err.mean()) * MPS_TO_MPH, 2),
+        "median_pct": round(float(np.median(pct)), 1) if len(pct) else None,
+        "max_abs_mph": round(float(err.max()) * MPS_TO_MPH, 2),
+    }
 
 
 def _summary(rows: list[dict]) -> dict:
@@ -32,11 +35,17 @@ def _summary(rows: list[dict]) -> dict:
         return {"clips": len(rows), "mae_mph": None, "median_pct": None, "worst": None}
     pcts = [r["median_pct"] for r in scored if r.get("median_pct") is not None]
     worst = max(scored, key=lambda r: (r.get("median_pct") or -1, r["mae_mph"]))
-    return {"clips": len(rows),
-            "mae_mph": round(float(np.mean([r["mae_mph"] for r in scored])), 2),
-            "median_pct": round(float(np.median(pcts)), 1) if pcts else None,
-            "worst": {"clip": worst["clip"], "median_pct": worst.get("median_pct"), "mae_mph": worst["mae_mph"],
-                      "reason": worst.get("reason") or "not recorded"}}
+    return {
+        "clips": len(rows),
+        "mae_mph": round(float(np.mean([r["mae_mph"] for r in scored])), 2),
+        "median_pct": round(float(np.median(pcts)), 1) if pcts else None,
+        "worst": {
+            "clip": worst["clip"],
+            "median_pct": worst.get("median_pct"),
+            "mae_mph": worst["mae_mph"],
+            "reason": worst.get("reason") or "not recorded",
+        },
+    }
 
 
 def summarize(rows: list[dict]) -> dict:
@@ -56,17 +65,31 @@ def _fmt(v, suffix: str = "") -> str:
 
 def markdown_table(title: str, header: dict, rows: list[dict], summary: dict) -> str:
     m = header["machine"]
-    lines = [f"# {title}", "",
-             f"- git: `{header['git_sha']}`{' (dirty tree)' if header.get('dirty') else ''}",
-             f"- run: {header['created_at']} · `{header['command']}`",
-             f"- machine: {m.get('chip')} · {m.get('ram_gb')} GB · {m.get('os')}", "",
-             "## Per clip", "", "| Clip | Conditions | Samples | MAE (mph) | Median error | Worst sample (mph) | Notes |",
-             "|---|---|---|---|---|---|---|"]
+    lines = [
+        f"# {title}",
+        "",
+        f"- git: `{header['git_sha']}`{' (dirty tree)' if header.get('dirty') else ''}",
+        f"- run: {header['created_at']} · `{header['command']}`",
+        f"- machine: {m.get('chip')} · {m.get('ram_gb')} GB · {m.get('os')}",
+        "",
+        "## Per clip",
+        "",
+        "| Clip | Conditions | Samples | MAE (mph) | Median error | Worst sample (mph) | Notes |",
+        "|---|---|---|---|---|---|---|",
+    ]
     for r in rows:
         cond = ", ".join(f"{k}={r.get('conditions', {}).get(k, 'unknown')}" for k in CONDITION_KEYS)
-        lines.append(f"| {r['clip']} | {cond} | {r.get('n', 0)} | {_fmt(r.get('mae_mph'))} | {_fmt(r.get('median_pct'), ' %')} | "
-                     f"{_fmt(r.get('max_abs_mph'))} | {r.get('reason') or ''} |")
-    lines += ["", "## Summary", "", "| Group | Clips | MAE (mph) | Median % error | Worst clip (why) |", "|---|---|---|---|---|"]
+        lines.append(
+            f"| {r['clip']} | {cond} | {r.get('n', 0)} | {_fmt(r.get('mae_mph'))} | {_fmt(r.get('median_pct'), ' %')} | "
+            f"{_fmt(r.get('max_abs_mph'))} | {r.get('reason') or ''} |"
+        )
+    lines += [
+        "",
+        "## Summary",
+        "",
+        "| Group | Clips | MAE (mph) | Median % error | Worst clip (why) |",
+        "|---|---|---|---|---|",
+    ]
     for name, s in [("all", summary["overall"]), *summary["by_condition"].items()]:
         w = s["worst"]
         worst = f"{w['clip']}: {_fmt(w['median_pct'], ' %')} ({w['reason']})" if w else "n/a"

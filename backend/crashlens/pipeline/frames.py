@@ -52,14 +52,24 @@ def run_extract(case_dir: Path, sink=None, final_status: bool = True) -> bool:
         out = case_dir / dirname
         keep: list | None = _Sink(sink) if sink is not None else ([] if perf.memory_frames() else None)
         video.extract(
-            find_original(case_dir), vinfo.fps, vinfo.frame_count, src_times, out,
+            find_original(case_dir),
+            vinfo.fps,
+            vinfo.frame_count,
+            src_times,
+            out,
             on_progress=lambda f: write_status(case_dir, "extracting", 100 * f, "Extracting frames at 10 fps"),
             keep=keep,
-            crop=None if impact.road_view is None else (impact.road_view.x, impact.road_view.y, impact.road_view.w, impact.road_view.h),
+            crop=None
+            if impact.road_view is None
+            else (impact.road_view.x, impact.road_view.y, impact.road_view.w, impact.road_view.h),
         )
         manifest = FramesManifest(
-            evidence_sha256=vinfo.evidence_sha256, fps=video.OUT_FPS, clip_start_s=round(start, 4),
-            impact_t_clip=round(impact.confirmed_t - start, 4), source_fps=vinfo.fps, dir=dirname,
+            evidence_sha256=vinfo.evidence_sha256,
+            fps=video.OUT_FPS,
+            clip_start_s=round(start, 4),
+            impact_t_clip=round(impact.confirmed_t - start, 4),
+            source_fps=vinfo.fps,
+            dir=dirname,
             frames=[
                 FrameEntry(i=k, t=round(k / video.OUT_FPS, 4), src_t=ts, file=f"{k:03d}.jpg")
                 for k, ts in enumerate(src_times)

@@ -72,7 +72,10 @@ def _fake_drive(root, n=25):
     (d / "image_02" / "data").mkdir(parents=True)
     (d / "oxts" / "data").mkdir(parents=True)
     (root / date / "calib_cam_to_cam.txt").write_text(
-        "calib_time: x\nS_rect_02: 1.242000e+03 3.750000e+02\nP_rect_02: " + " ".join(f"{x:e}" for x in P_TEST.ravel()) + "\n")
+        "calib_time: x\nS_rect_02: 1.242000e+03 3.750000e+02\nP_rect_02: "
+        + " ".join(f"{x:e}" for x in P_TEST.ravel())
+        + "\n"
+    )
     stamps = []
     for i in range(n):
         cv2.imwrite(str(d / "image_02" / "data" / f"{i:010d}.png"), np.zeros((375, 1242, 3), np.uint8))
@@ -132,7 +135,9 @@ def test_preflight_parsers_flag_battery_heat_and_busy_processes():
     assert pf.parse_batt("Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t87%; charging;") == ("AC Power", 87)
     assert pf.parse_therm("Note: No thermal warning level has been recorded\n") == []
     assert pf.parse_therm("Thermal warning level set to 2.\nCPU_Speed_Limit \t= 70\n") == [
-        "thermal warning level 2", "CPU speed limited to 70 %"]
+        "thermal warning level 2",
+        "CPU speed limited to 70 %",
+    ]
     top = pf.parse_ps(" 95.0 11 /Apps/Chrome Helper\n 3.0 12 /bin/zsh\n 50.0 99 python\n", skip_pids={99})
     assert top == [(95.0, 11, "Chrome Helper"), (3.0, 12, "zsh")]
     assert pf.parse_pressure("x thermalmonitord[1:2] mTPL = 1\ny thermalmonitord[1:2] mTPL = 2\n") == 2
@@ -153,16 +158,30 @@ def test_bench_rr_flags_stalls_at_twice_the_median_and_reports_both_medians():
         runs = [{"clip": c, "total_s": t, "t0": 0, "t1": 0} for c, t in zip(bench.CLIPS, totals)]
         return {"round": i, "total_s": sum(totals), "clip_runs": runs}
 
-    per = {"base": [rnd(0, [7, 7, 7]), rnd(1, [7, 7, 16]), rnd(2, [7, 7, 7.5])],  # 16 > 2 × 7.5: stall
-           "fast": [rnd(0, [3, 3, 3]), rnd(1, [3, 3, 3]), rnd(2, [6, 3, 3])]}  # 6 = 2 × 3: not a stall (strictly >)
+    per = {
+        "base": [rnd(0, [7, 7, 7]), rnd(1, [7, 7, 16]), rnd(2, [7, 7, 7.5])],  # 16 > 2 × 7.5: stall
+        "fast": [rnd(0, [3, 3, 3]), rnd(1, [3, 3, 3]), rnd(2, [6, 3, 3])],
+    }  # 6 = 2 × 3: not a stall (strictly >)
     bench.flag_stalls(per)
     assert [r["stalled"] for r in per["base"]] == [False, True, False]
     assert not any(r["stalled"] for r in per["fast"])
-    x = {"label": "fast", "speedup_vs_baseline_median": 2.33, "speedup_range": [1.0, 3.22], "total_s_median": 9,
-         "speedup_excl_stalled_median": 1.83, "speedup_excl_stalled_rounds": 2}
-    payload = {"baseline": "base", "rounds": 3, "clips": list(bench.CLIPS), "preflight": None, "machine": {"power": "AC Power"},
-               "stalls": {"stalled": 1, "clip_runs": 18, "rate": 1 / 18},
-               "summary": [{"label": "base", "total_s_median": 21}, x]}
+    x = {
+        "label": "fast",
+        "speedup_vs_baseline_median": 2.33,
+        "speedup_range": [1.0, 3.22],
+        "total_s_median": 9,
+        "speedup_excl_stalled_median": 1.83,
+        "speedup_excl_stalled_rounds": 2,
+    }
+    payload = {
+        "baseline": "base",
+        "rounds": 3,
+        "clips": list(bench.CLIPS),
+        "preflight": None,
+        "machine": {"power": "AC Power"},
+        "stalls": {"stalled": 1, "clip_runs": 18, "rate": 1 / 18},
+        "summary": [{"label": "base", "total_s_median": 21}, x],
+    }
     line = bench.headline(payload, "fast", Path("r.json"))
     assert "median 2.33x" in line and "stalls 1/18 clip runs (5.6 %)" in line
     assert "excl. stalled rounds: median 1.83x over 2 rounds" in line
@@ -178,10 +197,14 @@ def test_procmon_per_second_cpu_excludes_own_tree_and_attributes_suspects_to_sta
 
     assert pm.parse_cputime("0:01.50") == 1.5 and pm.parse_cputime("227:14.33") == 227 * 60 + 14.33
     assert pm.parse_cputime("1-00:00:02") == 86402
-    prev = pm.parse_ps("  10   1   0:01.00 /usr/sbin/mds_stores\n  20  10 0:00.00 x\n 99 1 0:05.00 python\n"
-                       " 100  99   0:00.00 /bin/child\n  30   1   0:00.50 old\n")
-    cur = pm.parse_ps("  10   1   0:01.40 /usr/sbin/mds_stores\n 99 1 0:05.20 python\n 100 99 0:00.90 /bin/child\n"
-                      "  30   1   0:09.00 recycled\n  31   1   0:03.00 new\n")
+    prev = pm.parse_ps(
+        "  10   1   0:01.00 /usr/sbin/mds_stores\n  20  10 0:00.00 x\n 99 1 0:05.00 python\n"
+        " 100  99   0:00.00 /bin/child\n  30   1   0:00.50 old\n"
+    )
+    cur = pm.parse_ps(
+        "  10   1   0:01.40 /usr/sbin/mds_stores\n 99 1 0:05.20 python\n 100 99 0:00.90 /bin/child\n"
+        "  30   1   0:09.00 recycled\n  31   1   0:03.00 new\n"
+    )
     top, own = pm.top_delta(prev, cur, 1.0, {99})
     assert top == [[40.0, 10, "mds_stores"]]  # recycled pid 30 and new pid 31 have no valid delta
     assert own == 110.0  # python + its child
@@ -190,19 +213,26 @@ def test_procmon_per_second_cpu_excludes_own_tree_and_attributes_suspects_to_sta
     assert pm.parse_lpm(" lowpowermode         1\n") == 1
 
     t = datetime(2026, 11, 23, 4, 14, 49, 756000).timestamp()
-    levels = pm.parse_thermal_log("Timestamp Ty Process\n"
-                                  "2026-11-23 04:14:49.756 Df thermalmonitord[375:fd5] mTPL = 1\n"
-                                  "2026-11-23 04:15:23.756 Df thermalmonitord[375:fd5] mTPL = 2\n")
+    levels = pm.parse_thermal_log(
+        "Timestamp Ty Process\n"
+        "2026-11-23 04:14:49.756 Df thermalmonitord[375:fd5] mTPL = 1\n"
+        "2026-11-23 04:15:23.756 Df thermalmonitord[375:fd5] mTPL = 2\n"
+    )
     assert levels == [(t, 1), (t + 34, 2)]
     assert pm.level_at(levels, t - 1) is None and pm.level_at(levels, t + 10) == 1
 
     def sample(ts, top):
         return {"t": ts, "lpm": 0, "own": 100.0, "top": top}
 
-    samples = [sample(t + 20, [[60.0, 10, "mds_stores"], [30.0, 7, "Arc Helper"]]),
-               sample(t + 21, [[2.0, 10, "mds_stores"]]), sample(t + 60, [[8.0, 5, "cloudd"]])]
-    runs = [{"label": "stall", "t0": t + 10, "t1": t + 40, "stalled": True},
-            {"label": "ok", "t0": t + 50, "t1": t + 70, "stalled": False}]
+    samples = [
+        sample(t + 20, [[60.0, 10, "mds_stores"], [30.0, 7, "Arc Helper"]]),
+        sample(t + 21, [[2.0, 10, "mds_stores"]]),
+        sample(t + 60, [[8.0, 5, "cloudd"]]),
+    ]
+    runs = [
+        {"label": "stall", "t0": t + 10, "t1": t + 40, "stalled": True},
+        {"label": "ok", "t0": t + 50, "t1": t + 70, "stalled": False},
+    ]
     rep = pm.attribute(runs, samples, levels)
     s = rep["stalled_runs"][0]
     assert s["suspects_active"] == {"mds_stores": {"what": "Spotlight", "max_pct": 60.0, "seconds_active": 1}}
@@ -211,9 +241,17 @@ def test_procmon_per_second_cpu_excludes_own_tree_and_attributes_suspects_to_sta
     md = "\n".join(pm.markdown(rep))
     assert "mds_stores (Spotlight: 60 %, 1 s)" in md and "| 1 · 2 | off |" in md and "cloudd 1/1" in md
     assert "browser 0.3" in md and "Arc" not in md  # the user's apps are generalised in committed summaries
-    for raw, safe in (("RobloxPlayer", "game"), ("pycharm", "IDE"), ("Claude Helper (Renderer)", "AI assistant"),
-                      ("Browser Helper (Renderer)", "browser"), ("mds_stores", "mds_stores"), ("WindowServer", "WindowServer"),
-                      ("searchpartyd", "searchpartyd"), ("SomeApp", "other app"), ("zsh", "terminal")):
+    for raw, safe in (
+        ("RobloxPlayer", "game"),
+        ("pycharm", "IDE"),
+        ("Claude Helper (Renderer)", "AI assistant"),
+        ("Browser Helper (Renderer)", "browser"),
+        ("mds_stores", "mds_stores"),
+        ("WindowServer", "WindowServer"),
+        ("searchpartyd", "searchpartyd"),
+        ("SomeApp", "other app"),
+        ("zsh", "terminal"),
+    ):
         assert pm.generalize(raw) == safe, raw
 
 
@@ -256,8 +294,13 @@ def test_overlay_parsing_reads_speed_and_limit_and_rejects_ocr_slips():
 
     B = ov.Box
     # text boxes Apple Vision returned on two frames of the bridge clip (text and coordinates only)
-    f0 = [B("WHASI abe", 1, 337, 34, 266, 54), B("2024 03 01, 12:00:46 PM EST", 1, 778, 13, 167, 11),
-          B("40", 1, 913, 37, 27, 18), B("mph", 1, 915, 58, 26, 10), B("LIMIT 35", 1, 909, 66, 35, 15)]
+    f0 = [
+        B("WHASI abe", 1, 337, 34, 266, 54),
+        B("2024 03 01, 12:00:46 PM EST", 1, 778, 13, 167, 11),
+        B("40", 1, 913, 37, 27, 18),
+        B("mph", 1, 915, 58, 26, 10),
+        B("LIMIT 35", 1, 909, 66, 35, 15),
+    ]
     f48 = [B("35", 1, 914, 37, 28, 18), B("mph", 1, 916, 55, 26, 9), B("LIMIT 3E", 1, 909, 72, 34, 10)]
     assert ov.parse_speed(f0) == (40.0, "mph") and ov.parse_limit(f0) == 35
     assert ov.parse_speed(f48) == (35.0, "mph") and ov.parse_limit(f48) is None  # "3E" is rejected, not guessed
@@ -323,8 +366,14 @@ def test_eval_overlay_compares_reconstructed_speed_with_the_readings_before_impa
     import eval_overlay
 
     scene = {"vehicles": [{"track": [{"t": t / 10, "speed": 20 / 2.23694} for t in range(40)]}]}
-    ov = {"samples": [{"t": 0.5, "speed_mph": 25.0}, {"t": 1.0, "speed_mph": 25.0}, {"t": 1.5, "speed_mph": 25.0},
-                      {"t": 3.5, "speed_mph": 0.0}]}  # the last one is after t_end
+    ov = {
+        "samples": [
+            {"t": 0.5, "speed_mph": 25.0},
+            {"t": 1.0, "speed_mph": 25.0},
+            {"t": 1.5, "speed_mph": 25.0},
+            {"t": 3.5, "speed_mph": 0.0},
+        ]
+    }  # the last one is after t_end
     c = eval_overlay.compare(scene, ov, 3.0)
     assert c["overlay_readings"] == 3 and c["mae_mph"] == 5.0 and c["median_pct"] == 20.0 and c["bias_mph"] == -5.0
     assert eval_overlay.compare(scene, {"samples": ov["samples"][:2]}, 3.0) is None
@@ -336,7 +385,10 @@ def test_overlay_check_uses_matching_windows():
     from crashlens.pipeline import overlay as ov
 
     # overlay 40 mph early, 35 mph in the last 2 s; reconstruction a steady 41 mph (the bridge clip's pattern)
-    o = {"available": True, "samples": [{"t": t, "speed_mph": 40.0 if t < 3.0 else 35.0} for t in np.arange(0, 5.0, 0.5)]}
+    o = {
+        "available": True,
+        "samples": [{"t": t, "speed_mph": 40.0 if t < 3.0 else 35.0} for t in np.arange(0, 5.0, 0.5)],
+    }
     t = np.linspace(0, 5.5, 56)
     c = ov.check(o, t, np.full(56, 41 / 2.23694), 5.0)
     assert c["near_impact"]["overlay_mph_median"] == 35.0 and c["near_impact"]["disagreement"] > 0.15

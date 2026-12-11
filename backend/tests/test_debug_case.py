@@ -71,8 +71,11 @@ def test_taps_restore_every_wrapped_function():
 def test_corner_report_explains_a_corner_on_bare_road():
     gray = np.full((200, 400), 90, np.uint8)
     gray[:, 198:203] = 230  # one painted line at x = 200
-    rep = D.corner_report(gray, [(200.0, 100.0), (300.0, 100.0), (150.0, 60.0), (100.0, 60.0)],
-                          [(200.0, 100.0), (300.0, 100.0), (150.0, 60.0), (100.0, 60.0)])
+    rep = D.corner_report(
+        gray,
+        [(200.0, 100.0), (300.0, 100.0), (150.0, 60.0), (100.0, 60.0)],
+        [(200.0, 100.0), (300.0, 100.0), (150.0, 60.0), (100.0, 60.0)],
+    )
     assert "no bright paint" in rep[1]["reason"] and rep[1]["paint_contrast"] < 25
 
 
@@ -82,8 +85,11 @@ def test_taps_pass_keyword_arguments_through_to_solve_camera():
 
     corners = [(0, 0), (3.66, 0), (3.66, 12.19), (0, 12.19)]
     H = R.homography([_project(x, y) for x, y in corners], 3.66, 12.19)
-    kw = {k: p.default for k, p in inspect.signature(R.solve_camera).parameters.items()
-          if p.default is not inspect.Parameter.empty}
+    kw = {
+        k: p.default
+        for k, p in inspect.signature(R.solve_camera).parameters.items()
+        if p.default is not inspect.Parameter.empty
+    }
     assert kw, "solve_camera has keyword parameters"
     t = D.Taps()
     t.install()
@@ -98,8 +104,13 @@ def test_debug_video_reads_the_sample_type_at_each_frame():
     from types import SimpleNamespace as N
 
     track = [N(t=0.0, kind="assumed"), N(t=0.5, kind="measured"), N(t=1.0, kind="interpolated"), N(t=1.5, kind=None)]
-    assert [D.kind_at(track, q) for q in (0.2, 0.5, 0.9, 1.2, 2.0)] == ["assumed", "measured", "measured",
-                                                                       "interpolated", "measured"]
+    assert [D.kind_at(track, q) for q in (0.2, 0.5, 0.9, 1.2, 2.0)] == [
+        "assumed",
+        "measured",
+        "measured",
+        "interpolated",
+        "measured",
+    ]
 
 
 def test_every_tap_accepts_any_arguments_the_pipeline_passes():

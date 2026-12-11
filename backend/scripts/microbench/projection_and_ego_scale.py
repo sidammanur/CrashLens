@@ -2,6 +2,7 @@
 
 Run from backend/: PYTHONPATH=. .venv/bin/python scripts/microbench/projection_and_ego_scale.py
 """
+
 import dataclasses
 import json
 import sys
@@ -50,7 +51,7 @@ cam = rc.solve_camera(rc.homography(clicks, w, length), 1280, 720)
 for s in (1.0, 0.5):
     c = cam if s == 1 else rc.scaled_camera(cam, s)
     roi = rc.ground_roi(c)
-    wins = [g[i:i + 7] for i in range(0, 54, 6)]
+    wins = [g[i : i + 7] for i in range(0, 54, 6)]
     if s != 1:
         wins = [[cv2.resize(x, (c.width, c.height), interpolation=cv2.INTER_AREA) for x in w_] for w_ in wins]
     ts = []
@@ -58,4 +59,6 @@ for s in (1.0, 0.5):
         t = time.perf_counter()
         r = [rc.ego_window_features(w_, c, roi) for w_ in wins]
         ts.append(time.perf_counter() - t)
-    print(f"scale {s}: {1000 * min(ts) / len(wins):.1f} ms per 0.2 s window; windows accepted {sum(x.ok for x in r)}/{len(wins)}")
+    print(
+        f"scale {s}: {1000 * min(ts) / len(wins):.1f} ms per 0.2 s window; windows accepted {sum(x.ok for x in r)}/{len(wins)}"
+    )

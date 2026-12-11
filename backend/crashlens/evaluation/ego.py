@@ -16,8 +16,17 @@ from ..pipeline import reconstruct as rc
 from ..schemas import DetFrame, Detections
 
 
-def ego_speed_series(video_path: Path, points, width_m: float, length_m: float, *, t0: float = 0.0,
-                     duration: float | None = None, out_fps: int = 10, hood_row: int | None = None) -> dict:
+def ego_speed_series(
+    video_path: Path,
+    points,
+    width_m: float,
+    length_m: float,
+    *,
+    t0: float = 0.0,
+    duration: float | None = None,
+    out_fps: int = 10,
+    hood_row: int | None = None,
+) -> dict:
     """Returns {"t": video times (s), "speed": m/s, "tracked_fraction": share of video steps measured directly}."""
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
@@ -34,10 +43,29 @@ def ego_speed_series(video_path: Path, points, width_m: float, length_m: float, 
     H = rc.homography(points, width_m, length_m)
     cam = rc.solve_camera(H, w, h)
     bev = rc.make_bev(cam, rc.lane_lateral_range(cam, width_m, length_m))
-    dets = Detections(evidence_sha256="", fps=out_fps, width=w, height=h, model="none",
-                      frames=[DetFrame(i=i, t=i / out_fps, objects=[]) for i in range(n)], tracks=[])
-    res = rc.ego_from_video(video_path, fps, t0, n, out_fps, cam, bev, None, dets, impact_t_clip=duration + 60.0,
-                            line_width_m=width_m, hood_row=hood_row)
+    dets = Detections(
+        evidence_sha256="",
+        fps=out_fps,
+        width=w,
+        height=h,
+        model="none",
+        frames=[DetFrame(i=i, t=i / out_fps, objects=[]) for i in range(n)],
+        tracks=[],
+    )
+    res = rc.ego_from_video(
+        video_path,
+        fps,
+        t0,
+        n,
+        out_fps,
+        cam,
+        bev,
+        None,
+        dets,
+        impact_t_clip=duration + 60.0,
+        line_width_m=width_m,
+        hood_row=hood_row,
+    )
     if res is None:
         raise ValueError("ego-motion could not be measured on this video")
     poses, good, steps = res

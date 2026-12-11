@@ -29,7 +29,7 @@ def reset() -> None:
 
 def hex_rgba(h: str, a: float = 1.0) -> tuple[float, float, float, float]:
     h = h.lstrip("#")
-    srgb = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    srgb = [int(h[i : i + 2], 16) / 255 for i in (0, 2, 4)]
     lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb]
     return (lin[0], lin[1], lin[2], a)
 
@@ -38,8 +38,9 @@ def _bsdf(mat: bpy.types.Material):
     return mat.node_tree.nodes["Principled BSDF"]
 
 
-def material(name: str, color, metallic=0.0, roughness=0.5, coat=0.0, emission=None, strength=0.0,
-             transmission=0.0) -> bpy.types.Material:
+def material(
+    name: str, color, metallic=0.0, roughness=0.5, coat=0.0, emission=None, strength=0.0, transmission=0.0
+) -> bpy.types.Material:
     mat = bpy.data.materials.get(name)
     if mat:
         return mat
@@ -62,8 +63,9 @@ def material(name: str, color, metallic=0.0, roughness=0.5, coat=0.0, emission=N
     return mat
 
 
-def textured(name: str, dark: str, light: str, scale: float, roughness: float = 0.9, bump: float = 0.3,
-             patch: str | None = None) -> bpy.types.Material:
+def textured(
+    name: str, dark: str, light: str, scale: float, roughness: float = 0.9, bump: float = 0.3, patch: str | None = None
+) -> bpy.types.Material:
     """Procedural ground material (noise speckle + optional large patches): gives optical flow texture."""
     mat = bpy.data.materials.get(name)
     if mat:
@@ -123,8 +125,16 @@ def mesh_object(name: str, verts, faces, mat, parent=None, smooth=False) -> bpy.
 
 def box_obj(name, cx, cy, cz, sx, sy, sz, mat, parent=None, rot_z=0.0) -> bpy.types.Object:
     hx, hy, hz = sx / 2, sy / 2, sz / 2
-    v = [(-hx, -hy, -hz), (hx, -hy, -hz), (hx, hy, -hz), (-hx, hy, -hz),
-         (-hx, -hy, hz), (hx, -hy, hz), (hx, hy, hz), (-hx, hy, hz)]
+    v = [
+        (-hx, -hy, -hz),
+        (hx, -hy, -hz),
+        (hx, hy, -hz),
+        (-hx, hy, -hz),
+        (-hx, -hy, hz),
+        (hx, -hy, hz),
+        (hx, hy, hz),
+        (-hx, hy, hz),
+    ]
     f = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
     ob = mesh_object(name, v, f, mat, parent)
     ob.location = (cx, cy, cz)
@@ -137,7 +147,10 @@ def cylinder(name, radius, depth, mat, segments=24, parent=None) -> bpy.types.Ob
     v, f = [], []
     for k in range(segments):
         a = 2 * math.pi * k / segments
-        v += [(radius * math.cos(a), radius * math.sin(a), -depth / 2), (radius * math.cos(a), radius * math.sin(a), depth / 2)]
+        v += [
+            (radius * math.cos(a), radius * math.sin(a), -depth / 2),
+            (radius * math.cos(a), radius * math.sin(a), depth / 2),
+        ]
     for k in range(segments):
         a, b = 2 * k, 2 * ((k + 1) % segments)
         f.append((a, b, b + 1, a + 1))
@@ -166,49 +179,78 @@ def bevel(ob, width=0.04, segments=3) -> None:
 #   deck = painted top, wshield = windshield, rglass = rear glass, roof = side windows + painted roof,
 #   bpillar = painted pillar between the door windows.
 PROFILES = {
-    "car": dict(L=4.6, W=1.82, wheel_r=0.33, axles=(0.18, 0.79), stations=[
-        (0.00, 0.34, 0.60, 0.66, 0.78, 0.66),
-        (0.025, 0.26, 0.78, 0.88, 0.88, 0.80),
-        (0.10, 0.23, 0.86, 0.97, 0.905, 0.84),
-        (0.21, 0.23, 0.90, 1.00, 0.91, 0.84),
-        (0.38, 0.23, 0.93, 1.40, 0.91, 0.69),
-        (0.50, 0.23, 0.94, 1.44, 0.91, 0.70),
-        (0.53, 0.23, 0.94, 1.44, 0.91, 0.70),
-        (0.64, 0.23, 0.94, 1.41, 0.91, 0.69),
-        (0.79, 0.23, 0.91, 0.99, 0.91, 0.84),
-        (0.92, 0.25, 0.84, 0.88, 0.89, 0.78),
-        (0.975, 0.29, 0.72, 0.76, 0.85, 0.70),
-        (1.00, 0.36, 0.60, 0.65, 0.76, 0.60)],
-        kinds=["deck", "deck", "deck", "rglass", "roof", "bpillar", "roof", "wshield", "deck", "deck", "deck"]),
-    "suv": dict(L=4.8, W=1.92, wheel_r=0.38, axles=(0.18, 0.80), stations=[
-        (0.00, 0.42, 0.95, 1.05, 0.90, 0.80),
-        (0.02, 0.36, 1.05, 1.62, 0.94, 0.80),
-        (0.06, 0.32, 1.08, 1.74, 0.955, 0.80),
-        (0.30, 0.30, 1.10, 1.77, 0.96, 0.80),
-        (0.50, 0.30, 1.11, 1.77, 0.96, 0.80),
-        (0.53, 0.30, 1.11, 1.77, 0.96, 0.80),
-        (0.68, 0.30, 1.11, 1.73, 0.96, 0.79),
-        (0.80, 0.30, 1.10, 1.17, 0.96, 0.88),
-        (0.93, 0.32, 1.04, 1.07, 0.95, 0.84),
-        (1.00, 0.42, 0.86, 0.92, 0.86, 0.70)],
-        kinds=["deck", "rglass", "roof", "roof", "bpillar", "roof", "wshield", "deck", "deck"]),
-    "pickup": dict(L=5.8, W=2.0, wheel_r=0.40, axles=(0.17, 0.80), stations=[
-        (0.00, 0.48, 1.08, 1.12, 0.96, 0.92),
-        (0.02, 0.40, 1.12, 1.16, 1.00, 0.96),
-        (0.36, 0.40, 1.14, 1.18, 1.00, 0.96),
-        (0.39, 0.40, 1.15, 1.84, 1.00, 0.86),
-        (0.52, 0.40, 1.15, 1.88, 1.00, 0.86),
-        (0.55, 0.40, 1.15, 1.88, 1.00, 0.86),
-        (0.64, 0.40, 1.15, 1.85, 1.00, 0.85),
-        (0.76, 0.40, 1.13, 1.20, 1.00, 0.92),
-        (0.94, 0.42, 1.10, 1.13, 0.99, 0.90),
-        (1.00, 0.50, 0.96, 1.00, 0.92, 0.80)],
-        kinds=["deck", "deck", "rglass", "roof", "bpillar", "roof", "wshield", "deck", "deck"]),
+    "car": dict(
+        L=4.6,
+        W=1.82,
+        wheel_r=0.33,
+        axles=(0.18, 0.79),
+        stations=[
+            (0.00, 0.34, 0.60, 0.66, 0.78, 0.66),
+            (0.025, 0.26, 0.78, 0.88, 0.88, 0.80),
+            (0.10, 0.23, 0.86, 0.97, 0.905, 0.84),
+            (0.21, 0.23, 0.90, 1.00, 0.91, 0.84),
+            (0.38, 0.23, 0.93, 1.40, 0.91, 0.69),
+            (0.50, 0.23, 0.94, 1.44, 0.91, 0.70),
+            (0.53, 0.23, 0.94, 1.44, 0.91, 0.70),
+            (0.64, 0.23, 0.94, 1.41, 0.91, 0.69),
+            (0.79, 0.23, 0.91, 0.99, 0.91, 0.84),
+            (0.92, 0.25, 0.84, 0.88, 0.89, 0.78),
+            (0.975, 0.29, 0.72, 0.76, 0.85, 0.70),
+            (1.00, 0.36, 0.60, 0.65, 0.76, 0.60),
+        ],
+        kinds=["deck", "deck", "deck", "rglass", "roof", "bpillar", "roof", "wshield", "deck", "deck", "deck"],
+    ),
+    "suv": dict(
+        L=4.8,
+        W=1.92,
+        wheel_r=0.38,
+        axles=(0.18, 0.80),
+        stations=[
+            (0.00, 0.42, 0.95, 1.05, 0.90, 0.80),
+            (0.02, 0.36, 1.05, 1.62, 0.94, 0.80),
+            (0.06, 0.32, 1.08, 1.74, 0.955, 0.80),
+            (0.30, 0.30, 1.10, 1.77, 0.96, 0.80),
+            (0.50, 0.30, 1.11, 1.77, 0.96, 0.80),
+            (0.53, 0.30, 1.11, 1.77, 0.96, 0.80),
+            (0.68, 0.30, 1.11, 1.73, 0.96, 0.79),
+            (0.80, 0.30, 1.10, 1.17, 0.96, 0.88),
+            (0.93, 0.32, 1.04, 1.07, 0.95, 0.84),
+            (1.00, 0.42, 0.86, 0.92, 0.86, 0.70),
+        ],
+        kinds=["deck", "rglass", "roof", "roof", "bpillar", "roof", "wshield", "deck", "deck"],
+    ),
+    "pickup": dict(
+        L=5.8,
+        W=2.0,
+        wheel_r=0.40,
+        axles=(0.17, 0.80),
+        stations=[
+            (0.00, 0.48, 1.08, 1.12, 0.96, 0.92),
+            (0.02, 0.40, 1.12, 1.16, 1.00, 0.96),
+            (0.36, 0.40, 1.14, 1.18, 1.00, 0.96),
+            (0.39, 0.40, 1.15, 1.84, 1.00, 0.86),
+            (0.52, 0.40, 1.15, 1.88, 1.00, 0.86),
+            (0.55, 0.40, 1.15, 1.88, 1.00, 0.86),
+            (0.64, 0.40, 1.15, 1.85, 1.00, 0.85),
+            (0.76, 0.40, 1.13, 1.20, 1.00, 0.92),
+            (0.94, 0.42, 1.10, 1.13, 0.99, 0.90),
+            (1.00, 0.50, 0.96, 1.00, 0.92, 0.80),
+        ],
+        kinds=["deck", "deck", "rglass", "roof", "bpillar", "roof", "wshield", "deck", "deck"],
+    ),
 }
 # Closest detailed profile for each vehicle type id (backend/crashlens/vehicle_types.yaml); the size always comes from
 # the scene, so only the body shape is approximate.
-for _alias, _src in (("truck", "pickup"), ("bus", "suv"), ("motorcycle", "car"), ("compact_sedan", "car"),
-                     ("van", "suv"), ("box_truck", "pickup"), ("semi_tractor", "pickup"), ("semi_trailer", "pickup")):
+for _alias, _src in (
+    ("truck", "pickup"),
+    ("bus", "suv"),
+    ("motorcycle", "car"),
+    ("compact_sedan", "car"),
+    ("van", "suv"),
+    ("box_truck", "pickup"),
+    ("semi_tractor", "pickup"),
+    ("semi_trailer", "pickup"),
+):
     PROFILES[_alias] = PROFILES[_src]
 
 
@@ -248,7 +290,12 @@ def _ring(L: float, W: float, prof: dict, fx: float, arch: float | None) -> list
         (hwt * 0.72, top),
     ]
     x = (fx - 0.5) * L
-    pts = [(x, 0.0, bot)] + [(x, y, z) for y, z in right] + [(x, 0.0, top + 0.01)] + [(x, -y, z) for y, z in reversed(right)]
+    pts = (
+        [(x, 0.0, bot)]
+        + [(x, y, z) for y, z in right]
+        + [(x, 0.0, top + 0.01)]
+        + [(x, -y, z) for y, z in reversed(right)]
+    )
     return pts
 
 
@@ -342,6 +389,7 @@ def make_vehicle(vtype: str, color: str, name: str, size=None) -> bpy.types.Obje
             else:
                 m = 0
             face_mat.append(m)
+
     # End caps: two inset rings stepping toward the centre, then a small n-gon, so subdivision stays smooth
     # (a single 14-sided cap wrinkles).
     def cap(ring_idx: int, direction: float) -> None:
@@ -352,7 +400,7 @@ def make_vehicle(vtype: str, color: str, name: str, size=None) -> bpy.types.Obje
         prev = list(range(base, base + n))
         for step, (k, dx) in enumerate(((0.62, 0.025), (0.25, 0.035))):
             start = len(verts)
-            for (x, y, z) in ring:
+            for x, y, z in ring:
                 verts.append((x + direction * dx, cy + (y - cy) * k, cz + (z - cz) * k))
             cur = list(range(start, start + n))
             for j in range(n):
@@ -397,8 +445,16 @@ def make_vehicle(vtype: str, color: str, name: str, size=None) -> bpy.types.Obje
     # --- wheels: lathed tyre with rounded sidewalls, 5-spoke alloy, brake disc; hub empties spin about Y
     tw = 0.24 * (W / 1.82)
     rr = 0.64 * r
-    tyre = [(rr, -tw / 2), (r - 0.045, -tw / 2), (r - 0.012, -tw / 2 + 0.03), (r, -tw / 2 + 0.07),
-            (r, tw / 2 - 0.07), (r - 0.012, tw / 2 - 0.03), (r - 0.045, tw / 2), (rr, tw / 2)]
+    tyre = [
+        (rr, -tw / 2),
+        (r - 0.045, -tw / 2),
+        (r - 0.012, -tw / 2 + 0.03),
+        (r, -tw / 2 + 0.07),
+        (r, tw / 2 - 0.07),
+        (r - 0.012, tw / 2 - 0.03),
+        (r - 0.045, tw / 2),
+        (rr, tw / 2),
+    ]
     for fx in prof["axles"]:
         for sgn in (1, -1):
             hub = bpy.data.objects.new(f"{name}_wheel_{fx}_{sgn}", None)
@@ -408,12 +464,28 @@ def make_vehicle(vtype: str, color: str, name: str, size=None) -> bpy.types.Obje
             t = _lathe(f"{name}_tyre_{fx}_{sgn}", [(rad, y * sgn) for rad, y in tyre], 36, rubber, hub)
             _subsurf(t, 1)
             face = sgn * (tw / 2 - 0.035)
-            _lathe(f"{name}_rimface_{fx}_{sgn}", [(0.02, face), (rr * 0.97, face), (rr, face - sgn * 0.03)], 32, rim_m, hub, closed=False)
-            bd = _lathe(f"{name}_disc_{fx}_{sgn}", [(0.0, face - sgn * 0.09), (rr * 0.78, face - sgn * 0.09)], 24, disc, hub, closed=False)
+            _lathe(
+                f"{name}_rimface_{fx}_{sgn}",
+                [(0.02, face), (rr * 0.97, face), (rr, face - sgn * 0.03)],
+                32,
+                rim_m,
+                hub,
+                closed=False,
+            )
+            bd = _lathe(
+                f"{name}_disc_{fx}_{sgn}",
+                [(0.0, face - sgn * 0.09), (rr * 0.78, face - sgn * 0.09)],
+                24,
+                disc,
+                hub,
+                closed=False,
+            )
             del bd
             for k in range(5):
                 a = 2 * math.pi * k / 5
-                sp = box_obj(f"{name}_spoke_{fx}_{sgn}_{k}", 0, face + sgn * 0.012, 0, rr * 0.95, 0.03, 0.07, rim_m, hub)
+                sp = box_obj(
+                    f"{name}_spoke_{fx}_{sgn}_{k}", 0, face + sgn * 0.012, 0, rr * 0.95, 0.03, 0.07, rim_m, hub
+                )
                 sp.rotation_euler = (0.0, a, 0.0)
                 sp.location = (math.cos(a) * rr * 0.47, face + sgn * 0.012, math.sin(a) * rr * 0.47)
             cap = cylinder(f"{name}_cap_{fx}_{sgn}", 0.07, 0.03, chrome, 16, hub)
@@ -427,9 +499,21 @@ def make_vehicle(vtype: str, color: str, name: str, size=None) -> bpy.types.Obje
     front, back = L / 2, -L / 2
     hz = st_f[2] - 0.07
     for sgn in (1, -1):
-        hl = box_obj(f"{name}_head{sgn}", front + 0.02, sgn * (st_f[4] * hw_scale - 0.36), hz, 0.1, 0.42, 0.15, head, root)
+        hl = box_obj(
+            f"{name}_head{sgn}", front + 0.02, sgn * (st_f[4] * hw_scale - 0.36), hz, 0.1, 0.42, 0.15, head, root
+        )
         _subsurf(hl, 1)
-        tl = box_obj(f"{name}_tail{sgn}", back - 0.02, sgn * (st_r[4] * hw_scale - 0.32), st_r[2] - 0.07, 0.1, 0.42, 0.15, tail, root)
+        tl = box_obj(
+            f"{name}_tail{sgn}",
+            back - 0.02,
+            sgn * (st_r[4] * hw_scale - 0.32),
+            st_r[2] - 0.07,
+            0.1,
+            0.42,
+            0.15,
+            tail,
+            root,
+        )
         _subsurf(tl, 1)
     box_obj(f"{name}_grille", front + 0.05, 0, hz - 0.1, 0.04, W * 0.4, 0.2, trim, root)
     for k in range(4):
@@ -438,7 +522,10 @@ def make_vehicle(vtype: str, color: str, name: str, size=None) -> bpy.types.Obje
     box_obj(f"{name}_bumper_f", front + 0.045, 0, st_f[1] + 0.05, 0.08, W * 0.8, 0.12, trim, root)
     box_obj(f"{name}_bumper_r", back - 0.045, 0, st_r[1] + 0.05, 0.08, W * 0.8, 0.12, trim, root)
     box_obj(f"{name}_plate_r", back - 0.075, 0, st_r[1] + 0.25, 0.02, 0.52, 0.12, plate, root)
-    ws = next((s for s, kd in zip(prof["stations"], prof["kinds"]) if kd == "wshield"), prof["stations"][len(prof["stations"]) // 2])
+    ws = next(
+        (s for s, kd in zip(prof["stations"], prof["kinds"]) if kd == "wshield"),
+        prof["stations"][len(prof["stations"]) // 2],
+    )
     mx = (ws[0] - 0.5) * L - 0.05
     for sgn in (1, -1):
         y0 = sgn * (ws[4] * hw_scale)
@@ -447,7 +534,17 @@ def make_vehicle(vtype: str, color: str, name: str, size=None) -> bpy.types.Obje
         _subsurf(mh, 1)
         for fx_h in (0.47, 0.30):
             stt = _station_at(prof, fx_h)
-            box_obj(f"{name}_handle{sgn}{fx_h}", (fx_h - 0.5) * L, sgn * (stt[4] * hw_scale + 0.012), stt[2] - 0.1, 0.16, 0.02, 0.035, chrome, root)
+            box_obj(
+                f"{name}_handle{sgn}{fx_h}",
+                (fx_h - 0.5) * L,
+                sgn * (stt[4] * hw_scale + 0.012),
+                stt[2] - 0.1,
+                0.16,
+                0.02,
+                0.035,
+                chrome,
+                root,
+            )
     return root
 
 
@@ -591,7 +688,9 @@ def _scenery(half: float, sw: float, inter: bool) -> None:
                 cpos = sgn * (p + width / 2) if inter else p + width / 2
                 x, y = (side * setback, cpos) if axis == "y" else (cpos, side * setback)
                 sx, sy = (depth, width) if axis == "y" else (width, depth)
-                fac = textured(f"Facade{k % len(facades)}", facades[k % len(facades)], "#d6d0c4", 30.0, roughness=0.85, bump=0.1)
+                fac = textured(
+                    f"Facade{k % len(facades)}", facades[k % len(facades)], "#d6d0c4", 30.0, roughness=0.85, bump=0.1
+                )
                 box_obj(f"bldg{k}", x, y, height / 2, sx, sy, height, fac)
                 box_obj(f"roof{k}", x, y, height + 0.15, sx + 0.3, sy + 0.3, 0.3, roof)
                 for fl in range(1, int(height // 3.2)):
@@ -607,7 +706,11 @@ def _scenery(half: float, sw: float, inter: bool) -> None:
                 crown.location = (tx, ty, random.uniform(4.0, 5.0))
                 if k % 2 == 0:
                     lp = cylinder(f"lamp{k}", 0.09, 8.0, pole_mat, 10)
-                    lx, ly = (side * (half + 0.6), cpos - width / 2) if axis == "y" else (cpos - width / 2, side * (half + 0.6))
+                    lx, ly = (
+                        (side * (half + 0.6), cpos - width / 2)
+                        if axis == "y"
+                        else (cpos - width / 2, side * (half + 0.6))
+                    )
                     lp.location = (lx, ly, 4.0)
                 p += width + random.uniform(2, 8)
                 k += 1
@@ -626,8 +729,17 @@ def make_signal(name: str, corner: tuple[float, float], head: tuple[float, float
     pole = cylinder(f"{name}_pole", 0.14, 6.4, pole_mat, 14)
     pole.location = (corner[0], corner[1], 3.2)
     dx, dy = head[0] - corner[0], head[1] - corner[1]
-    box_obj(f"{name}_arm", (corner[0] + head[0]) / 2, (corner[1] + head[1]) / 2, 6.1, math.hypot(dx, dy) + 0.3, 0.14, 0.14,
-            pole_mat, rot_z=math.atan2(dy, dx))
+    box_obj(
+        f"{name}_arm",
+        (corner[0] + head[0]) / 2,
+        (corner[1] + head[1]) / 2,
+        6.1,
+        math.hypot(dx, dy) + 0.3,
+        0.14,
+        0.14,
+        pole_mat,
+        rot_z=math.atan2(dy, dx),
+    )
     mats = {}
     for mount, (hx, hy, hz) in (("arm", (head[0], head[1], 5.1)), ("pole", (corner[0], corner[1], 3.3))):
         root = bpy.data.objects.new(f"{name}_{mount}_head", None)
@@ -656,7 +768,10 @@ def make_stop_sign(name: str, pos: tuple[float, float], facing: float) -> None:
     root.location = (pos[0], pos[1], 2.35)
     root.rotation_euler.z = facing
     r = 0.38
-    v = [(0.0, r * math.cos(math.pi / 8 + k * math.pi / 4), r * math.sin(math.pi / 8 + k * math.pi / 4)) for k in range(8)]
+    v = [
+        (0.0, r * math.cos(math.pi / 8 + k * math.pi / 4), r * math.sin(math.pi / 8 + k * math.pi / 4))
+        for k in range(8)
+    ]
     mesh_object(f"{name}_oct", v, [tuple(range(8))], red, root)
 
 
@@ -758,8 +873,12 @@ def pose_at(track: list[dict], t: float) -> dict:
     a, b = track[lo], track[hi]
     k = (t - a["t"]) / max(1e-9, b["t"] - a["t"])
     dh = (b["heading"] - a["heading"] + math.pi) % (2 * math.pi) - math.pi
-    return {"x": a["x"] + (b["x"] - a["x"]) * k, "y": a["y"] + (b["y"] - a["y"]) * k,
-            "heading": a["heading"] + dh * k, "speed": a["speed"] + (b["speed"] - a["speed"]) * k}
+    return {
+        "x": a["x"] + (b["x"] - a["x"]) * k,
+        "y": a["y"] + (b["y"] - a["y"]) * k,
+        "heading": a["heading"] + dh * k,
+        "speed": a["speed"] + (b["speed"] - a["speed"]) * k,
+    }
 
 
 def animate_vehicle(root, track: list[dict], fps: float, frames: int, t0: float = 0.0) -> None:
@@ -821,8 +940,11 @@ def world_and_sun(sun_elev_deg: float = 38.0, sun_azimuth_deg: float = 215.0) ->
             break
         except TypeError:
             continue
-    for attr, val in (("sun_elevation", math.radians(sun_elev_deg)), ("sun_rotation", math.radians(sun_azimuth_deg)),
-                      ("altitude", 200.0)):
+    for attr, val in (
+        ("sun_elevation", math.radians(sun_elev_deg)),
+        ("sun_rotation", math.radians(sun_azimuth_deg)),
+        ("altitude", 200.0),
+    ):
         if hasattr(sky, attr):
             try:
                 setattr(sky, attr, val)

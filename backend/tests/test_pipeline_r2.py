@@ -73,18 +73,26 @@ def test_clean_tracks_merges_interleaved_ids_on_one_car():
 
 
 # ---------------------------------------------------------------- facts -> rules on the ground-truth scenes
-@pytest.mark.parametrize("name,expect_rule,charged", [
-    ("left-turn", "left_turn_yield", "B"),
-    ("red-light", "red_light", "B"),
-    ("rear-end", "follow_too_close", "A"),
-])
+@pytest.mark.parametrize(
+    "name,expect_rule,charged",
+    [
+        ("left-turn", "left_turn_yield", "B"),
+        ("red-light", "red_light", "B"),
+        ("rear-end", "follow_too_close", "A"),
+    ],
+)
 def test_facts_from_ground_truth_fire_the_right_statute(name, expect_rule, charged):
     path = SAMPLES / name / "truth.json"
     if not path.is_file():
         pytest.skip("samples not generated")
     truth = json.loads(path.read_text())
-    meta = CaseMeta(case_id=name, evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z",
-                    location_type=truth["meta"]["location_type"], posted_limit_mph=truth["meta"]["posted_limit_mph"])
+    meta = CaseMeta(
+        case_id=name,
+        evidence_sha256="0" * 64,
+        received_at="2026-11-21T00:00:00Z",
+        location_type=truth["meta"]["location_type"],
+        posted_limit_mph=truth["meta"]["posted_limit_mph"],
+    )
     scene = {k: v for k, v in truth.items() if k != "meta"}
     facts = facts_stage.extract(scene, meta, {"confidence": 0.85, "signals_inferred": ["SB"]})
     res = evaluate(facts, load_rules(), "A")
@@ -106,8 +114,11 @@ def clip(tmp_path_factory):
 
 
 def _ready_case(clip) -> str:
-    r = client.post("/cases", data={"location_type": "intersection_signal"},
-                    files={"video": ("c.mp4", clip.read_bytes(), "video/mp4")})
+    r = client.post(
+        "/cases",
+        data={"location_type": "intersection_signal"},
+        files={"video": ("c.mp4", clip.read_bytes(), "video/mp4")},
+    )
     case = r.json()["case_id"]
     assert client.post(f"/cases/{case}/impact", json={"t": 5.0}).status_code == 200
     assert client.get(f"/cases/{case}/status").json()["stage"] == "awaiting_calibration"
@@ -118,8 +129,11 @@ GOOD = {"points": [[60, 230], [260, 230], [200, 150], [120, 150]], "width_m": 3.
 
 
 def test_calibration_rejected_before_detection_and_with_bad_points(clip):
-    r = client.post("/cases", data={"location_type": "intersection_signal"},
-                    files={"video": ("c.mp4", clip.read_bytes(), "video/mp4")})
+    r = client.post(
+        "/cases",
+        data={"location_type": "intersection_signal"},
+        files={"video": ("c.mp4", clip.read_bytes(), "video/mp4")},
+    )
     case = r.json()["case_id"]
     assert client.post(f"/cases/{case}/calibration", json=GOOD).status_code == 409  # still awaiting impact
     case = _ready_case(clip)
@@ -167,18 +181,48 @@ def _straight_scene(a_drift_x: float) -> dict:
     for k in range(61):
         t = k / 10
         frac = min(1.0, t / 5.0)
-        tr_a.append({"t": t, "x": 1.83 - a_drift_x * frac, "y": -60 + 12 * t, "heading": math.pi / 2 + 0.3 * frac,
-                     "speed": 12.0, "sigma": 0.2})
+        tr_a.append(
+            {
+                "t": t,
+                "x": 1.83 - a_drift_x * frac,
+                "y": -60 + 12 * t,
+                "heading": math.pi / 2 + 0.3 * frac,
+                "speed": 12.0,
+                "sigma": 0.2,
+            }
+        )
         tr_b.append({"t": t, "x": -1.83, "y": 40 - 8 * t, "heading": -math.pi / 2, "speed": 8.0, "sigma": 0.2})
-    return {"case_id": "x", "evidence_sha256": "0" * 64, "fps": 10, "duration_s": 6.0, "clip_offset_s": 0.0,
-            "road": {"template": "intersection_signal_4way", "lanes_per_dir": 1, "lane_width_m": 3.66, "stop_line_offset_m": 7.5},
-            "signals": [], "vehicles": [{"id": "A", "type": "car", "size": [4.5, 1.8], "color": "#000", "track": tr_a},
-                                        {"id": "B", "type": "car", "size": [4.5, 1.8], "color": "#000", "track": tr_b}],
-            "impact": {"t": 5.0, "pos": [0.0, 0.0], "type": "angle", "closing_speed": 10.0, "contact": {"A": "front", "B": "front"}}}
+    return {
+        "case_id": "x",
+        "evidence_sha256": "0" * 64,
+        "fps": 10,
+        "duration_s": 6.0,
+        "clip_offset_s": 0.0,
+        "road": {
+            "template": "intersection_signal_4way",
+            "lanes_per_dir": 1,
+            "lane_width_m": 3.66,
+            "stop_line_offset_m": 7.5,
+        },
+        "signals": [],
+        "vehicles": [
+            {"id": "A", "type": "car", "size": [4.5, 1.8], "color": "#000", "track": tr_a},
+            {"id": "B", "type": "car", "size": [4.5, 1.8], "color": "#000", "track": tr_b},
+        ],
+        "impact": {
+            "t": 5.0,
+            "pos": [0.0, 0.0],
+            "type": "angle",
+            "closing_speed": 10.0,
+            "contact": {"A": "front", "B": "front"},
+        },
+    }
 
 
 def test_drifting_within_own_half_is_not_a_left_turn_but_crossing_the_centre_is():
-    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="intersection_signal")
+    meta = CaseMeta(
+        case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="intersection_signal"
+    )
     within = facts_stage.extract(_straight_scene(1.5), meta, {"confidence": 0.8})
     assert not any(f.type == "turning_left" for f in within)
     across = facts_stage.extract(_straight_scene(3.5), meta, {"confidence": 0.8})
@@ -305,14 +349,42 @@ def _two_way_scene(b_x) -> dict:
         tr_a.append({"t": t, "x": 1.83, "y": -60 + 12 * t, "heading": math.pi / 2, "speed": 12.0, "sigma": 0.2})
         x = b_x(t)
         dx = b_x(t + 0.05) - b_x(t - 0.05)
-        tr_b.append({"t": t, "x": x, "y": 60 - 12 * t, "heading": math.atan2(-1.2, dx) if dx else -math.pi / 2,
-                     "speed": 12.0, "sigma": 0.25})
-    return {"case_id": "x", "evidence_sha256": "0" * 64, "fps": 10, "duration_s": 6.0, "clip_offset_s": 0.0,
-            "road": {"template": "straight_multilane", "lanes_per_dir": 1, "lane_width_m": 3.66, "stop_line_offset_m": 7.5,
-                     "centre_line_x": 0.0},
-            "signals": [], "vehicles": [{"id": "A", "type": "car", "size": [4.5, 1.8], "color": "#000", "track": tr_a},
-                                        {"id": "B", "type": "car", "size": [4.5, 1.8], "color": "#000", "track": tr_b}],
-            "impact": {"t": 5.0, "pos": [1.0, 0.0], "type": "sideswipe", "closing_speed": 24.0, "contact": {"A": "left_side", "B": "left_side"}}}
+        tr_b.append(
+            {
+                "t": t,
+                "x": x,
+                "y": 60 - 12 * t,
+                "heading": math.atan2(-1.2, dx) if dx else -math.pi / 2,
+                "speed": 12.0,
+                "sigma": 0.25,
+            }
+        )
+    return {
+        "case_id": "x",
+        "evidence_sha256": "0" * 64,
+        "fps": 10,
+        "duration_s": 6.0,
+        "clip_offset_s": 0.0,
+        "road": {
+            "template": "straight_multilane",
+            "lanes_per_dir": 1,
+            "lane_width_m": 3.66,
+            "stop_line_offset_m": 7.5,
+            "centre_line_x": 0.0,
+        },
+        "signals": [],
+        "vehicles": [
+            {"id": "A", "type": "car", "size": [4.5, 1.8], "color": "#000", "track": tr_a},
+            {"id": "B", "type": "car", "size": [4.5, 1.8], "color": "#000", "track": tr_b},
+        ],
+        "impact": {
+            "t": 5.0,
+            "pos": [1.0, 0.0],
+            "type": "sideswipe",
+            "closing_speed": 24.0,
+            "contact": {"A": "left_side", "B": "left_side"},
+        },
+    }
 
 
 def _verdict(scene, disputes=()):
@@ -320,7 +392,9 @@ def _verdict(scene, disputes=()):
     from crashlens.fault.engine import evaluate
     from crashlens.fault.rules import load_rules
 
-    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-29T00:00:00Z", location_type="multilane_road")
+    meta = CaseMeta(
+        case_id="x", evidence_sha256="0" * 64, received_at="2026-11-29T00:00:00Z", location_type="multilane_road"
+    )
     facts = facts_stage.extract(scene, meta, {"confidence": 0.8})
     eff, _ = replay(facts, list(disputes))
     return facts, evaluate(eff, load_rules(), "A")
@@ -360,7 +434,9 @@ def test_an_obstruction_claim_lowers_the_charge_but_never_moves_fault_to_the_oth
     _, claimed = _verdict(scene, [claim])
     hit = lambda v: next(r for r in v.fired_rules if r.rule_id == "left_of_center" and r.charges == "B")  # noqa: E731
     assert hit(claimed).contribution < hit(plain).contribution  # the exception lowers confidence ...
-    assert hit(claimed).contribution > 0.5 * hit(plain).contribution  # ... at most by half: § 545.051(a)(2) still requires yielding
+    assert (
+        hit(claimed).contribution > 0.5 * hit(plain).contribution
+    )  # ... at most by half: § 545.051(a)(2) still requires yielding
     assert claimed.split is None or claimed.split.A < 0.5  # and never shifts the fault onto A
 
 
@@ -389,10 +465,17 @@ def test_calibration_check_reports_each_corner_and_shape_problems_without_saving
 
 
 def test_no_posted_limit_means_no_speeding_fact_is_invented():
-    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-29T00:00:00Z", location_type="multilane_road")
+    meta = CaseMeta(
+        case_id="x", evidence_sha256="0" * 64, received_at="2026-11-29T00:00:00Z", location_type="multilane_road"
+    )
     facts = facts_stage.extract(_two_way_scene(lambda t: -1.83), meta, {"confidence": 0.8})
     assert not [f for f in facts if f.type == "speed_over_limit"]
-    facts = facts_stage.extract(_two_way_scene(lambda t: -1.83), meta, {"confidence": 0.8}, overlay={"available": True, "limit_mph": None, "samples": []})
+    facts = facts_stage.extract(
+        _two_way_scene(lambda t: -1.83),
+        meta,
+        {"confidence": 0.8},
+        overlay={"available": True, "limit_mph": None, "samples": []},
+    )
     assert not [f for f in facts if f.type == "speed_over_limit"]
 
 
@@ -402,7 +485,9 @@ def test_facts_never_use_assumed_samples():
         p["kind"] = "measured" if p["t"] <= 4.0 + 1e-9 else "assumed"
     for p in scene["vehicles"][0]["track"]:
         p["kind"] = "measured"
-    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-29T00:00:00Z", location_type="multilane_road")
+    meta = CaseMeta(
+        case_id="x", evidence_sha256="0" * 64, received_at="2026-11-29T00:00:00Z", location_type="multilane_road"
+    )
     facts = facts_stage.extract(scene, meta, {"confidence": 0.8})
     b = next((f for f in facts if f.type == "left_of_center" and f.actor == "B"), None)
     # the last measurement is 1 s before the impact: no claim about where B was at the impact
@@ -421,8 +506,16 @@ def test_a_long_fact_window_is_checked_to_its_end_not_just_its_first_frames():
         for p in v["track"]:
             p["kind"] = "assumed" if 2.5 < p["t"] < 3.5 else "measured"
     tr = facts_stage.Tracks(scene)
-    f = Fact(id="F1", actor="B", type="turning_left", t=1.0, value={}, confidence=0.8, source="video",
-             evidence={**tr.span(0.5, 3.6), "method": "test"})
+    f = Fact(
+        id="F1",
+        actor="B",
+        type="turning_left",
+        t=1.0,
+        value={},
+        confidence=0.8,
+        source="video",
+        evidence={**tr.span(0.5, 3.6), "method": "test"},
+    )
     assert len(f.evidence["frames"]) == 12 and f.evidence["window_s"] == [0.5, 3.6]
     assert facts_stage.only_measured([f], tr) == []
 
@@ -440,8 +533,11 @@ def _late_turner(cross_after_last_measurement: bool) -> dict:
             p.update(x=-1.83, heading=-math.pi / 2, kind="assumed")
         else:
             k = min(1.0, (t - 2.7) / (4.9 - 2.7))
-            p.update(x=-1.83 + (end_x + 1.83) * k, heading=-math.pi / 2 + math.radians(30) * k,
-                     kind="measured" if t <= 4.9 + 1e-9 else "assumed")
+            p.update(
+                x=-1.83 + (end_x + 1.83) * k,
+                heading=-math.pi / 2 + math.radians(30) * k,
+                kind="measured" if t <= 4.9 + 1e-9 else "assumed",
+            )
             if t > 4.9 + 1e-9:
                 p.update(x=1.2, heading=-math.pi / 2 + math.radians(40))  # a forward prediction across the line
     for p in sc["vehicles"][0]["track"]:
@@ -467,8 +563,12 @@ def _footprint_turner(end_x: float, sigma: float, last_measured: float = 4.9) ->
     for p in sc["vehicles"][1]["track"]:
         t = p["t"]
         k = min(1.0, max(0.0, (t - 2.7) / (4.9 - 2.7)))
-        p.update(x=-2.76 + (end_x + 2.76) * k ** 2, heading=-math.pi / 2 + math.radians(28) * k, sigma=sigma,
-                 kind="measured" if 2.7 - 1e-9 <= t <= last_measured + 1e-9 else "assumed")
+        p.update(
+            x=-2.76 + (end_x + 2.76) * k**2,
+            heading=-math.pi / 2 + math.radians(28) * k,
+            sigma=sigma,
+            kind="measured" if 2.7 - 1e-9 <= t <= last_measured + 1e-9 else "assumed",
+        )
     for p in sc["vehicles"][0]["track"]:
         p["kind"] = "measured"
     return sc
@@ -485,7 +585,10 @@ def test_a_left_turn_counts_once_the_measured_footprint_crosses_the_centre_line_
     assert facts_stage.left_turn(facts_stage.Tracks(_footprint_turner(-0.39, 2.0)), "B", "A", lw) is None
     # measured only to 4.3 s (footprint still in its own half), 0.7 s before the impact: the predicted crossing
     # after that doesn't count
-    assert facts_stage.left_turn(facts_stage.Tracks(_footprint_turner(-0.39, 0.23, last_measured=4.3)), "B", "A", lw) is None
+    assert (
+        facts_stage.left_turn(facts_stage.Tracks(_footprint_turner(-0.39, 0.23, last_measured=4.3)), "B", "A", lw)
+        is None
+    )
 
 
 def _truck_detections(case: str, cls_seq: list[str]) -> None:
@@ -504,8 +607,12 @@ def _truck_detections(case: str, cls_seq: list[str]) -> None:
             objs.append(DetObject(track=4, cls=cls_seq[i], bbox=(100, 100, 100 + w, 100 + 1.35 * w), conf=0.8))
         frames.append(DetFrame(i=f.i, t=f.t, objects=objs))
     n = min(len(cls_seq), len(frames))
-    dets = old.model_copy(update={"frames": frames, "tracks": [
-        TrackSummary(track=4, cls="truck", first=0, last=n - 1, n=n, mean_conf=0.8)]})
+    dets = old.model_copy(
+        update={
+            "frames": frames,
+            "tracks": [TrackSummary(track=4, cls="truck", first=0, last=n - 1, n=n, mean_conf=0.8)],
+        }
+    )
     (d / "detections.json").write_text(dets.model_dump_json())
 
 
@@ -521,7 +628,12 @@ def test_the_tap_screen_suggests_bs_type_from_its_class_and_box_shape(clip):
 
 def test_calibration_stores_bs_type_and_whether_the_user_confirmed_it(clip):
     case = _ready_case(clip)
-    body = {**GOOD, "other": {"frame": 5, "u": 120, "v": 130}, "other_type": "semi_trailer", "other_type_source": "user"}
+    body = {
+        **GOOD,
+        "other": {"frame": 5, "u": 120, "v": 130},
+        "other_type": "semi_trailer",
+        "other_type_source": "user",
+    }
     assert client.post(f"/cases/{case}/calibration", json=body).status_code == 200
     cal = client.get(f"/cases/{case}/calibration").json()
     assert cal["other_type"] == "semi_trailer" and cal["other_type_source"] == "user"
@@ -549,37 +661,87 @@ def _following(b_type: str, gap_m: float) -> dict:
     tr_a, tr_b = [], []
     for k in range(61):
         t = k / 10
-        tr_a.append({"t": t, "x": 1.83, "y": -400 + 20 * min(t, 5.0), "heading": math.pi / 2, "speed": 20.0 if t < 5 else 0.0,
-                     "sigma": 0.2, "kind": "measured"})
-        tr_b.append({"t": t, "x": 1.83, "y": -400 + gap_m + 20 * min(t, 3.0), "heading": math.pi / 2,
-                     "speed": 20.0 if t < 3 else 0.0, "sigma": 0.2, "kind": "measured"})
+        tr_a.append(
+            {
+                "t": t,
+                "x": 1.83,
+                "y": -400 + 20 * min(t, 5.0),
+                "heading": math.pi / 2,
+                "speed": 20.0 if t < 5 else 0.0,
+                "sigma": 0.2,
+                "kind": "measured",
+            }
+        )
+        tr_b.append(
+            {
+                "t": t,
+                "x": 1.83,
+                "y": -400 + gap_m + 20 * min(t, 3.0),
+                "heading": math.pi / 2,
+                "speed": 20.0 if t < 3 else 0.0,
+                "sigma": 0.2,
+                "kind": "measured",
+            }
+        )
     size = list(vehicles.size(b_type))
-    return {"case_id": "x", "evidence_sha256": "0" * 64, "fps": 10, "duration_s": 6.0, "clip_offset_s": 0.0,
-            "road": {"template": "straight_multilane", "lanes_per_dir": 1, "lane_width_m": 3.66, "stop_line_offset_m": 7.5},
-            "signals": [], "vehicles": [{"id": "A", "type": b_type, "size": size, "color": "#000", "track": tr_a},
-                                        {"id": "B", "type": "compact_sedan", "size": [4.5, 1.8], "color": "#000", "track": tr_b}],
-            "impact": {"t": 5.0, "pos": [1.83, gap_m - 342.25], "type": "rear_end", "closing_speed": 20.0,
-                       "contact": {"A": "front", "B": "rear"}}}  # B's rear bumper once stopped
+    return {
+        "case_id": "x",
+        "evidence_sha256": "0" * 64,
+        "fps": 10,
+        "duration_s": 6.0,
+        "clip_offset_s": 0.0,
+        "road": {"template": "straight_multilane", "lanes_per_dir": 1, "lane_width_m": 3.66, "stop_line_offset_m": 7.5},
+        "signals": [],
+        "vehicles": [
+            {"id": "A", "type": b_type, "size": size, "color": "#000", "track": tr_a},
+            {"id": "B", "type": "compact_sedan", "size": [4.5, 1.8], "color": "#000", "track": tr_b},
+        ],
+        "impact": {
+            "t": 5.0,
+            "pos": [1.83, gap_m - 342.25],
+            "type": "rear_end",
+            "closing_speed": 20.0,
+            "contact": {"A": "front", "B": "rear"},
+        },
+    }  # B's rear bumper once stopped
 
 
 def test_could_avoid_uses_the_drivers_braking_range_and_widens_its_uncertainty():
-    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="multilane_road",
-                    surface="dry")
-    get = lambda sc: next(f for f in facts_stage.extract(sc, meta, {"confidence": 0.85}) if f.type == "could_avoid" and f.actor == "A")
+    meta = CaseMeta(
+        case_id="x",
+        evidence_sha256="0" * 64,
+        received_at="2026-11-21T00:00:00Z",
+        location_type="multilane_road",
+        surface="dry",
+    )
+    get = lambda sc: next(
+        f for f in facts_stage.extract(sc, meta, {"confidence": 0.85}) if f.type == "could_avoid" and f.actor == "A"
+    )
     car, semi = get(_following("compact_sedan", 30.0)), get(_following("semi_trailer", 30.0))
     assert semi.value["stop_distance_m"] > car.value["stop_distance_m"]
     lo, hi = semi.value["stop_distance_range_m"]
-    assert lo < semi.value["stop_distance_m"] < hi and hi - lo > car.value["stop_distance_range_m"][1] - car.value["stop_distance_range_m"][0]
+    assert (
+        lo < semi.value["stop_distance_m"] < hi
+        and hi - lo > car.value["stop_distance_range_m"][1] - car.value["stop_distance_range_m"][0]
+    )
     assert semi.value["brake_decel_g"] == [0.35, 0.6, 0.48] and "semi" in semi.evidence["method"].lower()
 
 
 def test_a_could_avoid_answer_that_flips_inside_the_braking_range_loses_confidence():
-    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="multilane_road",
-                    surface="dry")
+    meta = CaseMeta(
+        case_id="x",
+        evidence_sha256="0" * 64,
+        received_at="2026-11-21T00:00:00Z",
+        location_type="multilane_road",
+        surface="dry",
+    )
 
     def fact(gap):
-        return next(x for x in facts_stage.extract(_following("semi_trailer", gap), meta, {"confidence": 0.85})
-                    if x.type == "could_avoid" and x.actor == "A")
+        return next(
+            x
+            for x in facts_stage.extract(_following("semi_trailer", gap), meta, {"confidence": 0.85})
+            if x.type == "could_avoid" and x.actor == "A"
+        )
 
     # semi at 20 m/s: stops in 64-88 m (0.6-0.35 g), typically 72.5 m (0.48 g)
     short, inside, long_ = fact(30.0), fact(70.0), fact(110.0)  # measured gaps 27.2, 67.2 and 107.2 m
@@ -603,10 +765,16 @@ def _veering_heavy(b_type: str, veer: float) -> dict:
 
 
 def test_a_semi_trailers_footprint_facts_lose_confidence_when_it_turns_and_say_why():
-    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="multilane_road")
+    meta = CaseMeta(
+        case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="multilane_road"
+    )
 
     def loc(sc):
-        return next(f for f in facts_stage.extract(sc, meta, {"confidence": 0.85}) if f.type == "left_of_center" and f.actor == "B")
+        return next(
+            f
+            for f in facts_stage.extract(sc, meta, {"confidence": 0.85})
+            if f.type == "left_of_center" and f.actor == "B"
+        )
 
     rigid, trailer = loc(_veering_heavy("box_truck", 3.5)), loc(_veering_heavy("semi_trailer", 3.5))
     assert trailer.confidence == pytest.approx(rigid.confidence * facts_stage.TRAILER_TURN_FACTOR, abs=0.002)
@@ -617,7 +785,9 @@ def test_a_semi_trailers_footprint_facts_lose_confidence_when_it_turns_and_say_w
 
 
 def test_the_report_warns_when_a_semi_trailer_turned():
-    meta = CaseMeta(case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="multilane_road")
+    meta = CaseMeta(
+        case_id="x", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z", location_type="multilane_road"
+    )
     sc = _veering_heavy("semi_trailer", 3.5)
     facts = facts_stage.extract(sc, meta, {"confidence": 0.85})
     w = facts_stage.articulated_warning(sc, facts)
@@ -630,7 +800,10 @@ def test_changing_vehicle_types_reruns_only_reconstruction_and_keeps_the_verdict
     from crashlens import store
 
     case = _ready_case(clip)
-    assert client.post(f"/cases/{case}/calibration", json={**GOOD, "other": {"frame": 5, "u": 120, "v": 130}}).status_code == 200
+    assert (
+        client.post(f"/cases/{case}/calibration", json={**GOOD, "other": {"frame": 5, "u": 120, "v": 130}}).status_code
+        == 200
+    )
     d = store.DATA_DIR / "cases" / case
     det_before = (d / "detections.json").stat().st_mtime_ns
     r = client.post(f"/cases/{case}/vehicle-types", json={"vehicle_type": "semi_trailer", "other_type": "bus"})
@@ -647,6 +820,9 @@ def test_changing_vehicle_types_reruns_only_reconstruction_and_keeps_the_verdict
 def test_changing_vehicle_types_rejects_unknown_types_and_busy_cases(clip):
     case = _ready_case(clip)  # awaiting calibration: nothing to re-run yet
     assert client.post(f"/cases/{case}/vehicle-types", json={"vehicle_type": "semi_trailer"}).status_code == 409
-    assert client.post(f"/cases/{case}/calibration", json={**GOOD, "other": {"frame": 5, "u": 120, "v": 130}}).status_code == 200
+    assert (
+        client.post(f"/cases/{case}/calibration", json={**GOOD, "other": {"frame": 5, "u": 120, "v": 130}}).status_code
+        == 200
+    )
     assert client.post(f"/cases/{case}/vehicle-types", json={"vehicle_type": "tank"}).status_code == 422
     assert client.get(f"/cases/{case}/type-change").status_code == 404  # no change made

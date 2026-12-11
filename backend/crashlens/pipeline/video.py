@@ -14,7 +14,9 @@ JOLT_WIDTH = 160
 THUMB_WIDTH = 320
 THUMB_FPS = 2.0
 MAX_THUMBS = 240  # long videos get a sparser strip
-SCAN_FPS = 15.0  # long videos: the jolt search samples at most this often (a crash shakes the camera for several frames)
+SCAN_FPS = (
+    15.0  # long videos: the jolt search samples at most this often (a crash shakes the camera for several frames)
+)
 CROP_BEFORE_S = 10.0
 CROP_AFTER_S = 5.0
 OUT_FPS = 10
@@ -116,8 +118,11 @@ def scan(
                 prev = gray
             if need_thumb:
                 name = f"{len(thumbs):04d}.jpg"
-                cv2.imwrite(str(thumbs_dir / name), _resize_to_width(frame, THUMB_WIDTH),
-                            [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY_THUMB])
+                cv2.imwrite(
+                    str(thumbs_dir / name),
+                    _resize_to_width(frame, THUMB_WIDTH),
+                    [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY_THUMB],
+                )
                 thumbs.append(name)
                 next_thumb_t += 1.0 / thumb_fps
             i += 1
@@ -164,7 +169,9 @@ def write_crop(path: Path, fps: float, start_s: float, end_s: float, out: Path, 
     tmp.replace(out)
 
 
-def window_times(impact_t: float, duration_s: float, before: float = 5.0, after: float = 2.0) -> tuple[float, float, list[float]]:
+def window_times(
+    impact_t: float, duration_s: float, before: float = 5.0, after: float = 2.0
+) -> tuple[float, float, list[float]]:
     """[t-5, t+2] clamped to the clip, sampled at 10 fps (half-open: 7 s -> 70 samples)."""
     start = max(0.0, impact_t - before)
     end = min(duration_s, impact_t + after)
@@ -172,9 +179,16 @@ def window_times(impact_t: float, duration_s: float, before: float = 5.0, after:
     return start, end, [round(start + k / OUT_FPS, 4) for k in range(n)]
 
 
-def extract(path: Path, fps: float, frame_count: int, src_times: list[float], out_dir: Path,
-            on_progress: Callable[[float], None] | None = None, keep: list | None = None,
-            crop: tuple[int, int, int, int] | None = None) -> None:
+def extract(
+    path: Path,
+    fps: float,
+    frame_count: int,
+    src_times: list[float],
+    out_dir: Path,
+    on_progress: Callable[[float], None] | None = None,
+    keep: list | None = None,
+    crop: tuple[int, int, int, int] | None = None,
+) -> None:
     """Write the nearest source frame for each requested time as full-resolution JPEGs (000.jpg ...).
     If `keep` is a list, the decoded frames (BGR arrays, before JPEG compression) are appended to it too.
     `crop` = (x, y, w, h): only the road camera's panel of an edited / broadcast video is kept."""
@@ -194,7 +208,7 @@ def extract(path: Path, fps: float, frame_count: int, src_times: list[float], ou
                 pos += 1
             if last is None:
                 raise VideoError("could not decode frames for the requested window")
-            out = last if crop is None else last[crop[1]:crop[1] + crop[3], crop[0]:crop[0] + crop[2]]
+            out = last if crop is None else last[crop[1] : crop[1] + crop[3], crop[0] : crop[0] + crop[2]]
             # If decoding ended early, the last decoded frame is repeated.
             cv2.imwrite(str(out_dir / f"{n:03d}.jpg"), out, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY_FRAME])
             if keep is not None:

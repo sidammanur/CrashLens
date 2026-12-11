@@ -37,17 +37,25 @@ def compare(scene: dict, overlay: dict | None, t_end: float) -> dict | None:
     track = scene["vehicles"][0]["track"]
     t = np.array([p["t"] for p in track])
     sp = np.array([p["speed"] for p in track]) * MPH
-    pts = [(s["t"], s["speed_mph"]) for s in (overlay or {}).get("samples", [])
-           if s.get("speed_mph") is not None and s["t"] < t_end]
+    pts = [
+        (s["t"], s["speed_mph"])
+        for s in (overlay or {}).get("samples", [])
+        if s.get("speed_mph") is not None and s["t"] < t_end
+    ]
     if len(pts) < 3:
         return None
     ov = np.array([v for _, v in pts])
     rec = np.interp([x for x, _ in pts], t, sp)
     err = rec - ov
     pct = np.abs(err) / np.maximum(ov, 1.0) * 100
-    return {"overlay_readings": len(pts), "overlay_mph_median": round(float(np.median(ov)), 1),
-            "reconstructed_mph_median": round(float(np.median(rec)), 1), "mae_mph": round(float(np.mean(np.abs(err))), 2),
-            "median_pct": round(float(np.median(pct)), 1), "bias_mph": round(float(np.mean(err)), 2)}
+    return {
+        "overlay_readings": len(pts),
+        "overlay_mph_median": round(float(np.median(ov)), 1),
+        "reconstructed_mph_median": round(float(np.median(rec)), 1),
+        "mae_mph": round(float(np.mean(np.abs(err))), 2),
+        "median_pct": round(float(np.median(pct)), 1),
+        "bias_mph": round(float(np.mean(err)), 2),
+    }
 
 
 def _sha(path: Path) -> str:
@@ -84,7 +92,12 @@ def main() -> None:
                 excluded.append({"clip": tag, "reason": "not analysed and calibrated in the app yet"})
                 continue
             if json.loads((cd / "calibration.json").read_text()).get("scale_from_overlay"):
-                excluded.append({"clip": tag, "reason": "scale calibrated from overlay speed: the overlay is calibration, not validation"})
+                excluded.append(
+                    {
+                        "clip": tag,
+                        "reason": "scale calibrated from overlay speed: the overlay is calibration, not validation",
+                    }
+                )
                 continue
             dst = Path(tmp) / cd.name
             shutil.copytree(cd, dst, ignore=shutil.ignore_patterns("debug"))
@@ -102,22 +115,41 @@ def main() -> None:
                 excluded.append({"clip": tag, "reason": "fewer than 3 overlay speed readings before the impact"})
                 continue
             rows.append({"clip": tag, "case": cd.name, **c})
-    summary = {"clips": len(rows), "excluded": len(excluded),
-               "mae_mph": round(float(np.mean([r["mae_mph"] for r in rows])), 2) if rows else None,
-               "median_pct": round(float(np.median([r["median_pct"] for r in rows])), 1) if rows else None,
-               "worst_pct": max((r["median_pct"] for r in rows), default=None)}
-    payload = {**header, "kind": "own speed vs dashcam GPS overlay (OCR)", "label": "vs dashcam GPS overlay",
-               "rows": rows, "excluded": excluded, "summary": summary}
-    md = ["# Own speed vs dashcam GPS overlay", "",
-          f"- git `{header['git_sha']}` · {header['created_at']} · not KITTI: ground truth = the speed each camera printed "
-          "on its video, read by on-device OCR (lags GPS by ~0.5-1 s, 1 mph steps)",
-          f"- **{summary['clips']} clips: mean absolute error {summary['mae_mph']} mph, median {summary['median_pct']} %, "
-          f"worst clip {summary['worst_pct']} %**; {summary['excluded']} excluded (below)", "",
-          "| Clip (SHA-256 prefix) | Readings | Overlay median (mph) | Reconstructed median (mph) | MAE (mph) | Median % | Bias (mph) |",
-          "|---|---|---|---|---|---|---|",
-          *[f"| {r['clip']} | {r['overlay_readings']} | {r['overlay_mph_median']} | {r['reconstructed_mph_median']} | "
-            f"{r['mae_mph']} | {r['median_pct']} | {r['bias_mph']} |" for r in rows], "",
-          "| Excluded clip | Reason |", "|---|---|", *[f"| {e['clip']} | {e['reason']} |" for e in excluded]]
+    summary = {
+        "clips": len(rows),
+        "excluded": len(excluded),
+        "mae_mph": round(float(np.mean([r["mae_mph"] for r in rows])), 2) if rows else None,
+        "median_pct": round(float(np.median([r["median_pct"] for r in rows])), 1) if rows else None,
+        "worst_pct": max((r["median_pct"] for r in rows), default=None),
+    }
+    payload = {
+        **header,
+        "kind": "own speed vs dashcam GPS overlay (OCR)",
+        "label": "vs dashcam GPS overlay",
+        "rows": rows,
+        "excluded": excluded,
+        "summary": summary,
+    }
+    md = [
+        "# Own speed vs dashcam GPS overlay",
+        "",
+        f"- git `{header['git_sha']}` · {header['created_at']} · not KITTI: ground truth = the speed each camera printed "
+        "on its video, read by on-device OCR (lags GPS by ~0.5-1 s, 1 mph steps)",
+        f"- **{summary['clips']} clips: mean absolute error {summary['mae_mph']} mph, median {summary['median_pct']} %, "
+        f"worst clip {summary['worst_pct']} %**; {summary['excluded']} excluded (below)",
+        "",
+        "| Clip (SHA-256 prefix) | Readings | Overlay median (mph) | Reconstructed median (mph) | MAE (mph) | Median % | Bias (mph) |",
+        "|---|---|---|---|---|---|---|",
+        *[
+            f"| {r['clip']} | {r['overlay_readings']} | {r['overlay_mph_median']} | {r['reconstructed_mph_median']} | "
+            f"{r['mae_mph']} | {r['median_pct']} | {r['bias_mph']} |"
+            for r in rows
+        ],
+        "",
+        "| Excluded clip | Reason |",
+        "|---|---|",
+        *[f"| {e['clip']} | {e['reason']} |" for e in excluded],
+    ]
     path = provenance.write_results("eval_overlay", payload, "\n".join(md) + "\n")
     print(f"wrote {path}")
     print(md[3])

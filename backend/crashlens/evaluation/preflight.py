@@ -77,16 +77,31 @@ def check() -> tuple[list[str], list[str]]:
     src, pct = parse_batt(_sh("pmset", "-g", "batt"))
     lines.append(f"power:        {src or 'n/a'} · battery {pct if pct is not None else 'n/a'} %")
     if src != "AC Power":
-        warn.append(f"not on AC power ({src or 'unknown'}): laptops throttle on battery; results won't compare with AC runs")
+        warn.append(
+            f"not on AC power ({src or 'unknown'}): laptops throttle on battery; results won't compare with AC runs"
+        )
     lpm = re.search(r"lowpowermode\s+(\d)", _sh("pmset", "-g"))
     if lpm and lpm.group(1) == "1":
         warn.append("Low Power Mode is on")
     therm = parse_therm(_sh("pmset", "-g", "therm"))
     lines.append(f"thermal:      {'; '.join(therm) if therm else 'no thermal or performance warning recorded'}")
     warn += [f"thermal: {t}" for t in therm]
-    tp = parse_pressure(_sh("/usr/bin/log", "show", "--last", "1h", "--style", "compact", "--predicate",
-                            'process == "thermalmonitord" AND eventMessage BEGINSWITH "mTPL"'))
-    lines.append("thermal pressure: " + (str(tp) if tp is not None else "no level change logged in the last hour (most likely nominal)"))
+    tp = parse_pressure(
+        _sh(
+            "/usr/bin/log",
+            "show",
+            "--last",
+            "1h",
+            "--style",
+            "compact",
+            "--predicate",
+            'process == "thermalmonitord" AND eventMessage BEGINSWITH "mTPL"',
+        )
+    )
+    lines.append(
+        "thermal pressure: "
+        + (str(tp) if tp is not None else "no level change logged in the last hour (most likely nominal)")
+    )
     if tp:
         warn.append(f"thermal pressure level {tp} (0 = nominal): the CPU may be throttled; let the machine cool")
     skip = {os.getpid(), os.getppid()}
@@ -95,7 +110,9 @@ def check() -> tuple[list[str], list[str]]:
     warn += [f"{name} (pid {pid}) is using {p:.0f} % CPU" for p, pid, name in top if p > BUSY_PCT]
     free = parse_free_pct(_sh("memory_pressure", "-Q"))
     swap = parse_swap_used_mb(_sh("sysctl", "-n", "vm.swapusage"))
-    lines.append(f"memory:       {free if free is not None else 'n/a'} % free · swap used {swap if swap is not None else 'n/a'} MB")
+    lines.append(
+        f"memory:       {free if free is not None else 'n/a'} % free · swap used {swap if swap is not None else 'n/a'} MB"
+    )
     if free is not None and free < MIN_FREE_PCT:
         warn.append(f"only {free} % memory free (want ≥ {MIN_FREE_PCT} %)")
     if swap is not None and swap > MAX_SWAP_MB:
@@ -110,10 +127,18 @@ def require_ac(src: str | None = None, ask=input, out=print) -> bool:
         src = parse_batt(_sh("pmset", "-g", "batt"))[0]
     if src == "AC Power":
         return True
-    out("\n".join(["", "!" * 72, f"!!! NOT ON AC POWER (power source: {src or 'unknown'})",
-                    "!!! Every recorded stall happened on AC; on battery the machine is throttled differently, so",
-                    "!!! these timings won't compare with AC runs. Plug in and re-run unless this is deliberate.",
-                    "!" * 72]))
+    out(
+        "\n".join(
+            [
+                "",
+                "!" * 72,
+                f"!!! NOT ON AC POWER (power source: {src or 'unknown'})",
+                "!!! Every recorded stall happened on AC; on battery the machine is throttled differently, so",
+                "!!! these timings won't compare with AC runs. Plug in and re-run unless this is deliberate.",
+                "!" * 72,
+            ]
+        )
+    )
     try:
         answer = ask('Type "yes" to continue anyway: ')
     except EOFError:

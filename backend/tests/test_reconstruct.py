@@ -101,8 +101,15 @@ def _crossing_case(tmp_path):
             objs.append(DetObject(track=7, cls="car", bbox=(x1, y1, x2, y2), conf=0.9))
         frames.append(DetFrame(i=k, t=k / fps, objects=objs))
     seen = [f.i for f in frames if f.objects]
-    dets = Detections(evidence_sha256="0" * 64, fps=fps, width=cam.w, height=cam.h_px, model="synthetic", frames=frames,
-                      tracks=[TrackSummary(track=7, cls="car", first=seen[0], last=seen[-1], n=len(seen), mean_conf=0.9)])
+    dets = Detections(
+        evidence_sha256="0" * 64,
+        fps=fps,
+        width=cam.w,
+        height=cam.h_px,
+        model="synthetic",
+        frames=frames,
+        tracks=[TrackSummary(track=7, cls="car", first=seen[0], last=seen[-1], n=len(seen), mean_conf=0.9)],
+    )
     return cam, a_poses, b, paths, dets
 
 
@@ -111,9 +118,20 @@ def test_reconstruct_recovers_the_other_vehicle(tmp_path):
     # B leaves the view 1.4 s before impact, so it is not a plausible automatic pick: the user taps it (frame 12)
     box = next(o.bbox for o in dets.frames[12].objects)
     tap = (12, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
-    rec = rc.reconstruct(case_id="t1", sha="0" * 64, location_type="multilane_road", fps=10, clip_start_s=0.0,
-                         impact_t_clip=3.0, frame_paths=paths, dets=dets, points=lane_rect_clicks(cam, a_poses[0]),
-                         width_m=LANE, length_m=CYCLE, tap=tap)
+    rec = rc.reconstruct(
+        case_id="t1",
+        sha="0" * 64,
+        location_type="multilane_road",
+        fps=10,
+        clip_start_s=0.0,
+        impact_t_clip=3.0,
+        frame_paths=paths,
+        dets=dets,
+        points=lane_rect_clicks(cam, a_poses[0]),
+        width_m=LANE,
+        length_m=CYCLE,
+        tap=tap,
+    )
     sc = rec.scene
     a, bb = sc["vehicles"][0]["track"], sc["vehicles"][1]["track"]
     assert rec.other_track == 7
@@ -133,11 +151,19 @@ def test_reconstruct_recovers_the_other_vehicle(tmp_path):
 
 
 def test_tap_picks_the_tapped_track_and_errors_when_empty():
-    objs = [DetObject(track=1, cls="car", bbox=(0, 0, 100, 100), conf=0.9),
-            DetObject(track=2, cls="truck", bbox=(200, 0, 300, 100), conf=0.9)]
-    dets = Detections(evidence_sha256="0" * 64, fps=10, width=640, height=360, model="x",
-                      frames=[DetFrame(i=0, t=0.0, objects=objs)],
-                      tracks=[TrackSummary(track=t, cls="car", first=0, last=0, n=5, mean_conf=0.9) for t in (1, 2)])
+    objs = [
+        DetObject(track=1, cls="car", bbox=(0, 0, 100, 100), conf=0.9),
+        DetObject(track=2, cls="truck", bbox=(200, 0, 300, 100), conf=0.9),
+    ]
+    dets = Detections(
+        evidence_sha256="0" * 64,
+        fps=10,
+        width=640,
+        height=360,
+        model="x",
+        frames=[DetFrame(i=0, t=0.0, objects=objs)],
+        tracks=[TrackSummary(track=t, cls="car", first=0, last=0, n=5, mean_conf=0.9) for t in (1, 2)],
+    )
     assert rc.pick_other_track(dets, (0, 250.0, 50.0), 0) == 2
     assert rc.pick_other_track(dets, (0, 150.0, 50.0), 0) in (1, 2)  # nearest centre
     empty = Detections(evidence_sha256="0" * 64, fps=10, width=640, height=360, model="x", frames=[], tracks=[])
@@ -156,7 +182,7 @@ def test_snap_corners_moves_a_sloppy_click_onto_the_dash_edge():
 
     img = np.full((360, 640), 60, np.uint8)
     cv2.rectangle(img, (300, 150), (305, 200), 230, -1)  # a dash: x 300-305, near (bottom) edge at row 200
-    (u, v), = rc.snap_corners(img, [(298.0, 197.0)])[0]  # a click on the dash, a few px off its corner
+    ((u, v),) = rc.snap_corners(img, [(298.0, 197.0)])[0]  # a click on the dash, a few px off its corner
     assert u == pytest.approx(302.5, abs=0.6)  # centre of the paint
     assert v == pytest.approx(200.5, abs=0.8)  # the dash's near edge
     # nothing to snap to (plain road): the click stays where it was
@@ -179,8 +205,10 @@ def test_vectorised_box_projection_matches_the_loop(monkeypatch):
 
     H = rc.homography([[400, 600], [880, 600], [760, 420], [520, 420]], 3.66, 12.19)
     cam = rc.solve_camera(H, 1280, 720)
-    boxes = {i: DetObject(track=1, cls="car", bbox=(500 + 3 * i, 400 + i, 620 + 3 * i, 470 + 2 * i), conf=0.9)
-             for i in range(0, 40)}
+    boxes = {
+        i: DetObject(track=1, cls="car", bbox=(500 + 3 * i, 400 + i, 620 + 3 * i, 470 + 2 * i), conf=0.9)
+        for i in range(0, 40)
+    }
     poses = np.c_[np.zeros(40), np.arange(40) * 1.2, np.full(40, np.pi / 2)]
     runs = []
     for flag in ("0", "1"):
@@ -235,7 +263,7 @@ def test_integrator_does_not_latch_onto_zero_readings(pattern):
         zeros = np.zeros(n, bool)
         while zeros.mean() < 0.27:
             k = int(rng.integers(0, n - 10))
-            zeros[k:k + int(rng.integers(4, 11))] = True
+            zeros[k : k + int(rng.integers(4, 11))] = True
     poses, good = rc.integrate_ego(_fwd_steps([v] * n, fps, zeros, rng), fps)
     sp = _speed_mph(poses, fps)
     assert np.median(sp) == pytest.approx(30, rel=0.08)
@@ -272,7 +300,7 @@ def _dashed_road() -> np.ndarray:
         c0 = int((x - TEX_X[0]) * PX_PER_M) - 2
         for y0 in np.arange(TEX_Y[0], TEX_Y[1], 3.05 + 9.14):
             r1, r0 = int((TEX_Y[1] - y0) * PX_PER_M), int((TEX_Y[1] - y0 - 3.05) * PX_PER_M)
-            tex[max(0, r0):max(0, r1), c0:c0 + 4] = 230
+            tex[max(0, r0) : max(0, r1), c0 : c0 + 4] = 230
     import cv2 as cv
 
     return cv.cvtColor(tex, cv.COLOR_GRAY2BGR)
@@ -292,7 +320,7 @@ def _line_scan_case(speed, n=60, flicker=None, duplicate=()):
         blocks = np.where(y % 2 == 0, 60, -60)
         for k in rows:
             g = grays[k].astype(np.int32)
-            g[cols[0]:cols[1], :] += blocks[cols[0]:cols[1], :]
+            g[cols[0] : cols[1], :] += blocks[cols[0] : cols[1], :]
             grays[k] = np.clip(g, 0, 255).astype(np.uint8)
     for k in duplicate:  # a re-encode that repeats a frame (the bridge clip has 4 in 207)
         grays[k + 1] = grays[k].copy()
@@ -390,26 +418,43 @@ def test_without_a_tap_b_is_auto_picked_only_when_exactly_one_vehicle_is_plausib
     cam, a_poses, b, paths, dets = _crossing_case(tmp_path)
     with pytest.raises(rc.TapRequired):  # the only track vanished 1.4 s before impact: not plausible, ask
         rc.pick_other_track(dets, None, 30)
+
     # two vehicles closing in A's path: ask; one: pick it
     def box(k, x, grow):
         s_ = 20 + grow * k
-        return DetObject(track=x, cls="car", bbox=(480 - s_ + 40 * (x - 1), 300 - s_ / 2, 480 + s_ + 40 * (x - 1), 300 + s_), conf=0.9)
+        return DetObject(
+            track=x,
+            cls="car",
+            bbox=(480 - s_ + 40 * (x - 1), 300 - s_ / 2, 480 + s_ + 40 * (x - 1), 300 + s_),
+            conf=0.9,
+        )
+
     frames = [DetFrame(i=k, t=k / 10, objects=[box(k, 1, 6), box(k, 2, 5)]) for k in range(20)]
     tracks = [TrackSummary(track=t, cls="car", first=0, last=19, n=20, mean_conf=0.9) for t in (1, 2)]
     two = Detections(evidence_sha256="0" * 64, fps=10, width=960, height=540, model="s", frames=frames, tracks=tracks)
     with pytest.raises(rc.TapRequired, match="#1, #2|#2, #1"):
         rc.pick_other_track(two, None, 19)
-    one = two.model_copy(update={"frames": [f.model_copy(update={"objects": f.objects[:1]}) for f in frames], "tracks": tracks[:1]})
+    one = two.model_copy(
+        update={"frames": [f.model_copy(update={"objects": f.objects[:1]}) for f in frames], "tracks": tracks[:1]}
+    )
     assert rc.pick_other_track(one, None, 19) == 1
 
 
 def test_a_track_that_changes_id_and_class_mid_clip_is_one_vehicle():
     def o(track, cls, x):
         return DetObject(track=track, cls=cls, bbox=(x, 200, x + 60, 260), conf=0.9)
-    frames = [DetFrame(i=k, t=k / 10, objects=[o(16 if k < 10 else 40, "car" if k < 10 else "truck", 300 + 3 * k)]) for k in range(20)]
-    tracks = [TrackSummary(track=16, cls="car", first=0, last=9, n=10, mean_conf=0.9),
-              TrackSummary(track=40, cls="truck", first=10, last=19, n=10, mean_conf=0.9)]
-    d = rc.merge_fragments(Detections(evidence_sha256="0" * 64, fps=10, width=960, height=540, model="s", frames=frames, tracks=tracks))
+
+    frames = [
+        DetFrame(i=k, t=k / 10, objects=[o(16 if k < 10 else 40, "car" if k < 10 else "truck", 300 + 3 * k)])
+        for k in range(20)
+    ]
+    tracks = [
+        TrackSummary(track=16, cls="car", first=0, last=9, n=10, mean_conf=0.9),
+        TrackSummary(track=40, cls="truck", first=10, last=19, n=10, mean_conf=0.9),
+    ]
+    d = rc.merge_fragments(
+        Detections(evidence_sha256="0" * 64, fps=10, width=960, height=540, model="s", frames=frames, tracks=tracks)
+    )
     assert {o_.track for f in d.frames for o_ in f.objects} == {16} and [t.track for t in d.tracks] == [16]
     assert d.tracks[0].first == 0 and d.tracks[0].last == 19 and d.tracks[0].n == 20
 
@@ -464,18 +509,39 @@ def _side_case(tmp_path, b_x: float, b_heading: float, b_y0: float, b_speed: flo
                 objs.append(DetObject(track=7, cls="car", bbox=(x1, y1, x2, y2), conf=0.9))
         frames.append(DetFrame(i=k, t=k / fps, objects=objs))
     seen = [f.i for f in frames if f.objects]
-    dets = Detections(evidence_sha256="0" * 64, fps=fps, width=cam.w, height=cam.h_px, model="synthetic", frames=frames,
-                      tracks=[TrackSummary(track=7, cls="car", first=seen[0], last=seen[-1], n=len(seen), mean_conf=0.9)])
+    dets = Detections(
+        evidence_sha256="0" * 64,
+        fps=fps,
+        width=cam.w,
+        height=cam.h_px,
+        model="synthetic",
+        frames=frames,
+        tracks=[TrackSummary(track=7, cls="car", first=seen[0], last=seen[-1], n=len(seen), mean_conf=0.9)],
+    )
     box = next(o.bbox for o in dets.frames[seen[0]].objects)
-    rec = rc.reconstruct(case_id="t", sha="0" * 64, location_type="multilane_road", fps=fps, clip_start_s=0.0,
-                         impact_t_clip=2.8, frame_paths=paths, dets=dets, points=lane_rect_clicks(cam, a_poses[0]),
-                         width_m=LANE, length_m=CYCLE, tap=(seen[0], (box[0] + box[2]) / 2, (box[1] + box[3]) / 2),
-                         left_line="centre", **kw)
+    rec = rc.reconstruct(
+        case_id="t",
+        sha="0" * 64,
+        location_type="multilane_road",
+        fps=fps,
+        clip_start_s=0.0,
+        impact_t_clip=2.8,
+        frame_paths=paths,
+        dets=dets,
+        points=lane_rect_clicks(cam, a_poses[0]),
+        width_m=LANE,
+        length_m=CYCLE,
+        tap=(seen[0], (box[0] + box[2]) / 2, (box[1] + box[3]) / 2),
+        left_line="centre",
+        **kw,
+    )
     return rec, seen
 
 
 def test_the_camera_vehicles_type_sets_its_size_in_the_scene(tmp_path):
-    rec, _ = _side_case(tmp_path, b_x=-LANE / 2, b_heading=-math.pi / 2, b_y0=70.0, b_speed=10.0, vehicle_type="semi_trailer")
+    rec, _ = _side_case(
+        tmp_path, b_x=-LANE / 2, b_heading=-math.pi / 2, b_y0=70.0, b_speed=10.0, vehicle_type="semi_trailer"
+    )
     a = rec.scene["vehicles"][0]
     assert a["type"] == "semi_trailer" and a["size"] == [21.0, 2.59]
     legacy, _ = _side_case(tmp_path, b_x=-LANE / 2, b_heading=-math.pi / 2, b_y0=70.0, b_speed=10.0, vehicle_type="car")
@@ -483,14 +549,28 @@ def test_the_camera_vehicles_type_sets_its_size_in_the_scene(tmp_path):
 
 
 def test_b_type_confirmed_by_the_user_overrides_the_suggestion_and_the_source_is_recorded(tmp_path):
-    rec, _ = _side_case(tmp_path, b_x=-LANE / 2, b_heading=-math.pi / 2, b_y0=70.0, b_speed=10.0,
-                        other_type="bus", other_type_source="user")
+    rec, _ = _side_case(
+        tmp_path,
+        b_x=-LANE / 2,
+        b_heading=-math.pi / 2,
+        b_y0=70.0,
+        b_speed=10.0,
+        other_type="bus",
+        other_type_source="user",
+    )
     b = rec.scene["vehicles"][1]
     assert b["type"] == "bus" and b["size"] == [12.2, 2.59]
     assert rec.report["other_type"]["id"] == "bus" and rec.report["other_type"]["source"] == "user"
     # not confirmed: suggested from the class and B's measured height over its frames (synthetic boxes: 1.5 m tall)
-    sug, _ = _side_case(tmp_path, b_x=-LANE / 2, b_heading=-math.pi / 2, b_y0=70.0, b_speed=10.0,
-                        other_type="bus", other_type_source="suggested")
+    sug, _ = _side_case(
+        tmp_path,
+        b_x=-LANE / 2,
+        b_heading=-math.pi / 2,
+        b_y0=70.0,
+        b_speed=10.0,
+        other_type="bus",
+        other_type_source="suggested",
+    )
     o = sug.report["other_type"]
     assert o["source"] == "suggested" and o["id"] == "compact_sedan" and "'car'" in o["why"]
     assert o["height_m"] == pytest.approx(1.5, abs=0.25) and o["boxes"] >= 5
@@ -529,7 +609,7 @@ def test_a_vehicle_ahead_in_the_right_lane_stays_on_the_right_heading_our_way(tm
 def test_corner_report_names_the_corner_off_the_paint_and_why():
     gray = np.full((300, 600), 90, np.uint8)
     for x0 in (200, 400):
-        gray[:, x0 - 2:x0 + 3] = 230  # two solid lane lines
+        gray[:, x0 - 2 : x0 + 3] = 230  # two solid lane lines
     pts = [(201.0, 250.0), (399.0, 250.0), (399.0, 120.0), (230.0, 120.0)]  # far-left clicked 30 px off its line
     rep = rc.corner_report(gray, pts)
     assert [c["snapped"] for c in rep] == [True, True, True, False]
@@ -577,8 +657,10 @@ def _crossing_cars(swap_at=None, n=30):
         c1 = 300 + 12 * k  # car 1 centre x
         c2 = 660 - 12 * k  # car 2 centre x
         on_7, on_8 = (c1, c2) if swap_at is None or k < swap_at else (c2, c1)
-        objs = [DetObject(track=7, cls="car", bbox=(on_7 - 40, 300, on_7 + 40, 360), conf=0.9),
-                DetObject(track=8, cls="car", bbox=(on_8 - 40, 300, on_8 + 40, 360), conf=0.9)]
+        objs = [
+            DetObject(track=7, cls="car", bbox=(on_7 - 40, 300, on_7 + 40, 360), conf=0.9),
+            DetObject(track=8, cls="car", bbox=(on_8 - 40, 300, on_8 + 40, 360), conf=0.9),
+        ]
         frames.append(DetFrame(i=k, t=k / 10, objects=objs))
     tracks = [TrackSummary(track=t, cls="car", first=0, last=n - 1, n=n, mean_conf=0.9) for t in (7, 8)]
     return Detections(evidence_sha256="0" * 64, fps=10, width=960, height=540, model="s", frames=frames, tracks=tracks)
@@ -607,8 +689,16 @@ def test_a_suspected_swap_near_impact_needs_a_tap_and_a_tap_keeps_only_that_segm
 
 def test_a_box_growing_faster_as_a_car_approaches_is_not_a_swap():
     # the left-turn sample's other vehicle in the 9 frames before impact (area ratio climbs to 2.2 per frame)
-    raw = [(545, 336, 594, 376), (538, 335, 594, 381), (530, 333, 596, 385), (518, 330, 599, 391), (504, 328, 607, 401),
-           (486, 324, 620, 414), (459, 317, 645, 436), (416, 305, 697, 478)]
+    raw = [
+        (545, 336, 594, 376),
+        (538, 335, 594, 381),
+        (530, 333, 596, 385),
+        (518, 330, 599, 391),
+        (504, 328, 607, 401),
+        (486, 324, 620, 414),
+        (459, 317, 645, 436),
+        (416, 305, 697, 478),
+    ]
     boxes = {k: DetObject(track=5, cls="car", bbox=b, conf=0.9) for k, b in enumerate(raw)}
     assert rc.swap_suspects(boxes) == []
 
@@ -628,13 +718,24 @@ def test_taillights_and_a_red_car_never_read_as_a_red_light():
             DetObject(track=1, cls="traffic_light", bbox=(470, 60, 486, 100), conf=0.8, state="green"),  # the real head
             DetObject(track=2, cls="car", bbox=(420, 250, 540, 330), conf=0.9),  # car ahead, braking
             DetObject(track=3, cls="traffic_light", bbox=(428, 280, 440, 290), conf=0.6, state="red"),  # its taillight
-            DetObject(track=4, cls="traffic_light", bbox=(522, 280, 534, 290), conf=0.6, state="red"),  # other taillight
+            DetObject(
+                track=4, cls="traffic_light", bbox=(522, 280, 534, 290), conf=0.6, state="red"
+            ),  # other taillight
             DetObject(track=5, cls="car", bbox=(455, 180, 505, 215), conf=0.9),  # a red car further on
-            DetObject(track=6, cls="traffic_light", bbox=(458, 182, 502, 213), conf=0.5, state="red"),  # read as a light
+            DetObject(
+                track=6, cls="traffic_light", bbox=(458, 182, 502, 213), conf=0.5, state="red"
+            ),  # read as a light
         ]
         frames.append(DetFrame(i=k, t=k / 10, objects=objs))
-    dets = Detections(evidence_sha256="0" * 64, fps=10, width=960, height=540, model="s", frames=frames,
-                      tracks=[TrackSummary(track=t, cls="car", first=0, last=29, n=30, mean_conf=0.9) for t in (2, 5)])
+    dets = Detections(
+        evidence_sha256="0" * 64,
+        fps=10,
+        width=960,
+        height=540,
+        model="s",
+        frames=frames,
+        tracks=[TrackSummary(track=t, cls="car", first=0, last=29, n=30, mean_conf=0.9) for t in (2, 5)],
+    )
     states = rc.signal_timeline(dets)  # no camera model: the fallback filters
     assert "red" not in states and "green" in states
 
@@ -668,13 +769,31 @@ def _late_case(tmp_path, first_seen: int = 0, gap: tuple[int, int] | None = None
                 objs.append(DetObject(track=7, cls="car", bbox=(x1, y1, x2, y2), conf=0.9))
         frames.append(DetFrame(i=k, t=k / fps, objects=objs))
     seen = [f.i for f in frames if f.objects]
-    dets = Detections(evidence_sha256="0" * 64, fps=fps, width=cam.w, height=cam.h_px, model="s", frames=frames,
-                      tracks=[TrackSummary(track=7, cls="car", first=seen[0], last=seen[-1], n=len(seen), mean_conf=0.9)])
+    dets = Detections(
+        evidence_sha256="0" * 64,
+        fps=fps,
+        width=cam.w,
+        height=cam.h_px,
+        model="s",
+        frames=frames,
+        tracks=[TrackSummary(track=7, cls="car", first=seen[0], last=seen[-1], n=len(seen), mean_conf=0.9)],
+    )
     box = next(o.bbox for o in dets.frames[seen[0]].objects)
-    rec = rc.reconstruct(case_id="t", sha="0" * 64, location_type="multilane_road", fps=fps, clip_start_s=0.0,
-                         impact_t_clip=2.8, frame_paths=paths, dets=dets, points=lane_rect_clicks(cam, a_poses[0]),
-                         width_m=LANE, length_m=CYCLE, tap=(seen[0], (box[0] + box[2]) / 2, (box[1] + box[3]) / 2),
-                         left_line="centre")
+    rec = rc.reconstruct(
+        case_id="t",
+        sha="0" * 64,
+        location_type="multilane_road",
+        fps=fps,
+        clip_start_s=0.0,
+        impact_t_clip=2.8,
+        frame_paths=paths,
+        dets=dets,
+        points=lane_rect_clicks(cam, a_poses[0]),
+        width_m=LANE,
+        length_m=CYCLE,
+        tap=(seen[0], (box[0] + box[2]) / 2, (box[1] + box[3]) / 2),
+        left_line="centre",
+    )
     return rec, seen
 
 
@@ -730,14 +849,22 @@ def test_lane_prior_follows_the_road_the_vehicle_was_measured_on():
 
     t = np.arange(10) / 10
     # cross traffic: measured from frame 5 moving +x at 12 m/s, 2 m/s of drift in y
-    xy = np.zeros((10, 2)); v = np.zeros((10, 2)); hd = np.zeros(10)
-    xy[5:, 0] = -30 + 12 * (t[5:] - 0.5); xy[5:, 1] = 3.0; v[5:] = [12.0, 2.0]
+    xy = np.zeros((10, 2))
+    v = np.zeros((10, 2))
+    hd = np.zeros(10)
+    xy[5:, 0] = -30 + 12 * (t[5:] - 0.5)
+    xy[5:, 1] = 3.0
+    v[5:] = [12.0, 2.0]
     xy2, v2, hd2 = rc.lane_prior(xy, v, hd, t, 5, [True] * 10)
     assert np.allclose(xy2[:5, 1], 3.0)  # lateral position held
     assert np.allclose(xy2[:5, 0], -30 - 12 * (0.5 - t[:5]))  # along its own road, at its measured speed
     assert np.allclose(hd2[:5], 0.0) and np.allclose(v2[:5], [12.0, 0.0])
     # oncoming traffic on the camera car's road: along y, heading -pi/2
-    xy = np.zeros((10, 2)); v = np.zeros((10, 2)); hd = np.zeros(10)
-    xy[5:, 0] = -1.8; xy[5:, 1] = 60 - 15 * (t[5:] - 0.5); v[5:] = [3.0, -15.0]
+    xy = np.zeros((10, 2))
+    v = np.zeros((10, 2))
+    hd = np.zeros(10)
+    xy[5:, 0] = -1.8
+    xy[5:, 1] = 60 - 15 * (t[5:] - 0.5)
+    v[5:] = [3.0, -15.0]
     xy2, v2, hd2 = rc.lane_prior(xy, v, hd, t, 5, [True] * 10)
     assert np.allclose(xy2[:5, 0], -1.8) and np.allclose(hd2[:5], -np.pi / 2)

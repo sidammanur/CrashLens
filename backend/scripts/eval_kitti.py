@@ -38,9 +38,14 @@ def evaluate_drive(root: Path, entry: dict, max_seconds: float, cam_height: floa
         est = ego_speed_series(video, pts, RECT_W, FAR - NEAR, duration=dur, out_fps=10)
     keep = est["t"] >= 1.0
     truth = np.interp(est["t"][keep], drive.t, drive.speed)
-    row = {"clip": entry["drive"], "source": "kitti", "conditions": entry.get("conditions", {}),
-           "seconds": round(dur, 1), "tracked_fraction": round(est["tracked_fraction"], 2),
-           **metrics.speed_errors(est["speed"][keep], truth)}
+    row = {
+        "clip": entry["drive"],
+        "source": "kitti",
+        "conditions": entry.get("conditions", {}),
+        "seconds": round(dur, 1),
+        "tracked_fraction": round(est["tracked_fraction"], 2),
+        **metrics.speed_errors(est["speed"][keep], truth),
+    }
     notes = [entry["note"]] if entry.get("note") else []
     if est["tracked_fraction"] < 0.6:
         notes.append(f"road texture tracked on only {round(100 * est['tracked_fraction'])}% of steps")
@@ -66,11 +71,23 @@ def main() -> None:
             sys.exit(f"{e['drive']}: data missing ({err}). Run scripts/kitti_download.py --accept-license first.")
         print(json.dumps(rows[-1]))
     summary = metrics.summarize(rows)
-    payload = {**header, "kind": "own-speed vs KITTI OXTS", "rows": rows, "summary": summary,
-               "method": {"rect_width_m": RECT_W, "near_m": NEAR, "far_m": FAR, "cam_height_m": a.cam_height,
-                          "pitch_deg": a.pitch_deg, "skip_first_s": 1.0}}
-    path = provenance.write_results("eval_kitti", payload,
-                                    metrics.markdown_table("Own-speed error vs KITTI OXTS", header, rows, summary))
+    payload = {
+        **header,
+        "kind": "own-speed vs KITTI OXTS",
+        "rows": rows,
+        "summary": summary,
+        "method": {
+            "rect_width_m": RECT_W,
+            "near_m": NEAR,
+            "far_m": FAR,
+            "cam_height_m": a.cam_height,
+            "pitch_deg": a.pitch_deg,
+            "skip_first_s": 1.0,
+        },
+    }
+    path = provenance.write_results(
+        "eval_kitti", payload, metrics.markdown_table("Own-speed error vs KITTI OXTS", header, rows, summary)
+    )
     print(f"wrote {path}")
 
 

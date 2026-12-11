@@ -90,7 +90,9 @@ def test_visual_impact_estimate_within_200ms(case):
     assert info["impact"]["signals"]["audio"] is None  # no ffmpeg here -> skipped, not failed
     assert info["impact"]["confirmed_t"] is None
     assert info["evidence_sha256"] == case["evidence_sha256"]
-    assert info["fps"] == pytest.approx(30) and info["width"] == 320 and info["duration_s"] == pytest.approx(8, abs=0.05)
+    assert (
+        info["fps"] == pytest.approx(30) and info["width"] == 320 and info["duration_s"] == pytest.approx(8, abs=0.05)
+    )
     assert len(info["thumbs"]) == 16  # 2 fps over 8 s
 
 
@@ -200,8 +202,16 @@ def test_rejects_too_long(clip, monkeypatch):
     _no_leftovers()
 
 
-@pytest.mark.parametrize("bad", [{"location_type": "moon"}, {"user_vehicle": "C"}, {"posted_limit_mph": "200"},
-                                 {"surface": "icy"}, {"description": "x" * 2001}])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"location_type": "moon"},
+        {"user_vehicle": "C"},
+        {"posted_limit_mph": "200"},
+        {"surface": "icy"},
+        {"description": "x" * 2001},
+    ],
+)
 def test_rejects_bad_form_fields(clip, bad):
     assert upload(clip, form={**FORM, **bad}).status_code == 422
     _no_leftovers()
@@ -262,7 +272,9 @@ def test_concurrent_confirms_exactly_one_wins(case):
 def test_second_confirm_while_extracting_is_409(case):
     cid = case["case_id"]
     d = store.case_dir(cid)
-    (d / "status.json").write_text(json.dumps({"stage": "extracting", "percent": 5, "message": "", "updated_at": _ago(5)}))
+    (d / "status.json").write_text(
+        json.dumps({"stage": "extracting", "percent": 5, "message": "", "updated_at": _ago(5)})
+    )
     assert client.post(f"/cases/{cid}/impact", json={"t": 5.0}).status_code == 409
 
 
@@ -275,7 +287,9 @@ def test_stale_running_status_reported_failed_and_reingest_recovers(case):
     d = store.case_dir(cid)
     for f in ("impact.json", "video.json"):
         (d / f).unlink()
-    (d / "status.json").write_text(json.dumps({"stage": "analyzing", "percent": 40, "message": "x", "updated_at": _ago(300)}))
+    (d / "status.json").write_text(
+        json.dumps({"stage": "analyzing", "percent": 40, "message": "x", "updated_at": _ago(300)})
+    )
     st = client.get(f"/cases/{cid}/status").json()
     assert st["stage"] == "failed" and "interrupted" in st["message"]
     assert client.post(f"/cases/{cid}/reingest").status_code == 200
@@ -286,7 +300,9 @@ def test_stale_running_status_reported_failed_and_reingest_recovers(case):
 def test_fresh_running_status_is_not_stale_and_reingest_needs_failed(case):
     cid = case["case_id"]
     d = store.case_dir(cid)
-    (d / "status.json").write_text(json.dumps({"stage": "analyzing", "percent": 40, "message": "x", "updated_at": _ago(10)}))
+    (d / "status.json").write_text(
+        json.dumps({"stage": "analyzing", "percent": 40, "message": "x", "updated_at": _ago(10)})
+    )
     assert client.get(f"/cases/{cid}/status").json()["stage"] == "analyzing"
     assert client.post(f"/cases/{cid}/reingest").status_code == 409
 
@@ -294,7 +310,9 @@ def test_fresh_running_status_is_not_stale_and_reingest_needs_failed(case):
 def test_stale_extracting_can_be_reconfirmed(case):
     cid = case["case_id"]
     d = store.case_dir(cid)
-    (d / "status.json").write_text(json.dumps({"stage": "extracting", "percent": 5, "message": "", "updated_at": _ago(300)}))
+    (d / "status.json").write_text(
+        json.dumps({"stage": "extracting", "percent": 5, "message": "", "updated_at": _ago(300)})
+    )
     assert client.post(f"/cases/{cid}/impact", json={"t": 5.0}).status_code == 200
     assert client.get(f"/cases/{cid}/status").json()["stage"] == "awaiting_calibration"
 

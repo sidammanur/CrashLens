@@ -99,15 +99,20 @@ def test_unit_mapping_and_codes_are_validated():
     bad_code = {"units": [{"unit": 1, "vehicle": "A", "contributing": [72]}]}  # 72 isn't on the 2023 code sheet
     assert client.put(f"/cases/{cid}/evidence/{item}/annotation", json=bad_code).status_code == 422
     photo = _item(cid, "photo", sample_jpeg(), "image/jpeg")
-    assert client.put(f"/cases/{cid}/evidence/{photo}/annotation", json=two_a).status_code == 422  # wrong form for a photo
+    assert (
+        client.put(f"/cases/{cid}/evidence/{photo}/annotation", json=two_a).status_code == 422
+    )  # wrong form for a photo
 
 
 def test_a_citation_to_the_camera_car_is_labelled_and_fills_only_what_the_video_lacks():
     cid = _case(drop=("F1",))  # no posted limit known: the video can't judge A's speed
     before = _verdict(cid)
     assert not any(r["rule_id"] == "unsafe_speed" for r in before["fired_rules"])
-    _report(cid, [{"unit": 1, "vehicle": "A"}, {"unit": 2, "vehicle": "B"}],
-            charges=[{"unit": 1, "charge": "SPEEDING TRC 545.351", "citation_number": "SAMPLE-1"}])
+    _report(
+        cid,
+        [{"unit": 1, "vehicle": "A"}, {"unit": 2, "vehicle": "B"}],
+        charges=[{"unit": 1, "charge": "SPEEDING TRC 545.351", "citation_number": "SAMPLE-1"}],
+    )
     after = _verdict(cid)
     r = next(r for r in after["fired_rules"] if r["rule_id"] == "unsafe_speed")
     assert r["charges"] == "A" and r["basis"] == "evidence"
@@ -121,8 +126,16 @@ def test_a_citation_to_the_camera_car_is_labelled_and_fills_only_what_the_video_
 def test_a_sign_photo_fills_a_signage_fact_the_video_lacked():
     cid = _case(drop=("F1",))
     photo = _item(cid, "photo", sample_jpeg(), "image/jpeg")
-    _annotate(cid, photo, {"tags": [{"tag": "sign", "sign": "speed_limit", "governs": "A", "speed_mph": 35},
-                                    {"tag": "sign", "sign": "left_turn_yield_on_green", "governs": "B"}]})
+    _annotate(
+        cid,
+        photo,
+        {
+            "tags": [
+                {"tag": "sign", "sign": "speed_limit", "governs": "A", "speed_mph": 35},
+                {"tag": "sign", "sign": "left_turn_yield_on_green", "governs": "B"},
+            ]
+        },
+    )
     v = _verdict(cid)
     lim = next(f for f in v["facts"] if f["type"] == "speed_over_limit" and f["actor"] == "A")
     assert lim["source"] == "photo" and lim["value"]["limit_mph"] == 35 and lim["confidence"] == 0.7
@@ -146,10 +159,21 @@ def test_a_sign_photo_never_replaces_a_measured_value():
 def test_a_damage_photo_corroborates_or_contradicts_the_video_contact_point():
     cid = _case()
     good = _item(cid, "photo", sample_jpeg(shade=30), "image/jpeg")
-    _annotate(cid, good, {"tags": [{"tag": "damage", "vehicle": "A", "zone": "front_left"},
-                                   {"tag": "damage", "vehicle": "B", "zone": "right_side"}]})
+    _annotate(
+        cid,
+        good,
+        {
+            "tags": [
+                {"tag": "damage", "vehicle": "A", "zone": "front_left"},
+                {"tag": "damage", "vehicle": "B", "zone": "right_side"},
+            ]
+        },
+    )
     v = _verdict(cid)
-    assert {(c["driver"], c["fact_type"]) for c in v["corroborations"]} >= {("A", "contact_point"), ("B", "contact_point")}
+    assert {(c["driver"], c["fact_type"]) for c in v["corroborations"]} >= {
+        ("A", "contact_point"),
+        ("B", "contact_point"),
+    }
     assert not any(c["fact_type"] == "contact_point" for c in v["conflicts"])
     bad = _item(cid, "photo", sample_jpeg(shade=31), "image/jpeg")
     _annotate(cid, bad, {"tags": [{"tag": "damage", "vehicle": "A", "zone": "rear"}]})
@@ -164,7 +188,9 @@ def test_evidence_alone_never_makes_a_hard_split():
     _annotate(cid, r.json()["id"], {"where": "corner", "observations": [{"vehicle": "B", "action": "ran_red_light"}]})
     _report(cid, [{"unit": 1, "vehicle": "B", "contributing": [15]}, {"unit": 2, "vehicle": "A"}])
     v = _verdict(cid)
-    assert v["status"] == "ok" and any(r["rule_id"] == "red_light" and r["basis"] == "evidence" for r in v["fired_rules"])
+    assert v["status"] == "ok" and any(
+        r["rule_id"] == "red_light" and r["basis"] == "evidence" for r in v["fired_rules"]
+    )
     assert v["confidence_level"] == "low"
     assert v["split_range"]["B"][0] <= 0.5 < v["split_range"]["B"][1]  # never 100/0 with a zero-width range
     assert any("outside evidence" in x for x in v["confidence_reasons"])
@@ -213,8 +239,15 @@ def test_the_user_can_dispute_a_video_fact_with_a_police_report_through_the_disp
     sha = next(i for i in client.get(f"/cases/{cid}/evidence").json()["items"] if i["id"] == item)["sha256"]
     # the video read B's light as green (F4, 0.47 in real cases; this fixture's confidence below)
     f4 = next(f for f in _verdict(cid)["facts"] if f["id"] == "F4")
-    r = client.post(f"/cases/{cid}/disputes", json={"fact_id": "F4", "new_value": {"signal_state": "red"},
-                                                    "evidence_type": "police_report", "evidence_sha256": sha})
+    r = client.post(
+        f"/cases/{cid}/disputes",
+        json={
+            "fact_id": "F4",
+            "new_value": {"signal_state": "red"},
+            "evidence_type": "police_report",
+            "evidence_sha256": sha,
+        },
+    )
     assert r.status_code == 200, r.text
     d = r.json()["dispute"]
     assert d["evidence_confidence"] == 0.75 and d["evidence_sha256"] == sha

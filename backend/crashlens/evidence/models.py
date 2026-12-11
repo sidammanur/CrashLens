@@ -116,8 +116,18 @@ class PoliceReportAnnotation(BaseModel):
 
 
 # ---------------------------------------------------------------- witness statement
-WitnessAction = Literal["turned_left", "ran_red_light", "ran_stop_sign", "speeding", "changed_lanes",
-                        "crossed_centre_line", "followed_too_closely", "had_green", "had_red", "other"]
+WitnessAction = Literal[
+    "turned_left",
+    "ran_red_light",
+    "ran_stop_sign",
+    "speeding",
+    "changed_lanes",
+    "crossed_centre_line",
+    "followed_too_closely",
+    "had_green",
+    "had_red",
+    "other",
+]
 
 
 class WitnessObservation(BaseModel):

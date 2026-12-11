@@ -99,7 +99,9 @@ def analyse(grays: list[np.ndarray]) -> dict:
         ys = sorted({top, *h_edges, h - bottom})
         for c, d in zip(ys, ys[1:]):
             if d - c >= MIN_PANEL * h:
-                panels.append({"x": a, "y": c, "w": b - a, "h": d - c, "sharpness": round(_sharpness(grays, a, c, b, d), 2)})
+                panels.append(
+                    {"x": a, "y": c, "w": b - a, "h": d - c, "sharpness": round(_sharpness(grays, a, c, b, d), 2)}
+                )
     best = max((p["sharpness"] for p in panels), default=0.0)
     for p in panels:
         p["blurred"] = bool(p["sharpness"] < BLUR_RATIO * best)
@@ -111,8 +113,11 @@ def analyse(grays: list[np.ndarray]) -> dict:
     if vertical_split and (len(sharp) > 1 or (sharp and len(panels) > len(sharp))):
         road = max(sharp, key=lambda p: (p["y"] + p["h"], p["w"] * p["h"]))
         kind = "multi_view"
-        reason = (f"{len(sharp)} sharp panel(s)" + (f" and {len(panels) - len(sharp)} blurred fill band(s)"
-                                                     if len(panels) > len(sharp) else "") + " detected")
+        reason = (
+            f"{len(sharp)} sharp panel(s)"
+            + (f" and {len(panels) - len(sharp)} blurred fill band(s)" if len(panels) > len(sharp) else "")
+            + " detected"
+        )
     elif bars:
         road = {"x": left, "y": top, "w": w - left - right, "h": h - top - bottom}
         kind, reason = "letterbox", f"black bars (top {top}, bottom {bottom}, left {left}, right {right} px)"
@@ -120,15 +125,26 @@ def analyse(grays: list[np.ndarray]) -> dict:
         road, kind, reason = None, "single_view", "one camera view fills the frame"
     crop = None if road is None else {k: int(road[k]) for k in ("x", "y", "w", "h")}
     band = [round(_sharpness(grays, int(i * w / 16), 0, int((i + 1) * w / 16), h), 2) for i in range(16)]
-    return {"kind": kind, "panels": panels, "suggested_crop": crop, "reason": reason,
-            "evidence": {"v_edges": v_edges, "bars": [top, bottom, left, right], "band_hf": band}}
+    return {
+        "kind": kind,
+        "panels": panels,
+        "suggested_crop": crop,
+        "reason": reason,
+        "evidence": {"v_edges": v_edges, "bars": [top, bottom, left, right], "band_hf": band},
+    }
 
 
 def detect(path: Path, sha: str) -> dict:
     grays = _sample(path)
     if not grays:
-        return {"evidence_sha256": sha, "kind": "single_view", "panels": [], "suggested_crop": None,
-                "reason": "no frames could be sampled", "evidence": {}}
+        return {
+            "evidence_sha256": sha,
+            "kind": "single_view",
+            "panels": [],
+            "suggested_crop": None,
+            "reason": "no frames could be sampled",
+            "evidence": {},
+        }
     return {"evidence_sha256": sha, **analyse(grays)}
 
 
@@ -148,8 +164,10 @@ def get(case_dir: Path) -> dict:
     return out
 
 
-REFUSAL = ("This looks like an edited or broadcast video with multiple views (multi-view broadcast layout). "
-           "Crop to the road camera to continue.")
+REFUSAL = (
+    "This looks like an edited or broadcast video with multiple views (multi-view broadcast layout). "
+    "Crop to the road camera to continue."
+)
 
 
 def needs_crop(lay: dict) -> bool:

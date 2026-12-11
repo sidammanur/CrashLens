@@ -179,7 +179,7 @@ def left_turn(tr: Tracks, actor: Actor, other: Actor, lane_w: float) -> tuple[fl
     if not opposite or total < 12:
         return None
     t, x, y = tr.get(actor, "t"), tr.get(actor, "x"), tr.get(actor, "y")
-    left = -(x[i0: k + 1] - x[i0]) * math.sin(h0) + (y[i0: k + 1] - y[i0]) * math.cos(h0)  # displacement to its left
+    left = -(x[i0 : k + 1] - x[i0]) * math.sin(h0) + (y[i0 : k + 1] - y[i0]) * math.cos(h0)  # displacement to its left
     if float(left[-1]) < 0.5 * lane_w:
         return None
     # A left turn across traffic crosses the road's centre line (template coords: the road through the origin
@@ -250,8 +250,7 @@ def only_measured(facts: list[Fact], tr: "Tracks") -> list[Fact]:
         total = sum(k.values())
         if total and (k["measured"] + k["interpolated"]) / total < MIN_USABLE:
             continue
-        ev = {**f.evidence, "window_s": win or [round(t0, 2), round(t1, 2)],
-              "samples": f.evidence.get("samples", k)}
+        ev = {**f.evidence, "window_s": win or [round(t0, 2), round(t1, 2)], "samples": f.evidence.get("samples", k)}
         out.append(f.model_copy(update={"evidence": ev}))
     return out
 
@@ -293,33 +292,48 @@ def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: fl
         p_over = 0.5 * (1 + math.erf(float(over[k]) / (sig * math.sqrt(2))))  # chance the footprint really was over
         hw = np.unwrap(h[win])
         turned_left = float(hw[-1] - hw[0]) > math.radians(25)  # counter-clockwise = to the driver's left
-        factor = EXC_PASSING_NOT_ASSESSED * EXC_OBSTRUCTION_NOT_ASSESSED * (EXC_LEFT_TURN_POSSIBLE if turned_left else 1.0)
+        factor = (
+            EXC_PASSING_NOT_ASSESSED * EXC_OBSTRUCTION_NOT_ASSESSED * (EXC_LEFT_TURN_POSSIBLE if turned_left else 1.0)
+        )
         exceptions = {
             "passing (§ 545.051(a)(1), § 545.053)": "not assessed: only the two vehicles involved are reconstructed",
             "obstruction (§ 545.051(a)(2))": "not assessed: only the two vehicles involved are reconstructed; the statute "
-                                             "still requires yielding to a vehicle that is an immediate hazard",
-            "left turn into an alley, private road or driveway (§ 545.051(c)(3))":
-                "possible: the vehicle turned left before the impact" if turned_left else "excluded: no left turn",
-            "three marked lanes or one-way roadway (§ 545.051(a)(3)-(4))":
-                "excluded: the user marked a centre line between opposing traffic",
+            "still requires yielding to a vehicle that is an immediate hazard",
+            "left turn into an alley, private road or driveway (§ 545.051(c)(3))": "possible: the vehicle turned left before the impact"
+            if turned_left
+            else "excluded: no left turn",
+            "three marked lanes or one-way roadway (§ 545.051(a)(3)-(4))": "excluded: the user marked a centre line between opposing traffic",
         }
-        ts = [i for i in np.nonzero(win)[0][::max(1, int(round(0.5 / dt)))]]
-        out.append(Fact(
-            id=nid(), actor=actor, type="left_of_center", t=round(float(t_imp), 2),
-            value={"over_at_impact": bool(at_impact and over[k] > OVER_LINE_M), "over_at_impact_m": round(float(over[k]), 2),
-                   "measured_at_s": round(float(t[k]), 2),
-                   "max_over_m": round(float(over[win].max()), 2),
-                   "over_duration_s": round(float((over[win] > OVER_LINE_M).sum()) * dt, 1),
-                   "direction": "same as the camera car" if north else "opposite to the camera car",
-                   "lateral_sigma_m": round(float(sg[k]), 2), "exceptions": exceptions,
-                   "timeline": [[round(float(t[i]), 2), round(float(over[i]), 2)] for i in ts]},
-            confidence=round(float(np.clip(track_confidence(tr, actor, t_imp - 3.0, t_imp, base) * p_over * factor, 0, 1)), 3),
-            evidence={**tr.span(float(t[win][0]), float(t[k])),
-                      "method": f"footprint's lateral reach past the user-confirmed centre line; measured or short-gap "
-                                f"samples only, the last at {t[k]:.2f} s ({t_imp - t[k]:.2f} s before the impact)",
-                      "window_s": [round(float(t[win][0]), 2), round(float(t[k]), 2)],
-                      "samples": used_kinds(veh["track"], win)},
-        ))
+        ts = [i for i in np.nonzero(win)[0][:: max(1, int(round(0.5 / dt)))]]
+        out.append(
+            Fact(
+                id=nid(),
+                actor=actor,
+                type="left_of_center",
+                t=round(float(t_imp), 2),
+                value={
+                    "over_at_impact": bool(at_impact and over[k] > OVER_LINE_M),
+                    "over_at_impact_m": round(float(over[k]), 2),
+                    "measured_at_s": round(float(t[k]), 2),
+                    "max_over_m": round(float(over[win].max()), 2),
+                    "over_duration_s": round(float((over[win] > OVER_LINE_M).sum()) * dt, 1),
+                    "direction": "same as the camera car" if north else "opposite to the camera car",
+                    "lateral_sigma_m": round(float(sg[k]), 2),
+                    "exceptions": exceptions,
+                    "timeline": [[round(float(t[i]), 2), round(float(over[i]), 2)] for i in ts],
+                },
+                confidence=round(
+                    float(np.clip(track_confidence(tr, actor, t_imp - 3.0, t_imp, base) * p_over * factor, 0, 1)), 3
+                ),
+                evidence={
+                    **tr.span(float(t[win][0]), float(t[k])),
+                    "method": f"footprint's lateral reach past the user-confirmed centre line; measured or short-gap "
+                    f"samples only, the last at {t[k]:.2f} s ({t_imp - t[k]:.2f} s before the impact)",
+                    "window_s": [round(float(t[win][0]), 2), round(float(t[k]), 2)],
+                    "samples": used_kinds(veh["track"], win),
+                },
+            )
+        )
     return out
 
 
@@ -339,8 +353,11 @@ def _turned_in(tr: "Tracks", actor: Actor, t0: float, t1: float) -> float:
 
 
 def _articulated_turns(tr: "Tracks", t0: float, t1: float) -> list[tuple[Actor, float]]:
-    return [(a, d) for a in ("A", "B") if vehicles.get(tr.v[a].get("type")).articulated
-            and (d := _turned_in(tr, a, t0, t1)) > TRAILER_TURN_DEG]
+    return [
+        (a, d)
+        for a in ("A", "B")
+        if vehicles.get(tr.v[a].get("type")).articulated and (d := _turned_in(tr, a, t0, t1)) > TRAILER_TURN_DEG
+    ]
 
 
 def trailer_turn_penalty(facts: list[Fact], tr: "Tracks") -> list[Fact]:
@@ -352,12 +369,23 @@ def trailer_turn_penalty(facts: list[Fact], tr: "Tracks") -> list[Fact]:
             out.append(f)
             continue
         who = ", ".join(f"{a} ({d:.0f} deg)" for a, d in turns)
-        note = (f" Semi with trailer turning in this window: {who}. It is modelled as one rectangle, but the trailer "
-                f"swings and doesn't follow the tractor's path, so its footprint and rear position are uncertain here "
-                f"(confidence x{TRAILER_TURN_FACTOR}).")
-        out.append(f.model_copy(update={"confidence": round(f.confidence * TRAILER_TURN_FACTOR, 3),
-                                        "evidence": {**f.evidence, "method": str(f.evidence.get("method", "")) + note,
-                                                     "articulated_turn": {a: round(d, 1) for a, d in turns}}}))
+        note = (
+            f" Semi with trailer turning in this window: {who}. It is modelled as one rectangle, but the trailer "
+            f"swings and doesn't follow the tractor's path, so its footprint and rear position are uncertain here "
+            f"(confidence x{TRAILER_TURN_FACTOR})."
+        )
+        out.append(
+            f.model_copy(
+                update={
+                    "confidence": round(f.confidence * TRAILER_TURN_FACTOR, 3),
+                    "evidence": {
+                        **f.evidence,
+                        "method": str(f.evidence.get("method", "")) + note,
+                        "articulated_turn": {a: round(d, 1) for a, d in turns},
+                    },
+                }
+            )
+        )
     return out
 
 
@@ -369,16 +397,19 @@ def articulated_warning(scene: dict, facts: list[Fact]) -> str | None:
         return None
     who = ", ".join(f"{a} turned {d:.0f} deg" for a, d in turns)
     hit = sorted({f.id for f in facts if isinstance(f.evidence, dict) and f.evidence.get("articulated_turn")})
-    return (f"Semi with trailer: {who} in the 3 s before the impact. It is modelled as one rectangle (tractor + trailer); "
-            f"in a turn the trailer doesn't follow the tractor's path, so its footprint and rear position are uncertain. "
-            + (f"Facts using them have lower confidence: {', '.join(hit)}." if hit else "No fact used them."))
+    return (
+        f"Semi with trailer: {who} in the 3 s before the impact. It is modelled as one rectangle (tractor + trailer); "
+        f"in a turn the trailer doesn't follow the tractor's path, so its footprint and rear position are uncertain. "
+        + (f"Facts using them have lower confidence: {', '.join(hit)}." if hit else "No fact used them.")
+    )
 
 
 OVERLAY_SPEED_CONFIDENCE = 0.9  # the dashcam's own GPS speed, read by OCR: GPS lags ~0.5-1 s and updates at ~1 Hz
 
 
-def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[str] | None = None,
-            overlay: dict | None = None) -> list[Fact]:
+def extract(
+    scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[str] | None = None, overlay: dict | None = None
+) -> list[Fact]:
     tr = Tracks(scene)
     nid = _Ids()
     facts: list[Fact] = []
@@ -403,15 +434,32 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
                 mph, conf = float(np.mean(ocr)), OVERLAY_SPEED_CONFIDENCE
                 method = f"dashcam's burned-in speed overlay (OCR, {len(ocr)} readings), 2 s before impact"
             elif rec_mph is not None:
-                mph, conf, method = rec_mph, track_confidence(tr, actor, t0, t1, base), "smoothed track speed, 2 s before impact"
+                mph, conf, method = (
+                    rec_mph,
+                    track_confidence(tr, actor, t0, t1, base),
+                    "smoothed track speed, 2 s before impact",
+                )
             else:
                 continue
-            value = {"speed_mph": round(mph, 1), "limit_mph": float(limit), "over_mph": round(mph - float(limit), 1),
-                     "limit_source": limit_src}
+            value = {
+                "speed_mph": round(mph, 1),
+                "limit_mph": float(limit),
+                "over_mph": round(mph - float(limit), 1),
+                "limit_source": limit_src,
+            }
             if len(ocr) >= 2 and rec_mph is not None:
                 value["reconstructed_mph"] = round(rec_mph, 1)
-            facts.append(Fact(id=nid(), actor=actor, type="speed_over_limit", t=round(t0, 2), value=value, confidence=conf,
-                              evidence={**tr.span(t0, t1), "method": method}))
+            facts.append(
+                Fact(
+                    id=nid(),
+                    actor=actor,
+                    type="speed_over_limit",
+                    t=round(t0, 2),
+                    value=value,
+                    confidence=conf,
+                    evidence={**tr.span(t0, t1), "method": method},
+                )
+            )
 
     # --- left of the centre line (Tex. Transp. Code § 545.051; text in crashlens/fault/statutes/tx_transp_545.md)
     centre = scene["road"].get("centre_line_x")
@@ -441,14 +489,22 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
                 conf = 0.55  # inferred from the other approach's phase, not seen directly
             if gap_s > 0:
                 conf *= 0.85  # the light was read up to 2 s away from the crossing, not at it
-            facts.append(Fact(
-                id=nid(), actor=actor, type="signal_state_at_entry", t=round(t_eval, 2),
-                value={"signal_state": state, "crossed_stop_line": t_cross is not None},
-                confidence=round(min(conf, base + 0.05), 2),
-                evidence={**tr.span(t_eval - 0.3, t_eval + 0.3),
-                          "method": "traffic light colour (HSV) at stop-line crossing" if seen
-                          else f"inferred from {other[actor]}'s light: same phase on the same axis, opposite across"},
-            ))
+            facts.append(
+                Fact(
+                    id=nid(),
+                    actor=actor,
+                    type="signal_state_at_entry",
+                    t=round(t_eval, 2),
+                    value={"signal_state": state, "crossed_stop_line": t_cross is not None},
+                    confidence=round(min(conf, base + 0.05), 2),
+                    evidence={
+                        **tr.span(t_eval - 0.3, t_eval + 0.3),
+                        "method": "traffic light colour (HSV) at stop-line crossing"
+                        if seen
+                        else f"inferred from {other[actor]}'s light: same phase on the same axis, opposite across",
+                    },
+                )
+            )
 
     # --- stop sign compliance
     if template == "intersection_stop_4way":
@@ -464,12 +520,20 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
                 run = run + 1 if s else 0
                 best = max(best, run)
             stopped = best / scene["fps"] >= 0.5
-            facts.append(Fact(
-                id=nid(), actor=actor, type="stopped_at_stop_sign", t=round(t_cross, 2),
-                value={"stopped": stopped, "min_speed_mph": round(float(sp[m].min()) * MPH if m.any() else 0.0, 1)},
-                confidence=track_confidence(tr, actor, t_cross - 3.0, t_cross, base),
-                evidence={**tr.span(t_cross - 3.0, t_cross), "method": "speed under 0.5 m/s for 0.5 s before the line"},
-            ))
+            facts.append(
+                Fact(
+                    id=nid(),
+                    actor=actor,
+                    type="stopped_at_stop_sign",
+                    t=round(t_cross, 2),
+                    value={"stopped": stopped, "min_speed_mph": round(float(sp[m].min()) * MPH if m.any() else 0.0, 1)},
+                    confidence=track_confidence(tr, actor, t_cross - 3.0, t_cross, base),
+                    evidence={
+                        **tr.span(t_cross - 3.0, t_cross),
+                        "method": "speed under 0.5 m/s for 0.5 s before the line",
+                    },
+                )
+            )
 
     # --- left turn + time-to-collision of the oncoming vehicle when the turn began
     lane_w = float(scene["road"]["lane_width_m"])
@@ -477,13 +541,20 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
         turn = left_turn(tr, actor, other[actor], lane_w) if template.startswith("intersection") else None
         if turn is not None:
             total, t_turn = turn
-            facts.append(Fact(
-                id=nid(), actor=actor, type="turning_left", t=round(t_turn, 2),
-                value={"heading_change_deg": round(total, 1)},
-                confidence=track_confidence(tr, actor, t_turn, t_imp, base),
-                evidence={**tr.span(t_turn, t_imp),
-                          "method": "turned left across the oncoming lane before impact (heading change and leftward drift)"},
-            ))
+            facts.append(
+                Fact(
+                    id=nid(),
+                    actor=actor,
+                    type="turning_left",
+                    t=round(t_turn, 2),
+                    value={"heading_change_deg": round(total, 1)},
+                    confidence=track_confidence(tr, actor, t_turn, t_imp, base),
+                    evidence={
+                        **tr.span(t_turn, t_imp),
+                        "method": "turned left across the oncoming lane before impact (heading change and leftward drift)",
+                    },
+                )
+            )
             o = other[actor]
             # distance from the other vehicle's front to the impact point along its path, over its speed
             ox, oy, oh, ov = (tr.at(o, k2, t_turn) for k2 in ("x", "y", "heading", "speed"))
@@ -492,12 +563,26 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
             dist = max(0.0, (ix - nose[0]) * math.cos(oh) + (iy - nose[1]) * math.sin(oh))
             if ov > 0.5:
                 ttc = dist / ov
-                facts.append(Fact(
-                    id=nid(), actor=actor, type="oncoming_ttc_s", t=round(t_turn, 2),
-                    value={"ttc_s": round(ttc, 2), "other": o, "distance_m": round(dist, 1)},
-                    confidence=round(min(track_confidence(tr, o, t_turn, t_imp, base), track_confidence(tr, actor, t_turn, t_imp, base)), 2),
-                    evidence={**tr.span(t_turn - 0.2, t_turn + 0.2), "method": "other vehicle's distance to the conflict point / its speed"},
-                ))
+                facts.append(
+                    Fact(
+                        id=nid(),
+                        actor=actor,
+                        type="oncoming_ttc_s",
+                        t=round(t_turn, 2),
+                        value={"ttc_s": round(ttc, 2), "other": o, "distance_m": round(dist, 1)},
+                        confidence=round(
+                            min(
+                                track_confidence(tr, o, t_turn, t_imp, base),
+                                track_confidence(tr, actor, t_turn, t_imp, base),
+                            ),
+                            2,
+                        ),
+                        evidence={
+                            **tr.span(t_turn - 0.2, t_turn + 0.2),
+                            "method": "other vehicle's distance to the conflict point / its speed",
+                        },
+                    )
+                )
 
     # --- rear-end setup: following gap 3 s before impact
     ha, hb = tr.get("A", "heading"), tr.get("B", "heading")
@@ -515,14 +600,31 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
         tg = max(0.0, t_imp - 3.0)
         fx, fy, fh, fv = (tr.at(follower, k2, tg) for k2 in ("x", "y", "heading", "speed"))
         lx, ly = tr.at(lead, "x", tg), tr.at(lead, "y", tg)
-        gap = (lx - fx) * math.cos(fh) + (ly - fy) * math.sin(fh) - (tr.v[follower]["size"][0] + tr.v[lead]["size"][0]) / 2
+        gap = (
+            (lx - fx) * math.cos(fh)
+            + (ly - fy) * math.sin(fh)
+            - (tr.v[follower]["size"][0] + tr.v[lead]["size"][0]) / 2
+        )
         if fv > 1.0:
-            facts.append(Fact(
-                id=nid(), actor=follower, type="following_time_gap", t=round(tg, 2),
-                value={"gap_s": round(max(0.0, gap) / fv, 2), "gap_m": round(max(0.0, gap), 1)},
-                confidence=round(min(track_confidence(tr, follower, tg, t_imp, base), track_confidence(tr, lead, tg, t_imp, base)), 2),
-                evidence={**tr.span(tg - 0.2, tg + 0.2), "method": "bumper-to-bumper gap / follower speed, 3 s before impact"},
-            ))
+            facts.append(
+                Fact(
+                    id=nid(),
+                    actor=follower,
+                    type="following_time_gap",
+                    t=round(tg, 2),
+                    value={"gap_s": round(max(0.0, gap) / fv, 2), "gap_m": round(max(0.0, gap), 1)},
+                    confidence=round(
+                        min(
+                            track_confidence(tr, follower, tg, t_imp, base), track_confidence(tr, lead, tg, t_imp, base)
+                        ),
+                        2,
+                    ),
+                    evidence={
+                        **tr.span(tg - 0.2, tg + 0.2),
+                        "method": "bumper-to-bumper gap / follower speed, 3 s before impact",
+                    },
+                )
+            )
 
     # --- braking onset: first deceleration over 3 m/s^2 in the 4 s before impact that is sustained for 0.3 s,
     # sheds at least 2.5 m/s within a second, and happens while the vehicle is actually observed
@@ -539,17 +641,29 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
         for i in win:
             j = min(len(t) - 1, i + hold)
             k1 = min(len(t) - 1, i + int(tr.fps))
-            if (sg[i] < OBSERVED_SIGMA and np.all(acc[i:j + 1] < -BRAKE_DECEL) and sp[i] - sp[k1] >= 2.5
-                    and t[k1] <= t_imp + 0.05):
+            if (
+                sg[i] < OBSERVED_SIGMA
+                and np.all(acc[i : j + 1] < -BRAKE_DECEL)
+                and sp[i] - sp[k1] >= 2.5
+                and t[k1] <= t_imp + 0.05
+            ):
                 onset = float(t[i])
                 break
         if onset is not None:
-            facts.append(Fact(
-                id=nid(), actor=actor, type="braking_onset", t=round(onset, 2),
-                value={"t_before_impact_s": round(t_imp - onset, 2), "speed_mph": round(tr.at(actor, "speed", onset) * MPH, 1)},
-                confidence=track_confidence(tr, actor, onset, t_imp, base * 0.9),
-                evidence={**tr.span(onset - 0.2, onset + 0.3), "method": "deceleration above 3 m/s² (≈0.3 g)"},
-            ))
+            facts.append(
+                Fact(
+                    id=nid(),
+                    actor=actor,
+                    type="braking_onset",
+                    t=round(onset, 2),
+                    value={
+                        "t_before_impact_s": round(t_imp - onset, 2),
+                        "speed_mph": round(tr.at(actor, "speed", onset) * MPH, 1),
+                    },
+                    confidence=track_confidence(tr, actor, onset, t_imp, base * 0.9),
+                    evidence={**tr.span(onset - 0.2, onset + 0.3), "method": "deceleration above 3 m/s² (≈0.3 g)"},
+                )
+            )
 
     # --- lane change: lateral move of more than 60% of a lane in the 3 s before impact, alongside the other car
     lw = float(scene["road"]["lane_width_m"])
@@ -565,14 +679,25 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
             t_lc = float(t[win][int(np.argmax(np.abs(lat) > 0.5 * lw))])
             px, py, ph, pv = (tr.at(o, k2, t_lc) for k2 in ("x", "y", "heading", "speed"))
             mx, my = tr.at(actor, "x", t_lc), tr.at(actor, "y", t_lc)
-            gap = abs((mx - px) * math.cos(ph) + (my - py) * math.sin(ph)) - (tr.v[o]["size"][0] + tr.v[actor]["size"][0]) / 2
+            gap = (
+                abs((mx - px) * math.cos(ph) + (my - py) * math.sin(ph))
+                - (tr.v[o]["size"][0] + tr.v[actor]["size"][0]) / 2
+            )
             if pv > 1.0:
-                facts.append(Fact(
-                    id=nid(), actor=actor, type="lane_change", t=round(t_lc, 2),
-                    value={"gap_s": round(max(0.0, gap) / pv, 2), "direction": "left" if lat[-1] > 0 else "right"},
-                    confidence=track_confidence(tr, actor, t_lc - 1, t_imp, base * 0.9),
-                    evidence={**tr.span(t_lc - 0.5, t_imp), "method": "lateral move > 60% of a lane, gap to the car in the target lane"},
-                ))
+                facts.append(
+                    Fact(
+                        id=nid(),
+                        actor=actor,
+                        type="lane_change",
+                        t=round(t_lc, 2),
+                        value={"gap_s": round(max(0.0, gap) / pv, 2), "direction": "left" if lat[-1] > 0 else "right"},
+                        confidence=track_confidence(tr, actor, t_lc - 1, t_imp, base * 0.9),
+                        evidence={
+                            **tr.span(t_lc - 0.5, t_imp),
+                            "method": "lateral move > 60% of a lane, gap to the car in the target lane",
+                        },
+                    )
+                )
 
     # --- could each driver have stopped in time once the hazard appeared?
     def hazard_time(driver: Actor) -> float | None:
@@ -602,28 +727,55 @@ def extract(scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[st
         dx, dy, dh = tr.at(driver, "x", th), tr.at(driver, "y", th), tr.at(driver, "heading", th)
         nose = (dx + math.cos(dh) * tr.v[driver]["size"][0] / 2, dy + math.sin(dh) * tr.v[driver]["size"][0] / 2)
         gap_m = max(0.0, math.hypot(ix - nose[0], iy - nose[1]))
-        facts.append(Fact(
-            id=nid(), actor=driver, type="could_avoid", t=round(th, 2),
-            value={"could_avoid": d_stop < gap_m, "stop_distance_m": round(d_stop, 1), "gap_m": round(gap_m, 1),
-                   "speed_mph": round(v * MPH, 1), "stop_distance_range_m": [round(d_short, 1), round(d_long, 1)],
-                   "brake_decel_g": [g_lo, g_hi, g_typ], "vehicle_type": vt.id,
-                   "within_braking_uncertainty": d_short < gap_m < d_long},
-            confidence=round(track_confidence(tr, driver, th, t_imp, base) * 0.85
-                             * (BRAKE_RANGE_FACTOR if d_short < gap_m < d_long else 1.0), 2),
-            evidence={**tr.span(th - 0.2, th + 0.2),
-                      "method": (f"d = v·{T_REACT:.1f} s + v²/(2·a·g), a = {g_typ:.2f} g for a {vt.label.lower()} "
-                                 f"(range {g_lo:.2f}-{g_hi:.2f} g), capped by the road's friction "
-                                 f"{MU.get(meta.surface or 'dry', 0.7)}; vs distance to the impact point"
-                                 + (". The answer changes within the vehicle's braking range: lower confidence"
-                                    if d_short < gap_m < d_long else ""))},
-        ))
+        facts.append(
+            Fact(
+                id=nid(),
+                actor=driver,
+                type="could_avoid",
+                t=round(th, 2),
+                value={
+                    "could_avoid": d_stop < gap_m,
+                    "stop_distance_m": round(d_stop, 1),
+                    "gap_m": round(gap_m, 1),
+                    "speed_mph": round(v * MPH, 1),
+                    "stop_distance_range_m": [round(d_short, 1), round(d_long, 1)],
+                    "brake_decel_g": [g_lo, g_hi, g_typ],
+                    "vehicle_type": vt.id,
+                    "within_braking_uncertainty": d_short < gap_m < d_long,
+                },
+                confidence=round(
+                    track_confidence(tr, driver, th, t_imp, base)
+                    * 0.85
+                    * (BRAKE_RANGE_FACTOR if d_short < gap_m < d_long else 1.0),
+                    2,
+                ),
+                evidence={
+                    **tr.span(th - 0.2, th + 0.2),
+                    "method": (
+                        f"d = v·{T_REACT:.1f} s + v²/(2·a·g), a = {g_typ:.2f} g for a {vt.label.lower()} "
+                        f"(range {g_lo:.2f}-{g_hi:.2f} g), capped by the road's friction "
+                        f"{MU.get(meta.surface or 'dry', 0.7)}; vs distance to the impact point"
+                        + (
+                            ". The answer changes within the vehicle's braking range: lower confidence"
+                            if d_short < gap_m < d_long
+                            else ""
+                        )
+                    ),
+                },
+            )
+        )
 
     # --- the impact itself
     imp = scene["impact"]
-    facts.append(Fact(
-        id=nid(), actor=impact_actor, type="impact", t=round(t_imp, 2),
-        value={"impact_type": imp["type"], "contact": imp["contact"], "closing_speed_ms": imp["closing_speed"]},
-        confidence=round(min(0.95, base + 0.05), 2),
-        evidence={**tr.span(t_imp - 0.2, t_imp + 0.2), "method": "first overlap of the two footprints"},
-    ))
+    facts.append(
+        Fact(
+            id=nid(),
+            actor=impact_actor,
+            type="impact",
+            t=round(t_imp, 2),
+            value={"impact_type": imp["type"], "contact": imp["contact"], "closing_speed_ms": imp["closing_speed"]},
+            confidence=round(min(0.95, base + 0.05), 2),
+            evidence={**tr.span(t_imp - 0.2, t_imp + 0.2), "method": "first overlap of the two footprints"},
+        )
+    )
     return only_measured(trailer_turn_penalty(facts, tr), tr)

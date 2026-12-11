@@ -59,8 +59,16 @@ def suggest(text: str) -> tuple[dict, list[dict]]:
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     fields: list[dict] = []
     units: dict[int, dict] = {}
-    draft: dict = {"units": [], "charges": [], "narrative": "", "diagram": "", "weather": None, "light": None,
-                   "surface": None, "crash_time": None}
+    draft: dict = {
+        "units": [],
+        "charges": [],
+        "narrative": "",
+        "diagram": "",
+        "weather": None,
+        "light": None,
+        "surface": None,
+        "crash_time": None,
+    }
 
     def unit(n: int) -> dict:
         return units.setdefault(n, {"unit": n, "vehicle": None, "contributing": [], "may_have_contributed": []})
@@ -80,7 +88,9 @@ def suggest(text: str) -> tuple[dict, list[dict]]:
             u["may_have_contributed"] = _codes(m.group(2))
             note(f"unit:{u['unit']}.may_have_contributed", u["may_have_contributed"], ln)
             continue
-        if m := re.search(r"Charges?\s+Unit\s*" + _NUM + r"\s*:?\s*(.*?)(?:\s+Citation/Reference Num\.?\s*:?\s*(\S+))?$", ln, re.I):
+        if m := re.search(
+            r"Charges?\s+Unit\s*" + _NUM + r"\s*:?\s*(.*?)(?:\s+Citation/Reference Num\.?\s*:?\s*(\S+))?$", ln, re.I
+        ):
             unit(int(m.group(1)))
             ch = {"unit": int(m.group(1)), "charge": m.group(2).strip(), "citation_number": m.group(3)}
             draft["charges"].append(ch)
@@ -88,17 +98,26 @@ def suggest(text: str) -> tuple[dict, list[dict]]:
             continue
         if m := re.match(r"Unit\s*" + _NUM + r"\s+(.*)$", ln, re.I):
             u, rest = unit(int(m.group(1))), m.group(2)
-            for key, pat in (("veh_year", r"Veh Year:\s*(\d{4})"), ("veh_make", r"Make:\s*(\S+)"),
-                             ("veh_model", r"Model:\s*(\S+)"), ("veh_color", r"Color:\s*(\S+)"),
-                             ("plate", r"LP Num\.?:\s*(\S+)"), ("driver_name", r"(?:Driver )?Name:\s*(.+?)\s+DOB:"),
-                             ("driver_dob", r"DOB:\s*(\S+)"), ("driver_address", r"Address:\s*(.+)$"),
-                             ("driver_license", r"DL/ID Num\.?:\s*(\S+)")):
+            for key, pat in (
+                ("veh_year", r"Veh Year:\s*(\d{4})"),
+                ("veh_make", r"Make:\s*(\S+)"),
+                ("veh_model", r"Model:\s*(\S+)"),
+                ("veh_color", r"Color:\s*(\S+)"),
+                ("plate", r"LP Num\.?:\s*(\S+)"),
+                ("driver_name", r"(?:Driver )?Name:\s*(.+?)\s+DOB:"),
+                ("driver_dob", r"DOB:\s*(\S+)"),
+                ("driver_address", r"Address:\s*(.+)$"),
+                ("driver_license", r"DL/ID Num\.?:\s*(\S+)"),
+            ):
                 if mm := re.search(pat, rest, re.I):
                     u[key] = mm.group(1).strip()
                     note(f"unit:{u['unit']}.{key}", u[key], ln)
             continue
-        for key, label, codes in (("weather", r"Weather Cond\.?", cr3.WEATHER), ("light", r"Light Cond\.?", cr3.LIGHT),
-                                  ("surface", r"Surface Condition", cr3.SURFACE)):
+        for key, label, codes in (
+            ("weather", r"Weather Cond\.?", cr3.WEATHER),
+            ("light", r"Light Cond\.?", cr3.LIGHT),
+            ("surface", r"Surface Condition", cr3.SURFACE),
+        ):
             if (m := re.search(label + r"\s*:?\s*(\d{1,2})\b", ln, re.I)) and int(m.group(1)) in codes:
                 draft[key] = int(m.group(1))
                 note(key, draft[key], ln)

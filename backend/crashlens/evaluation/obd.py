@@ -55,8 +55,9 @@ def _parse_time(values: list[str]) -> np.ndarray:
     return np.array(out)
 
 
-def load_log(path: Path, time_col: str | None = None, speed_col: str | None = None,
-             units: str | None = None) -> tuple[np.ndarray, np.ndarray]:
+def load_log(
+    path: Path, time_col: str | None = None, speed_col: str | None = None, units: str | None = None
+) -> tuple[np.ndarray, np.ndarray]:
     """(log time in seconds from the first row, speed in m/s). Rows with a missing speed are dropped."""
     text = Path(path).read_text(encoding="utf-8-sig")
     dialect = csv.Sniffer().sniff(text.splitlines()[0], delimiters=",;\t")
@@ -79,8 +80,9 @@ def load_log(path: Path, time_col: str | None = None, speed_col: str | None = No
     return t - t[0], v
 
 
-def to_video_time(log_t: np.ndarray, *, offset_s: float | None = None,
-                  sync: tuple[float, float] | None = None) -> np.ndarray:
+def to_video_time(
+    log_t: np.ndarray, *, offset_s: float | None = None, sync: tuple[float, float] | None = None
+) -> np.ndarray:
     """offset_s: log time (s from the first row) at video t = 0. sync: (video_t, log_t) of one shared event."""
     if (offset_s is None) == (sync is None):
         raise ValueError("give exactly one of offset_s or sync")

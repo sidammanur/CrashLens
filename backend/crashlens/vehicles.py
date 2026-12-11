@@ -31,14 +31,24 @@ class VehicleType:
 
 def _load() -> dict[str, VehicleType]:
     raw = yaml.safe_load(CONFIG.read_text())
-    return {k: VehicleType(id=k, label=v["label"], length_m=float(v["length_m"]), width_m=float(v["width_m"]),
-                           height_m=float(v["height_m"]), contact_to_centre_m=float(v["contact_to_centre_m"]),
-                           camera_height_m=tuple(float(x) for x in v["camera_height_m"]),  # type: ignore[arg-type]
-                           brake_decel_g=tuple(float(x) for x in v["brake_decel_g"]),  # type: ignore[arg-type]
-                           model=v["model"], articulated=bool(v["articulated"]),
-                           detector_classes=tuple(v["detector_classes"]), legacy=tuple(v.get("legacy") or ()),
-                           auto_suggest=bool(v.get("auto_suggest", True)))
-            for k, v in raw.items()}
+    return {
+        k: VehicleType(
+            id=k,
+            label=v["label"],
+            length_m=float(v["length_m"]),
+            width_m=float(v["width_m"]),
+            height_m=float(v["height_m"]),
+            contact_to_centre_m=float(v["contact_to_centre_m"]),
+            camera_height_m=tuple(float(x) for x in v["camera_height_m"]),  # type: ignore[arg-type]
+            brake_decel_g=tuple(float(x) for x in v["brake_decel_g"]),  # type: ignore[arg-type]
+            model=v["model"],
+            articulated=bool(v["articulated"]),
+            detector_classes=tuple(v["detector_classes"]),
+            legacy=tuple(v.get("legacy") or ()),
+            auto_suggest=bool(v.get("auto_suggest", True)),
+        )
+        for k, v in raw.items()
+    }
 
 
 TYPES: dict[str, VehicleType] = _load()
@@ -104,5 +114,15 @@ def suggest(cls: str, aspect: float | None = None, height_m: float | None = None
 
 def public() -> list[dict]:
     """The list the frontend shows (dropdowns, 3D models)."""
-    return [{"id": t.id, "label": t.label, "length_m": t.length_m, "width_m": t.width_m, "height_m": t.height_m,
-             "model": t.model, "articulated": t.articulated} for t in TYPES.values()]
+    return [
+        {
+            "id": t.id,
+            "label": t.label,
+            "length_m": t.length_m,
+            "width_m": t.width_m,
+            "height_m": t.height_m,
+            "model": t.model,
+            "articulated": t.articulated,
+        }
+        for t in TYPES.values()
+    ]

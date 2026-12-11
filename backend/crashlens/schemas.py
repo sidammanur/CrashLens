@@ -116,9 +116,7 @@ class CaseMeta(BaseModel):
     case_id: str
     evidence_sha256: str
     received_at: str  # ISO-8601 UTC, "Z" suffix
-    location_type: Literal[
-        "intersection_signal", "intersection_stop", "multilane_road", "parking_lot"
-    ]
+    location_type: Literal["intersection_signal", "intersection_stop", "multilane_road", "parking_lot"]
     user_vehicle: Actor = "A"
     description: str = ""
     posted_limit_mph: float | None = None
@@ -441,7 +439,9 @@ class ReconReport(BaseModel):
     # B's vehicle type: id, source ("user" | "suggested"), why, and the evidence a suggestion used (detector class,
     # median measured height in m, median box height/width, number of boxes)
     other_type: dict[str, Any] | None = None
-    corners: list[dict[str, Any]] = Field(default_factory=list)  # per calibration corner: snapped onto paint, or why not
+    corners: list[dict[str, Any]] = Field(
+        default_factory=list
+    )  # per calibration corner: snapped onto paint, or why not
     lens_sensitivity: dict[str, Any] | None = None  # speed range over plausible lens angles (Section 2.6)
     samples: dict[str, Any] | None = None  # per vehicle, up to the impact: counts of measured / interpolated / assumed
     scale_from_overlay: dict[str, Any] | None = None  # {"factor", "applied"} when the user opted in
