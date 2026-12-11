@@ -49,3 +49,6 @@ results/*_procs.json
 
 # Local clips used by make eval-overlay (never committed)
 validation/overlay_clips.json
+
+# full-size UI audit screenshots (JPEG copies are committed)
+docs/ui-audit/**/*.png
