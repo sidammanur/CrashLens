@@ -124,6 +124,8 @@ class CaseMeta(BaseModel):
     surface: Literal["dry", "wet"] | None = None
     sample: bool = False
     vehicle_type: VehicleTypeId = "compact_sedan"  # the camera vehicle (A): its size and camera-height prior
+    # What recorded the video: sets the lens prior (crashlens/lens.py). Cases saved before the question: dashcam.
+    camera_type: Literal["dashcam", "phone", "other"] = "dashcam"
 
 
 # ---------------------------------------------------------------- verdict (Slice 1)
@@ -390,7 +392,8 @@ class CalibrationRequest(BaseModel):
     # "dashes": length_m is a known distance along the lane (a dash cycle). "width_only": the lane has no dashes;
     # the distance between the near and far points is computed from the lane width and an assumed lens angle.
     mode: Literal["dashes", "width_only"] = "dashes"
-    hfov_deg: float = Field(default=110.0, ge=60.0, le=170.0)
+    # The lens angle (horizontal, degrees). None: from the camera type chosen at upload (crashlens/lens.py).
+    hfov_deg: float | None = Field(default=None, ge=20.0, le=170.0)
     # What the left line of the user's lane is: the centre line between opposing traffic enables the
     # left-of-centre fact (Tex. Transp. Code § 545.051); "unknown" leaves it out.
     left_line: Literal["lane", "centre", "unknown"] = "unknown"

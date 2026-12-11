@@ -43,7 +43,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   const [width, setWidth] = useState(3.66)
   const [length, setLength] = useState(12.19)
   const [mode, setMode] = useState<'dashes' | 'width_only'>('dashes')
-  const [hfov, setHfov] = useState(110)
+  const [hfov, setHfov] = useState<number | null>(null) // null: from the camera type chosen at upload
   const [leftLine, setLeftLine] = useState<'lane' | 'centre' | 'unknown'>('unknown')
   const [scaleFromOverlay, setScaleFromOverlay] = useState(false)
   const [pick, setPick] = useState<OtherVehiclePick | null>(null)
@@ -310,10 +310,11 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
             </label>
           ) : (
             <label className="block space-y-1">
-              <span className="text-slate-300">Dashcam lens angle (check the camera's box or manual)</span>
-              <select value={hfov} onChange={(e) => setHfov(Number(e.target.value))} aria-label="Lens angle"
+              <span className="text-slate-300">Lens angle (check the camera's box or manual)</span>
+              <select value={hfov ?? ''} onChange={(e) => setHfov(e.target.value === '' ? null : Number(e.target.value))} aria-label="Lens angle"
                       className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5">
-                {LENSES.map((l) => <option key={l} value={l}>{l}° wide{l === 110 ? ' (typical)' : ''}</option>)}
+                <option value="">Not sure: use the usual lens for the camera type you chose</option>
+                {LENSES.map((l) => <option key={l} value={l}>{l}° wide</option>)}
               </select>
               <span className="block text-xs text-slate-500">Without dashes, distances along the road rest on this. Positions across the road don't.</span>
             </label>

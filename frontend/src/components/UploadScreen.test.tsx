@@ -60,7 +60,7 @@ describe('UploadScreen', () => {
     expect(xhr.url).toBe('/api/cases')
     expect(Object.fromEntries([...xhr.body!.entries()].filter(([k]) => k !== 'video'))).toEqual({
       location_type: 'parking_lot', user_vehicle: 'B', description: 'rear ended', posted_limit_mph: '35', vehicle_type: 'semi_trailer',
-      camera_facing: 'front', camera_car_involved: 'yes',
+      camera_facing: 'front', camera_type: 'dashcam', camera_car_involved: 'yes',
     })
     expect((xhr.body!.get('video') as File).name).toBe('crash.mp4')
 

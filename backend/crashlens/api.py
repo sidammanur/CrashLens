@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
-from . import jobs, render, store, uploads, vehicles, verdicts
+from . import jobs, lens, render, store, uploads, vehicles, verdicts
 from .disputes import DisputeInvalid
 from .evidence import storage as ev_storage
 from .pipeline import ingest
@@ -157,6 +157,11 @@ def _json_file(case_dir: Path, name: str, what: str) -> Any:
     return json.loads(p.read_text())
 
 
+def resolve_hfov(hfov_deg: float | None, camera_type: str | None, width: int, height: int) -> float:
+    """The lens angle for a calibration: the one the user picked, else the camera type's prior for this frame."""
+    return float(hfov_deg) if hfov_deg is not None else lens.hfov_for(camera_type, width, height)
+
+
 @app.post("/cases", status_code=201, response_model=UploadResponse)
 def upload_case(
     background: BackgroundTasks,
@@ -169,6 +174,7 @@ def upload_case(
     surface: Literal["dry", "wet"] | None = Form(None),
     vehicle_type: str = Form("compact_sedan"),
     camera_facing: Literal["front", "rear"] = Form("front"),
+    camera_type: Literal["dashcam", "phone", "other"] = Form("dashcam"),
     camera_car_involved: Literal["yes", "no"] = Form("yes"),
 ) -> UploadResponse:
     if vehicle_type not in vehicles.ALL_IDS:
@@ -213,6 +219,7 @@ def upload_case(
             weather=weather or None,
             surface=surface,
             sample=False,
+            camera_type=camera_type,
             vehicle_type=vehicle_type,
         )
         write_json_atomic(case_dir / "case.json", meta.model_dump())
@@ -482,6 +489,10 @@ def post_calibration(case_id: str, body: CalibrationRequest, background: Backgro
                         )
                     ),
                 )
+        meta = store.load_case(case_id)
+        body = body.model_copy(
+            update={"hfov_deg": resolve_hfov(body.hfov_deg, meta.camera_type, dets.width, dets.height)}
+        )
         try:
             if body.mode == "width_only":
                 body = body.model_copy(
