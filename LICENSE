@@ -1,0 +1,19 @@
+PLACEHOLDER: NO LICENSE HAS BEEN CHOSEN YET
+
+Until this file is replaced with a real license, all rights are reserved by the authors: others may view the code
+(e.g. on GitHub) but have no permission to copy, modify or redistribute it.
+
+To finish: pick one license with the team, replace this whole file with its full text, and fill in the year and the
+copyright holders, e.g.
+
+    Copyright (c) [YEAR] [NAMES]
+
+Common choices (full texts: https://choosealicense.com/licenses/):
+  - MIT: permissive, short.
+  - Apache-2.0: permissive, with an explicit patent grant.
+  - AGPL-3.0: copyleft, also for software used over a network.
+
+To weigh when choosing (not legal advice): the pipeline imports Ultralytics YOLO (AGPL-3.0), which is installed as
+a dependency and its weights downloaded, not redistributed here. Third-party assets keep their own licenses:
+frontend/public/models/kenney/ is CC0 1.0 (see frontend/public/models/LICENSES.md); the CR-3 code lists come from
+TxDOT (see backend/crashlens/evidence/cr3.py).
