@@ -52,3 +52,6 @@ validation/overlay_clips.json
 
 # full-size UI audit screenshots (JPEG copies are committed)
 docs/ui-audit/**/*.png
+
+# Expanded fault-noise scenarios: renders are regenerated from truth.json (samples/README.md)
+samples/expanded/*/dashcam.mp4

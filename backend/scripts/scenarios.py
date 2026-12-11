@@ -117,10 +117,24 @@ class Scenario:
     impact_type: str
     contact: dict[str, str]
     expect: str  # who the law should charge, for the README / score sheet
+    shift: str = "A"  # whose start solve_offset moves to make the contact happen at t_impact
+    left_line: str = "unknown"  # what the left line of A's lane is (the user's answer at calibration)
+    variant: str = "core"  # core | borderline (near a rule's threshold) | near-miss (no rule should fire wrongly)
 
 
 def solve_offset(sc: Scenario) -> None:
-    """Shift A's start so the two footprints first touch exactly at t_impact."""
+    """Shift A's start (or B's, if sc.shift == "B") so the two footprints first touch exactly at t_impact."""
+    if sc.shift == "B":
+        sc.a, sc.b = sc.b, sc.a
+        try:
+            _solve_offset(sc)
+        finally:
+            sc.a, sc.b = sc.b, sc.a
+    else:
+        _solve_offset(sc)
+
+
+def _solve_offset(sc: Scenario) -> None:
     dt = 1 / 120
     times = [i * dt for i in range(int(sc.duration / dt) + 1)]
     sb = integrate(sc.b, times)
@@ -224,6 +238,8 @@ def simulate(sc: Scenario) -> dict:
             "location_type": sc.location_type,
             "posted_limit_mph": sc.limit_mph,
             "expect": sc.expect,
+            "left_line": sc.left_line,
+            "variant": sc.variant,
         },
     }
 
@@ -321,11 +337,221 @@ def rear_end() -> Scenario:
     )
 
 
-SCENARIOS = {"left-turn": left_turn, "red-light": red_light, "rear-end": rear_end}
+# ------------------------------------------------------------------ the expanded set (fault layer under noise)
+def scurve(p: Path2, shift: float, length: float) -> Path2:
+    """A lane-change-like S-curve: `shift` metres to the left (negative: right) over `length` metres of road."""
+    th = 2 * math.atan(abs(shift) / length)
+    r = (length / 2) / math.sin(th)
+    d = math.degrees(th) * (1 if shift > 0 else -1)
+    return p.arc(r, d).arc(r, -d)
 
 
-def main(out_dir: Path) -> None:
+def _piece(*knots: tuple[float, float]) -> Callable[[float], float]:
+    """Speed (m/s) piecewise-linear through (t, v) knots, held flat outside them."""
+
+    def f(t: float) -> float:
+        if t <= knots[0][0]:
+            return knots[0][1]
+        for (t0, v0), (t1, v1) in zip(knots, knots[1:]):
+            if t <= t1:
+                return v0 + (v1 - v0) * (t - t0) / (t1 - t0)
+        return knots[-1][1]
+
+    return f
+
+
+GREEN = [{"t": 0.0, "s": "green"}]
+RED = [{"t": 0.0, "s": "red"}]
+
+
+def _turn_signals(sa: list, sb: list) -> list[dict]:  # B southbound (left-turn layout)
+    return [{"id": "SA", "pos": [LANE_W + 1.2, 12.0], "faces": "A", "states": sa},
+            {"id": "SB", "pos": [-LANE_W - 1.2, -12.0], "faces": "B", "states": sb}]  # fmt: skip
+
+
+def _cross_signals(sa: list, sb: list) -> list[dict]:  # B eastbound (red-light layout)
+    return [{"id": "SA", "pos": [LANE_W + 1.2, 12.0], "faces": "A", "states": sa},
+            {"id": "SB", "pos": [12.0, -LANE_W - 1.2], "faces": "B", "states": sb}]  # fmt: skip
+
+
+def left_turn_by_camera_car() -> Scenario:
+    # The camera car A turns left across oncoming B (southbound at 35 mph): A failed to yield.
+    r = 9.0
+    a_path = Path2(LANE_W / 2, -45.0, math.pi / 2).line(45.0 + LANE_W / 2 - r).arc(r, 90).line(80)
+    a = Actor("A", "car", "#3b82f6", a_path, _piece((0.0, 13.0), (2.5, 8.0)))
+    b = Actor("B", "suv", "#e5e7eb", Path2(-LANE_W / 2, 90.0, -math.pi / 2).line(400), _const(15.6))
+    return Scenario("left-turn-camera-car", "The camera car turns left across oncoming traffic",
+                    "intersection_signal_4way", "intersection_signal", 1, 8.0, 5.0, a, b, 35,
+                    _turn_signals(GREEN, GREEN), "angle", {"A": "right_side", "B": "front"},
+                    "A (failed to yield turning left, § 545.152)", shift="B")  # fmt: skip
+
+
+def left_turn_late() -> Scenario:
+    # Borderline: B turns left slowly in front of a farther-away A (larger time-to-collision at the turn).
+    sc = left_turn()
+    sc.b.speed = _ramp(2.0, 4.6, 11.0, 4.0)
+    sc.name, sc.title, sc.t_impact, sc.duration = "left-turn-late", "Left turn, oncoming car farther away", 5.8, 8.5
+    sc.variant = "borderline"
+    return sc
+
+
+def turn_barely_crosses() -> Scenario:
+    # Borderline: B's left turn is cut short by the impact just after its front crosses the centre line.
+    a = Actor("A", "car", "#3b82f6", Path2(LANE_W / 2, 0.0, math.pi / 2).line(400), _const(15.6))
+    r = 12.0
+    b_path = Path2(-LANE_W / 2, 45.0, -math.pi / 2).line(45.0 - (r - LANE_W / 2)).arc(r, 90).line(80)
+    b = Actor("B", "pickup", "#b91c1c", b_path, _ramp(2.0, 3.4, 11.0, 8.0))
+    return Scenario("turn-barely-crosses", "Left turn that barely crosses the centre line before the impact",
+                    "intersection_signal_4way", "intersection_signal", 1, 7.0, 4.1, a, b, 35,
+                    _turn_signals(GREEN, GREEN), "angle", {"A": "front", "B": "front"},
+                    "B (failed to yield turning left, § 545.152)", variant="borderline")  # fmt: skip
+
+
+def red_light_by_camera_car() -> Scenario:
+    # The camera car A runs its red; B crosses on green and A hits B's left side.
+    sc = red_light()
+    sc.name, sc.title = "red-light-camera-car", "The camera car runs a red light"
+    sc.signals = _cross_signals(RED, GREEN)
+    sc.expect = "A (ran a red light, § 544.007)"
+    return sc
+
+
+def red_light_speeding() -> Scenario:
+    # B runs a red light; A (on green) is doing 50 in a 35: B is at fault, A's speed is a secondary finding.
+    sc = red_light()
+    sc.name, sc.title = "red-light-speeding", "Cross traffic runs a red light; the camera car is speeding"
+    sc.a.speed = _const(22.4)
+    return sc
+
+
+STOP_CENTRE = -7.5 - 0.4 - SIZES["car"][0] / 2  # A's centre with its nose 0.4 m before the stop line (y = -7.5)
+
+
+def _stop_sign(name: str, title: str, b_speed: Callable[[float], float], variant: str) -> Scenario:
+    # A stops at its stop sign for 2 s, then pulls out; B comes from the left and hits A's left side.
+    acc = 2.5
+    t_imp = 4.5 + math.sqrt(2 * (-LANE_W / 2 - STOP_CENTRE) / acc)
+
+    def a_speed(t: float) -> float:
+        return 10.0 - 4.0 * t if t < 2.5 else (0.0 if t < 4.5 else acc * (t - 4.5))
+
+    a = Actor("A", "car", "#3b82f6", Path2(LANE_W / 2, STOP_CENTRE - 12.5, math.pi / 2).line(400), a_speed)
+    b = Actor("B", "suv", "#334155", Path2(-150.0, -LANE_W / 2, 0.0).line(400), b_speed)
+    return Scenario(name, title, "intersection_stop_4way", "intersection_stop", 1, t_imp + 2.5, t_imp, a, b, 30, [],
+                    "angle", {"A": "left_side", "B": "front"}, "B (did not stop at the stop sign, § 545.153)",
+                    shift="B", variant=variant)  # fmt: skip
+
+
+def stop_sign_runs() -> Scenario:
+    return _stop_sign("stop-sign", "Cross traffic runs a stop sign", _const(12.0), "core")
+
+
+def stop_sign_rolling() -> Scenario:
+    # Borderline: B slows to 2.5 m/s (5.6 mph) at its stop sign but never stops.
+    return _stop_sign("stop-sign-rolling", "Cross traffic rolls through a stop sign at walking pace",
+                      _piece((0.0, 10.0), (2.0, 2.5)), "borderline")  # fmt: skip
+
+
+def _rear_end_lead(name: str, title: str, b_path: Path2, variant: str) -> Scenario:
+    sc = rear_end()
+    sc.name, sc.title, sc.variant = name, title, variant
+    sc.b.path = b_path
+    return sc
+
+
+def rear_end_weave() -> Scenario:
+    # Near-miss for the lane-change rule: the lead car wanders 0.5 m and back within its lane before the rear-end.
+    lane = LANE_W / 2 + LANE_W
+    p = scurve(scurve(Path2(lane, 60.0, math.pi / 2).line(30), 0.5, 15), -0.5, 15).line(500)
+    return _rear_end_lead("rear-end-weave", "Rear-end; the car ahead wanders within its lane", p, "near-miss")
+
+
+def rear_end_drift() -> Scenario:
+    # Near-miss for the lane-change rule: the lead car drifts 1.6 m left (0.44 of a lane) 2 s before the rear-end.
+    lane = LANE_W / 2 + LANE_W
+    p = scurve(Path2(lane, 60.0, math.pi / 2).line(40), 1.6, 15).line(500)
+    return _rear_end_lead("rear-end-drift", "Rear-end; the car ahead drifts toward the next lane", p, "near-miss")
+
+
+def rear_end_longer_gap() -> Scenario:
+    # Borderline: A follows further back; B brakes very hard and A reacts late.
+    sc = rear_end()
+    sc.name, sc.title, sc.variant = "rear-end-longer-gap", "Rear-end from a longer following gap", "borderline"
+    sc.b.speed = _ramp(2.6, 3.8, 20.0, 3.0)
+    sc.a.speed = _ramp(4.1, 6.1, 20.0, 9.0)
+    sc.t_impact, sc.duration = 5.6, 8.5
+    return sc
+
+
+def cut_in() -> Scenario:
+    # B cuts into A's lane from the left lane ahead of A and is rear-ended: B's unsafe lane change.
+    lane = LANE_W / 2 + LANE_W
+    a = Actor("A", "car", "#3b82f6", Path2(lane, 0.0, math.pi / 2).line(500), _ramp(4.2, 5.5, 22.0, 14.0))
+    b_path = scurve(Path2(LANE_W / 2, 40.0, math.pi / 2).line(40), -LANE_W, 30).line(500)
+    b = Actor("B", "suv", "#e5e7eb", b_path, _const(16.0))
+    return Scenario("cut-in", "A car cuts in front of the camera car", "straight_multilane", "multilane_road", 2, 8.0,
+                    5.0, a, b, 45, [], "rear_end", {"A": "front", "B": "rear"},
+                    "B (unsafe lane change, § 545.060)")  # fmt: skip
+
+
+def lane_change_by_camera_car() -> Scenario:
+    # The camera car A changes into B's lane right behind the slower B and rear-ends it.
+    lane = LANE_W / 2 + LANE_W
+    a_path = scurve(Path2(LANE_W / 2, 0.0, math.pi / 2).line(30), -LANE_W, 35).line(500)
+    a = Actor("A", "car", "#3b82f6", a_path, _ramp(3.0, 4.2, 22.0, 15.0))
+    b = Actor("B", "suv", "#334155", Path2(lane, 40.0, math.pi / 2).line(500), _const(14.0))
+    return Scenario("lane-change-camera-car", "The camera car changes lanes behind a slower car",
+                    "straight_multilane", "multilane_road", 2, 7.0, 4.4, a, b, 45, [], "rear_end",
+                    {"A": "front", "B": "rear"}, "A (unsafe lane change, § 545.060)", shift="B")  # fmt: skip
+
+
+def _two_lane(name: str, title: str, a_x: float, b_shift: float, itype: str, contact: dict, variant: str) -> Scenario:
+    a = Actor("A", "car", "#3b82f6", Path2(a_x, 0.0, math.pi / 2).line(500), _const(15.6))
+    b_path = scurve(Path2(-LANE_W / 2, 150.0, -math.pi / 2).line(20), b_shift, 40).line(400)
+    b = Actor("B", "suv", "#e5e7eb", b_path, _const(15.6))
+    return Scenario(name, title, "straight_multilane", "multilane_road", 1, 8.0, 5.0, a, b, 35, [], itype, contact,
+                    "B (drove left of the centre line, § 545.051)", left_line="centre", variant=variant)  # fmt: skip
+
+
+def head_on_over_centre() -> Scenario:
+    # B drifts 2.4 m to its left on a two-lane road and hits A head-on (B's footprint 1.5 m over the line).
+    return _two_lane("head-on", "Oncoming car crosses the centre line", LANE_W / 2, 2.4, "head_on",
+                     {"A": "front", "B": "front"}, "core")  # fmt: skip
+
+
+def centre_line_barely() -> Scenario:
+    # Borderline: B's footprint is 0.75 m over the centre line when it sideswipes A (A is 0.6 m left in its lane).
+    return _two_lane("centre-line-barely", "Oncoming car just over the centre line sideswipes the camera car",
+                     LANE_W / 2 - 0.6, LANE_W / 2 - 0.2, "sideswipe", {"A": "left_side", "B": "left_side"},
+                     "borderline")  # fmt: skip
+
+
+SCENARIOS = {
+    "left-turn": left_turn,
+    "red-light": red_light,
+    "rear-end": rear_end,
+    "left-turn-camera-car": left_turn_by_camera_car,
+    "left-turn-late": left_turn_late,
+    "turn-barely-crosses": turn_barely_crosses,
+    "red-light-camera-car": red_light_by_camera_car,
+    "red-light-speeding": red_light_speeding,
+    "stop-sign": stop_sign_runs,
+    "stop-sign-rolling": stop_sign_rolling,
+    "rear-end-weave": rear_end_weave,
+    "rear-end-drift": rear_end_drift,
+    "rear-end-longer-gap": rear_end_longer_gap,
+    "cut-in": cut_in,
+    "lane-change-camera-car": lane_change_by_camera_car,
+    "head-on": head_on_over_centre,
+    "centre-line-barely": centre_line_barely,
+}
+CORE = ("left-turn", "red-light", "rear-end")  # the three README samples (make eval)
+
+
+def main(out_dir: Path, names: list[str] | None = None) -> None:
     for name, make in SCENARIOS.items():
+        if names and name not in names:
+            continue
         d = out_dir / name
         d.mkdir(parents=True, exist_ok=True)
         truth = simulate(make())
@@ -337,4 +563,4 @@ def main(out_dir: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "samples")
+    main(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "samples", sys.argv[2:] or None)
