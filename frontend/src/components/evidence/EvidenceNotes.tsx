@@ -1,4 +1,7 @@
 import type { Verdict } from '../../types'
+import { FACT_LABEL, plainText, RULE_TITLE } from '../../lib/plain'
+
+const label = (type: string) => FACT_LABEL[type] ?? plainText(type)
 
 const pct = (x: number) => `${Math.round(100 * x)}%`
 const splitText = (s: { A: number; B: number } | null | undefined, status?: string) =>
@@ -13,6 +16,7 @@ export function EvidenceNotes({ verdict, onDisputeWith }: {
   const conflicts = verdict.conflicts ?? []
   const agrees = verdict.corroborations ?? []
   const fromEvidence = verdict.fired_rules.filter((r) => r.basis === 'evidence')
+  const ruleTitle = (id: string) => (verdict.fired_rules.find((r) => r.rule_id === id)?.title ?? RULE_TITLE[id] ?? plainText(id)).toLowerCase()
   if (!verdict.video_only && conflicts.length === 0 && agrees.length === 0) return null
   return (
     <section aria-label="Outside evidence" className="space-y-2 rounded-lg border border-slate-800 bg-slate-900 p-3 text-sm">
@@ -23,7 +27,7 @@ export function EvidenceNotes({ verdict, onDisputeWith }: {
           <p className="font-medium text-amber-200">With the evidence: {splitText(verdict.split)}</p>
           {fromEvidence.length > 0 && (
             <ul className="mt-1 list-disc pl-5 text-xs text-slate-300">
-              {fromEvidence.map((r) => <li key={`${r.rule_id}-${r.charges}`}>{r.title} ({r.charges}): {r.basis_note}</li>)}
+              {fromEvidence.map((r) => <li key={`${r.rule_id}-${r.charges}`}>{r.title} ({r.charges}): {plainText(r.basis_note ?? '')}</li>)}
             </ul>
           )}
         </div>
@@ -31,11 +35,11 @@ export function EvidenceNotes({ verdict, onDisputeWith }: {
       {conflicts.length > 0 && (
         <ul className="space-y-1.5">
           {conflicts.map((c, k) => (
-            <li key={k} aria-label={`Conflict ${c.fact_type} ${c.driver}`} className="rounded border border-red-900/60 bg-red-950/30 p-2 text-xs">
-              <p className="font-medium text-red-200">Conflict ({c.fact_type}{c.rule_id ? `: ${c.rule_id}` : ''}, {c.driver})</p>
-              <p>{c.source.replace('_', ' ')} says {c.evidence_value} (evidence {c.evidence_id})</p>
-              <p>video measured {c.video_value}</p>
-              {c.hint && <p className="text-amber-200">{c.hint}</p>}
+            <li key={k} aria-label={`Conflict about ${label(c.fact_type)}, driver ${c.driver}`} className="rounded border border-red-900/60 bg-red-950/30 p-2 text-xs">
+              <p className="font-medium text-red-200">Conflict about {label(c.fact_type)} (driver {c.driver})</p>
+              <p>The {plainText(c.source)} says {plainText(c.evidence_value)} (evidence {c.evidence_id})</p>
+              <p>The video measured {plainText(c.video_value)}</p>
+              {c.hint && <p className="text-amber-200">{plainText(c.hint)}</p>}
               <p className="text-slate-400">The video&apos;s value stands unless you dispute it with this evidence.</p>
               {c.video_fact && onDisputeWith && (
                 <button type="button" onClick={() => onDisputeWith(c.video_fact!, c.evidence_id)}
@@ -50,7 +54,7 @@ export function EvidenceNotes({ verdict, onDisputeWith }: {
       {agrees.length > 0 && (
         <ul className="text-xs text-emerald-300">
           {agrees.map((a, k) => (
-            <li key={k}>{a.source} agrees: {a.rule_id ?? a.fact_type} ({a.driver}), evidence {a.evidence_id}</li>
+            <li key={k}>The {plainText(a.source)} agrees: {a.rule_id ? ruleTitle(a.rule_id) : label(a.fact_type)} (driver {a.driver}), evidence {a.evidence_id}</li>
           ))}
         </ul>
       )}

@@ -9,7 +9,7 @@ import { DRIVER_COLOR } from './Car'
  * gap, faint dashed = assumed (not visible: outside the measured span, a long gap, the post-impact model). */
 export const TRAIL_STYLE = {
   measured: { dashed: false, opacity: 0.85, label: 'measured (seen in the video)' },
-  interpolated: { dashed: true, opacity: 0.7, label: 'interpolated (short gap, ≤ 0.3 s)' },
+  interpolated: { dashed: true, opacity: 0.7, label: 'filled in (short gap, ≤ 0.3 s)' },
   assumed: { dashed: true, opacity: 0.25, label: 'assumed (not visible)' },
 } as const
 

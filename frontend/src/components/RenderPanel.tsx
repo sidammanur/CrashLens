@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, BASE } from '../api'
 import type { RenderInfo } from '../types'
+import { plainError } from '../lib/plain'
 
 const POLL_MS = 2000
 
@@ -31,7 +32,7 @@ export function RenderPanel({ caseId }: { caseId: string }) {
     try {
       setInfo(await api.postRender(caseId, view))
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(plainError(e))
     }
   }, [caseId, view])
 

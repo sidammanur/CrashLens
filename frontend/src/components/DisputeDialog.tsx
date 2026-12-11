@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { formatFields, pct } from '../lib/format'
+import { pct } from '../lib/format'
+import { FACT_LABEL, factSentence, fieldLabel, plainError, plainValue } from '../lib/plain'
 import type { DisputeRequest, EvidenceType, Fact, SignalState } from '../types'
 import { ConfidenceBar } from './ConfidenceBar'
 import { StatusBadge } from './StatusBadge'
@@ -27,13 +28,13 @@ type Draft = Record<string, unknown>
 function Editor({ name, value, draft, set }: { name: string; value: unknown; draft: Draft; set: (k: string, v: unknown) => void }) {
   const id = useId()
   const cur = draft[name]
-  const label = <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-300">{name}</label>
+  const label = <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-300">{fieldLabel(name)}</label>
   const field = 'w-full rounded border border-slate-600 bg-slate-950 px-2 py-1.5 font-mono text-sm focus:outline focus:outline-2 focus:outline-amber-400'
   if (typeof value === 'boolean')
     return (
       <div className="flex items-center gap-2">
         <input id={id} type="checkbox" checked={Boolean(cur)} onChange={(e) => set(name, e.target.checked)} className="h-4 w-4 accent-amber-400" />
-        <label htmlFor={id} className="text-sm text-slate-200">{name}</label>
+        <label htmlFor={id} className="text-sm text-slate-200">{fieldLabel(name)}</label>
       </div>
     )
   if (typeof value === 'number')
@@ -50,7 +51,7 @@ function Editor({ name, value, draft, set }: { name: string; value: unknown; dra
         {label}
         <select id={id} value={String(cur)} onChange={(e) => set(name, e.target.value)} className={field}>
           {SIGNAL_STATES.map((s) => (
-            <option key={s} value={s}>{s}</option>
+            <option key={s} value={s}>{plainValue(s)}</option>
           ))}
         </select>
       </div>
@@ -64,8 +65,8 @@ function Editor({ name, value, draft, set }: { name: string; value: unknown; dra
     )
   return (
     <div>
-      <span className="mb-1 block text-xs font-medium text-slate-300">{name}</span>
-      <p className="font-mono text-xs text-slate-500">{formatFields({ [name]: value })} (not editable)</p>
+      <span className="mb-1 block text-xs font-medium text-slate-300">{fieldLabel(name)}</span>
+      <p className="text-xs text-slate-500">{plainValue(value)} (not editable)</p>
     </div>
   )
 }
@@ -117,7 +118,7 @@ export function DisputeDialog({ fact, onClose, onSubmit, withEvidence }: Props) 
         if (s === '') continue // cleared field = unchanged
         v = Number(s)
         if (!Number.isFinite(v)) {
-          setError(`${k} must be a number.`)
+          setError(`${fieldLabel(k)} must be a number.`)
           return
         }
       }
@@ -133,7 +134,7 @@ export function DisputeDialog({ fact, onClose, onSubmit, withEvidence }: Props) 
       await onSubmit({ fact_id: fact.id, new_value: changed, evidence_type: evidence, ...(note.trim() ? { note: note.trim() } : {}),
         ...(withEvidence && evidence === withEvidence.type ? { evidence_sha256: withEvidence.sha256 } : {}) })
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(plainError(err))
       setBusy(false)
     }
   }
@@ -148,14 +149,14 @@ export function DisputeDialog({ fact, onClose, onSubmit, withEvidence }: Props) 
         onKeyDown={onKeyDown}
         className="max-h-full w-full max-w-md overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 p-5"
       >
-        <h2 id={titleId} className="text-lg font-semibold">Dispute fact {fact.id}</h2>
+        <h2 id={titleId} className="text-lg font-semibold">Dispute: {FACT_LABEL[fact.type] ?? 'this fact'}</h2>
         <div className="mt-2 rounded bg-slate-950 p-3 text-sm">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-xs text-slate-400">Driver {fact.actor} · {fact.type} · t={fact.t.toFixed(1)} s</span>
+            <span className="text-xs text-slate-400">Driver {fact.actor} · at {fact.t.toFixed(1)} s in the clip</span>
             <StatusBadge status={fact.status} />
           </div>
-          <div className="mt-1 font-mono text-slate-200">Currently: {formatFields(fact.value)}</div>
-          <div className="mt-1.5"><ConfidenceBar value={fact.confidence} label={`Current confidence of fact ${fact.id}`} /></div>
+          <div className="mt-1 text-slate-200">Currently: {factSentence(fact)}</div>
+          <div className="mt-1.5"><ConfidenceBar value={fact.confidence} label="How sure, currently" /></div>
         </div>
 
         <form onSubmit={submit} className="mt-4 space-y-3">

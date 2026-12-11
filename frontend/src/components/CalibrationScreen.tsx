@@ -3,6 +3,7 @@ import { api, BASE } from '../api'
 import { useVehicleTypes } from '../lib/vehicleTypes'
 import type { CalibrationCheck, Candidates, Detections, FramesManifest, OtherTypeSuggestion, OtherVehiclePick, Status } from '../types'
 import { OtherTypePicker, type TypeSource } from './OtherTypePicker'
+import { plainError } from '../lib/plain'
 
 const WIDTHS = [
   { m: 3.66, label: 'US highway or arterial, 12 ft (3.66 m)' },
@@ -88,7 +89,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
           }
         } catch { /* no ranking available: the user taps the other vehicle */ }
       })
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) => alive && setError(plainError(e)))
     return () => { alive = false }
   }, [caseId])
 
@@ -144,7 +145,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
     try {
       onSubmitted(await api.postCalibration(caseId, { points, width_m: width, length_m: length, other: pick, frame, mode, hfov_deg: hfov, left_line: leftLine, scale_from_overlay: scaleFromOverlay, other_type: pick ? otherType?.type ?? null : null, other_type_source: pick ? otherType?.source ?? null : null }))
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : String(e))
+      setSubmitError(plainError(e))
       setBusy(false)
     }
   }

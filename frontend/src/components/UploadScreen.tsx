@@ -4,6 +4,7 @@ import { ACCEPT, validateFile } from '../lib/upload'
 import { useVehicleTypes } from '../lib/vehicleTypes'
 import type { CaseMeta, UploadResponse } from '../types'
 import { RecentCases } from './RecentCases'
+import { plainError } from '../lib/plain'
 
 const LOCATIONS: { value: CaseMeta['location_type']; label: string }[] = [
   { value: 'intersection_signal', label: 'Intersection with traffic lights' },
@@ -64,7 +65,7 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
       setDone(res)
       setTimeout(() => onUploaded(res.case_id), 1200) // let the user see the hash first
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(plainError(err))
       setProgress(null)
     }
   }

@@ -64,7 +64,7 @@ beforeEach(() => {
     if (url.endsWith('/reingest')) { stage = st('analyzing', 0); return json(stage) }
     if (url.endsWith('/impact')) { stage = st('extracting', 0); return json(stage) }
     if (url.endsWith('/detections')) return hasDetections ? json(detections) : json({ detail: 'x' }, 404)
-    if (url.endsWith('/calibration') && init?.method === 'POST') { stage = st('reconstructing', 0, 'Calibrating the road plane'); return json(stage) }
+    if (url.endsWith('/calibration') && init?.method === 'POST') { stage = st('reconstructing', 0, 'Measuring the road'); return json(stage) }
     if (url.endsWith('/calibration')) return json({ detail: 'none' }, 404)
     if (url.endsWith('/cases/abc123')) return json({ case_id: 'abc123', evidence_sha256: SHA })
     return json({ detail: 'nope' }, 404)
@@ -103,7 +103,7 @@ describe('screen selection by status', () => {
   it('analyzing shows progress with the stage name and the case hash in the header', async () => {
     render(<App />)
     expect(await screen.findByRole('progressbar', { name: 'Stage progress' })).toHaveAttribute('aria-valuenow', '50')
-    expect(screen.getByText('Analyzing video…')).toBeInTheDocument()
+    expect(screen.getByText('Reading the video…')).toBeInTheDocument()
     expect(await screen.findByText(SHA)).toBeInTheDocument()
   })
 
@@ -140,7 +140,7 @@ describe('screen selection by status', () => {
     fireEvent.change(screen.getByLabelText('Lane width'), { target: { value: '3.35' } })
     fireEvent.click(screen.getByLabelText(/the centre line: traffic beyond it comes the other way/))
     fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
-    expect(await screen.findByText('Reconstructing the crash in 3D…')).toBeInTheDocument()
+    expect(await screen.findByText('Measuring the road…')).toBeInTheDocument()
     const post = calls.find((c) => c.method === 'POST' && c.url.endsWith('/calibration'))!
     const body = JSON.parse(post.body!)
     expect(body.points).toHaveLength(4)
@@ -225,7 +225,7 @@ describe('long recordings', () => {
     fireEvent.click(screen.getByRole('button', { name: '1:01.5' }))
     expect(document.querySelector('video')).toHaveAttribute('src', '/api/cases/abc123/video')
     fireEvent.click(screen.getByRole('button', { name: /Use detected impact \(t = 2:14\.2\)/ }))
-    expect(await screen.findByText('Extracting frames…')).toBeInTheDocument()
+    expect(await screen.findByText('Preparing the frames around the crash…')).toBeInTheDocument()
     expect(JSON.parse(calls.find((c) => c.method === 'POST')!.body!)).toEqual({ t: 134.2 })
   })
 })
@@ -237,7 +237,7 @@ describe('failed recovery', () => {
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Pick the impact time again' }))
     fireEvent.click(await screen.findByRole('button', { name: /Use detected impact/ }))
-    expect(await screen.findByText('Extracting frames…')).toBeInTheDocument()
+    expect(await screen.findByText('Preparing the frames around the crash…')).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'POST')!.url).toBe('/api/cases/abc123/impact')
   })
 
@@ -247,7 +247,7 @@ describe('failed recovery', () => {
     hasDetections = false
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Retry analysis' }))
-    expect(await screen.findByText('Analyzing video…')).toBeInTheDocument()
+    expect(await screen.findByText('Reading the video…')).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'POST')!.url).toBe('/api/cases/abc123/reingest')
   })
 })
@@ -257,7 +257,7 @@ describe('impact confirmation', () => {
     stage = st('awaiting_impact', 100)
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: /Use detected impact/ }))
-    expect(await screen.findByText('Extracting frames…')).toBeInTheDocument()
+    expect(await screen.findByText('Preparing the frames around the crash…')).toBeInTheDocument()
     expect(screen.queryByText(/frames are ready/)).not.toBeInTheDocument()
     const post = calls.find((c) => c.method === 'POST')!
     expect(post.url).toBe('/api/cases/abc123/impact')

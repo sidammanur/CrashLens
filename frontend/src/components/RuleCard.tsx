@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { evidenceWindow, formatFields } from '../lib/format'
+import { plainWindow } from '../lib/format'
+import { factSentence, FACT_LABEL, plainText } from '../lib/plain'
 import type { Fact, FiredRule } from '../types'
 import { ConfidenceBar } from './ConfidenceBar'
 import { StatusBadge } from './StatusBadge'
@@ -52,28 +53,25 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
       <p className="mt-2 text-sm text-slate-300">{rule.explanation}</p>
       {rule.basis === 'evidence' && (
         <p role="note" className="mt-1 rounded bg-amber-950/40 px-2 py-1 text-xs text-amber-200">
-          {rule.basis_note ?? 'based on outside evidence, not measured from video'}
+          {rule.basis_note ? plainText(rule.basis_note) : 'based on outside evidence, not measured from video'}
         </p>
       )}
       <ul className="mt-3 space-y-2">
         {evidence.map((f) => (
           <li key={f.id} className="rounded bg-slate-950/60 p-2 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-slate-400">
-                {f.id} · {f.type}
-              </span>
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-sm text-slate-200">{factSentence(f)}</p>
               <StatusBadge status={f.status} />
             </div>
-            <div className="mt-0.5 font-mono text-slate-300">{formatFields(f.value)}</div>
-            {evidenceWindow(f.evidence) && <div className="mt-0.5 text-[11px] text-slate-500" data-testid="fact-window">{evidenceWindow(f.evidence)}</div>}
+            {plainWindow(f.evidence) && <div className="mt-0.5 text-[11px] text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
             {f.alternative && (
               <div className="mt-0.5 text-amber-300/90">
                 {f.status === 'corrected' ? 'Previously' : 'Alternative'}:{' '}
-                <span className="font-mono">{formatFields(f.alternative.value as Record<string, unknown>)}</span>
+                {factSentence({ ...f, value: f.alternative.value as Record<string, unknown> })}
               </div>
             )}
             <div className="mt-1.5 flex items-center justify-between gap-2">
-              <ConfidenceBar value={f.confidence} label={`Confidence of fact ${f.id}`} />
+              <ConfidenceBar value={f.confidence} label={`How sure: ${FACT_LABEL[f.type] ?? 'this fact'}`} />
               <div className="flex gap-1.5">
                 <button
                   onClick={() => onJump(f.t)}
@@ -83,7 +81,7 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
                 </button>
                 <button
                   onClick={() => onDispute(f)}
-                  aria-label={`Dispute fact ${f.id}`}
+                  aria-label={`Dispute ${FACT_LABEL[f.type] ?? 'this fact'} (driver ${f.actor})`}
                   className="rounded border border-amber-600/70 px-2 py-0.5 text-amber-300 hover:bg-amber-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
                 >
                   Dispute

@@ -13,9 +13,9 @@ describe('DisputeDialog', () => {
   it('is a labelled modal, focuses its first field, and closes on Escape', async () => {
     const onClose = vi.fn()
     render(<DisputeDialog fact={f4} onClose={onClose} onSubmit={vi.fn()} />)
-    const dialog = screen.getByRole('dialog', { name: /dispute fact F4/i })
+    const dialog = screen.getByRole('dialog', { name: /dispute: the light on entry/i })
     expect(dialog).toHaveAttribute('aria-modal', 'true')
-    expect(screen.getByLabelText('signal_state')).toHaveFocus()
+    expect(screen.getByLabelText('Light colour')).toHaveFocus()
     fireEvent.keyDown(dialog, { key: 'Escape' })
     expect(onClose).toHaveBeenCalled()
   })
@@ -23,7 +23,7 @@ describe('DisputeDialog', () => {
   it('submits only the changed fields with the chosen evidence type and note', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     render(<DisputeDialog fact={f4} onClose={vi.fn()} onSubmit={onSubmit} />)
-    fireEvent.change(screen.getByLabelText('signal_state'), { target: { value: 'green_arrow' } })
+    fireEvent.change(screen.getByLabelText('Light colour'), { target: { value: 'green_arrow' } })
     fireEvent.change(screen.getByLabelText('Evidence you have'), { target: { value: 'photo' } })
     fireEvent.change(screen.getByLabelText(/note/i), { target: { value: 'it had an arrow' } })
     fireEvent.click(screen.getByRole('button', { name: /submit dispute/i }))
@@ -41,17 +41,17 @@ describe('DisputeDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: /submit dispute/i }))
     expect(screen.getByRole('alert')).toHaveTextContent(/change at least one/i)
     expect(onSubmit).not.toHaveBeenCalled()
-    fireEvent.change(screen.getByLabelText('signal_state'), { target: { value: 'red' } })
+    fireEvent.change(screen.getByLabelText('Light colour'), { target: { value: 'red' } })
     fireEvent.click(screen.getByRole('button', { name: /submit dispute/i }))
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('422 bad value'))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('bad value'))
   })
 
   it('edits numbers and booleans with typed inputs', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     const fact: Fact = { ...f4, id: 'F6', type: 'could_avoid', value: { could_avoid: false, gap_m: 47.6 } }
     render(<DisputeDialog fact={fact} onClose={vi.fn()} onSubmit={onSubmit} />)
-    fireEvent.click(screen.getByLabelText('could_avoid'))
-    fireEvent.change(screen.getByLabelText('gap_m'), { target: { value: '12' } })
+    fireEvent.click(screen.getByLabelText('Could have stopped in time'))
+    fireEvent.change(screen.getByLabelText('Gap (m)'), { target: { value: '12' } })
     fireEvent.click(screen.getByRole('button', { name: /submit dispute/i }))
     expect(onSubmit.mock.calls[0][0].new_value).toEqual({ could_avoid: true, gap_m: 12 })
   })
@@ -67,7 +67,7 @@ describe('DisputeDialog number fields', () => {
   it('can be cleared while typing and submits a number', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     render(<DisputeDialog fact={f1} onClose={vi.fn()} onSubmit={onSubmit} />)
-    const input = screen.getByLabelText('over_mph') as HTMLInputElement
+    const input = screen.getByLabelText('Over (mph)') as HTMLInputElement
     fireEvent.change(input, { target: { value: '' } })
     expect(input.value).toBe('') // no snap-back to 6
     fireEvent.change(input, { target: { value: '12' } })
@@ -79,7 +79,7 @@ describe('DisputeDialog number fields', () => {
   it('treats a cleared field as unchanged', () => {
     const onSubmit = vi.fn()
     render(<DisputeDialog fact={f1} onClose={vi.fn()} onSubmit={onSubmit} />)
-    fireEvent.change(screen.getByLabelText('over_mph'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Over (mph)'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: /submit dispute/i }))
     expect(onSubmit).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent(/change at least one value/i)
