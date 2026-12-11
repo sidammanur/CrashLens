@@ -19,8 +19,11 @@ def long_clip(tmp_path_factory):
 
 
 def _upload(path):
-    r = client.post("/cases", data={"location_type": "intersection_signal"},
-                    files={"video": ("long.mp4", path.read_bytes(), "video/mp4")})
+    r = client.post(
+        "/cases",
+        data={"location_type": "intersection_signal"},
+        files={"video": ("long.mp4", path.read_bytes(), "video/mp4")},
+    )
     assert r.status_code == 201, r.text
     return r.json()["case_id"]
 

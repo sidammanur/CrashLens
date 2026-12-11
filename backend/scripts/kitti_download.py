@@ -70,10 +70,14 @@ def plan(drives: list[str]) -> list[tuple[str, int | None]]:
     DEST.mkdir(parents=True, exist_ok=True)
     free = shutil.disk_usage(DEST).free
     need = 2 * total  # zips are kept (re-runs skip them) + extracted PNG/binary data of about the same size
-    print(f"download total: {total / 1e9:.2f} GB · disk needed ≈ {need / 1e9:.1f} GB (zips + extracted) · "
-          f"free at {DEST}: {free / 1e9:.0f} GB")
-    print(f"download time at 50 / 100 / 500 Mbit/s: {total * 8 / 50e6 / 60:.0f} / {total * 8 / 100e6 / 60:.0f} / "
-          f"{total * 8 / 500e6 / 60:.0f} min (arithmetic from the sizes above, not a measurement)")
+    print(
+        f"download total: {total / 1e9:.2f} GB · disk needed ≈ {need / 1e9:.1f} GB (zips + extracted) · "
+        f"free at {DEST}: {free / 1e9:.0f} GB"
+    )
+    print(
+        f"download time at 50 / 100 / 500 Mbit/s: {total * 8 / 50e6 / 60:.0f} / {total * 8 / 100e6 / 60:.0f} / "
+        f"{total * 8 / 500e6 / 60:.0f} min (arithmetic from the sizes above, not a measurement)"
+    )
     if free < need:
         sys.exit(f"not enough disk: need ≈ {need / 1e9:.1f} GB, have {free / 1e9:.1f} GB")
     return sized
@@ -101,7 +105,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("drives", nargs="*", help="e.g. 2011_09_26_drive_0001 (default: the validation manifest)")
     ap.add_argument("--accept-license", action="store_true", help="you have read and accept the KITTI terms")
-    ap.add_argument("--dry-run", action="store_true", help="print sizes and the disk check (HTTP HEAD only); download nothing")
+    ap.add_argument(
+        "--dry-run", action="store_true", help="print sizes and the disk check (HTTP HEAD only); download nothing"
+    )
     a = ap.parse_args()
     print(LICENSE, flush=True)
     if not (a.accept_license or a.dry_run):

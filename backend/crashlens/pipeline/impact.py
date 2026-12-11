@@ -9,7 +9,9 @@ from pathlib import Path
 
 import numpy as np
 
-VISUAL_Z_THRESHOLD = 6.0  # no-crash clips score ~2-3; a moving camera plus a car sweeping past can hold a real jolt near 7
+VISUAL_Z_THRESHOLD = (
+    6.0  # no-crash clips score ~2-3; a moving camera plus a car sweeping past can hold a real jolt near 7
+)
 AUDIO_Z_THRESHOLD = 6.0
 AGREE_WINDOW_S = 0.5
 _MAD_TO_SIGMA = 1.4826
@@ -44,8 +46,9 @@ def peak_time(series: np.ndarray, times: np.ndarray, threshold: float) -> tuple[
     return float(times[onset]), zmax
 
 
-def candidates(series: np.ndarray, times: np.ndarray, threshold: float, k: int = 3,
-               min_sep_s: float = 8.0) -> list[tuple[float, float]]:
+def candidates(
+    series: np.ndarray, times: np.ndarray, threshold: float, k: int = 3, min_sep_s: float = 8.0
+) -> list[tuple[float, float]]:
     """Up to k distinct jolts above threshold, strongest first, at least min_sep_s apart, each dated to its onset
     (first sample of the run above threshold). A long drive has potholes and speed bumps too, so the user picks."""
     if series.size == 0:

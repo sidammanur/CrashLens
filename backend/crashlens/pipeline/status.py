@@ -49,7 +49,10 @@ def read_status(case_dir: Path) -> Status | None:
     st = Status.model_validate_json(p.read_text())
     if st.stage in ("queued", "analyzing", "extracting", "detecting", "tracking", "reconstructing", "judging"):
         try:
-            age = (datetime.now(timezone.utc) - datetime.strptime(st.updated_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)).total_seconds()
+            age = (
+                datetime.now(timezone.utc)
+                - datetime.strptime(st.updated_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+            ).total_seconds()
         except ValueError:
             return st
         if age > STALE_AFTER_S:
@@ -70,6 +73,9 @@ def timed(case_dir: Path, stage: str):
         except (OSError, ValueError):
             data = {}
         data.setdefault("stages", {})[stage] = round(time.perf_counter() - t0, 4)
-        data["machine"] = {"platform": platform.platform(), "processor": platform.processor() or platform.machine(),
-                           "python": platform.python_version()}
+        data["machine"] = {
+            "platform": platform.platform(),
+            "processor": platform.processor() or platform.machine(),
+            "python": platform.python_version(),
+        }
         write_json_atomic(path, data)

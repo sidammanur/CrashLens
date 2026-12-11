@@ -75,9 +75,18 @@ def rel_frame(ax, ay, ah, bx, by) -> tuple[float, float]:
     return dx * math.sin(ah) - dy * math.cos(ah), dx * math.cos(ah) + dy * math.sin(ah)  # (right, forward)
 
 
-KEY = {"speed_over_limit": "speed_mph", "signal_state_at_entry": "signal_state", "oncoming_ttc_s": "ttc_s",
-       "following_time_gap": "gap_s", "could_avoid": "could_avoid", "impact": "impact_type", "turning_left": None,
-       "braking_onset": "t_before_impact_s", "lane_change": "gap_s", "stopped_at_stop_sign": "stopped"}
+KEY = {
+    "speed_over_limit": "speed_mph",
+    "signal_state_at_entry": "signal_state",
+    "oncoming_ttc_s": "ttc_s",
+    "following_time_gap": "gap_s",
+    "could_avoid": "could_avoid",
+    "impact": "impact_type",
+    "turning_left": None,
+    "braking_onset": "t_before_impact_s",
+    "lane_change": "gap_s",
+    "stopped_at_stop_sign": "stopped",
+}
 
 
 def fact_check(truth: dict, facts: list[dict], clip_start: float) -> dict:
@@ -94,8 +103,13 @@ def fact_check(truth: dict, facts: list[dict], clip_start: float) -> dict:
     scene["duration_s"] = 7.0
     for s in scene["signals"]:
         s["states"] = [{"t": max(0.0, p["t"] - t0), "s": p["s"]} for p in s["states"]]
-    meta = CaseMeta(case_id="truth", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z",
-                    location_type=truth["meta"]["location_type"], posted_limit_mph=truth["meta"]["posted_limit_mph"])
+    meta = CaseMeta(
+        case_id="truth",
+        evidence_sha256="0" * 64,
+        received_at="2026-11-21T00:00:00Z",
+        location_type=truth["meta"]["location_type"],
+        posted_limit_mph=truth["meta"]["posted_limit_mph"],
+    )
     tf = facts_stage.extract(scene, meta, {"confidence": 0.9, "signals_inferred": ["SB"]})
     truth_map = {(f.type, f.actor): f.value for f in tf if f.type in KEY}
     rec_map = {(f["type"], f["actor"]): f["value"] for f in facts if f["type"] in KEY}
@@ -106,7 +120,13 @@ def fact_check(truth: dict, facts: list[dict], clip_start: float) -> dict:
             missing.append(f"{k[0]}:{k[1]}")
             continue
         rv = rec_map[k]
-        rows.append({"fact": f"{k[0]}:{k[1]}", "truth": tv.get(field) if field else True, "recon": rv.get(field) if field else True})
+        rows.append(
+            {
+                "fact": f"{k[0]}:{k[1]}",
+                "truth": tv.get(field) if field else True,
+                "recon": rv.get(field) if field else True,
+            }
+        )
     spurious = [f"{k[0]}:{k[1]}" for k in rec_map if k not in truth_map]
     return {"compared": rows, "missing": missing, "spurious": spurious}
 
@@ -153,27 +173,50 @@ def write_synthetic_results(results: list[dict], header: dict, tag: str) -> Path
     for r in results:
         a = r.get("a_speed") or {"n": 0, "mae_mph": None, "median_pct": None, "max_abs_mph": None}
         ok = r.get("ego_frames_ok", "")
-        rows.append({"clip": r["sample"], "conditions": {"light": "day", "surface": "dry", "road": r.get("location_type")},
-                     **a, "verdict_correct": r.get("verdict_correct"), "outcome": r.get("outcome"), "split": r.get("split"),
-                     "reason": f"stage {r['status']['stage']}" if r["status"]["stage"] != "done" else f"ego frames measured {ok}"})
+        rows.append(
+            {
+                "clip": r["sample"],
+                "conditions": {"light": "day", "surface": "dry", "road": r.get("location_type")},
+                **a,
+                "verdict_correct": r.get("verdict_correct"),
+                "outcome": r.get("outcome"),
+                "split": r.get("split"),
+                "reason": f"stage {r['status']['stage']}"
+                if r["status"]["stage"] != "done"
+                else f"ego frames measured {ok}",
+            }
+        )
     pairs = [p for r in results for p in r.get("b_pos_err_by_distance", [])]
     by_dist = {}
     for lo, hi in BUCKETS:
         e = [err for d, err in pairs if lo <= d < hi]
-        by_dist[f"{lo}-{hi} m"] = {"n": len(e), "median_m": round(float(np.median(e)), 2) if e else None,
-                                   "p90_m": round(float(np.percentile(e, 90)), 2) if e else None}
+        by_dist[f"{lo}-{hi} m"] = {
+            "n": len(e),
+            "median_m": round(float(np.median(e)), 2) if e else None,
+            "p90_m": round(float(np.percentile(e, 90)), 2) if e else None,
+        }
     summary = metrics.summarize(rows)
-    payload = {**header, "kind": "synthetic rendered samples (exact ground truth)", "rows": rows, "summary": summary,
-               "b_position_error_by_distance": by_dist,
-               "verdicts_correct": f"{sum(1 for r in rows if r['verdict_correct'])}/{len(rows)}",
-               "outcomes": outcome_counts(rows)}
+    payload = {
+        **header,
+        "kind": "synthetic rendered samples (exact ground truth)",
+        "rows": rows,
+        "summary": summary,
+        "b_position_error_by_distance": by_dist,
+        "verdicts_correct": f"{sum(1 for r in rows if r['verdict_correct'])}/{len(rows)}",
+        "outcomes": outcome_counts(rows),
+    }
     md = metrics.markdown_table("Synthetic samples: own-speed error", header, rows, summary)
     oc = payload["outcomes"]
-    md += (f"\n## Verdicts\n\n**Wrong driver: {oc['wrong_driver']}/{len(rows)}** (must be 0) · correct {oc['correct']} · "
-           f"abstained {oc['abstained']} · right driver, wrong rule {oc['right_driver_wrong_rule']}\n\n"
-           "| Clip | Outcome | Split |\n|---|---|---|\n" + "".join(f"| {r['clip']} | {r['outcome']} | {r['split']} |\n" for r in rows))
-    md += "\n## Other-vehicle position error vs distance\n\n| Distance | Samples | Median (m) | p90 (m) |\n|---|---|---|---|\n" + "".join(
-        f"| {k} | {v['n']} | {v['median_m']} | {v['p90_m']} |\n" for k, v in by_dist.items())
+    md += (
+        f"\n## Verdicts\n\n**Wrong driver: {oc['wrong_driver']}/{len(rows)}** (must be 0) · correct {oc['correct']} · "
+        f"abstained {oc['abstained']} · right driver, wrong rule {oc['right_driver_wrong_rule']}\n\n"
+        "| Clip | Outcome | Split |\n|---|---|---|\n"
+        + "".join(f"| {r['clip']} | {r['outcome']} | {r['split']} |\n" for r in rows)
+    )
+    md += (
+        "\n## Other-vehicle position error vs distance\n\n| Distance | Samples | Median (m) | p90 (m) |\n|---|---|---|---|\n"
+        + "".join(f"| {k} | {v['n']} | {v['median_m']} | {v['p90_m']} |\n" for k, v in by_dist.items())
+    )
     ft = provenance.flags_tag(header["perf_flags"])
     path = provenance.write_results(f"eval_synthetic_{tag}" + (f"_{ft}" if ft else ""), payload, md)
     if pairs:
@@ -209,9 +252,16 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
     meta = truth["meta"]
     client = TestClient(app)
     with open(sample / "dashcam.mp4", "rb") as fh:
-        r = client.post("/cases", files={"video": ("dashcam.mp4", fh, "video/mp4")},
-                        data={"location_type": meta["location_type"], "posted_limit_mph": str(meta["posted_limit_mph"]),
-                              "user_vehicle": "A", "description": meta["title"]})
+        r = client.post(
+            "/cases",
+            files={"video": ("dashcam.mp4", fh, "video/mp4")},
+            data={
+                "location_type": meta["location_type"],
+                "posted_limit_mph": str(meta["posted_limit_mph"]),
+                "user_vehicle": "A",
+                "description": meta["title"],
+            },
+        )
     r.raise_for_status()
     case = r.json()["case_id"]
     st = client.get(f"/cases/{case}/status").json()
@@ -229,8 +279,16 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
     r = client.post(f"/cases/{case}/calibration", json={"points": pts, "width_m": w, "length_m": length, "other": None})
     r.raise_for_status()
     st = client.get(f"/cases/{case}/status").json()
-    out: dict = {"sample": name, "location_type": meta["location_type"], "case_id": case, "auto_impact_t": auto_t, "truth_impact_t": truth["impact"]["t"],
-                 "status": st, "vehicle_tracks": len(dets["tracks"]), "click_noise_px": noise}
+    out: dict = {
+        "sample": name,
+        "location_type": meta["location_type"],
+        "case_id": case,
+        "auto_impact_t": auto_t,
+        "truth_impact_t": truth["impact"]["t"],
+        "status": st,
+        "vehicle_tracks": len(dets["tracks"]),
+        "click_noise_px": noise,
+    }
     if st["stage"] != "done":
         return out
     scene = client.get(f"/cases/{case}/scene").json()
@@ -261,23 +319,38 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
             dist_err.append((round(dist, 2), round(pos[-1], 3)))
             sb.append(abs(rp["speed"] - qb["speed"]))
     a_true = float(np.mean([interp_pose(ta, p["t"] + off)["speed"] for p in ra if p["t"] < t_imp_true - 0.3]))
-    out.update({
-        "camera_height_m": recon["camera_height_m"], "focal_px": recon["focal_px"], "focal_source": recon["focal_source"],
-        "true_focal_px": round((WIDTH / 2) / math.tan(math.radians(HFOV_DEG) / 2), 1),
-        "ego_frames_ok": f"{recon['ego_frames_ok']}/{recon['ego_frames_total']}",
-        "a_speed_mae_ms": round(float(np.mean(sa)), 2), "a_speed_err_pct": round(100 * float(np.mean(sa)) / a_true, 1),
-        "b_speed_mae_ms": round(float(np.mean(sb)), 2) if sb else None,
-        "b_rel_pos_err_m": {"median": round(float(np.median(pos)), 2), "p90": round(float(np.percentile(pos, 90)), 2)} if pos else None,
-        "impact_t_err_s": round(scene["impact"]["t"] - t_imp_true, 2), "impact_type": scene["impact"]["type"],
-        "truth_impact_type": truth["impact"]["type"],
-        "split": verdict["split"], "fired": [(f["rule_id"], f["charges"], round(f["contribution"], 3)) for f in verdict["fired_rules"]],
-        "facts": [(f["id"], f["actor"], f["type"], f["value"], f["confidence"]) for f in verdict["facts"]],
-        "expect": meta["expect"], "warnings": recon["warnings"], "confidence": recon["confidence"],
-        "fact_check": fact_check(truth, verdict["facts"], frames["clip_start_s"]),
-        "a_speed": metrics.speed_errors(a_est, a_tru), "b_pos_err_by_distance": dist_err,
-        "verdict_correct": _verdict_correct(meta["expect"], verdict),
-        "outcome": verdict_outcome(meta["expect"], verdict),
-    })
+    out.update(
+        {
+            "camera_height_m": recon["camera_height_m"],
+            "focal_px": recon["focal_px"],
+            "focal_source": recon["focal_source"],
+            "true_focal_px": round((WIDTH / 2) / math.tan(math.radians(HFOV_DEG) / 2), 1),
+            "ego_frames_ok": f"{recon['ego_frames_ok']}/{recon['ego_frames_total']}",
+            "a_speed_mae_ms": round(float(np.mean(sa)), 2),
+            "a_speed_err_pct": round(100 * float(np.mean(sa)) / a_true, 1),
+            "b_speed_mae_ms": round(float(np.mean(sb)), 2) if sb else None,
+            "b_rel_pos_err_m": {
+                "median": round(float(np.median(pos)), 2),
+                "p90": round(float(np.percentile(pos, 90)), 2),
+            }
+            if pos
+            else None,
+            "impact_t_err_s": round(scene["impact"]["t"] - t_imp_true, 2),
+            "impact_type": scene["impact"]["type"],
+            "truth_impact_type": truth["impact"]["type"],
+            "split": verdict["split"],
+            "fired": [(f["rule_id"], f["charges"], round(f["contribution"], 3)) for f in verdict["fired_rules"]],
+            "facts": [(f["id"], f["actor"], f["type"], f["value"], f["confidence"]) for f in verdict["facts"]],
+            "expect": meta["expect"],
+            "warnings": recon["warnings"],
+            "confidence": recon["confidence"],
+            "fact_check": fact_check(truth, verdict["facts"], frames["clip_start_s"]),
+            "a_speed": metrics.speed_errors(a_est, a_tru),
+            "b_pos_err_by_distance": dist_err,
+            "verdict_correct": _verdict_correct(meta["expect"], verdict),
+            "outcome": verdict_outcome(meta["expect"], verdict),
+        }
+    )
     del store
     return out
 
@@ -301,12 +374,18 @@ def main() -> None:
         for name in names:
             res = evaluate(name, a.noise, a.seed)
             results.append(res)
-            print(json.dumps({k: res.get(k) for k in ("sample", "a_speed", "split", "outcome", "impact_t_err_s")}, default=str))
+            print(
+                json.dumps(
+                    {k: res.get(k) for k in ("sample", "a_speed", "split", "outcome", "impact_t_err_s")}, default=str
+                )
+            )
         path = write_synthetic_results(results, header, f"noise{a.noise:g}_seed{a.seed}")
         oc = json.loads(path.read_text())["outcomes"]
         print(f"wrote {path}")
-        print(f"VERDICTS: wrong driver {oc['wrong_driver']}/{len(results)} (must be 0) · correct {oc['correct']} · "
-              f"abstained {oc['abstained']} · right driver, wrong rule {oc['right_driver_wrong_rule']}")
+        print(
+            f"VERDICTS: wrong driver {oc['wrong_driver']}/{len(results)} (must be 0) · correct {oc['correct']} · "
+            f"abstained {oc['abstained']} · right driver, wrong rule {oc['right_driver_wrong_rule']}"
+        )
 
 
 if __name__ == "__main__":

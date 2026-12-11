@@ -22,11 +22,20 @@ def test_the_config_lists_every_type_with_every_parameter():
         assert t.detector_classes, tid
 
 
-@pytest.mark.parametrize("tid,length,width,height", [
-    ("compact_sedan", 4.5, 1.8, 1.45), ("suv", 4.8, 1.9, 1.75), ("pickup", 5.8, 2.0, 1.9), ("van", 5.1, 2.0, 1.9),
-    ("box_truck", 7.5, 2.59, 3.5), ("semi_tractor", 6.5, 2.59, 4.0), ("semi_trailer", 21.0, 2.59, 4.1),
-    ("bus", 12.2, 2.59, 3.2), ("motorcycle", 2.2, 0.8, 1.2),
-])
+@pytest.mark.parametrize(
+    "tid,length,width,height",
+    [
+        ("compact_sedan", 4.5, 1.8, 1.45),
+        ("suv", 4.8, 1.9, 1.75),
+        ("pickup", 5.8, 2.0, 1.9),
+        ("van", 5.1, 2.0, 1.9),
+        ("box_truck", 7.5, 2.59, 3.5),
+        ("semi_tractor", 6.5, 2.59, 4.0),
+        ("semi_trailer", 21.0, 2.59, 4.1),
+        ("bus", 12.2, 2.59, 3.2),
+        ("motorcycle", 2.2, 0.8, 1.2),
+    ],
+)
 def test_dimensions_and_ground_contact_offset_per_type(tid, length, width, height):
     t = V.get(tid)
     assert (t.length_m, t.width_m, t.height_m) == (length, width, height)
@@ -83,12 +92,21 @@ def test_the_pipeline_applies_the_prior_to_a_cab_camera_at_3_95_m():
 
 
 # ---------------------------------------------------------------- B's type: suggested from the detector, overridable
-@pytest.mark.parametrize("cls,height,expected", [
-    ("motorcycle", None, "motorcycle"), ("bus", None, "bus"),
-    ("car", None, "compact_sedan"), ("truck", None, "pickup"),  # class only: the sizes these classes always had
-    ("car", 1.45, "compact_sedan"), ("car", 1.78, "suv"), ("car", 1.95, "van"),
-    ("truck", 1.9, "pickup"), ("truck", 3.4, "box_truck"), ("truck", 4.05, "semi_trailer"),
-])
+@pytest.mark.parametrize(
+    "cls,height,expected",
+    [
+        ("motorcycle", None, "motorcycle"),
+        ("bus", None, "bus"),
+        ("car", None, "compact_sedan"),
+        ("truck", None, "pickup"),  # class only: the sizes these classes always had
+        ("car", 1.45, "compact_sedan"),
+        ("car", 1.78, "suv"),
+        ("car", 1.95, "van"),
+        ("truck", 1.9, "pickup"),
+        ("truck", 3.4, "box_truck"),
+        ("truck", 4.05, "semi_trailer"),
+    ],
+)
 def test_b_type_is_suggested_from_its_class_and_measured_height(cls, height, expected):
     tid, why = V.suggest(cls, height_m=height)
     assert tid == expected and cls in why

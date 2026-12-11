@@ -76,8 +76,10 @@ def build(case_dir: Path, meta: dict, verdict: dict, include_personal: bool) -> 
     evidence: list[dict[str, Any]] = []
     photos: list[tuple[str, bytes]] = []
     for it in listed["items"]:
-        e = {k: it.get(k) for k in ("id", "kind", "mime", "size", "sha256", "received_at", "exif", "time_check",
-                                    "status_note")}
+        e = {
+            k: it.get(k)
+            for k in ("id", "kind", "mime", "size", "sha256", "received_at", "exif", "time_check", "status_note")
+        }
         e["filename"] = it.get("filename") if include_personal else (REDACTED if it.get("filename") else None)
         e["note"] = it.get("note") if include_personal else _scrub(it.get("note"), all_values)
         e["text"] = it.get("text") if include_personal else _scrub(it.get("text"), all_values)
@@ -89,30 +91,68 @@ def build(case_dir: Path, meta: dict, verdict: dict, include_personal: bool) -> 
             if src is not None and src.is_file():
                 photos.append((f"photos/{it['id']}.jpg", media.stripped_jpeg(src)))
     report = {
-        "case_id": meta.get("case_id"), "evidence_sha256": meta.get("evidence_sha256"),
+        "case_id": meta.get("case_id"),
+        "evidence_sha256": meta.get("evidence_sha256"),
         "personal_data": "included" if include_personal else "redacted",
-        "verdict": {k: verdict.get(k) for k in ("status", "split", "split_range", "confidence_level", "confidence_reasons",
-                                                 "conflicts", "corroborations", "video_only", "disclaimer")}
-                   | {"fired_rules": [{k: r.get(k) for k in ("rule_id", "charges", "statute", "contribution", "basis",
-                                                             "basis_note", "explanation")} for r in verdict.get("fired_rules", [])]},
+        "verdict": {
+            k: verdict.get(k)
+            for k in (
+                "status",
+                "split",
+                "split_range",
+                "confidence_level",
+                "confidence_reasons",
+                "conflicts",
+                "corroborations",
+                "video_only",
+                "disclaimer",
+            )
+        }
+        | {
+            "fired_rules": [
+                {
+                    k: r.get(k)
+                    for k in ("rule_id", "charges", "statute", "contribution", "basis", "basis_note", "explanation")
+                }
+                for r in verdict.get("fired_rules", [])
+            ]
+        },
         "crash_time": listed["crash_time"],
         "evidence": evidence,
     }
     if not include_personal:
         report = json.loads(_scrub(json.dumps(report), [json.dumps(v)[1:-1] for v in all_values]))
-    md = [f"# CrashLens case {report['case_id']}", "",
-          f"Personal data: {report['personal_data']}. Photos: {'included without EXIF/GPS' if include_personal else 'not included'}.",
-          "", "## Evidence", "", "| Item | Kind | Received | SHA-256 |", "|---|---|---|---|"]
+    md = [
+        f"# CrashLens case {report['case_id']}",
+        "",
+        f"Personal data: {report['personal_data']}. Photos: {'included without EXIF/GPS' if include_personal else 'not included'}.",
+        "",
+        "## Evidence",
+        "",
+        "| Item | Kind | Received | SHA-256 |",
+        "|---|---|---|---|",
+    ]
     md += [f"| {e['id']} | {e['kind']} | {e['received_at']} | `{e['sha256']}` |" for e in evidence]
     v = report["verdict"]
-    md += ["", "## Verdict", "", f"Status: {v['status']}; split: {v['split']}; range: {v['split_range']}; "
-           f"confidence: {v['confidence_level']}.", ""]
-    md += [f"- {r['rule_id']} ({r['charges']}): {r['explanation']}" + (f" [{r['basis_note']}]" if r.get("basis_note") else "")
-           for r in v["fired_rules"]]
+    md += [
+        "",
+        "## Verdict",
+        "",
+        f"Status: {v['status']}; split: {v['split']}; range: {v['split_range']}; confidence: {v['confidence_level']}.",
+        "",
+    ]
+    md += [
+        f"- {r['rule_id']} ({r['charges']}): {r['explanation']}"
+        + (f" [{r['basis_note']}]" if r.get("basis_note") else "")
+        for r in v["fired_rules"]
+    ]
     if v.get("conflicts"):
         md += ["", "## Conflicts (the video's value stands unless disputed)", ""]
-        md += [f"- {c.get('fact_type')} for {c.get('driver')}: evidence says {c.get('evidence_value')}; video: "
-               f"{c.get('video_value')}" for c in v["conflicts"]]
+        md += [
+            f"- {c.get('fact_type')} for {c.get('driver')}: evidence says {c.get('evidence_value')}; video: "
+            f"{c.get('video_value')}"
+            for c in v["conflicts"]
+        ]
     md += ["", f"_{v.get('disclaimer') or ''}_", ""]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:

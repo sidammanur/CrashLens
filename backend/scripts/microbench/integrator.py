@@ -22,8 +22,12 @@ OLD_REV = "f94595f"
 
 
 def load_old():
-    src = subprocess.run(["git", "show", f"{OLD_REV}:backend/crashlens/pipeline/reconstruct.py"], capture_output=True,
-                         text=True, check=True).stdout
+    src = subprocess.run(
+        ["git", "show", f"{OLD_REV}:backend/crashlens/pipeline/reconstruct.py"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
     path = Path(tempfile.mkdtemp()) / "reconstruct_old.py"
     path.write_text(src)
     name = "crashlens.pipeline.reconstruct_old"
@@ -55,8 +59,10 @@ def main():
             t0 = time.perf_counter()
             mod.integrate_ego(st, 30)
             ts.append(time.perf_counter() - t0)
-        print(f"{name}: median {np.median(ts) * 1000:.2f} ms, min {min(ts) * 1000:.2f} ms, max {max(ts) * 1000:.2f} ms "
-              f"(30 calls, 207 steps)")
+        print(
+            f"{name}: median {np.median(ts) * 1000:.2f} ms, min {min(ts) * 1000:.2f} ms, max {max(ts) * 1000:.2f} ms "
+            f"(30 calls, 207 steps)"
+        )
 
 
 if __name__ == "__main__":

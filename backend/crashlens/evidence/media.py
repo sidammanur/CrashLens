@@ -11,7 +11,14 @@ from pathlib import Path
 
 from PIL import Image
 
-PDF, JPEG, PNG, HEIC, MP4, MOV = "application/pdf", "image/jpeg", "image/png", "image/heic", "video/mp4", "video/quicktime"
+PDF, JPEG, PNG, HEIC, MP4, MOV = (
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "image/heic",
+    "video/mp4",
+    "video/quicktime",
+)
 EXT = {PDF: ".pdf", JPEG: ".jpg", PNG: ".png", HEIC: ".heic", MP4: ".mp4", MOV: ".mov"}
 _HEIC_BRANDS = {b"heic", b"heix", b"heim", b"heis", b"hevc", b"hevx", b"mif1", b"msf1"}
 _MP4_BRANDS = {b"isom", b"iso2", b"mp41", b"mp42", b"avc1", b"M4V ", b"dash", b"iso4", b"iso5", b"iso6"}
@@ -78,8 +85,11 @@ def read_exif(path: Path, mime: str) -> dict:
         s = Quartz.CGImageSourceCreateWithURL(NSURL.fileURLWithPath_(str(path)), None)
         p = dict(Quartz.CGImageSourceCopyPropertiesAtIndex(s, 0, None) or {}) if s else {}
         ex = dict(p.get(Quartz.kCGImagePropertyExifDictionary) or {})
-        return {"taken_at": _iso(ex.get(Quartz.kCGImagePropertyExifDateTimeOriginal)),
-                "gps": bool(p.get(Quartz.kCGImagePropertyGPSDictionary)), "fields": len(ex)}
+        return {
+            "taken_at": _iso(ex.get(Quartz.kCGImagePropertyExifDateTimeOriginal)),
+            "gps": bool(p.get(Quartz.kCGImagePropertyGPSDictionary)),
+            "fields": len(ex),
+        }
     return {"taken_at": None, "gps": False, "fields": 0}
 
 

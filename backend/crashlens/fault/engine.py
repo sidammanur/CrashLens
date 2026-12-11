@@ -129,9 +129,7 @@ def fire_rules(facts: Sequence[Fact], rules: Sequence[Rule]) -> list[Hit]:
     hits: list[Hit] = []
     for d in ("A", "B"):
         fired_primary = False
-        ordered = [r for r in rules if not r.unless_primary_fired] + [
-            r for r in rules if r.unless_primary_fired
-        ]
+        ordered = [r for r in rules if not r.unless_primary_fired] + [r for r in rules if r.unless_primary_fired]
         for rule in ordered:
             if rule.unless_primary_fired and fired_primary:
                 continue
@@ -161,7 +159,14 @@ EVIDENCE_LABEL = {
 CITATION_NOTE = "a citation is not a civil fault finding"
 # Facts the video produces only when the event happened: absent while the vehicle was tracked means it didn't happen
 # (a negative measurement), so outside evidence claiming it is a conflict, not a gap to fill.
-NEGATIVE_WHEN_ABSENT = {"turning_left", "oncoming_ttc_s", "lane_change", "following_time_gap", "braking_onset", "impact"}
+NEGATIVE_WHEN_ABSENT = {
+    "turning_left",
+    "oncoming_ttc_s",
+    "lane_change",
+    "following_time_gap",
+    "braking_onset",
+    "impact",
+}
 
 
 def _video_facts(facts: Sequence[Fact]) -> list[Fact]:
@@ -226,7 +231,7 @@ def basis_note(h: Hit) -> str | None:
 # Which stage produces each fact, and when: a missing fact is traced back to it.
 FACT_SOURCE = {
     "signal_state_at_entry": "only at a signalised intersection, when the light facing the driver was readable as they "
-                             "crossed the stop line (signal detection + reconstruction)",
+    "crossed the stop line (signal detection + reconstruction)",
     "stopped_at_stop_sign": "only at a stop-sign intersection (reconstruction of the approach)",
     "turning_left": "when the driver's heading turned left across the opposing half (reconstruction)",
     "oncoming_ttc_s": "with a left turn, from the other vehicle's distance and speed (reconstruction)",
@@ -259,8 +264,10 @@ def _explain_node(node: Node, facts: Sequence[Fact], d: Actor) -> tuple[bool, li
     if f is None:
         if node.optional:
             return True, [f"optional {node.fact} for {actor}: not extracted (no effect)"]
-        return False, [f"missing: {node.fact} for {actor} was not extracted; it is produced "
-                       f"{FACT_SOURCE.get(node.fact, 'by the reconstruction')}"]
+        return False, [
+            f"missing: {node.fact} for {actor} was not extracted; it is produced "
+            f"{FACT_SOURCE.get(node.fact, 'by the reconstruction')}"
+        ]
     ok = _test(node, f)
     if node.field is None:
         val = "present"
@@ -268,9 +275,13 @@ def _explain_node(node: Node, facts: Sequence[Fact], d: Actor) -> tuple[bool, li
         val = f.value.get(node.field, "absent")
     status = f" [{f.status}]" if f.status != "measured" else ""
     if ok:
-        return True, [f"held: {node.fact}.{node.field or ''} = {val} ({node.op} {node.operand}), confidence {f.confidence:.2f}{status}"]
-    return False, [f"false: {node.fact}.{node.field} = {val} for {actor} (needs {node.op} {node.operand}), "
-                   f"confidence {f.confidence:.2f}{status}"]
+        return True, [
+            f"held: {node.fact}.{node.field or ''} = {val} ({node.op} {node.operand}), confidence {f.confidence:.2f}{status}"
+        ]
+    return False, [
+        f"false: {node.fact}.{node.field} = {val} for {actor} (needs {node.op} {node.operand}), "
+        f"confidence {f.confidence:.2f}{status}"
+    ]
 
 
 def diagnose(facts: Sequence[Fact], rules: Sequence[Rule]) -> list[dict[str, Any]]:
@@ -284,17 +295,39 @@ def diagnose(facts: Sequence[Fact], rules: Sequence[Rule]) -> list[dict[str, Any
             h = hits.get((rule.id, d))
             if h is not None:
                 ok, reasons = _explain_node(rule.when, facts, d)
-                out.append({"rule_id": rule.id, "title": rule.title, "driver": d, "fired": True,
-                            "confidence": round(h.confidence, 3), "contribution": round(h.contribution(), 3),
-                            "reasons": list(dict.fromkeys(reasons))})
+                out.append(
+                    {
+                        "rule_id": rule.id,
+                        "title": rule.title,
+                        "driver": d,
+                        "fired": True,
+                        "confidence": round(h.confidence, 3),
+                        "contribution": round(h.contribution(), 3),
+                        "reasons": list(dict.fromkeys(reasons)),
+                    }
+                )
                 continue
             if rule.unless_primary_fired and d in primary_fired:
-                out.append({"rule_id": rule.id, "title": rule.title, "driver": d, "fired": False,
-                            "reasons": ["skipped: a primary rule already fired for this driver"]})
+                out.append(
+                    {
+                        "rule_id": rule.id,
+                        "title": rule.title,
+                        "driver": d,
+                        "fired": False,
+                        "reasons": ["skipped: a primary rule already fired for this driver"],
+                    }
+                )
                 continue
             _, reasons = _explain_node(rule.when, facts, d)
-            out.append({"rule_id": rule.id, "title": rule.title, "driver": d, "fired": False,
-                        "reasons": list(dict.fromkeys([r for r in reasons if not r.startswith("held:")] or reasons))})
+            out.append(
+                {
+                    "rule_id": rule.id,
+                    "title": rule.title,
+                    "driver": d,
+                    "fired": False,
+                    "reasons": list(dict.fromkeys([r for r in reasons if not r.startswith("held:")] or reasons)),
+                }
+            )
     return out
 
 
@@ -384,8 +417,10 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
     reasons: list[str] = []
     primary = sum(h.contribution() for h in hits if h.rule.primary)
     if primary < MIN_PRIMARY_EVIDENCE:
-        reasons.append(f"the evidence for a primary violation is weak ({primary:.2f}; a confident split needs "
-                       f"{MIN_PRIMARY_EVIDENCE:.2f})")
+        reasons.append(
+            f"the evidence for a primary violation is weak ({primary:.2f}; a confident split needs "
+            f"{MIN_PRIMARY_EVIDENCE:.2f})"
+        )
     for f in facts:
         fld, sfld = SIGMA_FIELDS.get(f.type, (None, None))
         if fld is None or not isinstance(f.value.get(fld), (int, float)) or not f.value.get(sfld):
@@ -393,8 +428,10 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
         sig = float(f.value[sfld])
         failed = None
         for k in (-1, 1, -2, 2):
-            mod = [g.model_copy(update={"value": {**g.value, fld: g.value[fld] + k * sig}}) if g.id == f.id else g
-                   for g in facts]
+            mod = [
+                g.model_copy(update={"value": {**g.value, fld: g.value[fld] + k * sig}}) if g.id == f.id else g
+                for g in facts
+            ]
             h2 = fire_rules(mod, rules)
             fa = _fault_a(*_scores(h2)) if any(h.rule.primary for h in h2) else None
             if fa is None:  # with this fact k sigma off, nothing is determined
@@ -403,14 +440,18 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
             else:
                 lo, hi = min(lo, fa), max(hi, fa)
         if failed is not None:
-            reasons.append(f"{f.type} for {f.actor}: {fld} = {f.value[fld]:.2f} with sigma {sig:.2f}; at {failed:+d} sigma "
-                           "no primary rule holds")
+            reasons.append(
+                f"{f.type} for {f.actor}: {fld} = {f.value[fld]:.2f} with sigma {sig:.2f}; at {failed:+d} sigma "
+                "no primary rule holds"
+            )
     # Outside evidence alone (police report, photo, witness) never makes a confident split: if every primary rule that
     # fired rests on it, the range spans 50% and the verdict is low confidence.
     prim = [h for h in hits if h.rule.primary]
     if prim and all(h.basis == "evidence" for h in prim):
-        reasons.append("every primary violation rests on outside evidence (police report, photo or witness), not on "
-                       "a measurement from the video")
+        reasons.append(
+            "every primary violation rests on outside evidence (police report, photo or witness), not on "
+            "a measurement from the video"
+        )
         lo, hi = min(lo, 0.5), max(hi, 0.5)
     split = Split(A=nominal, B=1 - nominal)
     return FaultResult(

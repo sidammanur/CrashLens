@@ -63,6 +63,7 @@ def test_dispute_ladder_user_word_photo_second_video():
 def test_originals_never_overwritten():
     post("second_video")
     from crashlens import store
+
     assert store.load_facts(DEMO)[3].value == {"signal_state": "green"}
 
 
@@ -80,7 +81,10 @@ def test_reset_voids_not_deletes():
 
 def test_errors():
     assert post("telepathy").status_code == 422
-    assert client.post(f"/cases/{DEMO}/disputes", json={**GA, "evidence_type": "photo", "fact_id": "F99"}).status_code == 404
+    assert (
+        client.post(f"/cases/{DEMO}/disputes", json={**GA, "evidence_type": "photo", "fact_id": "F99"}).status_code
+        == 404
+    )
     assert client.post("/cases/nope/disputes", json={**GA, "evidence_type": "photo"}).status_code == 404
     bad_key = {"fact_id": "F4", "new_value": {"colour": "red"}, "evidence_type": "photo"}
     assert client.post(f"/cases/{DEMO}/disputes", json=bad_key).status_code == 422

@@ -65,8 +65,14 @@ def test_prefill_from_a_photo_of_a_report_uses_on_device_ocr():
     img = Image.new("RGB", (1400, 420), "white")
     font = ImageFont.load_default(size=34)
     draw = ImageDraw.Draw(img)
-    for k, line in enumerate([REPORT_MARK, "Contributing Factors Unit 1: 44", "Weather Cond: 3   Surface Condition: 2",
-                              "Crash Date: 11/20/2026   Crash Time: 0815"]):
+    for k, line in enumerate(
+        [
+            REPORT_MARK,
+            "Contributing Factors Unit 1: 44",
+            "Weather Cond: 3   Surface Condition: 2",
+            "Crash Date: 11/20/2026   Crash Time: 0815",
+        ]
+    ):
         draw.text((30, 30 + 90 * k), line, fill="black", font=font)
     buf = io.BytesIO()
     img.save(buf, "PNG")

@@ -46,20 +46,35 @@ def _video_facts_with_surface(case_id: str, meta, surface: tuple[str, str]) -> l
         return None
     read = lambda n: json.loads((d / n).read_text()) if (d / n).is_file() else None  # noqa: E731
     cond, item = surface
-    facts = facts_stage.extract(read("scene.json"), meta.model_copy(update={"surface": cond}), read("recon.json"),
-                                (read("lights.json") or {}).get("states"), overlay=read("overlay.json"))
+    facts = facts_stage.extract(
+        read("scene.json"),
+        meta.model_copy(update={"surface": cond}),
+        read("recon.json"),
+        (read("lights.json") or {}).get("states"),
+        overlay=read("overlay.json"),
+    )
     out = []
     for f in facts:
         if f.type == "could_avoid":
-            f = f.model_copy(update={"evidence": {**f.evidence, "method": f"{f.evidence.get('method', '')}. Road "
-                                                  f"{cond} from evidence {item} (not measured from video)."}})
+            f = f.model_copy(
+                update={
+                    "evidence": {
+                        **f.evidence,
+                        "method": f"{f.evidence.get('method', '')}. Road "
+                        f"{cond} from evidence {item} (not measured from video).",
+                    }
+                }
+            )
         out.append(f)
     return out
 
 
 def _summary(res) -> dict:
-    return {"status": res.status, "split": None if res.split is None else res.split.model_dump(),
-            "confidence_level": res.confidence}
+    return {
+        "status": res.status,
+        "split": None if res.split is None else res.split.model_dump(),
+        "confidence_level": res.confidence,
+    }
 
 
 def _build(case_id: str, records: list[DisputeRecord], extra: Dispute | None = None) -> Verdict:

@@ -93,7 +93,10 @@ def replay(originals: Sequence[Fact], disputes: Sequence[Dispute]) -> tuple[list
             # confidence in proportion to the evidence, at most by EXCEPTION_CLAIM_MAX (§ 545.051(a)(2), for one,
             # still requires yielding to a vehicle that is an immediate hazard).
             name = d.new_value["exception"]
-            fact.value = {**fact.value, "exceptions": {**fact.value["exceptions"], name: f"claimed ({d.evidence_type})"}}
+            fact.value = {
+                **fact.value,
+                "exceptions": {**fact.value["exceptions"], name: f"claimed ({d.evidence_type})"},
+            }
             fact.confidence = fact.confidence * (1 - EXCEPTION_CLAIM_MAX * e)
             fact.status = "contested"
             applied.append(Applied("contested", old_value))

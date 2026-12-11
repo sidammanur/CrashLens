@@ -75,8 +75,16 @@ def main(argv: list[str]) -> None:
         k = f - f_imp
         amp = 0.0 if k < 0 or k > 7 else math.exp(-0.35 * k)
         # a real collision whips a windshield camera hard: several degrees of pitch/yaw and ~10 cm of travel
-        mount.location = (MOUNT[0] + amp * rnd.uniform(-0.12, 0.12), amp * rnd.uniform(-0.12, 0.12), MOUNT[2] + amp * rnd.uniform(-0.1, 0.1))
-        mount.rotation_euler = (amp * math.radians(rnd.uniform(-9, 9)), amp * math.radians(rnd.uniform(-7, 7)), amp * math.radians(rnd.uniform(-9, 9)))
+        mount.location = (
+            MOUNT[0] + amp * rnd.uniform(-0.12, 0.12),
+            amp * rnd.uniform(-0.12, 0.12),
+            MOUNT[2] + amp * rnd.uniform(-0.1, 0.1),
+        )
+        mount.rotation_euler = (
+            amp * math.radians(rnd.uniform(-9, 9)),
+            amp * math.radians(rnd.uniform(-7, 7)),
+            amp * math.radians(rnd.uniform(-9, 9)),
+        )
         mount.keyframe_insert("location", frame=f)
         mount.keyframe_insert("rotation_euler", frame=f)
 
@@ -95,4 +103,4 @@ def main(argv: list[str]) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
+    main(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [])

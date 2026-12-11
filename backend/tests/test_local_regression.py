@@ -20,8 +20,10 @@ ROAD = {"x": 320, "y": 360, "w": 640, "h": 360}  # the road camera's panel
 CLICKS = [[543.46, 666.98], [736.84, 666.54], [663.10, 515.18], [613.34, 518.84]]  # the user's clicks (full frame)
 PICKUP_TAP = {"frame": 48, "u": 228.0, "v": 188.0}  # centre of the blue pickup on frame 48, crop coordinates
 
-pytestmark = pytest.mark.skipif(not (os.environ.get("CRASHLENS_LOCAL") and (CASE / "original.mp4").is_file()),
-                                reason="local footage regression (make test-local)")
+pytestmark = pytest.mark.skipif(
+    not (os.environ.get("CRASHLENS_LOCAL") and (CASE / "original.mp4").is_file()),
+    reason="local footage regression (make test-local)",
+)
 
 
 @pytest.fixture
@@ -31,8 +33,11 @@ def real_detector(monkeypatch):
 
 def _upload(client) -> str:
     with open(CASE / "original.mp4", "rb") as fh:
-        r = client.post("/cases", files={"video": ("original.mp4", fh, "video/mp4")},
-                        data={"location_type": "multilane_road", "user_vehicle": "A", "vehicle_type": "semi"})  # "I was in a truck"
+        r = client.post(
+            "/cases",
+            files={"video": ("original.mp4", fh, "video/mp4")},
+            data={"location_type": "multilane_road", "user_vehicle": "A", "vehicle_type": "semi"},
+        )  # "I was in a truck"
     r.raise_for_status()
     return r.json()["case_id"]
 
@@ -59,8 +64,10 @@ def test_cropped_with_the_pickup_as_b_never_blames_a(real_detector):
     assert client.post(f"/cases/{case}/impact", json={"t": IMPACT_T, "road_view": ROAD}).status_code == 200
     assert client.get(f"/cases/{case}/status").json()["stage"] == "awaiting_calibration"
     pts = [[u - ROAD["x"], v - ROAD["y"]] for u, v in CLICKS]
-    r = client.post(f"/cases/{case}/calibration", json={"points": pts, "width_m": 3.66, "length_m": 12.19, "other": PICKUP_TAP,
-                                                         "left_line": "centre"})  # the near-left click is on the yellow line
+    r = client.post(
+        f"/cases/{case}/calibration",
+        json={"points": pts, "width_m": 3.66, "length_m": 12.19, "other": PICKUP_TAP, "left_line": "centre"},
+    )  # the near-left click is on the yellow line
     assert r.status_code == 200, r.text
     st = client.get(f"/cases/{case}/status").json()
     assert st["stage"] in ("done", "failed"), st

@@ -43,8 +43,10 @@ def read(case_dir: Path) -> dict:
 
 
 def _write(case_dir: Path, state: str, percent: float, message: str, view: str) -> None:
-    write_json_atomic(case_dir / "render.json", {"state": state, "percent": round(percent, 1), "message": message,
-                                                 "view": view, "updated_at": now_iso()})
+    write_json_atomic(
+        case_dir / "render.json",
+        {"state": state, "percent": round(percent, 1), "message": message, "view": view, "updated_at": now_iso()},
+    )
 
 
 def start(case_dir: Path, view: str = "chase") -> bool:
@@ -69,8 +71,22 @@ def _run(case_dir: Path, view: str) -> None:
         total = max(2, round(scene["duration_s"] * 30) + 1)
         tmp = case_dir / "render.tmp.mp4"
         tmp.unlink(missing_ok=True)
-        cmd = [exe, "-b", "--factory-startup", "--python", str(SCRIPT), "--", str(case_dir / "scene.json"), str(tmp),
-               "--view", view, "--width", "1280", "--height", "720"]
+        cmd = [
+            exe,
+            "-b",
+            "--factory-startup",
+            "--python",
+            str(SCRIPT),
+            "--",
+            str(case_dir / "scene.json"),
+            str(tmp),
+            "--view",
+            view,
+            "--width",
+            "1280",
+            "--height",
+            "720",
+        ]
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         last = -1
         assert proc.stdout is not None

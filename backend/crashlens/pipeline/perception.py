@@ -196,7 +196,7 @@ def majority(states: list[str], window: int = VOTE_WINDOW) -> list[str]:
     out = []
     half = window // 2
     for k in range(len(states)):
-        win = [s for s in states[max(0, k - half): k + half + 1] if s != "unknown"]
+        win = [s for s in states[max(0, k - half) : k + half + 1] if s != "unknown"]
         out.append(Counter(win).most_common(1)[0][0] if win else "unknown")
     return out
 
@@ -220,8 +220,12 @@ def attach_untracked(frames: list[list[DetObject]], width: int) -> None:
                 if tid in taken or not 0 < i - j <= 3 or _GROUP.get(lo.cls) != _GROUP.get(o.cls):
                     continue
                 ov = iou(lo.bbox, o.bbox)
-                d = float(np.hypot((lo.bbox[0] + lo.bbox[2] - o.bbox[0] - o.bbox[2]) / 2,
-                                   (lo.bbox[1] + lo.bbox[3] - o.bbox[1] - o.bbox[3]) / 2))
+                d = float(
+                    np.hypot(
+                        (lo.bbox[0] + lo.bbox[2] - o.bbox[0] - o.bbox[2]) / 2,
+                        (lo.bbox[1] + lo.bbox[3] - o.bbox[1] - o.bbox[3]) / 2,
+                    )
+                )
                 diag = float(np.hypot(lo.bbox[2] - lo.bbox[0], lo.bbox[3] - lo.bbox[1]))
                 if ov > 0.05 or d <= max(max_d, 0.6 * diag) * (i - j):
                     score = ov - d / (diag + 1e-6)
@@ -295,6 +299,7 @@ def clean_tracks(frames: list[list[DetObject]], width: int) -> list[list[DetObje
 def merge_interleaved(frames: list[list[DetObject]], max_d: float) -> None:
     """Merge vehicle tracks that never appear in the same frame and hand over smoothly where one stops and
     the other starts (a tracker flipping ids back and forth on one car)."""
+
     def by_track() -> dict[int, dict[int, DetObject]]:
         out: dict[int, dict[int, DetObject]] = defaultdict(dict)
         for i, objs in enumerate(frames):
@@ -314,7 +319,9 @@ def merge_interleaved(frames: list[list[DetObject]], max_d: float) -> None:
                     continue
                 ok, joins = True, 0
                 fa = tracks[a]
-                for i in sorted(tracks[b]):  # each b box must continue from a nearby earlier a box, or lead into a later one
+                for i in sorted(
+                    tracks[b]
+                ):  # each b box must continue from a nearby earlier a box, or lead into a later one
                     prev = [j for j in fa if 0 < i - j <= STITCH_GAP_FRAMES]
                     nxt = [j for j in fa if 0 < j - i <= STITCH_GAP_FRAMES]
                     near = [fa[j] for j in prev + nxt]
@@ -322,7 +329,12 @@ def merge_interleaved(frames: list[list[DetObject]], max_d: float) -> None:
                         continue
                     o = tracks[b][i]
                     lo = min(near, key=lambda q: abs(((q.bbox[0] + q.bbox[2]) - (o.bbox[0] + o.bbox[2])) / 2))
-                    d = float(np.hypot((lo.bbox[0] + lo.bbox[2] - o.bbox[0] - o.bbox[2]) / 2, (lo.bbox[1] + lo.bbox[3] - o.bbox[1] - o.bbox[3]) / 2))
+                    d = float(
+                        np.hypot(
+                            (lo.bbox[0] + lo.bbox[2] - o.bbox[0] - o.bbox[2]) / 2,
+                            (lo.bbox[1] + lo.bbox[3] - o.bbox[1] - o.bbox[3]) / 2,
+                        )
+                    )
                     diag = float(np.hypot(lo.bbox[2] - lo.bbox[0], lo.bbox[3] - lo.bbox[1]))
                     if iou(lo.bbox, o.bbox) > 0.05 or d <= max(max_d, 0.6 * diag) * STITCH_GAP_FRAMES:
                         joins += 1
@@ -349,8 +361,16 @@ def summarize(frames: list[list[DetObject]]) -> list[TrackSummary]:
     out = []
     for tid, items in per.items():
         cls = Counter(o.cls for _, o in items).most_common(1)[0][0]
-        out.append(TrackSummary(track=tid, cls=cls, first=items[0][0], last=items[-1][0], n=len(items),
-                                mean_conf=round(sum(o.conf for _, o in items) / len(items), 3)))
+        out.append(
+            TrackSummary(
+                track=tid,
+                cls=cls,
+                first=items[0][0],
+                last=items[-1][0],
+                n=len(items),
+                mean_conf=round(sum(o.conf for _, o in items) / len(items), 3),
+            )
+        )
     return sorted(out, key=lambda s: -s.n)
 
 
@@ -363,7 +383,9 @@ def static_mask(gray_frames: list[np.ndarray]) -> tuple[np.ndarray, int | None]:
     fs = [f.astype(np.float32) for f in gray_frames]
     diff = np.mean([np.abs(fs[i + 1] - fs[i]) for i in range(len(fs) - 1)], axis=0)
     diff = cv2.GaussianBlur(diff, (0, 0), 2)
-    grad = np.mean([cv2.magnitude(cv2.Sobel(f, cv2.CV_32F, 1, 0), cv2.Sobel(f, cv2.CV_32F, 0, 1)) for f in fs[::4]], axis=0)
+    grad = np.mean(
+        [cv2.magnitude(cv2.Sobel(f, cv2.CV_32F, 1, 0), cv2.Sobel(f, cv2.CV_32F, 0, 1)) for f in fs[::4]], axis=0
+    )
     still = diff < 4.0
     # Hood line: road rows always have something sweeping through them (lane dashes, texture, other cars); the hood
     # never does. Per row, the strongest frame-to-frame change seen anywhere along it, median-filtered so a thin
@@ -371,10 +393,10 @@ def static_mask(gray_frames: list[np.ndarray]) -> tuple[np.ndarray, int | None]:
     dstack = np.stack([np.abs(fs[i + 1] - fs[i]) for i in range(len(fs) - 1)])
     peak = np.percentile(dstack, 99, axis=(0, 2))
     k = max(3, int(0.08 * h)) | 1
-    peak = np.array([float(np.median(peak[max(0, r - k // 2): r + k // 2 + 1])) for r in range(h)])
+    peak = np.array([float(np.median(peak[max(0, r - k // 2) : r + k // 2 + 1])) for r in range(h)])
     # ...and across how much of the row's width something ever moved (a corner timestamp covers a small part).
     width_moved = (dstack.max(axis=0) > 25).mean(axis=1)
-    width_moved = np.array([float(np.median(width_moved[max(0, r - 2): r + 3])) for r in range(h)])
+    width_moved = np.array([float(np.median(width_moved[max(0, r - 2) : r + 3])) for r in range(h)])
     hood_row = None
     r = h - 1
     while r > int(0.5 * h) and (peak[r] < 20.0 or width_moved[r] < 0.1):
@@ -383,7 +405,7 @@ def static_mask(gray_frames: list[np.ndarray]) -> tuple[np.ndarray, int | None]:
         hood_row = r + 1
     mask = np.zeros((h, w), np.uint8)
     if hood_row is not None:
-        mask[max(0, hood_row - 4):, :] = 255  # a few rows of margin above the hood line
+        mask[max(0, hood_row - 4) :, :] = 255  # a few rows of margin above the hood line
     overlay = (still & (grad > 25)).astype(np.uint8) * 255  # static AND textured: stickers, text, mounts
     overlay = cv2.morphologyEx(overlay, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     overlay = cv2.dilate(overlay, np.ones((9, 9), np.uint8))
@@ -407,7 +429,7 @@ def drop_static_boxes(frames: list[list[DetObject]], mask: np.ndarray, hood_row:
         for o in objs:
             if o.cls in VEHICLE_CLASSES or o.cls == "person":
                 x1, y1, x2, y2 = (int(round(c)) for c in o.bbox)
-                region = mask[max(0, y1):max(0, y2), max(0, x1):max(0, x2)]
+                region = mask[max(0, y1) : max(0, y2), max(0, x1) : max(0, x2)]
                 if region.size and float(region.mean()) / 255 > 0.5:
                     continue
             keep.append(o)
@@ -415,8 +437,12 @@ def drop_static_boxes(frames: list[list[DetObject]], mask: np.ndarray, hood_row:
 
 
 # ------------------------------------------------------------------ runner
-def detect(case_dir: Path, detector: Detector | None = None, stream: Iterable | None = None,
-           wait: Callable[[], None] | None = None) -> Detections:
+def detect(
+    case_dir: Path,
+    detector: Detector | None = None,
+    stream: Iterable | None = None,
+    wait: Callable[[], None] | None = None,
+) -> Detections:
     """stream (pipelined mode): frames arriving from a concurrent extraction; wait() returns once it has finished
     (its manifest and in-memory frames are only complete then)."""
     vinfo = VideoInfo.model_validate(json.loads((case_dir / "video.json").read_text()))
@@ -425,11 +451,20 @@ def detect(case_dir: Path, detector: Detector | None = None, stream: Iterable | 
 
     def collect(sources, n_hint: int | None) -> None:
         for k, objs in enumerate(det(sources)):
-            raw_frames.append([DetObject(track=-1 if tid is None else int(tid), cls=cls, bbox=bbox, conf=round(conf, 3))
-                               for tid, cls, bbox, conf in objs])
+            raw_frames.append(
+                [
+                    DetObject(track=-1 if tid is None else int(tid), cls=cls, bbox=bbox, conf=round(conf, 3))
+                    for tid, cls, bbox, conf in objs
+                ]
+            )
             if k % 5 == 0:
                 pct = 100 * (k + 1) / n_hint if n_hint else 0
-                write_status(case_dir, "detecting", pct, f"Detecting vehicles and signals ({k + 1}{'/' + str(n_hint) if n_hint else ''})")
+                write_status(
+                    case_dir,
+                    "detecting",
+                    pct,
+                    f"Detecting vehicles and signals ({k + 1}{'/' + str(n_hint) if n_hint else ''})",
+                )
 
     if stream is not None:
         collect(stream, None)
@@ -450,7 +485,9 @@ def detect(case_dir: Path, detector: Detector | None = None, stream: Iterable | 
     if mem is not None:
         sample = [cv2.cvtColor(mem[k], cv2.COLOR_BGR2GRAY) for k in range(min(30, len(pre)))]
     else:
-        sample = [cv2.imread(str(p), cv2.IMREAD_GRAYSCALE) for p in pre[:30]]  # consecutive frames: true frame-to-frame change
+        sample = [
+            cv2.imread(str(p), cv2.IMREAD_GRAYSCALE) for p in pre[:30]
+        ]  # consecutive frames: true frame-to-frame change
     sample = [g for g in sample if g is not None]
     hood_row = None
     if len(sample) >= 3:
@@ -475,7 +512,11 @@ def detect(case_dir: Path, detector: Detector | None = None, stream: Iterable | 
             if img is None:
                 img = mem[i] if mem is not None else cv2.imread(str(paths[i]))
             x1, y1, x2, y2 = (int(round(c)) for c in o.bbox)
-            crop = img[max(0, y1):max(0, y2), max(0, x1):max(0, x2)] if img is not None else np.zeros((0, 0, 3), np.uint8)
+            crop = (
+                img[max(0, y1) : max(0, y2), max(0, x1) : max(0, x2)]
+                if img is not None
+                else np.zeros((0, 0, 3), np.uint8)
+            )
             o.state = light_state(crop)  # type: ignore[assignment]
             lights[o.track].append(o)
     for tid, items in lights.items():
@@ -484,10 +525,14 @@ def detect(case_dir: Path, detector: Detector | None = None, stream: Iterable | 
                 o.state = s  # type: ignore[assignment]
 
     return Detections(
-        evidence_sha256=vinfo.evidence_sha256, fps=manifest.fps, width=fw, height=fh,
+        evidence_sha256=vinfo.evidence_sha256,
+        fps=manifest.fps,
+        width=fw,
+        height=fh,
         model=MODEL_NAME if det is yolo_detector else getattr(det, "__name__", "custom"),
         frames=[DetFrame(i=f.i, t=f.t, objects=objs) for f, objs in zip(manifest.frames, frames)],
-        tracks=summarize(frames), hood_row=hood_row,
+        tracks=summarize(frames),
+        hood_row=hood_row,
     )
 
 
@@ -506,8 +551,12 @@ def run_detect(case_dir: Path, stream: Iterable | None = None, wait: Callable[[]
         dets = detect(case_dir, stream=stream, wait=joined if stream is not None else None)
         write_json_atomic(case_dir / "detections.json", dets.model_dump())
         nv = len(dets.tracks)
-        nl = sum(1 for f in dets.frames for o in f.objects if o.cls == "traffic_light" and o.state not in (None, "unknown"))
-        msg = f"{nv} vehicle track{'s' if nv != 1 else ''} found" + (f"; traffic light colour read in {nl} boxes" if nl else "")
+        nl = sum(
+            1 for f in dets.frames for o in f.objects if o.cls == "traffic_light" and o.state not in (None, "unknown")
+        )
+        msg = f"{nv} vehicle track{'s' if nv != 1 else ''} found" + (
+            f"; traffic light colour read in {nl} boxes" if nl else ""
+        )
         write_status(case_dir, "awaiting_calibration", 100, msg)
         return True
     except _ExtractionFailed:

@@ -20,8 +20,14 @@ def demo():
 def test_rules_load_with_statutes_and_urls():
     ids = [r.id for r in RULES]
     assert ids == [
-        "red_light", "stop_sign", "left_turn_yield", "follow_too_close", "left_of_center",
-        "unsafe_lane_change", "unsafe_speed", "failed_to_avoid",
+        "red_light",
+        "stop_sign",
+        "left_turn_yield",
+        "follow_too_close",
+        "left_of_center",
+        "unsafe_lane_change",
+        "unsafe_speed",
+        "failed_to_avoid",
     ]
     for r in RULES:
         assert r.statute and r.statute_url.startswith("https://statutes.capitol.texas.gov/")
@@ -113,10 +119,16 @@ def test_recovery_text_matches_spec():
 
 def test_every_explain_template_renders_cleanly():
     sample = {
-        "ttc_s": 2.6, "gap_s": 1.0, "over_mph": 8.0, "limit_mph": 35.0,
-        "stop_distance_m": 30.0, "gap_m": 20.0, "over_at_impact_m": 1.2,
+        "ttc_s": 2.6,
+        "gap_s": 1.0,
+        "over_mph": 8.0,
+        "limit_mph": 35.0,
+        "stop_distance_m": 30.0,
+        "gap_m": 20.0,
+        "over_at_impact_m": 1.2,
     }
     from crashlens.fault.engine import _context
+
     f = fact("S", "A", "x", sample)
     ctx = _context([f], "A")
     for r in RULES:
@@ -147,7 +159,9 @@ def test_secondary_rules_alone_never_produce_a_split():
 def test_every_rule_and_driver_gets_a_specific_reason():
     from crashlens.fault.engine import diagnose
 
-    only_impact = [fact("F1", "A", "impact", {"impact_type": "sideswipe", "contact": {}, "closing_speed_ms": 20.0}, conf=0.6)]
+    only_impact = [
+        fact("F1", "A", "impact", {"impact_type": "sideswipe", "contact": {}, "closing_speed_ms": 20.0}, conf=0.6)
+    ]
     diag = diagnose(only_impact, RULES)
     assert len(diag) == 2 * len(RULES)
     by = {(d["rule_id"], d["driver"]): d for d in diag}
@@ -187,8 +201,19 @@ def test_a_split_always_sums_to_100_percent():
 
 # ---------------------------------------------------------------- T-03: one weak rule is not a 100/0 certainty
 def test_one_weak_rule_never_gives_a_100_0_split_with_a_zero_width_range():
-    loc = fact("L", "B", "left_of_center", {"over_at_impact": True, "over_at_impact_m": 0.93, "lateral_sigma_m": 0.25,
-                                             "max_over_m": 0.93, "over_duration_s": 0.2}, conf=0.23)
+    loc = fact(
+        "L",
+        "B",
+        "left_of_center",
+        {
+            "over_at_impact": True,
+            "over_at_impact_m": 0.93,
+            "lateral_sigma_m": 0.25,
+            "max_over_m": 0.93,
+            "over_duration_s": 0.2,
+        },
+        conf=0.23,
+    )
     res = evaluate([loc], RULES, "A")
     assert res.status == "ok" and res.confidence == "low"
     assert res.split_range.B[0] < res.split_range.B[1]  # not a zero-width range

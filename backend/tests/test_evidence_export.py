@@ -15,8 +15,17 @@ from crashlens.api import app
 from evidence_fixtures import sample_cr3_pdf, sample_jpeg
 
 client = TestClient(app)
-PERSONAL = ["DOE, JANE Q", "01/02/1980", "1 SAMPLE ST, NOWHERE TX", "SAMPLE1", "00000001", "SAMPLE-0001", "Officer Sample",
-            "Pat Witness", "my_name_photo.jpg"]
+PERSONAL = [
+    "DOE, JANE Q",
+    "01/02/1980",
+    "1 SAMPLE ST, NOWHERE TX",
+    "SAMPLE1",
+    "00000001",
+    "SAMPLE-0001",
+    "Officer Sample",
+    "Pat Witness",
+    "my_name_photo.jpg",
+]
 
 
 def _case_with_evidence():
@@ -25,20 +34,48 @@ def _case_with_evidence():
     shutil.copytree(store.FIXTURES_DIR / "demo-left-turn", d)
     meta = json.loads((d / "case.json").read_text())
     (d / "case.json").write_text(json.dumps({**meta, "case_id": cid}))
-    rep = client.post(f"/cases/{cid}/evidence", data={"kind": "police_report"},
-                      files={"file": ("report.pdf", sample_cr3_pdf(), "application/pdf")}).json()
-    client.put(f"/cases/{cid}/evidence/{rep['id']}/annotation", json={
-        "units": [{"unit": 1, "vehicle": "B", "contributing": [37], "driver_name": "DOE, JANE Q", "driver_dob": "01/02/1980",
-                   "driver_address": "1 SAMPLE ST, NOWHERE TX", "plate": "SAMPLE1", "driver_license": "00000001"},
-                  {"unit": 2, "vehicle": "A"}],
-        "charges": [{"unit": 1, "charge": "FTYROW TURNING LEFT TRC 545.152", "citation_number": "SAMPLE-0001"}],
-        "narrative": "UNIT 1 (DOE, JANE Q, plate SAMPLE1) TURNED LEFT. (SAMPLE TEXT)", "investigator": "Officer Sample"})
-    photo = client.post(f"/cases/{cid}/evidence", data={"kind": "photo"},
-                        files={"file": ("my_name_photo.jpg", sample_jpeg("2026:11:20 08:20:00", gps=True), "image/jpeg")}).json()
-    client.put(f"/cases/{cid}/evidence/{photo['id']}/annotation", json={"tags": [{"tag": "damage", "vehicle": "A", "zone": "front"}]})
-    wit = client.post(f"/cases/{cid}/evidence", data={"kind": "witness", "text": "I am Pat Witness. B turned left (SAMPLE)."}).json()
-    client.put(f"/cases/{cid}/evidence/{wit['id']}/annotation", json={"where": "corner", "name": "Pat Witness",
-                                                                         "observations": [{"vehicle": "B", "action": "turned_left"}]})
+    rep = client.post(
+        f"/cases/{cid}/evidence",
+        data={"kind": "police_report"},
+        files={"file": ("report.pdf", sample_cr3_pdf(), "application/pdf")},
+    ).json()
+    client.put(
+        f"/cases/{cid}/evidence/{rep['id']}/annotation",
+        json={
+            "units": [
+                {
+                    "unit": 1,
+                    "vehicle": "B",
+                    "contributing": [37],
+                    "driver_name": "DOE, JANE Q",
+                    "driver_dob": "01/02/1980",
+                    "driver_address": "1 SAMPLE ST, NOWHERE TX",
+                    "plate": "SAMPLE1",
+                    "driver_license": "00000001",
+                },
+                {"unit": 2, "vehicle": "A"},
+            ],
+            "charges": [{"unit": 1, "charge": "FTYROW TURNING LEFT TRC 545.152", "citation_number": "SAMPLE-0001"}],
+            "narrative": "UNIT 1 (DOE, JANE Q, plate SAMPLE1) TURNED LEFT. (SAMPLE TEXT)",
+            "investigator": "Officer Sample",
+        },
+    )
+    photo = client.post(
+        f"/cases/{cid}/evidence",
+        data={"kind": "photo"},
+        files={"file": ("my_name_photo.jpg", sample_jpeg("2026:11:20 08:20:00", gps=True), "image/jpeg")},
+    ).json()
+    client.put(
+        f"/cases/{cid}/evidence/{photo['id']}/annotation",
+        json={"tags": [{"tag": "damage", "vehicle": "A", "zone": "front"}]},
+    )
+    wit = client.post(
+        f"/cases/{cid}/evidence", data={"kind": "witness", "text": "I am Pat Witness. B turned left (SAMPLE)."}
+    ).json()
+    client.put(
+        f"/cases/{cid}/evidence/{wit['id']}/annotation",
+        json={"where": "corner", "name": "Pat Witness", "observations": [{"vehicle": "B", "action": "turned_left"}]},
+    )
     return cid, [rep, photo, wit]
 
 

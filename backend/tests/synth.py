@@ -8,8 +8,14 @@ import cv2
 import numpy as np
 
 
-def make_video(path: Path, seconds: float = 8.0, fps: int = 30, shake_at: float | None = 5.0,
-               size: tuple[int, int] = (320, 240), bumps: tuple[float, ...] = ()) -> Path:
+def make_video(
+    path: Path,
+    seconds: float = 8.0,
+    fps: int = 30,
+    shake_at: float | None = 5.0,
+    size: tuple[int, int] = (320, 240),
+    bumps: tuple[float, ...] = (),
+) -> Path:
     """Textured road, a rectangle drifting across it, (optionally) a sudden 3-frame shake + flash, and milder
     one-frame jolts at the times in `bumps` (potholes)."""
     w, h = size

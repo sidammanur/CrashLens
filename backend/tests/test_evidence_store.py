@@ -24,8 +24,11 @@ def clip(tmp_path_factory):
 
 @pytest.fixture
 def case(clip) -> str:
-    r = client.post("/cases", data={"location_type": "intersection_signal"},
-                    files={"video": ("c.mp4", clip.read_bytes(), "video/mp4")})
+    r = client.post(
+        "/cases",
+        data={"location_type": "intersection_signal"},
+        files={"video": ("c.mp4", clip.read_bytes(), "video/mp4")},
+    )
     return r.json()["case_id"]
 
 
@@ -59,12 +62,16 @@ def test_heic_is_kept_as_uploaded_and_converted_to_jpeg_for_display(case, tmp_pa
     assert item["mime"] == "image/heic" and item["sha256"] == hashlib.sha256(heic).hexdigest()
     assert client.get(f"/cases/{case}/evidence/{item['id']}/file").content == heic  # the original, unchanged
     prev = client.get(f"/cases/{case}/evidence/{item['id']}/preview")
-    assert prev.status_code == 200 and prev.headers["content-type"] == "image/jpeg" and prev.content[:3] == b"\xff\xd8\xff"
+    assert (
+        prev.status_code == 200 and prev.headers["content-type"] == "image/jpeg" and prev.content[:3] == b"\xff\xd8\xff"
+    )
 
 
 def test_a_wrong_file_type_is_refused_by_its_content_not_its_name(case):
     assert _add(case, "photo", "photo.jpg", b"MZ\x90\x00 not an image", "image/jpeg").status_code == 415
-    assert _add(case, "photo", "report.pdf", sample_cr3_pdf(), "application/pdf").status_code == 415  # a PDF isn't a photo
+    assert (
+        _add(case, "photo", "report.pdf", sample_cr3_pdf(), "application/pdf").status_code == 415
+    )  # a PDF isn't a photo
     assert _add(case, "nonsense", "a.jpg", sample_jpeg()).status_code == 422
     assert client.get(f"/cases/{case}/evidence").json()["items"] == []
 
@@ -94,15 +101,23 @@ def test_exif_time_is_compared_with_the_crash_time_and_flagged_over_24_h(case):
     assert far["exif"]["taken_at"] == "2026-11-10T08:15:00" and none["exif"]["taken_at"] is None
     items = {i["id"]: i for i in client.get(f"/cases/{case}/evidence").json()["items"]}
     assert items[far["id"]]["time_check"]["status"] == "no_crash_time"  # nothing to compare with yet
-    assert client.put(f"/cases/{case}/evidence-crash-time", json={"crash_time": "2026-11-20T08:15:00"}).status_code == 200
+    assert (
+        client.put(f"/cases/{case}/evidence-crash-time", json={"crash_time": "2026-11-20T08:15:00"}).status_code == 200
+    )
     items = {i["id"]: i for i in client.get(f"/cases/{case}/evidence").json()["items"]}
-    assert items[far["id"]]["time_check"] == {"status": "mismatch", "hours_from_crash": -240.0, "crash_time_source": "user"}
+    assert items[far["id"]]["time_check"] == {
+        "status": "mismatch",
+        "hours_from_crash": -240.0,
+        "crash_time_source": "user",
+    }
     assert items[near["id"]]["time_check"]["status"] == "ok"
     assert items[none["id"]]["time_check"]["status"] == "no_exif_time"
 
 
 def test_a_witness_statement_can_be_typed_without_a_file(case):
-    r = _add(case, "witness", None, None, text="I was at the bus stop. The red pickup turned left in front of the blue car.")
+    r = _add(
+        case, "witness", None, None, text="I was at the bus stop. The red pickup turned left in front of the blue car."
+    )
     assert r.status_code == 201, r.text
     assert r.json()["text"].startswith("I was at the bus stop") and r.json()["sha256"]  # hash of the text
     assert _add(case, "photo", None, None).status_code == 422  # every other kind needs a file
@@ -136,9 +151,13 @@ def test_the_cr3_code_lists_are_served_with_their_source():
 def test_a_bundled_sample_case_is_read_only_so_nothing_is_written_into_the_repository():
     from crashlens.evidence import storage
 
-    r = client.post("/cases/demo-left-turn/evidence", data={"kind": "photo"},
-                    files={"file": ("a.jpg", sample_jpeg(), "image/jpeg")})
+    r = client.post(
+        "/cases/demo-left-turn/evidence", data={"kind": "photo"}, files={"file": ("a.jpg", sample_jpeg(), "image/jpeg")}
+    )
     assert r.status_code == 409 and "sample" in r.json()["detail"].lower()
     assert not (store.FIXTURES_DIR / "demo-left-turn" / "evidence").exists()
-    assert client.put("/cases/demo-left-turn/evidence-crash-time", json={"crash_time": "2026-11-20T08:15:00"}).status_code == 409
+    assert (
+        client.put("/cases/demo-left-turn/evidence-crash-time", json={"crash_time": "2026-11-20T08:15:00"}).status_code
+        == 409
+    )
     assert storage.items(store.FIXTURES_DIR / "demo-left-turn")["items"] == []

@@ -54,8 +54,11 @@ def sample_heic(tmp: Path, taken_at: str | None = None) -> bytes:
     img = Quartz.CGImageSourceCreateImageAtIndex(src, 0, None)
     out = tmp / "sample.heic"
     dst = Quartz.CGImageDestinationCreateWithURL(NSURL.fileURLWithPath_(str(out)), "public.heic", 1, None)
-    props = ({Quartz.kCGImagePropertyExifDictionary: {Quartz.kCGImagePropertyExifDateTimeOriginal: taken_at}}
-             if taken_at else None)
+    props = (
+        {Quartz.kCGImagePropertyExifDictionary: {Quartz.kCGImagePropertyExifDateTimeOriginal: taken_at}}
+        if taken_at
+        else None
+    )
     Quartz.CGImageDestinationAddImage(dst, img, props)
     assert Quartz.CGImageDestinationFinalize(dst)
     return out.read_bytes()
@@ -63,6 +66,7 @@ def sample_heic(tmp: Path, taken_at: str | None = None) -> bytes:
 
 def _pdf(lines: list[str]) -> bytes:
     """A one-page PDF with a real text layer (Helvetica), one line per entry."""
+
     def esc(s: str) -> str:
         return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
@@ -88,8 +92,12 @@ def _pdf(lines: list[str]) -> bytes:
     return out.getvalue()
 
 
-def sample_cr3_pdf(unit1_factor: str = "37", unit2_factor: str = "", charge_unit: int | None = 1,
-                   charge: str = "FTYROW TURNING LEFT TRC 545.152") -> bytes:
+def sample_cr3_pdf(
+    unit1_factor: str = "37",
+    unit2_factor: str = "",
+    charge_unit: int | None = 1,
+    charge: str = "FTYROW TURNING LEFT TRC 545.152",
+) -> bytes:
     """A fake CR-3-style report: two units, contributing factors (code sheet item 38), a charge, conditions, and a
     narrative. All personal data is invented."""
     lines = [

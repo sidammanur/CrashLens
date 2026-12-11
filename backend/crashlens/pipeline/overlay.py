@@ -87,7 +87,9 @@ def parse_limit(boxes: Sequence[Box]) -> int | None:
     return vals[0] if len(set(vals)) == 1 else None
 
 
-def consensus_limit(readings: Sequence[int | None], min_votes: int = 3, min_share: float = 0.6) -> tuple[int | None, str]:
+def consensus_limit(
+    readings: Sequence[int | None], min_votes: int = 3, min_share: float = 0.6
+) -> tuple[int | None, str]:
     got = [r for r in readings if r is not None]
     if not got:
         return None, f"0/{len(readings)}"
@@ -129,26 +131,54 @@ def recognize(img_bgr: np.ndarray) -> list[Box]:
     for r in req.results() or []:
         c = r.topCandidates_(1)[0]
         bb = r.boundingBox()  # normalised, bottom-left origin
-        out.append(Box(str(c.string()), float(c.confidence()), bb.origin.x * W,
-                       (1 - bb.origin.y - bb.size.height) * H, bb.size.width * W, bb.size.height * H))
+        out.append(
+            Box(
+                str(c.string()),
+                float(c.confidence()),
+                bb.origin.x * W,
+                (1 - bb.origin.y - bb.size.height) * H,
+                bb.size.width * W,
+                bb.size.height * H,
+            )
+        )
     return out
 
 
 def read_frames(frames: Sequence[tuple[float, np.ndarray]], sha: str) -> dict:
     """OCR sampled analysis frames [(clip t, BGR image)] -> overlay.json payload."""
     if not available():
-        return {"evidence_sha256": sha, "available": False, "engine": None, "samples": [], "limit_mph": None,
-                "limit_votes": "0/0", "speed_readings": 0}
+        return {
+            "evidence_sha256": sha,
+            "available": False,
+            "engine": None,
+            "samples": [],
+            "limit_mph": None,
+            "limit_votes": "0/0",
+            "speed_readings": 0,
+        }
     samples = []
     for t, img in frames:
         boxes = recognize(img)
         sp = parse_speed(boxes)
-        samples.append({"t": round(float(t), 3), "speed_mph": None if sp is None else round(sp[0], 1),
-                        "unit_raw": None if sp is None else sp[1], "limit_mph": parse_limit(boxes),
-                        "text": [b.text for b in boxes if b.conf >= MIN_CONF][:12]})
+        samples.append(
+            {
+                "t": round(float(t), 3),
+                "speed_mph": None if sp is None else round(sp[0], 1),
+                "unit_raw": None if sp is None else sp[1],
+                "limit_mph": parse_limit(boxes),
+                "text": [b.text for b in boxes if b.conf >= MIN_CONF][:12],
+            }
+        )
     limit, votes = consensus_limit([s["limit_mph"] for s in samples])
-    return {"evidence_sha256": sha, "available": True, "engine": "apple-vision", "samples": samples,
-            "limit_mph": limit, "limit_votes": votes, "speed_readings": sum(s["speed_mph"] is not None for s in samples)}
+    return {
+        "evidence_sha256": sha,
+        "available": True,
+        "engine": "apple-vision",
+        "samples": samples,
+        "limit_mph": limit,
+        "limit_votes": votes,
+        "speed_readings": sum(s["speed_mph"] is not None for s in samples),
+    }
 
 
 def speed_at(overlay: dict | None, t0: float, t1: float) -> list[float]:
@@ -158,18 +188,29 @@ def speed_at(overlay: dict | None, t0: float, t1: float) -> list[float]:
     return [s["speed_mph"] for s in overlay["samples"] if s["speed_mph"] is not None and t0 <= s["t"] <= t1]
 
 
-def check(overlay: dict | None, track_t: np.ndarray, track_speed_ms: np.ndarray, t_end: float,
-          max_disagree: float = 0.15, usable: np.ndarray | None = None) -> dict | None:
+def check(
+    overlay: dict | None,
+    track_t: np.ndarray,
+    track_speed_ms: np.ndarray,
+    t_end: float,
+    max_disagree: float = 0.15,
+    usable: np.ndarray | None = None,
+) -> dict | None:
     """Reconstructed own speed vs the overlay over the clip before t_end: median of each and the disagreement.
     With `usable` (per track sample: measured or short-gap), only overlay readings at times where the own speed was
     measured are compared; an assumed speed is never validated (or blamed) against the overlay."""
+
     def ok(tq: float) -> bool:
         if usable is None:
             return True
         k = max(0, int(np.searchsorted(track_t, tq + 1e-6)) - 1)
         return bool(usable[k])
-    pts = [(s["t"], s["speed_mph"]) for s in (overlay or {}).get("samples", [])
-           if s["speed_mph"] is not None and s["t"] < t_end and ok(s["t"])]
+
+    pts = [
+        (s["t"], s["speed_mph"])
+        for s in (overlay or {}).get("samples", [])
+        if s["speed_mph"] is not None and s["t"] < t_end and ok(s["t"])
+    ]
     if len(pts) < 3:
         return None
     ts = np.array([t for t, _ in pts])
@@ -184,12 +225,22 @@ def check(overlay: dict | None, track_t: np.ndarray, track_speed_ms: np.ndarray,
     if near.sum() >= 2:
         on, rn = float(np.median(ov[near])), float(np.median(rec[near]))
         dn = abs(rn - on) / on if on > 1 else None
-        near_res = {"overlay_mph_median": round(on, 1), "reconstructed_mph_median": round(rn, 1),
-                    "readings": int(near.sum()), "disagreement": None if dn is None else round(dn, 3)}
+        near_res = {
+            "overlay_mph_median": round(on, 1),
+            "reconstructed_mph_median": round(rn, 1),
+            "readings": int(near.sum()),
+            "disagreement": None if dn is None else round(dn, 3),
+        }
     worst = max([d for d in (dis, near_res and near_res["disagreement"]) if d is not None], default=None)
-    return {"overlay_mph_median": round(o, 1), "reconstructed_mph_median": round(r, 1), "readings": len(pts),
-            "disagreement": None if dis is None else round(dis, 3), "near_impact": near_res,
-            "flagged": bool(worst is not None and worst > max_disagree), "max_disagreement": max_disagree}
+    return {
+        "overlay_mph_median": round(o, 1),
+        "reconstructed_mph_median": round(r, 1),
+        "readings": len(pts),
+        "disagreement": None if dis is None else round(dis, 3),
+        "near_impact": near_res,
+        "flagged": bool(worst is not None and worst > max_disagree),
+        "max_disagreement": max_disagree,
+    }
 
 
 SCALE_LIMITS = (0.5, 2.0)

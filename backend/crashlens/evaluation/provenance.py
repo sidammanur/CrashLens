@@ -63,28 +63,59 @@ def machine() -> dict:
                 if ln.startswith("model name"):
                     model = ln.split(":", 1)[1].strip()
                     break
-            mem_kb = next(int(ln.split()[1]) for ln in Path("/proc/meminfo").read_text().splitlines() if ln.startswith("MemTotal"))
+            mem_kb = next(
+                int(ln.split()[1]) for ln in Path("/proc/meminfo").read_text().splitlines() if ln.startswith("MemTotal")
+            )
         except (OSError, StopIteration, ValueError):
             mem_kb = 0
-        info.update({"chip": model or platform.processor(), "cpu_cores_total": os.cpu_count(),
-                     "cpu_cores_performance": None, "cpu_cores_efficiency": None,
-                     "ram_gb": round(mem_kb / 2**20, 1), "gpu_cores": None})
+        info.update(
+            {
+                "chip": model or platform.processor(),
+                "cpu_cores_total": os.cpu_count(),
+                "cpu_cores_performance": None,
+                "cpu_cores_efficiency": None,
+                "ram_gb": round(mem_kb / 2**20, 1),
+                "gpu_cores": None,
+            }
+        )
     import cv2
     import numpy
 
-    info["versions"] = {"numpy": numpy.__version__, "opencv": cv2.__version__, "torch": _version("torch"),
-                        "ultralytics": _version("ultralytics"), "coremltools": _version("coremltools")}
+    info["versions"] = {
+        "numpy": numpy.__version__,
+        "opencv": cv2.__version__,
+        "torch": _version("torch"),
+        "ultralytics": _version("ultralytics"),
+        "coremltools": _version("coremltools"),
+    }
     return info
 
 
 def machine_key(m: dict) -> str:
     """The hardware part of the fingerprint (library versions are reported, not part of the identity)."""
-    return "|".join(str(m.get(k)) for k in ("chip", "cpu_cores_performance", "cpu_cores_efficiency", "cpu_cores_total",
-                                            "gpu_cores", "ram_gb", "arch"))
+    return "|".join(
+        str(m.get(k))
+        for k in (
+            "chip",
+            "cpu_cores_performance",
+            "cpu_cores_efficiency",
+            "cpu_cores_total",
+            "gpu_cores",
+            "ram_gb",
+            "arch",
+        )
+    )
 
 
-PERF_FLAGS = ("CRASHLENS_FRAMES", "CRASHLENS_DEVICE", "CRASHLENS_YOLO_BATCH", "CRASHLENS_COREML", "CRASHLENS_VEC_PROJ",
-              "CRASHLENS_EGO_SCALE", "CRASHLENS_PIPELINE")
+PERF_FLAGS = (
+    "CRASHLENS_FRAMES",
+    "CRASHLENS_DEVICE",
+    "CRASHLENS_YOLO_BATCH",
+    "CRASHLENS_COREML",
+    "CRASHLENS_VEC_PROJ",
+    "CRASHLENS_EGO_SCALE",
+    "CRASHLENS_PIPELINE",
+)
 
 
 def perf_flags() -> dict[str, str]:
@@ -98,8 +129,14 @@ def flags_tag(flags: dict[str, str]) -> str:
 
 def header(command: str) -> dict:
     sha, dirty = git_sha()
-    return {"git_sha": sha, "dirty": dirty, "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "command": command, "perf_flags": perf_flags(), "machine": machine()}
+    return {
+        "git_sha": sha,
+        "dirty": dirty,
+        "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "command": command,
+        "perf_flags": perf_flags(),
+        "machine": machine(),
+    }
 
 
 def write_results(name: str, payload: dict, markdown: str | None = None) -> Path:

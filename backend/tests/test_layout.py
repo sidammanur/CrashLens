@@ -57,8 +57,11 @@ def test_a_single_dashcam_view_needs_no_crop(name):
 
 
 def test_composite_is_refused_until_cropped_to_the_road_camera(composite):
-    r = client.post("/cases", data={"location_type": "intersection_signal"},
-                    files={"video": ("composite.mp4", composite.read_bytes(), "video/mp4")})
+    r = client.post(
+        "/cases",
+        data={"location_type": "intersection_signal"},
+        files={"video": ("composite.mp4", composite.read_bytes(), "video/mp4")},
+    )
     case = r.json()["case_id"]
     assert client.get(f"/cases/{case}/layout").json()["kind"] == "multi_view"
     r = client.post(f"/cases/{case}/impact", json={"t": 5.0})

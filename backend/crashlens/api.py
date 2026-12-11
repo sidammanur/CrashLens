@@ -168,16 +168,26 @@ def upload_case(
     camera_car_involved: Literal["yes", "no"] = Form("yes"),
 ) -> UploadResponse:
     if vehicle_type not in vehicles.ALL_IDS:
-        raise HTTPException(status_code=422, detail=f"Unknown vehicle type {vehicle_type!r}; one of {', '.join(vehicles.TYPES)}")
+        raise HTTPException(
+            status_code=422, detail=f"Unknown vehicle type {vehicle_type!r}; one of {', '.join(vehicles.TYPES)}"
+        )
     # Not supported yet (docs/edge-cases.md C-02, C-05): refused before anything is stored.
     if camera_facing == "rear":
-        raise HTTPException(status_code=422, detail=(
-            "Rear-facing camera footage isn't supported yet: the reconstruction assumes a camera looking forward over "
-            "the hood of the car it is mounted in."))
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Rear-facing camera footage isn't supported yet: the reconstruction assumes a camera looking forward over "
+                "the hood of the car it is mounted in."
+            ),
+        )
     if camera_car_involved == "no":
-        raise HTTPException(status_code=422, detail=(
-            "Footage from a camera car that wasn't in the crash (witness footage) isn't supported yet: the analysis "
-            "treats the camera car as one of the two drivers."))
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Footage from a camera car that wasn't in the crash (witness footage) isn't supported yet: the analysis "
+                "treats the camera car as one of the two drivers."
+            ),
+        )
     try:
         ext = uploads.extension(video.filename)
         case_id, case_dir = uploads.new_case_dir()
@@ -187,9 +197,17 @@ def upload_case(
         sha, received_at = uploads.stream_to_disk(video.file, case_dir / f"original{ext}")
         uploads.validate_video(case_dir / f"original{ext}")
         meta = CaseMeta(
-            case_id=case_id, evidence_sha256=sha, received_at=received_at, location_type=location_type,
-            user_vehicle=user_vehicle, description=description, posted_limit_mph=posted_limit_mph,
-            weather=weather or None, surface=surface, sample=False, vehicle_type=vehicle_type,
+            case_id=case_id,
+            evidence_sha256=sha,
+            received_at=received_at,
+            location_type=location_type,
+            user_vehicle=user_vehicle,
+            description=description,
+            posted_limit_mph=posted_limit_mph,
+            weather=weather or None,
+            surface=surface,
+            sample=False,
+            vehicle_type=vehicle_type,
         )
         write_json_atomic(case_dir / "case.json", meta.model_dump())
         write_status(case_dir, "uploaded", 100, "Upload received")
@@ -276,7 +294,11 @@ def confirm_impact(case_id: str, body: ImpactConfirm, background: BackgroundTask
     d = _dir(case_id)
     with _case_lock(case_id):  # check + transition to `extracting` is one atomic step
         st = read_status(d)
-        if st is None or st.stage not in ("awaiting_impact", "awaiting_calibration", "done", "failed") or not (d / "impact.json").is_file():
+        if (
+            st is None
+            or st.stage not in ("awaiting_impact", "awaiting_calibration", "done", "failed")
+            or not (d / "impact.json").is_file()
+        ):
             raise HTTPException(status_code=409, detail="This case is not ready for an impact time right now")
         info = VideoInfo.model_validate(_json_file(d, "video.json", "video analysis"))
         if not math.isfinite(body.t) or not 0 <= body.t <= info.duration_s:
@@ -336,7 +358,6 @@ def get_candidates(case_id: str) -> dict:
     return {"impact_frame": imp, "candidates": ranked, "plausible": plausible, "tap_required": len(plausible) != 1}
 
 
-
 @app.get("/cases/{case_id}/other-type")
 def get_other_type(case_id: str, frame: int, u: float, v: float) -> dict:
     """B's suggested vehicle type for a tap on the tap screen: the tapped vehicle (the same pick reconstruction
@@ -359,8 +380,14 @@ def get_other_type(case_id: str, frame: int, u: float, v: float) -> dict:
     cls = Counter(o.cls for o in boxes.values()).most_common(1)[0][0]
     _, aspect, n = other_size_evidence(boxes, None, imp + 1, dets.width, dets.height)
     tid, why = vehicles.suggest(cls, aspect=aspect)
-    return {"track": track, "type": tid, "why": why, "cls": cls, "aspect": None if aspect is None else round(aspect, 2),
-            "boxes": n}
+    return {
+        "track": track,
+        "type": tid,
+        "why": why,
+        "cls": cls,
+        "aspect": None if aspect is None else round(aspect, 2),
+        "boxes": n,
+    }
 
 
 @app.get("/cases/{case_id}/detections", response_model=Detections)
@@ -401,15 +428,23 @@ def post_calibration(case_id: str, body: CalibrationRequest, background: Backgro
     d = _dir(case_id)
     with _case_lock(case_id):
         st = read_status(d)
-        if st is None or st.stage not in ("awaiting_calibration", "done", "failed") or not (d / "detections.json").is_file():
+        if (
+            st is None
+            or st.stage not in ("awaiting_calibration", "done", "failed")
+            or not (d / "detections.json").is_file()
+        ):
             raise HTTPException(status_code=409, detail="This case is not ready for calibration right now")
         dets = Detections.model_validate(_json_file(d, "detections.json", "detections"))
         for u, v in body.points:
             if not (math.isfinite(u) and math.isfinite(v) and 0 <= u <= dets.width and 0 <= v <= dets.height):
                 raise HTTPException(status_code=422, detail="Calibration points must lie inside the frame")
         if body.other is not None:
-            if body.other.frame >= len(dets.frames) or not (0 <= body.other.u <= dets.width and 0 <= body.other.v <= dets.height):
-                raise HTTPException(status_code=422, detail="The tap on the other vehicle must be inside a frame of the clip")
+            if body.other.frame >= len(dets.frames) or not (
+                0 <= body.other.u <= dets.width and 0 <= body.other.v <= dets.height
+            ):
+                raise HTTPException(
+                    status_code=422, detail="The tap on the other vehicle must be inside a frame of the clip"
+                )
         from .pipeline import layout
 
         impact = ImpactInfo.model_validate(_json_file(d, "impact.json", "impact estimate"))
@@ -422,19 +457,36 @@ def post_calibration(case_id: str, body: CalibrationRequest, background: Backgro
             imp = min(len(dets.frames) - 1, int(round(fr.impact_t_clip * fr.fps)))
             plausible = [c["track"] for c in rank_candidates(merge_fragments(dets), imp) if c["plausible"]]
             if len(plausible) != 1:
-                raise HTTPException(status_code=422, detail=(
-                    "Tap the other vehicle: " + (f"more than one could be the other car ({', '.join(f'#{t}' for t in plausible)})."
-                                                 if plausible else "none is clearly approaching yours before the impact.")))
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        "Tap the other vehicle: "
+                        + (
+                            f"more than one could be the other car ({', '.join(f'#{t}' for t in plausible)})."
+                            if plausible
+                            else "none is clearly approaching yours before the impact."
+                        )
+                    ),
+                )
         try:
             if body.mode == "width_only":
-                body = body.model_copy(update={"length_m": round(length_from_lens(
-                    body.points, body.width_m, dets.width, dets.height, body.hfov_deg), 3)})
+                body = body.model_copy(
+                    update={
+                        "length_m": round(
+                            length_from_lens(body.points, body.width_m, dets.width, dets.height, body.hfov_deg), 3
+                        )
+                    }
+                )
             H = homography(body.points, body.width_m, body.length_m)
         except ReconstructionError as e:
             raise HTTPException(status_code=422, detail=str(e)) from None
         meta = store.load_case(case_id)
-        calib = Calibration(**body.model_dump(), evidence_sha256=meta.evidence_sha256,
-                            homography=H.round(9).tolist(), created_at=now_iso())
+        calib = Calibration(
+            **body.model_dump(),
+            evidence_sha256=meta.evidence_sha256,
+            homography=H.round(9).tolist(),
+            created_at=now_iso(),
+        )
         pipeline_run.clear_derived(d, keep_detections=True)
         (d / "type_change.json").unlink(missing_ok=True)  # a new analysis: an earlier before/after no longer applies
         write_json_atomic(d / "calibration.json", calib.model_dump())
@@ -448,10 +500,13 @@ def _verdict_summary(case_id: str) -> dict | None:
         v = verdicts.get_verdict(case_id)
     except Exception:  # noqa: BLE001 - no facts (failed analysis): nothing to compare
         return None
-    return {"status": v.status, "split": None if v.split is None else v.split.model_dump(),
-            "split_range": None if v.split_range is None else v.split_range.model_dump(),
-            "confidence_level": v.confidence_level,
-            "fired": [f"{r.rule_id}:{r.charges}" for r in v.fired_rules]}
+    return {
+        "status": v.status,
+        "split": None if v.split is None else v.split.model_dump(),
+        "split_range": None if v.split_range is None else v.split_range.model_dump(),
+        "confidence_level": v.confidence_level,
+        "fired": [f"{r.rule_id}:{r.charges}" for r in v.fired_rules],
+    }
 
 
 @app.post("/cases/{case_id}/vehicle-types", response_model=Status)
@@ -477,8 +532,10 @@ def post_vehicle_types(case_id: str, body: VehicleTypesRequest, background: Back
         if body.other_type:
             calib = calib.model_copy(update={"other_type": b_new, "other_type_source": "user"})
             write_json_atomic(d / "calibration.json", calib.model_dump())
-        write_json_atomic(d / "type_change.json", {"at": now_iso(), "changed": {"A": [a_old, a_new], "B": [b_old, b_new]},
-                                                    "before": before})
+        write_json_atomic(
+            d / "type_change.json",
+            {"at": now_iso(), "changed": {"A": [a_old, a_new], "B": [b_old, b_new]}, "before": before},
+        )
         pipeline_run.clear_derived(d, keep_detections=True)
         new = write_status(d, "reconstructing", 0, "Re-running the reconstruction with the new vehicle types")
     background.add_task(jobs.run, pipeline_run.reconstruct_and_judge, d)
@@ -504,8 +561,13 @@ def _ev_error(e: "ev_storage.EvidenceRejected") -> HTTPException:
 
 
 @app.post("/cases/{case_id}/evidence", status_code=201)
-def post_evidence(case_id: str, kind: str = Form(...), note: str | None = Form(None, max_length=1000),
-                  text: str | None = Form(None), file: UploadFile | None = File(None)) -> dict:
+def post_evidence(
+    case_id: str,
+    kind: str = Form(...),
+    note: str | None = Form(None, max_length=1000),
+    text: str | None = Form(None),
+    file: UploadFile | None = File(None),
+) -> dict:
     """Attach one evidence item: a police report, photo, witness statement (a file or typed text), second video or
     other document. Typed by content, SHA-256 on the bytes as they arrive, stored in the case folder only."""
     d = _dir(case_id)
@@ -594,8 +656,13 @@ def post_evidence_prefill(case_id: str, item_id: str) -> dict:
     preview = ev_storage.file_path(d, it, preview=True) if it.get("preview") == "display.jpg" else None
     text, source = prefill.extract_text(ev_storage.file_path(d, it), it["mime"], preview)
     draft, fields = prefill.suggest(text)
-    return {"text_source": source, "text": text, "draft": draft, "fields": fields,
-            "note": "Suggestions only. Check each field against the report and confirm it; nothing is applied until you save."}
+    return {
+        "text_source": source,
+        "text": text,
+        "draft": draft,
+        "fields": fields,
+        "note": "Suggestions only. Check each field against the report and confirm it; nothing is applied until you save.",
+    }
 
 
 @app.get("/cases/{case_id}/export")
@@ -609,7 +676,9 @@ def export_case(case_id: str, include_personal: bool = False) -> Response:
     verdict = verdicts.get_verdict(case_id).model_dump(mode="json")
     data = export.build(d, meta, verdict, include_personal)
     name = f"crashlens-{case_id}{'-with-personal-data' if include_personal else ''}.zip"
-    return Response(data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"'})
+    return Response(
+        data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"'}
+    )
 
 
 @app.get("/evidence/cr3-codes")
@@ -617,9 +686,14 @@ def cr3_codes() -> dict:
     """The CR-3 code lists the police report form offers (code sheet CR-3CS 4/1/2023), and which rule each factor maps to."""
     from .evidence import cr3
 
-    return {"factors": cr3.FACTORS, "weather": cr3.WEATHER, "light": cr3.LIGHT, "surface": cr3.SURFACE,
-            "factor_rule": cr3.FACTOR_RULE,
-            "source": "TxDOT, Texas Peace Officer's Crash Report - Code Sheet, Form CR-3CS 4/1/2023 (items 38, 40, 41, 45)"}
+    return {
+        "factors": cr3.FACTORS,
+        "weather": cr3.WEATHER,
+        "light": cr3.LIGHT,
+        "surface": cr3.SURFACE,
+        "factor_rule": cr3.FACTOR_RULE,
+        "source": "TxDOT, Texas Peace Officer's Crash Report - Code Sheet, Form CR-3CS 4/1/2023 (items 38, 40, 41, 45)",
+    }
 
 
 class _CrashTime(BaseModel):

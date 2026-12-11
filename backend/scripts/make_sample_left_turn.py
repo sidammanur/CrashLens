@@ -110,60 +110,120 @@ def build_scene() -> dict:
         t = round(i / FPS, 2)
         ax, ay, ah, av = a_state(t)
         bx, by, bh, bv = b_state(t)
-        a_track.append({"t": t, "x": round(ax, 3), "y": round(ay, 3),
-                        "heading": round(ah, 4), "speed": round(av, 3), "sigma": 0.2})
-        b_track.append({"t": t, "x": round(bx, 3), "y": round(by, 3),
-                        "heading": round(bh, 4), "speed": round(bv, 3),
-                        "sigma": sigma(bx, by, (ax, ay))})
+        a_track.append(
+            {"t": t, "x": round(ax, 3), "y": round(ay, 3), "heading": round(ah, 4), "speed": round(av, 3), "sigma": 0.2}
+        )
+        b_track.append(
+            {
+                "t": t,
+                "x": round(bx, 3),
+                "y": round(by, 3),
+                "heading": round(bh, 4),
+                "speed": round(bv, 3),
+                "sigma": sigma(bx, by, (ax, ay)),
+            }
+        )
     return {
         "case_id": "demo-left-turn",
         "evidence_sha256": SAMPLE_SHA,
         "fps": FPS,
         "duration_s": DURATION,
         "clip_offset_s": 0.0,
-        "road": {"template": "intersection_signal_4way", "lanes_per_dir": 1,
-                 "lane_width_m": LANE_W, "stop_line_offset_m": 7.5},
+        "road": {
+            "template": "intersection_signal_4way",
+            "lanes_per_dir": 1,
+            "lane_width_m": LANE_W,
+            "stop_line_offset_m": 7.5,
+        },
         "signals": [
-            {"id": "L1", "pos": [5.5, -8.5], "faces": "A",
-             "states": [{"t": 0.0, "s": "green"}]},
-            {"id": "L2", "pos": [-5.5, 8.5], "faces": "B",
-             "states": [{"t": 0.0, "s": "green"}]},
+            {"id": "L1", "pos": [5.5, -8.5], "faces": "A", "states": [{"t": 0.0, "s": "green"}]},
+            {"id": "L2", "pos": [-5.5, 8.5], "faces": "B", "states": [{"t": 0.0, "s": "green"}]},
         ],
         "vehicles": [
-            {"id": "A", "type": "car", "size": [A_LEN, 1.8], "color": "#3b82f6",
-             "track": a_track},
-            {"id": "B", "type": "pickup", "size": [B_LEN, 2.0], "color": "#ef4444",
-             "track": b_track},
+            {"id": "A", "type": "car", "size": [A_LEN, 1.8], "color": "#3b82f6", "track": a_track},
+            {"id": "B", "type": "pickup", "size": [B_LEN, 2.0], "color": "#ef4444", "track": b_track},
         ],
-        "impact": {"t": T_IMPACT, "pos": [round(A_X, 2), round(A_Y_IMPACT + A_LEN / 2, 2)],
-                   "type": "angle", "closing_speed": 13.1,
-                   "contact": {"A": "front", "B": "right_side"}},
+        "impact": {
+            "t": T_IMPACT,
+            "pos": [round(A_X, 2), round(A_Y_IMPACT + A_LEN / 2, 2)],
+            "type": "angle",
+            "closing_speed": 13.1,
+            "contact": {"A": "front", "B": "right_side"},
+        },
     }
 
 
 FACTS = [
-    {"id": "F1", "actor": "A", "type": "speed_over_limit", "t": 4.0,
-     "value": {"speed_mph": 41.0, "limit_mph": 35.0, "over_mph": 6.0},
-     "confidence": 0.9, "source": "video", "evidence": {"frames": [38, 39, 40, 41, 42]}},
-    {"id": "F2", "actor": "B", "type": "turning_left", "t": 2.4,
-     "value": {"heading_change_deg": 74.0}, "confidence": 0.92, "source": "video",
-     "evidence": {"frames": [24, 30, 36, 42, 48]}},
-    {"id": "F3", "actor": "B", "type": "oncoming_ttc_s", "t": 2.4,
-     "value": {"ttc_s": 2.6, "other": "A"}, "confidence": 0.85, "source": "video",
-     "evidence": {"frames": [23, 24, 25]}},
-    {"id": "F4", "actor": "B", "type": "signal_state_at_entry", "t": 2.1,
-     "value": {"signal_state": "green"}, "confidence": 0.8, "source": "video",
-     "evidence": {"frames": [20, 21, 22]}},
-    {"id": "F5", "actor": "A", "type": "signal_state_at_entry", "t": 4.6,
-     "value": {"signal_state": "green"}, "confidence": 0.88, "source": "video",
-     "evidence": {"frames": [45, 46, 47]}},
-    {"id": "F6", "actor": "A", "type": "could_avoid", "t": 2.4,
-     "value": {"could_avoid": False, "stop_distance_m": 51.5, "gap_m": 47.6},
-     "confidence": 0.7, "source": "video", "evidence": {"frames": [24]}},
-    {"id": "F7", "actor": "A", "type": "impact", "t": 5.0,
-     "value": {"impact_type": "angle", "contact": {"A": "front", "B": "right_side"},
-               "closing_speed_ms": 13.1},
-     "confidence": 0.9, "source": "video", "evidence": {"frames": [49, 50, 51]}},
+    {
+        "id": "F1",
+        "actor": "A",
+        "type": "speed_over_limit",
+        "t": 4.0,
+        "value": {"speed_mph": 41.0, "limit_mph": 35.0, "over_mph": 6.0},
+        "confidence": 0.9,
+        "source": "video",
+        "evidence": {"frames": [38, 39, 40, 41, 42]},
+    },
+    {
+        "id": "F2",
+        "actor": "B",
+        "type": "turning_left",
+        "t": 2.4,
+        "value": {"heading_change_deg": 74.0},
+        "confidence": 0.92,
+        "source": "video",
+        "evidence": {"frames": [24, 30, 36, 42, 48]},
+    },
+    {
+        "id": "F3",
+        "actor": "B",
+        "type": "oncoming_ttc_s",
+        "t": 2.4,
+        "value": {"ttc_s": 2.6, "other": "A"},
+        "confidence": 0.85,
+        "source": "video",
+        "evidence": {"frames": [23, 24, 25]},
+    },
+    {
+        "id": "F4",
+        "actor": "B",
+        "type": "signal_state_at_entry",
+        "t": 2.1,
+        "value": {"signal_state": "green"},
+        "confidence": 0.8,
+        "source": "video",
+        "evidence": {"frames": [20, 21, 22]},
+    },
+    {
+        "id": "F5",
+        "actor": "A",
+        "type": "signal_state_at_entry",
+        "t": 4.6,
+        "value": {"signal_state": "green"},
+        "confidence": 0.88,
+        "source": "video",
+        "evidence": {"frames": [45, 46, 47]},
+    },
+    {
+        "id": "F6",
+        "actor": "A",
+        "type": "could_avoid",
+        "t": 2.4,
+        "value": {"could_avoid": False, "stop_distance_m": 51.5, "gap_m": 47.6},
+        "confidence": 0.7,
+        "source": "video",
+        "evidence": {"frames": [24]},
+    },
+    {
+        "id": "F7",
+        "actor": "A",
+        "type": "impact",
+        "t": 5.0,
+        "value": {"impact_type": "angle", "contact": {"A": "front", "B": "right_side"}, "closing_speed_ms": 13.1},
+        "confidence": 0.9,
+        "source": "video",
+        "evidence": {"frames": [49, 50, 51]},
+    },
 ]
 
 CASE = {

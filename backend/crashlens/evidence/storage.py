@@ -105,15 +105,17 @@ def time_check(item: dict, crash: dict | None) -> dict | None:
     if crash is None:
         return {"status": "no_crash_time"}
     hours = round((datetime.fromisoformat(taken) - datetime.fromisoformat(crash["value"])).total_seconds() / 3600, 1)
-    return {"status": "mismatch" if abs(hours) > EXIF_MISMATCH_H else "ok", "hours_from_crash": hours,
-            "crash_time_source": crash["source"]}
+    return {
+        "status": "mismatch" if abs(hours) > EXIF_MISMATCH_H else "ok",
+        "hours_from_crash": hours,
+        "crash_time_source": crash["source"],
+    }
 
 
 def items(case_dir: Path) -> dict[str, Any]:
     idx = _index(case_dir)
     crash = crash_time(case_dir)
-    return {"crash_time": crash,
-            "items": [{**it, "time_check": time_check(it, crash)} for it in idx["items"]]}
+    return {"crash_time": crash, "items": [{**it, "time_check": time_check(it, crash)} for it in idx["items"]]}
 
 
 def get(case_dir: Path, item_id: str) -> dict:
@@ -136,8 +138,14 @@ def _used_bytes(idx: dict) -> int:
     return sum(int(i.get("size") or 0) for i in idx["items"])
 
 
-def add(case_dir: Path, kind: str, filename: str | None, src: BinaryIO | None, note: str | None = None,
-        text: str | None = None) -> dict:
+def add(
+    case_dir: Path,
+    kind: str,
+    filename: str | None,
+    src: BinaryIO | None,
+    note: str | None = None,
+    text: str | None = None,
+) -> dict:
     """Store one item. A witness statement may be typed text without a file; every other kind needs a file."""
     _writable(case_dir)
     if kind not in KINDS:
@@ -153,9 +161,19 @@ def add(case_dir: Path, kind: str, filename: str | None, src: BinaryIO | None, n
         idx = _index(case_dir)
         d.mkdir(parents=True, exist_ok=False)
         try:
-            item: dict[str, Any] = {"id": item_id, "kind": kind, "filename": filename, "note": note or None,
-                                    "text": text or None, "mime": None, "size": 0, "preview": None, "exif": None,
-                                    "annotation": None, "status_note": STATUS_NOTE.get(kind)}
+            item: dict[str, Any] = {
+                "id": item_id,
+                "kind": kind,
+                "filename": filename,
+                "note": note or None,
+                "text": text or None,
+                "mime": None,
+                "size": 0,
+                "preview": None,
+                "exif": None,
+                "annotation": None,
+                "status_note": STATUS_NOTE.get(kind),
+            }
             if src is not None:
                 tmp = d / "upload.part"
                 h, total, head = hashlib.sha256(), 0, b""
@@ -166,7 +184,9 @@ def add(case_dir: Path, kind: str, filename: str | None, src: BinaryIO | None, n
                             head = (head + chunk)[:16]
                         total += len(chunk)
                         if total > limit:
-                            raise EvidenceRejected(413, f"File exceeds the {limit // (1024 * 1024)} MB limit for {kind}")
+                            raise EvidenceRejected(
+                                413, f"File exceeds the {limit // (1024 * 1024)} MB limit for {kind}"
+                            )
                         h.update(chunk)
                         out.write(chunk)
                 if total == 0:
@@ -174,10 +194,13 @@ def add(case_dir: Path, kind: str, filename: str | None, src: BinaryIO | None, n
                 mime = media.sniff(head)
                 if mime is None or mime not in ALLOWED[kind]:
                     names = sorted(media.EXT[m].lstrip(".").upper() for m in ALLOWED[kind])
-                    raise EvidenceRejected(415, f"Not an accepted file for {kind.replace('_', ' ')}: the content isn't "
-                                                f"{', '.join(names)}")
+                    raise EvidenceRejected(
+                        415, f"Not an accepted file for {kind.replace('_', ' ')}: the content isn't {', '.join(names)}"
+                    )
                 if _used_bytes(idx) + total > MAX_CASE_BYTES:
-                    raise EvidenceRejected(413, f"The case's evidence would exceed {MAX_CASE_BYTES // (1024 * 1024)} MB")
+                    raise EvidenceRejected(
+                        413, f"The case's evidence would exceed {MAX_CASE_BYTES // (1024 * 1024)} MB"
+                    )
                 sha = h.hexdigest()
                 tmp.rename(d / f"original{media.EXT[mime]}")
                 item.update(mime=mime, size=total, sha256=sha)

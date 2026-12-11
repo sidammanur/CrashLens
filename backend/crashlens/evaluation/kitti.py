@@ -74,8 +74,14 @@ def load_drive(root: Path, name: str) -> Drive:
     return Drive(name, frames[:n], t[:n], speed[:n], P, size)
 
 
-def ground_points(P: np.ndarray, cam_height: float = CAMERA_HEIGHT_M, width_m: float = 3.5,
-                  near: float = 8.0, far: float = 20.0, pitch_deg: float = 0.0) -> list[list[float]]:
+def ground_points(
+    P: np.ndarray,
+    cam_height: float = CAMERA_HEIGHT_M,
+    width_m: float = 3.5,
+    near: float = 8.0,
+    far: float = 20.0,
+    pitch_deg: float = 0.0,
+) -> list[list[float]]:
     """Pixel positions of a width_m x (far - near) rectangle on a flat road ahead, in the click order the app uses
     (near-left, near-right, far-right, far-left). Assumes the camera is level unless pitch_deg (down positive) is
     given. These stand in for a user's four clicks; they do not sit on painted lines."""

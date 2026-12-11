@@ -43,8 +43,12 @@ CAM_AHEAD_OF_CENTRE_M = 0.9  # windshield-mounted dashcam sits ~0.9 m ahead of t
 PIXEL_ERR = 1.5  # px: how far a box's bottom edge wobbles
 SIZES = {k: vehicles.size(k) for k in vehicles.ALL_IDS}
 COLORS = {"A": "#3b82f6", "B": "#ef4444"}
-TEMPLATES = {"intersection_signal": "intersection_signal_4way", "intersection_stop": "intersection_stop_4way",
-             "multilane_road": "straight_multilane", "parking_lot": "parking_aisle"}
+TEMPLATES = {
+    "intersection_signal": "intersection_signal_4way",
+    "intersection_stop": "intersection_stop_4way",
+    "multilane_road": "straight_multilane",
+    "parking_lot": "parking_aisle",
+}
 
 
 class ReconstructionError(ValueError):
@@ -59,7 +63,9 @@ def homography(points: Sequence[Sequence[float]], width_m: float, length_m: floa
         raise ReconstructionError("calibration points must be finite numbers")
     quad = img.reshape(-1, 1, 2)
     if not cv2.isContourConvex(quad) or abs(cv2.contourArea(quad)) < 100:
-        raise ReconstructionError("the four points must form a convex shape on the road (near-left, near-right, far-right, far-left)")
+        raise ReconstructionError(
+            "the four points must form a convex shape on the road (near-left, near-right, far-right, far-left)"
+        )
     road = np.array([[0, 0], [width_m, 0], [width_m, length_m], [0, length_m]], dtype=np.float64)
     return _dlt4(np.asarray(points, dtype=np.float64), road)
 
@@ -79,7 +85,9 @@ def _dlt4(src: np.ndarray, dst: np.ndarray) -> np.ndarray:
 CORNER_NAMES = ("near-left", "near-right", "far-right", "far-left")
 
 
-def snap_one(g: np.ndarray, u: float, v: float, win: int = 8) -> tuple[tuple[float, float], bool, str | None, float | None]:
+def snap_one(
+    g: np.ndarray, u: float, v: float, win: int = 8
+) -> tuple[tuple[float, float], bool, str | None, float | None]:
     """One clicked corner onto the lane paint: ((u, v) refined or as clicked, moved?, why not, paint contrast)."""
     h, w = g.shape[:2]
     ui, vi = int(round(u)), int(round(v))
@@ -87,18 +95,23 @@ def snap_one(g: np.ndarray, u: float, v: float, win: int = 8) -> tuple[tuple[flo
         return (float(u), float(v)), False, "too close to the edge of the picture to look for paint", None
     # Lateral search on the click's own rows only: a wider band of rows lets the corner jump to other paint
     # (the next dash, the edge line), which measurably hurt accuracy in the sample sweep.
-    row = g[vi - 1:vi + 2, ui - win:ui + win + 1].mean(axis=0)
-    base = float(np.median(g[vi - 1:vi + 2, ui - 4 * win:ui + 4 * win + 1]))
+    row = g[vi - 1 : vi + 2, ui - win : ui + win + 1].mean(axis=0)
+    base = float(np.median(g[vi - 1 : vi + 2, ui - 4 * win : ui + 4 * win + 1]))
     contrast = float(row.max()) - base
     if contrast < 25:
-        return (float(u), float(v)), False, f"no lane paint within {win} px of the click (contrast {contrast:.0f}, needs 25)", contrast
+        return (
+            (float(u), float(v)),
+            False,
+            f"no lane paint within {win} px of the click (contrast {contrast:.0f}, needs 25)",
+            contrast,
+        )
     bright = np.nonzero(row > base + 0.5 * contrast)[0]
     runs = np.split(bright, np.nonzero(np.diff(bright) > 1)[0] + 1)
     run = min(runs, key=lambda r: abs(r.mean() - win))
     wts = row[run] - base
     u2 = ui - win + float((run * wts).sum() / wts.sum())
     c = int(round(u2))
-    col = g[vi - win:vi + win + 1, max(0, c - 1):c + 2].mean(axis=1)
+    col = g[vi - win : vi + win + 1, max(0, c - 1) : c + 2].mean(axis=1)
     grad = col[:-2] - col[2:]  # positive where paint is above and road below
     j = int(np.argmax(grad))
     v2 = float(v)
@@ -111,10 +124,17 @@ def snap_one(g: np.ndarray, u: float, v: float, win: int = 8) -> tuple[tuple[flo
         v2 = vi - win + j + 1 + off
     if abs(u2 - u) <= win and abs(v2 - v) <= win:
         return (float(u2), float(v2)), True, None, float(contrast)  # plain floats: the report is written as JSON
-    return (float(u), float(v)), False, f"paint found but more than {win} px away, so the click was kept", float(contrast)
+    return (
+        (float(u), float(v)),
+        False,
+        f"paint found but more than {win} px away, so the click was kept",
+        float(contrast),
+    )
 
 
-def snap_corners(gray: np.ndarray, points: Sequence[Sequence[float]], win: int = 8) -> tuple[list[tuple[float, float]], int]:
+def snap_corners(
+    gray: np.ndarray, points: Sequence[Sequence[float]], win: int = 8
+) -> tuple[list[tuple[float, float]], int]:
     """Move each clicked corner onto the lane paint: sideways to the centre of the nearest bright line, and, on a
     dashed line, along it to the dash's near edge (bright above, road below). A corner only moves when the paint is
     clearly visible within `win` px; a click on a solid line keeps its position along the line.
@@ -130,8 +150,15 @@ def corner_report(gray: np.ndarray, points: Sequence[Sequence[float]], win: int 
     out = []
     for name, (u, v) in zip(CORNER_NAMES, points):
         (u2, v2), moved, why, contrast = snap_one(g, u, v, win)
-        out.append({"corner": name, "snapped": moved, "reason": why,
-                    "contrast": None if contrast is None else round(contrast, 1), "at": [round(u2, 1), round(v2, 1)]})
+        out.append(
+            {
+                "corner": name,
+                "snapped": moved,
+                "reason": why,
+                "contrast": None if contrast is None else round(contrast, 1),
+                "at": [round(u2, 1), round(v2, 1)],
+            }
+        )
     return out
 
 
@@ -153,8 +180,14 @@ def quad_problems(points: Sequence[Sequence[float]]) -> list[str]:
     return out
 
 
-def length_from_lens(points: Sequence[Sequence[float]], width_m: float, img_w: int, img_h: int,
-                     hfov_deg: float, with_height: bool = False):
+def length_from_lens(
+    points: Sequence[Sequence[float]],
+    width_m: float,
+    img_w: int,
+    img_h: int,
+    hfov_deg: float,
+    with_height: bool = False,
+):
     """Distance along the lane between the near and far pairs of points, for a lane marked only by its two lines
     (no dash to measure). The lines' vanishing point fixes the camera's tilt, the lane width fixes the scale, and
     an assumed lens angle (hfov) fixes the focal length.
@@ -188,35 +221,50 @@ def length_from_lens(points: Sequence[Sequence[float]], width_m: float, img_w: i
     far = (g[3] + g[2]) / 2
     length = float((far - near) @ d) * scale
     if not 0.5 < length < 80.0:
-        raise ReconstructionError("Couldn't get a sensible distance from these lines; place the far points further away.")
+        raise ReconstructionError(
+            "Couldn't get a sensible distance from these lines; place the far points further away."
+        )
     return (length, scale) if with_height else length
 
 
 LENS_RANGE_DEG = (90.0, 130.0)  # dashcam lens angles a user is likely to have
 
 
-def lens_sensitivity(points, width_m: float, img_w: int, img_h: int, hfov_used: float, speed_ms: float,
-                     length_assumed: bool) -> dict:
+def lens_sensitivity(
+    points, width_m: float, img_w: int, img_h: int, hfov_used: float, speed_ms: float, length_assumed: bool
+) -> dict:
     """How much the camera car's speed would change if the lens angle were anywhere in LENS_RANGE_DEG.
     With a dash-measured rectangle the homography is fixed by the clicks and the rectangle's size, so speeds don't
     depend on the lens at all. Without dashes the rectangle's length comes from the lens angle (length_from_lens),
     and every distance along the road, so every speed, scales with it."""
     if not length_assumed:
-        return {"depends_on_lens": False, "speed_mph_range": None, "penalty": 0.0,
-                "text": "Speeds come from the measured rectangle (a dash cycle); the lens angle doesn't affect them."}
+        return {
+            "depends_on_lens": False,
+            "speed_mph_range": None,
+            "penalty": 0.0,
+            "text": "Speeds come from the measured rectangle (a dash cycle); the lens angle doesn't affect them.",
+        }
     try:
         used = length_from_lens(points, width_m, img_w, img_h, hfov_used)
         ls = [length_from_lens(points, width_m, img_w, img_h, h) for h in LENS_RANGE_DEG]
     except ReconstructionError:
-        return {"depends_on_lens": True, "speed_mph_range": None, "penalty": 0.2,
-                "text": "Speeds rest on an assumed lens angle and the sensitivity could not be computed."}
+        return {
+            "depends_on_lens": True,
+            "speed_mph_range": None,
+            "penalty": 0.2,
+            "text": "Speeds rest on an assumed lens angle and the sensitivity could not be computed.",
+        }
     v = [speed_ms * 2.23694 * L / used for L in ls]
     lo, hi = min(v), max(v)
     mid = speed_ms * 2.23694
     penalty = round(min(0.25, 0.5 * (hi - lo) / max(mid, 1e-6)), 3)
-    return {"depends_on_lens": True, "speed_mph_range": [round(lo, 1), round(hi, 1)], "penalty": penalty,
-            "text": f"If the lens is {LENS_RANGE_DEG[0]:.0f}-{LENS_RANGE_DEG[1]:.0f}° instead of {hfov_used:.0f}°, the camera "
-                    f"car's speed would be {lo:.0f}-{hi:.0f} mph instead of {mid:.0f} mph."}
+    return {
+        "depends_on_lens": True,
+        "speed_mph_range": [round(lo, 1), round(hi, 1)],
+        "penalty": penalty,
+        "text": f"If the lens is {LENS_RANGE_DEG[0]:.0f}-{LENS_RANGE_DEG[1]:.0f}° instead of {hfov_used:.0f}°, the camera "
+        f"car's speed would be {lo:.0f}-{hi:.0f} mph instead of {mid:.0f} mph.",
+    }
 
 
 def apply_h(H: np.ndarray, pts: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -275,8 +323,9 @@ def _pose_from_h(H: np.ndarray, f: float, cx: float, cy: float) -> tuple[np.ndar
     return None
 
 
-def solve_camera(H: np.ndarray, width: int, height: int, height_range: tuple[float, float] = (0.9, 3.0),
-                 vehicle: str | None = None) -> Camera:
+def solve_camera(
+    H: np.ndarray, width: int, height: int, height_range: tuple[float, float] = (0.9, 3.0), vehicle: str | None = None
+) -> Camera:
     """Recover focal length and camera pose from H (principal point at the image centre). A focal length is only
     accepted if the camera height it implies is plausible for the camera car (height_range)."""
     h_lo, h_hi = height_range
@@ -308,7 +357,9 @@ def solve_camera(H: np.ndarray, width: int, height: int, height_range: tuple[flo
                 break
     if pose is None:
         pose = _pose_from_h(H, f_default, cx, cy)
-        warnings.append(f"Focal length could not be measured from the rectangle; assumed a {DEFAULT_HFOV_DEG:.0f}° lens.")
+        warnings.append(
+            f"Focal length could not be measured from the rectangle; assumed a {DEFAULT_HFOV_DEG:.0f}° lens."
+        )
     # Which side of the horizon is road: the bottom-centre pixel is road.
     _, w = apply_h(H, np.array([[cx, height - 1]]))
     w_sign = float(np.sign(w[0])) or 1.0
@@ -322,22 +373,39 @@ def solve_camera(H: np.ndarray, width: int, height: int, height_range: tuple[flo
         fwd = np.array([0.0, 1.0])
         yaw_deg = math.degrees(math.atan2(axis[0], axis[1]))
         if abs(yaw_deg) > 12:
-            warnings.append(f"The camera looks {abs(yaw_deg):.0f}° off the calibrated lane's direction; check the corners.")
+            warnings.append(
+                f"The camera looks {abs(yaw_deg):.0f}° off the calibrated lane's direction; check the corners."
+            )
         foot, cam_h = C[:2].copy(), float(C[2])
         edge = False
         if not h_lo < cam_h < h_hi:
-            warnings.append(f"Recovered camera height {cam_h:.2f} m is implausible for {who} ({h_lo:.1f}-{h_hi:.1f} m); "
-                            "the corners are probably off. Adjust the calibration.")
+            warnings.append(
+                f"Recovered camera height {cam_h:.2f} m is implausible for {who} ({h_lo:.1f}-{h_hi:.1f} m); "
+                "the corners are probably off. Adjust the calibration."
+            )
         elif min(cam_h - h_lo, h_hi - cam_h) < HEIGHT_EDGE * (h_hi - h_lo):
             edge = True
-            warnings.append(f"Recovered camera height {cam_h:.2f} m is near the edge of the plausible range for {who} "
-                            f"({h_lo:.1f}-{h_hi:.1f} m): distances may be off; check the corners.")
+            warnings.append(
+                f"Recovered camera height {cam_h:.2f} m is near the edge of the plausible range for {who} "
+                f"({h_lo:.1f}-{h_hi:.1f} m): distances may be off; check the corners."
+            )
     else:
         g, _ = apply_h(H, np.array([[cx, height - 1]]))
         fwd, foot, cam_h = np.array([0.0, 1.0]), g[0] - np.array([0.0, 2.5]), None
         warnings.append("Camera pose could not be recovered; using a rough fallback (low confidence).")
-    return Camera(H=H, width=width, height=height, f=float(f), focal_source=source, foot=foot, fwd=fwd,
-                  cam_height=cam_h, w_sign=w_sign, warnings=warnings, height_edge=pose is not None and edge)
+    return Camera(
+        H=H,
+        width=width,
+        height=height,
+        f=float(f),
+        focal_source=source,
+        foot=foot,
+        fwd=fwd,
+        cam_height=cam_h,
+        w_sign=w_sign,
+        warnings=warnings,
+        height_edge=pose is not None and edge,
+    )
 
 
 BEV_RES = 0.05  # metres per bird's-eye pixel
@@ -355,8 +423,14 @@ class Bev:
     x0: float = BEV_X[0]  # ego x of column 0
 
     def warp(self, img: np.ndarray, nearest: bool = False) -> np.ndarray:
-        return cv2.remap(img, self.mapx, self.mapy, cv2.INTER_NEAREST if nearest else cv2.INTER_LINEAR,
-                         borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+        return cv2.remap(
+            img,
+            self.mapx,
+            self.mapy,
+            cv2.INTER_NEAREST if nearest else cv2.INTER_LINEAR,
+            borderMode=cv2.BORDER_CONSTANT,
+            borderValue=0,
+        )
 
     def px_to_ego(self) -> np.ndarray:
         return np.array([[BEV_RES, 0, self.x0], [0, -BEV_RES, BEV_Y[1]], [0, 0, 1]])
@@ -387,7 +461,15 @@ def make_bev(cam: Camera, x_range: tuple[float, float] | None = None) -> Bev:
         u, v = g[..., 0] / g[..., 2], g[..., 1] / g[..., 2]
     # Only BEV pixels that map back to a road pixel on the right side of the horizon.
     w_road = (np.stack([u, v, np.ones_like(u)], -1) @ cam.H.T)[..., 2] * cam.w_sign
-    ok = np.isfinite(u) & np.isfinite(v) & (u >= 0) & (u < cam.width - 1) & (v >= 0) & (v < cam.height - 1) & (w_road > 0)
+    ok = (
+        np.isfinite(u)
+        & np.isfinite(v)
+        & (u >= 0)
+        & (u < cam.width - 1)
+        & (v >= 0)
+        & (v < cam.height - 1)
+        & (w_road > 0)
+    )
     u = np.where(ok, u, -1).astype(np.float32)
     v = np.where(ok, v, -1).astype(np.float32)
     return Bev(mapx=u, mapy=v, valid=(ok * 255).astype(np.uint8), x0=x0)
@@ -411,8 +493,14 @@ class EgoStep:
 _FAIL = EgoStep(np.zeros(2), 0.0, False, 0)
 
 
-def ego_step(g0: np.ndarray, g1: np.ndarray, cam: Camera, bev: Bev, box_mask: np.ndarray | None = None,
-             init: np.ndarray | None = None) -> EgoStep:
+def ego_step(
+    g0: np.ndarray,
+    g1: np.ndarray,
+    cam: Camera,
+    bev: Bev,
+    box_mask: np.ndarray | None = None,
+    init: np.ndarray | None = None,
+) -> EgoStep:
     """Rigid road motion between two frames: warp both to the bird's-eye view, phase-correlate for the
     translation, refine with ECC (Euclidean), then convert the pixel warp to metres."""
     b0 = bev.warp(g0).astype(np.float32)
@@ -423,7 +511,7 @@ def ego_step(g0: np.ndarray, g1: np.ndarray, cam: Camera, bev: Bev, box_mask: np
     m0 = cv2.erode(m0, np.ones((5, 5), np.uint8))
     # Forward motion moves road toward the near (bottom) edge: template pixels there have no counterpart in the
     # next frame. Drop the nearest 3 m of the template so only overlapping road drives the fit.
-    m0[-int(3.0 / BEV_RES):, :] = 0
+    m0[-int(3.0 / BEV_RES) :, :] = 0
     if int(np.count_nonzero(m0)) < 0.1 * m0.size:
         return _FAIL
     # normalise brightness inside the mask so phase correlation sees texture, not exposure
@@ -442,8 +530,9 @@ def ego_step(g0: np.ndarray, g1: np.ndarray, cam: Camera, bev: Bev, box_mask: np
     else:
         W = init.astype(np.float32)
     try:
-        cc, W = cv2.findTransformECC(b0, b1, W, cv2.MOTION_EUCLIDEAN,
-                                     (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 120, 1e-5), m0, 5)
+        cc, W = cv2.findTransformECC(
+            b0, b1, W, cv2.MOTION_EUCLIDEAN, (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 120, 1e-5), m0, 5
+        )
     except cv2.error:
         return _FAIL
     if cc < 0.3:
@@ -469,7 +558,7 @@ def _hampel(x: np.ndarray, window: int = 7, k: float = 3.0, floor: float = 0.0) 
     out = x.copy()
     half = window // 2
     for i in range(len(x)):
-        w = x[max(0, i - half): i + half + 1]
+        w = x[max(0, i - half) : i + half + 1]
         w = w[np.isfinite(w)]
         if len(w) == 0:
             continue
@@ -511,8 +600,14 @@ def ego_step_features(g0: np.ndarray, g1: np.ndarray, cam: "Camera", mask: np.nd
     keep = v0 & v1
     if keep.sum() < 10:
         return fail
-    M, inl = cv2.estimateAffinePartial2D(e0[keep].astype(np.float32), e1[keep].astype(np.float32), method=cv2.RANSAC,
-                                         ransacReprojThreshold=0.08, maxIters=2000, confidence=0.995)
+    M, inl = cv2.estimateAffinePartial2D(
+        e0[keep].astype(np.float32),
+        e1[keep].astype(np.float32),
+        method=cv2.RANSAC,
+        ransacReprojThreshold=0.08,
+        maxIters=2000,
+        confidence=0.995,
+    )
     if M is None or inl is None or int(inl.sum()) < 10:
         return fail
     a, b = float(M[0, 0]), float(M[1, 0])
@@ -524,7 +619,9 @@ def ego_step_features(g0: np.ndarray, g1: np.ndarray, cam: "Camera", mask: np.nd
     return EgoStep(d=-Re @ M[:, 2], dtheta=-math.atan2(b, a), ok=True, inliers=int(inl.sum()))
 
 
-FEATURE_STATIC_PX = 3.0  # a corner moving less than this over the window rides with the camera (hood, mirrors, overlays)
+FEATURE_STATIC_PX = (
+    3.0  # a corner moving less than this over the window rides with the camera (hood, mirrors, overlays)
+)
 
 
 def ego_window_features(frames: list[np.ndarray], cam: "Camera", mask: np.ndarray) -> EgoStep:
@@ -593,7 +690,9 @@ def _spread_corners(gray: np.ndarray, mask: np.ndarray, total: int = 500, strips
         m[r0:r1] = mask[r0:r1]
         if not m.any():
             continue
-        p = cv2.goodFeaturesToTrack(gray, maxCorners=total // strips, qualityLevel=0.005, minDistance=5, mask=m, blockSize=5)
+        p = cv2.goodFeaturesToTrack(
+            gray, maxCorners=total // strips, qualityLevel=0.005, minDistance=5, mask=m, blockSize=5
+        )
         if p is not None:
             found.append(p)
     return np.concatenate(found).astype(np.float32) if found else None
@@ -608,8 +707,9 @@ def _fit_moving(s0: np.ndarray, s1: np.ndarray, cam: "Camera") -> EgoStep | None
         return None
     a0, a1 = e0[keep].astype(np.float32), e1[keep].astype(np.float32)
     thr = max(0.12, 0.08 * float(np.median(np.linalg.norm(a1 - a0, axis=1))))  # tolerance grows with the motion
-    M, inl = cv2.estimateAffinePartial2D(a0, a1, method=cv2.RANSAC, ransacReprojThreshold=thr, maxIters=2000,
-                                         confidence=0.995)
+    M, inl = cv2.estimateAffinePartial2D(
+        a0, a1, method=cv2.RANSAC, ransacReprojThreshold=thr, maxIters=2000, confidence=0.995
+    )
     if M is None or inl is None or int(inl.sum()) < max(10, 0.5 * len(a0)):
         return _dominant_forward(a0, a1)
     a_, b_ = float(M[0, 0]), float(M[1, 0])
@@ -628,10 +728,16 @@ LINE_MIN_SPEED_MS = 3.0  # slower than ~7 mph the line-scan can't tell markings 
 LINE_STATIC_MARGIN = 0.05  # a moving match must beat the zero-shift (image-fixed) match by this much correlation
 
 
-def line_scan_speeds(grays: list[np.ndarray], cam: "Camera", width_m: float, hood_row: int | None,
-                     near: float = 3.0, far: float = 40.0,
-                     boxes: list[list[tuple[float, float, float, float]]] | None = None,
-                     fps: float = 30.0) -> tuple[np.ndarray, np.ndarray]:
+def line_scan_speeds(
+    grays: list[np.ndarray],
+    cam: "Camera",
+    width_m: float,
+    hood_row: int | None,
+    near: float = 3.0,
+    far: float = 40.0,
+    boxes: list[list[tuple[float, float, float, float]]] | None = None,
+    fps: float = 30.0,
+) -> tuple[np.ndarray, np.ndarray]:
     """Forward motion per video frame from the painted lane lines ("line-scan speedometer").
 
     Brightness is sampled along each calibrated lane line every 5 cm on the road (from just above the hood out to
@@ -686,8 +792,8 @@ def line_scan_speeds(grays: list[np.ndarray], cam: "Camera", width_m: float, hoo
             # markings move toward the camera: profile(t+1)[y] ~ profile(t)[y + k]
             num = den_a = den_b = 0.0
             for line in (0, 1):
-                a = D[t, line * N + k:(line + 1) * N]
-                b = D[t + 1, line * N:(line + 1) * N - k]
+                a = D[t, line * N + k : (line + 1) * N]
+                b = D[t + 1, line * N : (line + 1) * N - k]
                 ok = np.isfinite(a) & np.isfinite(b)
                 if ok.sum() < 40:
                     continue
@@ -719,15 +825,32 @@ def line_scan_speeds(grays: list[np.ndarray], cam: "Camera", width_m: float, hoo
 def scaled_camera(cam: Camera, s: float) -> Camera:
     """The same camera for an image resized by s: pixel p_s = s * p, so H_s = H @ diag(1/s, 1/s, 1). Road
     coordinates (and the sign of w) are unchanged, so everything measured in metres is directly comparable."""
-    return replace(cam, H=cam.H @ np.diag([1.0 / s, 1.0 / s, 1.0]), width=int(round(cam.width * s)),
-                   height=int(round(cam.height * s)), f=cam.f * s)
+    return replace(
+        cam,
+        H=cam.H @ np.diag([1.0 / s, 1.0 / s, 1.0]),
+        width=int(round(cam.width * s)),
+        height=int(round(cam.height * s)),
+        f=cam.f * s,
+    )
 
 
-def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: int, cam: "Camera", bev: "Bev",
-                   static_mask: np.ndarray | None, dets: Detections, impact_t_clip: float,
-                   progress=lambda f, msg: None, line_width_m: float = 3.66,
-                   hood_row: int | None = None, crop: tuple[int, int, int, int] | None = None,
-                   mask_out: list | None = None) -> tuple[np.ndarray, int, int] | None:
+def ego_from_video(
+    video_path,
+    src_fps: float,
+    t0: float,
+    n_out: int,
+    out_fps: int,
+    cam: "Camera",
+    bev: "Bev",
+    static_mask: np.ndarray | None,
+    dets: Detections,
+    impact_t_clip: float,
+    progress=lambda f, msg: None,
+    line_width_m: float = 3.66,
+    hood_row: int | None = None,
+    crop: tuple[int, int, int, int] | None = None,
+    mask_out: list | None = None,
+) -> tuple[np.ndarray, int, int] | None:
     """Ego-motion at the video's own frame rate (smaller steps keep road texture matchable), returned as poses at
     the analysis frame times (out_fps). None if the video can't be read. Returns (poses, good steps, total steps)."""
     cap = cv2.VideoCapture(str(video_path))
@@ -742,7 +865,7 @@ def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: i
             if crop is None:
                 return f
             x, y, w_, h_ = crop
-            return f[y:y + h_, x:x + w_]
+            return f[y : y + h_, x : x + w_]
 
         ok, frame = cap.read()
         if not ok:
@@ -765,20 +888,20 @@ def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: i
         steps: list[EgoStep] = []
         K = max(2, int(round(0.2 * src_fps)))  # window: 0.2 s of video
         for w0 in range(0, len(grays) - 1, K):
-            win = grays[w0:min(len(grays), w0 + K + 1)]
+            win = grays[w0 : min(len(grays), w0 + K + 1)]
             if len(win) < 2:
                 break
             m = np.full(win[0].shape, 255, np.uint8)
             if static_mask is not None and static_mask.shape == win[0].shape:
                 m[static_mask > 0] = 0
             if hood_row is not None:  # the car's own hood / dashboard never moves with the road
-                m[max(0, hood_row - 4):, :] = 0
+                m[max(0, hood_row - 4) :, :] = 0
             k = min(len(dets.frames) - 1, int(round(w0 / src_fps * out_fps)))
             for o in dets.frames[k].objects:
                 if o.cls in ("car", "truck", "bus", "motorcycle", "person"):
                     x1, y1, x2, y2 = (int(c) for c in o.bbox)
                     pad, shadow = 16, int(0.25 * (y2 - y1))
-                    m[max(0, y1 - pad):y2 + pad + shadow, max(0, x1 - pad):x2 + pad] = 0
+                    m[max(0, y1 - pad) : y2 + pad + shadow, max(0, x1 - pad) : x2 + pad] = 0
             if scale < 1.0:
                 small = [cv2.resize(g, (cam_s.width, cam_s.height), interpolation=cv2.INTER_AREA) for g in win]
                 m_s = cv2.resize(m, (cam_s.width, cam_s.height), interpolation=cv2.INTER_NEAREST)
@@ -790,8 +913,13 @@ def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: i
             nstep = len(win) - 1
             # spread the window's motion evenly over its frames (integrate_ego works per frame)
             for _ in range(nstep):
-                steps.append(EgoStep(d=st.d / nstep, dtheta=st.dtheta / nstep, ok=st.ok, inliers=st.inliers, fwd_ok=st.fwd_ok))
-            progress(40 * (w0 + nstep) / max(1, len(grays)), f"Measuring the camera car's motion ({w0 + nstep}/{len(grays) - 1} video frames)")
+                steps.append(
+                    EgoStep(d=st.d / nstep, dtheta=st.dtheta / nstep, ok=st.ok, inliers=st.inliers, fwd_ok=st.fwd_ok)
+                )
+            progress(
+                40 * (w0 + nstep) / max(1, len(grays)),
+                f"Measuring the camera car's motion ({w0 + nstep}/{len(grays) - 1} video frames)",
+            )
     finally:
         cap.release()
     if len(steps) < 3:
@@ -799,14 +927,22 @@ def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: i
     # Painted lines pierce windshield reflections that defeat texture tracking: where the line-scan is confident,
     # it sets the forward component of each frame's motion.
     try:
-        vbox = [[o.bbox for o in dets.frames[min(len(dets.frames) - 1, int(round(j / src_fps * out_fps)))].objects
-                 if o.cls in ("car", "truck", "bus", "motorcycle", "person")] for j in range(len(steps) + 1)]
+        vbox = [
+            [
+                o.bbox
+                for o in dets.frames[min(len(dets.frames) - 1, int(round(j / src_fps * out_fps)))].objects
+                if o.cls in ("car", "truck", "bus", "motorcycle", "person")
+            ]
+            for j in range(len(steps) + 1)
+        ]
         lspeed, lconf = line_scan_speeds(grays[: len(steps) + 1], cam, line_width_m, hood_row, boxes=vbox, fps=src_fps)
         for j, st in enumerate(steps):
             if j < len(lconf) and lconf[j] >= 0.5:
                 d = st.d.copy() if st.ok else np.zeros(2)
                 d[1] = lspeed[j]
-                steps[j] = EgoStep(d=d, dtheta=st.dtheta if st.ok else 0.0, ok=True, inliers=max(st.inliers, 50), fwd_ok=True)
+                steps[j] = EgoStep(
+                    d=d, dtheta=st.dtheta if st.ok else 0.0, ok=True, inliers=max(st.inliers, 50), fwd_ok=True
+                )
     except Exception:  # noqa: BLE001 - the line-scan is an extra cue; the other estimators still stand
         pass
     imp = int(round(impact_t_clip * src_fps))
@@ -815,9 +951,15 @@ def ego_from_video(video_path, src_fps: float, t0: float, n_out: int, out_fps: i
     poses_hi, good = integrate_ego(steps, src_fps, skip=jolt, mask_out=step_ok)
     idx = [min(len(poses_hi) - 1, int(round(i / out_fps * src_fps))) for i in range(n_out)]
     if mask_out is not None:  # an analysis frame is measured if most source steps leading to it were
-        mask_out.extend([bool(step_ok and step_ok[0])] + [
-            bool(np.mean(step_ok[max(0, a):max(a + 1, b)]) >= 0.5) if step_ok[max(0, a):max(a + 1, b)] else False
-            for a, b in zip(idx, idx[1:])])
+        mask_out.extend(
+            [bool(step_ok and step_ok[0])]
+            + [
+                bool(np.mean(step_ok[max(0, a) : max(a + 1, b)]) >= 0.5)
+                if step_ok[max(0, a) : max(a + 1, b)]
+                else False
+                for a, b in zip(idx, idx[1:])
+            ]
+        )
     return poses_hi[idx], good, len(steps)
 
 
@@ -878,8 +1020,9 @@ def robust_speed(readings_ms: np.ndarray, fps: float, reset: set[int] | None = N
     return v, consistent
 
 
-def integrate_ego(steps: list[EgoStep], fps: float, skip: set[int] | None = None,
-                  mask_out: list | None = None) -> tuple[np.ndarray, int]:
+def integrate_ego(
+    steps: list[EgoStep], fps: float, skip: set[int] | None = None, mask_out: list | None = None
+) -> tuple[np.ndarray, int]:
     """Per-frame camera pose [x, y, psi] (psi = heading of the car's forward axis). Forward motion comes from a
     global fit with bounded acceleration (robust_speed); sideways-slip and yaw outliers go to the local median and
     physically implausible steps are dropped. Returns poses and the count of good steps (forward readings
@@ -972,7 +1115,9 @@ def ego_to_world(pose: np.ndarray, ego: np.ndarray) -> np.ndarray:
 
 
 # ------------------------------------------------------------------ smoothing
-def kalman_smooth(t: np.ndarray, z: list[np.ndarray | None], sig: list[float], accel_std: float) -> tuple[np.ndarray, np.ndarray]:
+def kalman_smooth(
+    t: np.ndarray, z: list[np.ndarray | None], sig: list[float], accel_std: float
+) -> tuple[np.ndarray, np.ndarray]:
     """Constant-velocity Kalman + RTS over all frames; None = no measurement. Returns states (n,4) and pos sigma (n,)."""
     n = len(t)
     first = next((i for i in range(n) if z[i] is not None), None)
@@ -983,7 +1128,7 @@ def kalman_smooth(t: np.ndarray, z: list[np.ndarray | None], sig: list[float], a
     kf.F = np.array([[1, 0, dt, 0], [0, 1, 0, dt], [0, 0, 1, 0], [0, 0, 0, 1]], dtype=float)
     kf.H = np.array([[1, 0, 0, 0], [0, 1, 0, 0]], dtype=float)
     G = np.array([[dt * dt / 2, 0], [0, dt * dt / 2], [dt, 0], [0, dt]])
-    kf.Q = G @ G.T * accel_std ** 2
+    kf.Q = G @ G.T * accel_std**2
     nxt = next((i for i in range(first + 1, min(n, first + 6)) if z[i] is not None), None)
     v0 = (z[nxt] - z[first]) / (t[nxt] - t[first]) if nxt is not None else np.zeros(2)
     kf.x = np.array([*z[first], *v0], dtype=float)
@@ -1069,8 +1214,12 @@ def merge_fragments(dets: Detections, max_gap: int = 3) -> Detections:
     remap = {k: root(k) for k in canon}
     if all(k == v for k, v in remap.items()):
         return dets
-    frames = [f.model_copy(update={"objects": [o.model_copy(update={"track": remap.get(o.track, o.track)}) for o in f.objects]})
-              for f in dets.frames]
+    frames = [
+        f.model_copy(
+            update={"objects": [o.model_copy(update={"track": remap.get(o.track, o.track)}) for o in f.objects]}
+        )
+        for f in dets.frames
+    ]
     tracks = []
     for t in dets.tracks:
         r = remap.get(t.track, t.track)
@@ -1080,8 +1229,16 @@ def merge_fragments(dets: Detections, max_gap: int = 3) -> Detections:
         objs = [o for k in members for _, o in spans.get(k, [])]
         idx = [i for k in members for i, _ in spans.get(k, [])]
         cls = Counter(o.cls for o in objs).most_common(1)[0][0] if objs else t.cls
-        tracks.append(t.model_copy(update={"first": min(idx, default=t.first), "last": max(idx, default=t.last),
-                                           "n": len(idx) or t.n, "cls": cls}))
+        tracks.append(
+            t.model_copy(
+                update={
+                    "first": min(idx, default=t.first),
+                    "last": max(idx, default=t.last),
+                    "n": len(idx) or t.n,
+                    "cls": cls,
+                }
+            )
+        )
     return dets.model_copy(update={"frames": frames, "tracks": tracks})
 
 
@@ -1098,7 +1255,7 @@ def rank_candidates(dets: Detections, impact_frame: int, window_s: float = 1.5) 
     recent = max(0, impact_frame - int(round(0.5 * fps)))
     W, Hh = dets.width, dets.height
     by: dict[int, list[tuple[int, DetObject]]] = {}
-    for f in dets.frames[lo:impact_frame + 1]:
+    for f in dets.frames[lo : impact_frame + 1]:
         for o in f.objects:
             if o.track is not None and o.cls in VEHICLE_CLS:
                 by.setdefault(o.track, []).append((f.i, o))
@@ -1118,11 +1275,20 @@ def rank_candidates(dets: Detections, impact_frame: int, window_s: float = 1.5) 
         ttc = 1 / closing if closing > 1e-3 else None
         plausible = bool(seen_recently and in_path and ((ttc is not None and ttc < 4.0) or nearness > 0.85))
         score = 2.0 * min(max(closing, 0.0), 2.0) + 1.5 * nearness + max(converge, 0.0) + (0.5 if plausible else 0.0)
-        out.append({"track": tr, "cls": Counter(o.cls for _, o in seq).most_common(1)[0][0], "plausible": plausible,
-                    "score": round(score, 3), "closing_per_s": round(closing, 3),
-                    "time_to_contact_s": None if ttc is None else round(ttc, 2), "nearness": round(nearness, 3),
-                    "converging_per_s": round(converge, 3), "last_frame": last_i,
-                    "bbox": [round(float(c), 1) for c in last.bbox]})
+        out.append(
+            {
+                "track": tr,
+                "cls": Counter(o.cls for _, o in seq).most_common(1)[0][0],
+                "plausible": plausible,
+                "score": round(score, 3),
+                "closing_per_s": round(closing, 3),
+                "time_to_contact_s": None if ttc is None else round(ttc, 2),
+                "nearness": round(nearness, 3),
+                "converging_per_s": round(converge, 3),
+                "last_frame": last_i,
+                "bbox": [round(float(c), 1) for c in last.bbox],
+            }
+        )
     return sorted(out, key=lambda c: (not c["plausible"], -c["score"]))  # plausible first, then by score
 
 
@@ -1131,13 +1297,15 @@ class SwapSuspected(ReconstructionError):
 
     def __init__(self, frame: int, fps: int):
         self.frame = frame
-        super().__init__(f"The other vehicle's track may switch to a different vehicle at {frame / fps:.1f} s (frame {frame}). "
-                         f"Tap the other vehicle on frame {frame} or later to confirm which one it is.")
+        super().__init__(
+            f"The other vehicle's track may switch to a different vehicle at {frame / fps:.1f} s (frame {frame}). "
+            f"Tap the other vehicle on frame {frame} or later to confirm which one it is."
+        )
 
 
 def _hist(img: np.ndarray, box) -> np.ndarray | None:
     x1, y1, x2, y2 = (int(round(c)) for c in box)
-    crop = img[max(0, y1):max(0, y2), max(0, x1):max(0, x2)]
+    crop = img[max(0, y1) : max(0, y2), max(0, x1) : max(0, x2)]
     if crop.size == 0:
         return None
     h = cv2.calcHist([cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)], [0, 1], None, [16, 8], [0, 180, 0, 256])
@@ -1153,7 +1321,9 @@ def swap_suspects(boxes: dict[int, DetObject], images: dict[int, np.ndarray] | N
     if len(ks) < 4:
         return []
     c = np.array([[(boxes[k].bbox[0] + boxes[k].bbox[2]) / 2, (boxes[k].bbox[1] + boxes[k].bbox[3]) / 2] for k in ks])
-    area = np.array([max(1.0, (boxes[k].bbox[2] - boxes[k].bbox[0]) * (boxes[k].bbox[3] - boxes[k].bbox[1])) for k in ks])
+    area = np.array(
+        [max(1.0, (boxes[k].bbox[2] - boxes[k].bbox[0]) * (boxes[k].bbox[3] - boxes[k].bbox[1])) for k in ks]
+    )
     width = np.array([boxes[k].bbox[2] - boxes[k].bbox[0] for k in ks])
     gap = np.diff(ks).astype(float)
     step = np.diff(c, axis=0) / gap[:, None]  # px per frame, arriving at ks[1:]
@@ -1168,27 +1338,43 @@ def swap_suspects(boxes: dict[int, DetObject], images: dict[int, np.ndarray] | N
         # previous step's growth, not against 1 (on the left-turn sample the ratio climbs 1.13 ... 1.84 ... 2.2).
         trend = area[j - 1] / area[j - 2] if j >= 2 else 1.0
         resize = not (1 / 1.8 < ratio / trend < 1.8)
-        before = step[max(0, j - 4):j - 1].mean(axis=0) if j >= 2 else None
-        after = step[j - 1:j + 2].mean(axis=0)
+        before = step[max(0, j - 4) : j - 1].mean(axis=0) if j >= 2 else None
+        after = step[j - 1 : j + 2].mean(axis=0)
         reverse = False
         here = step[j - 1]  # the step arriving at this frame: the first one that belongs to the other vehicle
         if before is not None and min(np.linalg.norm(before), np.linalg.norm(after), np.linalg.norm(here)) > 2:
+
             def cos(u, v):
                 return float(u @ v) / (np.linalg.norm(u) * np.linalg.norm(v))
-            reverse = cos(before, here) < math.cos(math.radians(120)) and cos(before, after) < math.cos(math.radians(120))
+
+            reverse = cos(before, here) < math.cos(math.radians(120)) and cos(before, after) < math.cos(
+                math.radians(120)
+            )
         looks = False
-        hb = [hists[x] for x in ks[max(0, j - 3):j] if hists.get(x) is not None]
-        ha = [hists[x] for x in ks[j:j + 3] if hists.get(x) is not None]
+        hb = [hists[x] for x in ks[max(0, j - 3) : j] if hists.get(x) is not None]
+        ha = [hists[x] for x in ks[j : j + 3] if hists.get(x) is not None]
         if hb and ha:
-            looks = cv2.compareHist(np.mean(hb, axis=0).astype(np.float32), np.mean(ha, axis=0).astype(np.float32),
-                                    cv2.HISTCMP_BHATTACHARYYA) > 0.5
+            looks = (
+                cv2.compareHist(
+                    np.mean(hb, axis=0).astype(np.float32),
+                    np.mean(ha, axis=0).astype(np.float32),
+                    cv2.HISTCMP_BHATTACHARYYA,
+                )
+                > 0.5
+            )
         if (jump or resize or reverse or looks) and not (out and k - out[-1] <= 3):
             out.append(k)
     return out
 
 
-def resolve_swaps(boxes: dict[int, DetObject], suspects: list[int], tap_frame: int | None, impact_frame: int, fps: int,
-                  window_s: float = 2.0) -> list[int]:
+def resolve_swaps(
+    boxes: dict[int, DetObject],
+    suspects: list[int],
+    tap_frame: int | None,
+    impact_frame: int,
+    fps: int,
+    window_s: float = 2.0,
+) -> list[int]:
     """Frames of the track that belong to the other vehicle. The track is split at each suspected swap and the
     segment holding the user's tap is kept; without a tap, a suspected swap within window_s of the impact must be
     confirmed (SwapSuspected), otherwise the segment closest to the impact is kept."""
@@ -1248,27 +1434,43 @@ def pick_other_track(dets: Detections, tap: tuple[int, float, float] | None, imp
             raise ReconstructionError("The tapped frame is outside the clip.")
         boxes = [o for o in dets.frames[fi].objects if o.track in tracked]
         if not boxes:
-            raise ReconstructionError("No tracked vehicle on the tapped frame; tap a frame where the other car is boxed.")
+            raise ReconstructionError(
+                "No tracked vehicle on the tapped frame; tap a frame where the other car is boxed."
+            )
         inside = [o for o in boxes if o.bbox[0] <= u <= o.bbox[2] and o.bbox[1] <= v <= o.bbox[3]]
         if inside:
             return min(inside, key=lambda o: (o.bbox[2] - o.bbox[0]) * (o.bbox[3] - o.bbox[1])).track
-        return min(boxes, key=lambda o: math.hypot((o.bbox[0] + o.bbox[2]) / 2 - u, (o.bbox[1] + o.bbox[3]) / 2 - v)).track
+        return min(
+            boxes, key=lambda o: math.hypot((o.bbox[0] + o.bbox[2]) / 2 - u, (o.bbox[1] + o.bbox[3]) / 2 - v)
+        ).track
     # No tap: only when exactly one vehicle is plausibly the other party (the UI still asks the user to confirm it).
     plausible = [c for c in rank_candidates(dets, impact_frame) if c["plausible"] and c["track"] in tracked]
     if len(plausible) == 1:
         return plausible[0]["track"]
     if not plausible:
-        raise TapRequired("No vehicle is clearly approaching yours before the impact: tap the other vehicle to continue.")
-    raise TapRequired("More than one vehicle could be the other car (" + ", ".join(f"#{c['track']}" for c in plausible)
-                      + "): tap the other vehicle to continue.")
+        raise TapRequired(
+            "No vehicle is clearly approaching yours before the impact: tap the other vehicle to continue."
+        )
+    raise TapRequired(
+        "More than one vehicle could be the other car ("
+        + ", ".join(f"#{c['track']}" for c in plausible)
+        + "): tap the other vehicle to continue."
+    )
 
 
 def other_boxes(dets: Detections, track: int) -> dict[int, DetObject]:
     return {f.i: o for f in dets.frames for o in f.objects if o.track == track}
 
 
-def measure_other(boxes: dict[int, DetObject], cam: Camera, poses: np.ndarray, n: int, size: tuple[float, float],
-                  heading_est: np.ndarray | None, impact_frame: int) -> tuple[list[np.ndarray | None], list[float]]:
+def measure_other(
+    boxes: dict[int, DetObject],
+    cam: Camera,
+    poses: np.ndarray,
+    n: int,
+    size: tuple[float, float],
+    heading_est: np.ndarray | None,
+    impact_frame: int,
+) -> tuple[list[np.ndarray | None], list[float]]:
     """World-position measurements of the other vehicle's centre per frame (None where unusable)."""
     L, W = size
     z: list[np.ndarray | None] = [None] * n
@@ -1280,7 +1482,7 @@ def measure_other(boxes: dict[int, DetObject], cam: Camera, poses: np.ndarray, n
         if keys:
             pts = np.array([[(boxes[i].bbox[0] + boxes[i].bbox[2]) / 2, boxes[i].bbox[3]] for i in keys])
             e_all, v_all = cam.pix_to_ego(pts)
-            pre = {i: (e_all[k:k + 1], v_all[k:k + 1]) for k, i in enumerate(keys)}
+            pre = {i: (e_all[k : k + 1], v_all[k : k + 1]) for k, i in enumerate(keys)}
     for i, o in boxes.items():
         # From the impact frame on, the camera is being jolted (the flat-road projection no longer holds) and the
         # motion is replaced by the post-impact model anyway: only measure up to the frame before impact.
@@ -1334,8 +1536,10 @@ def signal_timeline(dets: Detections, cam: "Camera | None" = None) -> list[str]:
             x1, y1, x2, y2 = o.bbox
             # A "light" inside or across a vehicle is a taillight, brake light or a red car body, never a signal.
             a_l = max(1.0, (x2 - x1) * (y2 - y1))
-            if any(max(0.0, min(x2, vx2) - max(x1, vx1)) * max(0.0, min(y2, vy2) - max(y1, vy1)) > 0.3 * a_l
-                   for vx1, vy1, vx2, vy2 in vehicles):
+            if any(
+                max(0.0, min(x2, vx2) - max(x1, vx1)) * max(0.0, min(y2, vy2) - max(y1, vy1)) > 0.3 * a_l
+                for vx1, vy1, vx2, vy2 in vehicles
+            ):
                 continue
             u, v = (x1 + x2) / 2, (y1 + y2) / 2
             area = max(1.0, (x2 - x1) * (y2 - y1))
@@ -1361,7 +1565,7 @@ def signal_timeline(dets: Detections, cam: "Camera | None" = None) -> list[str]:
     win = max(1, int(round(0.5 * dets.fps)))
     steady = []
     for i, st in enumerate(out):
-        near = out[max(0, i - win): i + win + 1]
+        near = out[max(0, i - win) : i + win + 1]
         steady.append(st if st != "unknown" and near.count(st) >= 3 else "unknown")
     return majority(steady)
 
@@ -1380,9 +1584,17 @@ def footprint(x: float, y: float, h: float, size: tuple[float, float]):
     return translate(rotate(shp_box(-L / 2, -W / 2, L / 2, W / 2), h, use_radians=True, origin=(0, 0)), x, y)
 
 
-def find_impact(t: np.ndarray, a: np.ndarray, ah: np.ndarray, b: np.ndarray, bh: np.ndarray,
-                sa: tuple[float, float], sb: tuple[float, float], t_hint: float, window: tuple[float, float] = (1.0, 0.3)
-                ) -> tuple[float, float]:
+def find_impact(
+    t: np.ndarray,
+    a: np.ndarray,
+    ah: np.ndarray,
+    b: np.ndarray,
+    bh: np.ndarray,
+    sa: tuple[float, float],
+    sb: tuple[float, float],
+    t_hint: float,
+    window: tuple[float, float] = (1.0, 0.3),
+) -> tuple[float, float]:
     """First overlap time of the footprints near the confirmed impact (0.01 s steps); else closest approach.
     Returns (time, gap_m at that time; 0 if they touch)."""
     lo, hi = max(t[0], t_hint - window[0]), min(t[-1], t_hint + window[1])
@@ -1403,8 +1615,9 @@ def find_impact(t: np.ndarray, a: np.ndarray, ah: np.ndarray, b: np.ndarray, bh:
 IMPACT_GAP_FAIL_M = 2.0  # footprints further apart than this at the confirmed impact: the positions are wrong
 
 
-def lane_prior(xy: np.ndarray, v: np.ndarray, head: np.ndarray, t: np.ndarray, first: int, measured: list[bool],
-               fps: float = 10.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def lane_prior(
+    xy: np.ndarray, v: np.ndarray, head: np.ndarray, t: np.ndarray, first: int, measured: list[bool], fps: float = 10.0
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Positions before a vehicle is first seen: it follows its own road (the scene axis, x or y, it was measured
     travelling along in its first second), at its measured speed along that axis, with its lateral position held and
     its heading along the road. Never its measured lateral motion run backwards."""
@@ -1424,8 +1637,9 @@ def lane_prior(xy: np.ndarray, v: np.ndarray, head: np.ndarray, t: np.ndarray, f
 MAX_INTERP_GAP_S = 0.3  # a gap between measurements up to this long may be interpolated; longer is assumed
 
 
-def sample_kinds(measured: list[bool], fps: float, max_gap_s: float = MAX_INTERP_GAP_S,
-                 contact: int | None = None) -> list[str]:
+def sample_kinds(
+    measured: list[bool], fps: float, max_gap_s: float = MAX_INTERP_GAP_S, contact: int | None = None
+) -> list[str]:
     """Per frame: "measured", "interpolated" (inside a gap of at most max_gap_s between two measurements) or
     "assumed" (before the first or after the last measurement, or in a longer gap). The confirmed contact frame
     counts as a measurement boundary (the user confirms the impact time against the video), so the last <= 0.3 s
@@ -1456,8 +1670,10 @@ def impact_consistency(gap_m: float) -> tuple[float, str | None]:
         return 0.0, None
     if gap_m <= IMPACT_GAP_FAIL_M:
         return 0.1, f"The reconstructed footprints come within {gap_m:.1f} m at the impact but don't touch."
-    return 0.25, (f"The reconstructed vehicles are still {gap_m:.1f} m apart at the confirmed impact: their positions are "
-                  "wrong (reconstruction failure). Facts that depend on where the vehicles were are unreliable.")
+    return 0.25, (
+        f"The reconstructed vehicles are still {gap_m:.1f} m apart at the confirmed impact: their positions are "
+        "wrong (reconstruction failure). Facts that depend on where the vehicles were are unreliable."
+    )
 
 
 def classify_impact(ah: float, bh: float, a_xy: np.ndarray, b_xy: np.ndarray) -> tuple[str, dict[str, str]]:
@@ -1513,8 +1729,9 @@ class Reconstruction:
     other_track: int
 
 
-def other_size_evidence(boxes: dict, cam: "Camera | None", impact_frame: int, width: int,
-                        height: int) -> tuple[float | None, float | None, int]:
+def other_size_evidence(
+    boxes: dict, cam: "Camera | None", impact_frame: int, width: int, height: int
+) -> tuple[float | None, float | None, int]:
     """B's median height in metres, median box height/width, and how many whole boxes before the impact they come from.
 
     Height by similar triangles at the box's own depth: the bottom edge is on the road, so with the camera height h_c
@@ -1540,14 +1757,34 @@ def other_size_evidence(boxes: dict, cam: "Camera | None", impact_frame: int, wi
     return (float(np.median(hs)) if len(hs) >= 3 else None, float(np.median(asp)) if asp else None, len(asp))
 
 
-def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_start_s: float, impact_t_clip: float,
-                frame_paths: list, dets: Detections, points, width_m: float, length_m: float,
-                tap: tuple[int, float, float] | None, lanes_per_dir: int | None = None, calib_frame: int = 0,
-                progress=lambda f, msg: None, static_mask: np.ndarray | None = None, length_assumed: bool = False,
-                hfov_deg: float = 110.0, video_path=None, src_fps: float | None = None,
-                crop: tuple[int, int, int, int] | None = None, left_line: str = "unknown",
-                vehicle_type: str = "car", other_type: str | None = None,
-                other_type_source: str | None = None) -> Reconstruction:
+def reconstruct(
+    *,
+    case_id: str,
+    sha: str,
+    location_type: str,
+    fps: int,
+    clip_start_s: float,
+    impact_t_clip: float,
+    frame_paths: list,
+    dets: Detections,
+    points,
+    width_m: float,
+    length_m: float,
+    tap: tuple[int, float, float] | None,
+    lanes_per_dir: int | None = None,
+    calib_frame: int = 0,
+    progress=lambda f, msg: None,
+    static_mask: np.ndarray | None = None,
+    length_assumed: bool = False,
+    hfov_deg: float = 110.0,
+    video_path=None,
+    src_fps: float | None = None,
+    crop: tuple[int, int, int, int] | None = None,
+    left_line: str = "unknown",
+    vehicle_type: str = "car",
+    other_type: str | None = None,
+    other_type_source: str | None = None,
+) -> Reconstruction:
     n = len(frame_paths)
     if n < 5:
         raise ReconstructionError("Need at least 5 frames to reconstruct.")
@@ -1560,8 +1797,9 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         H = homography(snapped, width_m, length_m)
     except ReconstructionError:
         H, n_snapped = homography(points, width_m, length_m), 0
-    cam = solve_camera(H, dets.width, dets.height, height_range=vehicles.camera_height_range(vehicle_type),
-                       vehicle=vehicle_type)
+    cam = solve_camera(
+        H, dets.width, dets.height, height_range=vehicles.camera_height_range(vehicle_type), vehicle=vehicle_type
+    )
     warnings = list(cam.warnings)
     for c in corners:
         if not c["snapped"]:
@@ -1575,6 +1813,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     # A track that hops to a similar vehicle (crossing paths) is split; near the impact the user confirms which one.
     win_lo = max(0, impact_frame - int(round(2.5 * fps)))
     imgs = {k: cv2.imread(str(frame_paths[k])) for k in boxes if win_lo <= k <= impact_frame and k < len(frame_paths)}
+
     # Only up to the impact: after contact boxes jump because the vehicles collided (and that motion isn't measured).
     # Like measure_other: strictly before the contact frame, and never a box cut off by the frame edge (its size and
     # centre say nothing about the vehicle).
@@ -1582,13 +1821,17 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         x1, y1, x2, y2 = o.bbox
         return x1 > 2 and y1 > 2 and x2 < dets.width - 3 and y2 < dets.height - 3
 
-    suspects = swap_suspects({k: o for k, o in boxes.items() if k < impact_frame and whole(o)},
-                             {k: v for k, v in imgs.items() if v is not None})
+    suspects = swap_suspects(
+        {k: o for k, o in boxes.items() if k < impact_frame and whole(o)},
+        {k: v for k, v in imgs.items() if v is not None},
+    )
     keep = resolve_swaps(boxes, suspects, tap[0] if tap else None, impact_frame, fps)
     swap_note = None
     if len(keep) < len(boxes):
-        swap_note = (f"The other vehicle's track switched vehicles at frame(s) {', '.join(map(str, suspects))}; only "
-                     f"frames {keep[0]}-{keep[-1]} (the segment you confirmed) are used.")
+        swap_note = (
+            f"The other vehicle's track switched vehicles at frame(s) {', '.join(map(str, suspects))}; only "
+            f"frames {keep[0]}-{keep[-1]} (the segment you confirmed) are used."
+        )
         boxes = {k: boxes[k] for k in keep}
         warnings.append(swap_note)
     other_cls = Counter(o.cls for o in boxes.values()).most_common(1)[0][0] if boxes else "car"
@@ -1605,9 +1848,27 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     # --- ego-motion: from the original video at its own frame rate when available, else from the analysis frames
     bev = make_bev(cam, lane_lateral_range(cam, width_m, length_m))
     ego_mask: list = []
-    hi = (ego_from_video(video_path, src_fps, clip_start_s, n, fps, cam, bev, static_mask, dets, impact_t_clip, progress,
-                         line_width_m=width_m, hood_row=dets.hood_row, crop=crop, mask_out=ego_mask)
-          if video_path is not None and src_fps else None)
+    hi = (
+        ego_from_video(
+            video_path,
+            src_fps,
+            clip_start_s,
+            n,
+            fps,
+            cam,
+            bev,
+            static_mask,
+            dets,
+            impact_t_clip,
+            progress,
+            line_width_m=width_m,
+            hood_row=dets.hood_row,
+            crop=crop,
+            mask_out=ego_mask,
+        )
+        if video_path is not None and src_fps
+        else None
+    )
     steps: list[EgoStep] = []
     prev = cv2.cvtColor(cv2.imread(str(frame_paths[0])), cv2.COLOR_BGR2GRAY)
     for i in range(1, n if hi is None else 1):
@@ -1620,7 +1881,7 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
                 x1, y1, x2, y2 = (int(c) for c in o.bbox)
                 pad = 10
                 shadow = int(0.25 * (y2 - y1))  # the car's shadow on the road, just below its box
-                m[max(0, y1 - pad):y2 + pad + shadow, max(0, x1 - pad):x2 + pad] = 0
+                m[max(0, y1 - pad) : y2 + pad + shadow, max(0, x1 - pad) : x2 + pad] = 0
         st = ego_step(prev, cur, cam, bev, m)
         steps.append(st)
         prev = cur
@@ -1637,11 +1898,16 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     if TEMPLATES.get(location_type, "straight_multilane") == "straight_multilane":
         poses = remove_yaw_bias(poses, max(2, impact_frame - 3))
     if ego_ok < 0.6 * (n - 1):
-        warnings.append(f"Camera motion was measured reliably on only {round(100 * ego_ok / max(1, n - 1))}% of the "
-                        "clip (smooth road or lines running along the lane give little to lock onto); gaps were bridged.")
+        warnings.append(
+            f"Camera motion was measured reliably on only {round(100 * ego_ok / max(1, n - 1))}% of the "
+            "clip (smooth road or lines running along the lane give little to lock onto); gaps were bridged."
+        )
 
     # Camera car: centre is behind the camera.
-    a_meas = [poses[i, :2] - CAM_AHEAD_OF_CENTRE_M * np.array([math.cos(poses[i, 2]), math.sin(poses[i, 2])]) for i in range(n)]
+    a_meas = [
+        poses[i, :2] - CAM_AHEAD_OF_CENTRE_M * np.array([math.cos(poses[i, 2]), math.sin(poses[i, 2])])
+        for i in range(n)
+    ]
     a_states, a_sig = kalman_smooth(t, a_meas, [0.12] * n, accel_std=2.5)
     a_head = headings(a_states)
 
@@ -1673,8 +1939,11 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
                 third.setdefault(o.track, []).append((float(e[0, 0]), float(e[0, 1])))
     crowd = near_contact_vehicles(third, b_ego)
     if crowd:
-        raise MultiVehicle("Multi-vehicle crashes aren't supported yet: besides the other vehicle, "
-                           + ", ".join(f"#{c}" for c in crowd) + " was in or near contact at the impact.")
+        raise MultiVehicle(
+            "Multi-vehicle crashes aren't supported yet: besides the other vehicle, "
+            + ", ".join(f"#{c}" for c in crowd)
+            + " was in or near contact at the impact."
+        )
 
     # --- impact
     t_imp, gap = find_impact(t, a_states, a_head, b_states, b_head, size_a, size_b, impact_t_clip)
@@ -1707,8 +1976,8 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     a_nose_imp = a_xy[k_imp] + size_a[0] / 2 * np.array([math.cos(a_head[k_imp]), math.sin(a_head[k_imp])])
     if template.startswith("intersection"):
         if rel == "crossing":
-            b_pre = b_xy[b_first:max(b_first + 1, k_imp - 2)]
-            east = math.cos(float(np.mean(b_head[b_first:max(b_first + 1, k_imp - 2)]))) > 0
+            b_pre = b_xy[b_first : max(b_first + 1, k_imp - 2)]
+            east = math.cos(float(np.mean(b_head[b_first : max(b_first + 1, k_imp - 2)]))) > 0
             shift[1] = -(float(np.mean(b_pre[:, 1])) + (lw / 2 if east else -lw / 2))
         elif rel == "opposite":
             shift[1] = -(float(a_nose_imp[1]) + 0.7 * lw)
@@ -1777,9 +2046,18 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
         tt = np.arange(0, t[-1] + 1e-9, 1 / out_fps)
         cs = [PchipInterpolator(t, xy[:, 0]), PchipInterpolator(t, xy[:, 1])]  # no overshoot between samples
         sp = np.hypot(v[:, 0], v[:, 1])
-        return [{"t": round(float(q), 4), "x": round(float(cs[0](q)), 3), "y": round(float(cs[1](q)), 3),
-                 "heading": round(float(np.interp(q, t, hd)), 4), "speed": round(float(max(0.0, np.interp(q, t, sp))), 3),
-                 "sigma": round(float(np.interp(q, t, sg)), 3), "kind": kind_at(kinds, q)} for q in tt]
+        return [
+            {
+                "t": round(float(q), 4),
+                "x": round(float(cs[0](q)), 3),
+                "y": round(float(cs[1](q)), 3),
+                "heading": round(float(np.interp(q, t, hd)), 4),
+                "speed": round(float(max(0.0, np.interp(q, t, sp))), 3),
+                "sigma": round(float(np.interp(q, t, sg)), 3),
+                "kind": kind_at(kinds, q),
+            }
+            for q in tt
+        ]
 
     def kind_at(kinds, q: float) -> str:
         if q > t[min(k_imp, impact_frame)] + 1e-6:
@@ -1793,30 +2071,61 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     closing = float(np.linalg.norm(a_v[max(0, k_imp - 1)] - b_v[max(0, k_imp - 1)]))
     # Classify on the half-second before contact (one sample's heading is noisy, and contact frames are jolted).
     w0 = max(0, k_imp - int(round(0.5 * fps)))
+
     def circ(h: np.ndarray) -> float:
         return float(math.atan2(np.sin(h).mean(), np.cos(h).mean()))
-    kind, contact = classify_impact(circ(a_head[w0:k_imp + 1]), circ(b_head[w0:k_imp + 1]),
-                                    a_xy[max(w0, k_imp - 1)], b_xy[max(w0, k_imp - 1)])
+
+    kind, contact = classify_impact(
+        circ(a_head[w0 : k_imp + 1]), circ(b_head[w0 : k_imp + 1]), a_xy[max(w0, k_imp - 1)], b_xy[max(w0, k_imp - 1)]
+    )
     scene = {
-        "case_id": case_id, "evidence_sha256": sha, "fps": 30, "duration_s": round(float(t[-1]), 3),
+        "case_id": case_id,
+        "evidence_sha256": sha,
+        "fps": 30,
+        "duration_s": round(float(t[-1]), 3),
         "clip_offset_s": round(float(clip_start_s), 3),
-        "road": {"template": template, "lanes_per_dir": lanes, "lane_width_m": round(lw, 3), "stop_line_offset_m": 7.5,
-                 "centre_line_x": None if centre_x is None else round(centre_x, 3)},
+        "road": {
+            "template": template,
+            "lanes_per_dir": lanes,
+            "lane_width_m": round(lw, 3),
+            "stop_line_offset_m": 7.5,
+            "centre_line_x": None if centre_x is None else round(centre_x, 3),
+        },
         "signals": signals,
         "vehicles": [
-            {"id": "A", "type": vehicles.normalize(vehicle_type), "size": list(size_a), "color": COLORS["A"], "track": track(a_xy, a_v, a_head, a_sig, a_kind)},
-            {"id": "B", "type": b_type, "size": list(size_b), "color": COLORS["B"], "track": track(b_xy, b_v, b_head, b_sig, b_kind)},
+            {
+                "id": "A",
+                "type": vehicles.normalize(vehicle_type),
+                "size": list(size_a),
+                "color": COLORS["A"],
+                "track": track(a_xy, a_v, a_head, a_sig, a_kind),
+            },
+            {
+                "id": "B",
+                "type": b_type,
+                "size": list(size_b),
+                "color": COLORS["B"],
+                "track": track(b_xy, b_v, b_head, b_sig, b_kind),
+            },
         ],
-        "impact": {"t": round(t_imp, 3), "pos": [round(float(a_nose_imp[0]), 3), round(float(a_nose_imp[1]), 3)],
-                   "type": kind, "closing_speed": round(closing, 2), "contact": contact},
+        "impact": {
+            "t": round(t_imp, 3),
+            "pos": [round(float(a_nose_imp[0]), 3), round(float(a_nose_imp[1]), 3)],
+            "type": kind,
+            "closing_speed": round(closing, 2),
+            "contact": contact,
+        },
     }
 
     a_sp = np.hypot(a_states[:, 2], a_states[:, 3])
-    lens = lens_sensitivity(points, width_m, dets.width, dets.height, hfov_deg,
-                            float(np.median(a_sp[: max(1, k_imp - 3)])), length_assumed)
+    lens = lens_sensitivity(
+        points, width_m, dets.width, dets.height, hfov_deg, float(np.median(a_sp[: max(1, k_imp - 3)])), length_assumed
+    )
     if lens["depends_on_lens"]:
-        warnings.append("The lane has no dashes to measure, so distances along the road (and speeds) rest on an assumed "
-                        f"{hfov_deg:.0f}° lens. " + lens["text"] + " Positions across the road are unaffected.")
+        warnings.append(
+            "The lane has no dashes to measure, so distances along the road (and speeds) rest on an assumed "
+            f"{hfov_deg:.0f}° lens. " + lens["text"] + " Positions across the road are unaffected."
+        )
     conf = 0.9
     conf -= 0.15 if cam.focal_source == "assumed" else 0
     conf -= lens["penalty"]
@@ -1827,17 +2136,36 @@ def reconstruct(*, case_id: str, sha: str, location_type: str, fps: int, clip_st
     conf -= gap_penalty
     conf -= 0.1 if other_frames < 10 else 0
     report = {
-        "evidence_sha256": sha, "other_track": other, "other_cls": other_cls, "focal_px": round(cam.f, 1),
-        "focal_source": cam.focal_source, "camera_height_m": None if cam.cam_height is None else round(cam.cam_height, 2),
-        "ego_frames_ok": ego_ok, "ego_frames_total": n - 1, "other_frames": other_frames,
-        "signal_source": "detected" if known else "none", "signals_inferred": inferred,
-        "confidence": round(float(np.clip(conf, 0.3, 0.95)), 2), "warnings": warnings,
-        "corners_snapped": n_snapped, "impact_gap_m": round(float(gap), 2), "corners": corners, "lens_sensitivity": lens,
-        "samples": {who: {k: kinds[:k_imp + 1].count(k) for k in ("measured", "interpolated", "assumed")}
-                    for who, kinds in (("A", a_kind), ("B", b_kind))},
-        "other_type": {"id": b_type, "source": b_source, "why": b_why, "cls": other_cls,
-                       "height_m": None if b_height is None else round(b_height, 2),
-                       "aspect": None if b_aspect is None else round(b_aspect, 2), "boxes": b_boxes},
+        "evidence_sha256": sha,
+        "other_track": other,
+        "other_cls": other_cls,
+        "focal_px": round(cam.f, 1),
+        "focal_source": cam.focal_source,
+        "camera_height_m": None if cam.cam_height is None else round(cam.cam_height, 2),
+        "ego_frames_ok": ego_ok,
+        "ego_frames_total": n - 1,
+        "other_frames": other_frames,
+        "signal_source": "detected" if known else "none",
+        "signals_inferred": inferred,
+        "confidence": round(float(np.clip(conf, 0.3, 0.95)), 2),
+        "warnings": warnings,
+        "corners_snapped": n_snapped,
+        "impact_gap_m": round(float(gap), 2),
+        "corners": corners,
+        "lens_sensitivity": lens,
+        "samples": {
+            who: {k: kinds[: k_imp + 1].count(k) for k in ("measured", "interpolated", "assumed")}
+            for who, kinds in (("A", a_kind), ("B", b_kind))
+        },
+        "other_type": {
+            "id": b_type,
+            "source": b_source,
+            "why": b_why,
+            "cls": other_cls,
+            "height_m": None if b_height is None else round(b_height, 2),
+            "aspect": None if b_aspect is None else round(b_aspect, 2),
+            "boxes": b_boxes,
+        },
     }
     progress(95, "Scene built")
     return Reconstruction(scene=scene, report=report, light_states=lights, other_track=other)
