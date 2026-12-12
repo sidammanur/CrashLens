@@ -45,3 +45,13 @@ def test_every_numeric_rule_field_is_in_the_re_test():
     }
     assert numeric, "rules have numeric conditions"
     assert numeric <= set(engine.retested_fields())
+
+
+def test_a_lane_model_band_needs_enough_measured_samples(monkeypatch):
+    """The lane-relative error must be measured (AV2 vs HD map) on enough samples before facts may use it."""
+    thin = {"bands": [{"range": "40+ m", "centre_m": 50.0, "n": 15, "sd": 0.27, "bias_rms": 0.1, "total": 0.29}]}
+    monkeypatch.setattr(em, "LANE", thin)
+    assert em.lane_sigma(20.0) is None
+    enough = {"bands": [dict(thin["bands"][0], n=em.MIN_LANE_SAMPLES)]}
+    monkeypatch.setattr(em, "LANE", enough)
+    assert em.lane_sigma(20.0) == pytest.approx(0.29)

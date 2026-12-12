@@ -1817,6 +1817,37 @@ def other_size_evidence(
     return (float(np.median(hs)) if len(hs) >= 3 else None, float(np.median(asp)) if asp else None, len(asp))
 
 
+LANE_REUSE_FRAMES = 3  # lane lines found on a frame are used up to 0.3 s (at 10 fps) either side
+
+
+def lane_series(frame_paths: list, boxes: dict, hood_row: int | None, last: int, fps: float):
+    """Per analysis frame up to `last`: the camera car's and the other vehicle's position across the camera car's lane
+    (lanes, unwrapped across A's own line crossings; NaN where no painted lane lines were found nearby). A's position
+    is the image centre column (the camera) at the lines' near row; B's is its box's bottom centre."""
+    from . import lanepos
+
+    n = len(frame_paths)
+    lines: list = [None] * n
+    width = None
+    for i in range(min(n, last + 1)):
+        img = cv2.imread(str(frame_paths[i]), cv2.IMREAD_GRAYSCALE)
+        if img is not None:
+            width = img.shape[1]
+            lines[i] = lanepos.lines_in(img, hood_row)
+    a_rel, b_rel = np.full(n, np.nan), np.full(n, np.nan)
+    for i in range(min(n, last + 1)):
+        near = [j for j in range(i - LANE_REUSE_FRAMES, i + LANE_REUSE_FRAMES + 1) if 0 <= j < n and lines[j]]
+        if not near or width is None:
+            continue
+        pts = lines[min(near, key=lambda j: abs(j - i))]
+        a_rel[i] = lanepos.rel(pts, width / 2, pts[0][1])
+        if i in boxes:
+            x1, _, x2, y2 = boxes[i].bbox
+            b_rel[i] = lanepos.rel(pts, (x1 + x2) / 2, y2)
+    idx = np.array(lanepos.lane_index(list(a_rel)), float)
+    return a_rel + idx, b_rel + idx
+
+
 def reconstruct(
     *,
     case_id: str,
@@ -2114,8 +2145,11 @@ def reconstruct(
         b_head[i] = b_head[k_imp]
         a_head[i] = a_head[k_imp]
 
+    # --- lane-relative position from the paint (pipeline/lanepos.py): free of the calibration's scale error
+    lane_a, lane_b = lane_series(frame_paths, boxes, dets.hood_row, min(impact_frame, n - 1), fps)
+
     # --- resample to 30 Hz for a smooth replay
-    def track(xy, v, hd, sg, kinds) -> list[dict]:
+    def track(xy, v, hd, sg, kinds, lane=None) -> list[dict]:
         out_fps = 30
         tt = np.arange(0, t[-1] + 1e-9, 1 / out_fps)
         cs = [PchipInterpolator(t, xy[:, 0]), PchipInterpolator(t, xy[:, 1])]  # no overshoot between samples
@@ -2129,9 +2163,19 @@ def reconstruct(
                 "speed": round(float(max(0.0, np.interp(q, t, sp))), 3),
                 "sigma": round(float(np.interp(q, t, sg)), 3),
                 "kind": kind_at(kinds, q),
+                **({"lane": lv} if lane is not None and (lv := lane_at(lane, q)) is not None else {}),
             }
             for q in tt
         ]
+
+    def lane_at(lane, q: float) -> float | None:
+        """Linear between the two neighbouring frames, only if both have a lane position."""
+        f0 = int(math.floor(q * fps + 1e-6))
+        f1 = min(f0 + 1, n - 1)
+        if f0 >= n or not (np.isfinite(lane[f0]) and np.isfinite(lane[f1])):
+            return None
+        w = q * fps - f0
+        return round(float(lane[f0] * (1 - w) + lane[f1] * w), 3)
 
     def kind_at(kinds, q: float) -> str:
         if q > t[min(k_imp, impact_frame)] + 1e-6:
@@ -2172,14 +2216,14 @@ def reconstruct(
                 "type": vehicles.normalize(vehicle_type),
                 "size": list(size_a),
                 "color": COLORS["A"],
-                "track": track(a_xy, a_v, a_head, a_sig, a_kind),
+                "track": track(a_xy, a_v, a_head, a_sig, a_kind, lane_a),
             },
             {
                 "id": "B",
                 "type": b_type,
                 "size": list(size_b),
                 "color": COLORS["B"],
-                "track": track(b_xy, b_v, b_head, b_sig, b_kind),
+                "track": track(b_xy, b_v, b_head, b_sig, b_kind, lane_b),
             },
         ],
         "impact": {

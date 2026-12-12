@@ -36,6 +36,9 @@ class TrackSample(BaseModel):
     # measured (a detection), interpolated (a gap <= 0.3 s between measurements) or assumed (outside the measured
     # span, a longer gap, or the post-impact model). None in scenes written before sample types existed.
     kind: Literal["measured", "interpolated", "assumed"] | None = None
+    # Position across the camera car's lane from the lane paint (pipeline/lanepos.py), in lanes: 0..1 = A's lane at
+    # the clip start, increasing to the right. Free of the calibration's scale error. None where no paint was found.
+    lane: float | None = None
 
 
 class Vehicle(BaseModel):

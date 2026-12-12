@@ -142,6 +142,34 @@ def heading_change(tr: Tracks, actor: Actor) -> tuple[float, float | None]:
 
 
 MIN_LINE_SIGMA_M = 0.3  # lateral sigma floor when judging a footprint against the centre line
+LANE_SMOOTH_S = 0.5  # rolling median over the lane-relative position (rejects single-frame wrong line picks)
+LANE_MAX_ABS = 4.0  # lanes: further out is a wrong line pick, not a position
+LANE_MIN_COVER = 0.5  # the share of a window's samples that need a lane position to use the paint
+WORLD_LANE_FACTOR = 0.7  # assumption: lane facts from world coordinates carry the calibration's bias; lower confidence
+
+
+def _nanmed(a: np.ndarray) -> float | None:
+    a = a[np.isfinite(a)]
+    return float(np.median(a)) if a.size else None
+
+
+def lane_of(tr: "Tracks", actor: Actor) -> np.ndarray:
+    """The actor's lane-relative position (lanes, scene `lane`), on usable samples, rolling-median filtered; NaN where
+    there is none."""
+    raw = np.array([np.nan if p.get("lane") is None else float(p["lane"]) for p in tr.v[actor]["track"]], float)
+    raw[~tr.usable(actor)] = np.nan
+    raw[np.abs(raw) > LANE_MAX_ABS] = np.nan
+    t = tr.get(actor, "t")
+    dt = float(np.median(np.diff(t))) if len(t) > 1 else 0.1
+    half = max(1, int(round(LANE_SMOOTH_S / dt / 2)))
+    out = np.full_like(raw, np.nan)
+    for i in range(len(raw)):
+        seg = raw[max(0, i - half) : i + half + 1]
+        if np.isfinite(raw[i]) and np.isfinite(seg).sum() >= 3:
+            out[i] = np.nanmedian(seg)
+    return out
+
+
 CAM_AHEAD_M = 0.9  # the dashcam sits this far ahead of the camera car's centre
 
 
@@ -321,9 +349,20 @@ def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: fl
         half_x = np.abs(np.cos(h)) * L / 2 + np.abs(np.sin(h)) * W / 2  # lateral half-extent of the footprint
         over = (centre - (x - half_x)) if north else ((x + half_x) - centre)  # metres into the opposing half
         k = int(np.nonzero(win)[0][-1])  # the last usable sample before the impact
+        sig_over = max(float(sg[k]), em.lat_sigma(_range(tr, actor, float(t[k]))))
+        basis = "world coordinates (no lane paint)"
+        # From the paint where it is visible: the centre line is the camera car's lane's left line (lane 0), so the
+        # footprint's reach past it is a ratio of pixel distances on the image row, free of the calibration's scale.
+        lv, lsig = lane_of(tr, actor), em.lane_sigma(max(5.0, _range(tr, actor, float(t[k]))))
+        fin = np.isfinite(lv) & win
+        if lsig is not None and fin.sum() >= LANE_MIN_COVER * win.sum() and np.isfinite(lv[k]):
+            lw_c = float(scene["road"]["lane_width_m"])
+            over_l = (half_x - lv * lw_c) if north else (lv * lw_c + half_x)
+            over = np.interp(t, t[fin], over_l[fin])
+            sig_over, basis = lsig * lw_c, "lane paint"
         at_impact = t_imp - float(t[k]) <= 0.3 + 1e-6  # only then does it say where the vehicle was at the impact
         dt = float(np.median(np.diff(t))) if len(t) > 1 else 0.1
-        sig = max(float(sg[k]), 0.3)
+        sig = max(sig_over if basis == "lane paint" else float(sg[k]), MIN_LINE_SIGMA_M)
         p_over = 0.5 * (1 + math.erf(float(over[k]) / (sig * math.sqrt(2))))  # chance the footprint really was over
         hw = np.unwrap(h[win])
         turned_left = float(hw[-1] - hw[0]) > math.radians(25)  # counter-clockwise = to the driver's left
@@ -358,7 +397,8 @@ def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: fl
                     "direction": "same as the camera car" if north else "opposite to the camera car",
                     "lateral_sigma_m": round(float(sg[k]), 2),
                     # the larger of the track's own sigma and the measured across-road error at its range
-                    "over_at_impact_m_sigma": round(max(float(sg[k]), em.lat_sigma(_range(tr, actor, float(t[k])))), 2),
+                    "over_at_impact_m_sigma": round(sig_over, 2),
+                    "basis": basis,
                     "exceptions": exceptions,
                     "timeline": [[round(float(t[i]), 2), round(float(over[i]), 2)] for i in ts],
                 },
@@ -692,10 +732,20 @@ def extract(
         kg = int(np.argmin(np.abs(tr.t - tg)))
         lat_off = -(lx - fx) * math.sin(fh) + (ly - fy) * math.cos(fh)
         lw_g = float(scene["road"]["lane_width_m"])
-        same_lane = (
-            bool(tr.usable(follower)[kg] and tr.usable(lead)[kg])
-            and abs(lat_off) + 2 * em.lat_sigma(_range(tr, "B", tg)) < lw_g / 2
-        )
+        # From the paint where both have a lane position: both inside the same lane by 2 sigma of the measured
+        # lane-relative error (AV2); else from world coordinates.
+        lf, ll = lane_of(tr, follower)[kg], lane_of(tr, lead)[kg]
+        lsig = em.lane_sigma(max(5.0, _range(tr, "B", tg)))
+        if lsig is not None and np.isfinite(lf) and np.isfinite(ll):
+            i_lane, m = math.floor(lf), 2 * lsig
+            same_lane = i_lane + m < ll < i_lane + 1 - m and i_lane + m < lf < i_lane + 1 - m
+            same_basis = "lane paint"
+        else:
+            same_lane = (
+                bool(tr.usable(follower)[kg] and tr.usable(lead)[kg])
+                and abs(lat_off) + 2 * em.lat_sigma(_range(tr, "B", tg)) < lw_g / 2
+            )
+            same_basis = "world coordinates (no lane paint)"
         if fv > 1.0 and same_lane:
             facts.append(
                 Fact(
@@ -713,6 +763,7 @@ def extract(
                             2,
                         ),
                         "gap_m": round(max(0.0, gap), 1),
+                        "same_lane_basis": same_basis,
                     },
                     confidence=round(
                         min(
@@ -766,53 +817,96 @@ def extract(
                 )
             )
 
-    # --- lane change: lateral move of more than 60% of a lane in the 3 s before impact, alongside the other car
+    # --- lane change in the 3 s before impact, alongside the other car. From the lane paint where it is visible
+    # (lanes crossed, free of the calibration's scale error) with a consistent heading change; else from world
+    # coordinates (with the calibration bias's drift with range in the sigma) at lower confidence.
     lw = float(scene["road"]["lane_width_m"])
     for actor in ("A", "B"):
         t, x, y, h = tr.get(actor, "t"), tr.get(actor, "x"), tr.get(actor, "y"), tr.get(actor, "heading")
         win = (t >= t_imp - 3.0) & (t <= t_imp)
         if not win.any() or not same_dir:
             continue
-        h0 = float(h[win][0])
-        lat = -(x[win] - x[win][0]) * math.sin(h0) + (y[win] - y[win][0]) * math.cos(h0)
-        sig_lc = _lat_change_sigma(tr, actor, t_imp, 3.0)
-        if abs(float(lat[-1])) - 2 * sig_lc > 0.6 * lw:  # more than 60 % of a lane, by 2 sigma of the measured error
-            o = other[actor]
-            t_lc = float(t[win][int(np.argmax(np.abs(lat) > 0.5 * lw))])
-            px, py, ph, pv = (tr.at(o, k2, t_lc) for k2 in ("x", "y", "heading", "speed"))
-            mx, my = tr.at(actor, "x", t_lc), tr.at(actor, "y", t_lc)
-            gap = (
-                abs((mx - px) * math.cos(ph) + (my - py) * math.sin(ph))
-                - (tr.v[o]["size"][0] + tr.v[actor]["size"][0]) / 2
+        o = other[actor]
+        tw, hw = t[win], np.unwrap(h[win]) - float(h[win][0])
+        r_mid = max(5.0, _range(tr, actor, t_imp - 1.5))
+        lv = lane_of(tr, actor)[win]
+        lsig = em.lane_sigma(r_mid)
+        t_lc = None
+        if lsig is not None and np.isfinite(lv).mean() >= LANE_MIN_COVER:
+            s0 = _nanmed(lv[tw <= tw[0] + 0.6])
+            s1 = _nanmed(lv[(tw >= t_imp - 0.8) & (tw <= t_imp - 0.1)])
+            if s0 is not None and s1 is not None:
+                m = 2 * lsig
+                crossed = [
+                    line
+                    for line in range(math.ceil(min(s0, s1)), math.floor(max(s0, s1)) + 1)
+                    if (s0 - line) * (s1 - line) < 0 and min(abs(s0 - line), abs(s1 - line)) > m
+                ]
+                # heading: a real lane change turns toward the line (right = clockwise); a drift that only follows
+                # the range (calibration bias) doesn't. Threshold: 2 sigma of heading from the across-road error.
+                v_mean = max(1.0, float(np.mean(tr.get(actor, "speed")[win])))
+                sig_h = math.atan2(_lat_change_sigma(tr, actor, t_imp - 1.5, 1.0), v_mean * 1.0)
+                right = s1 > s0
+                turned = (float(hw.min()) < -2 * sig_h) if right else (float(hw.max()) > 2 * sig_h)
+                if crossed and turned:
+                    line = crossed[0]
+                    side = np.sign(lv - line) == np.sign(s1 - line)
+                    t_lc = float(tw[int(np.argmax(side & np.isfinite(lv)))])
+                    basis, move, move_sig, unit = "lane paint", s1 - s0, lsig, "lanes"
+                    direction, factor = ("right" if right else "left"), 1.0
+        else:
+            h0 = float(h[win][0])
+            lat = -(x[win] - x[win][0]) * math.sin(h0) + (y[win] - y[win][0]) * math.cos(h0)
+            r0, r1 = _range(tr, actor, float(tw[0])), _range(tr, actor, float(tw[-1]))
+            sig_lc = math.hypot(
+                _lat_change_sigma(tr, actor, t_imp, 3.0), em.lat_bias_drift_sigma(r0, r1) if actor != "A" else 0.0
             )
-            if pv > 1.0:
-                facts.append(
-                    Fact(
-                        id=nid(),
-                        actor=actor,
-                        type="lane_change",
-                        t=round(t_lc, 2),
-                        value={
-                            "gap_s": round(max(0.0, gap) / pv, 2),
-                            "gap_s_sigma": round(
-                                math.hypot(
-                                    em.along_sigma(_range(tr, "B", t_lc)) / pv,
-                                    max(0.0, gap) * _speed_sigma(o, pv) / pv**2,
-                                ),
-                                2,
-                            ),
-                            "lateral_move_m": round(float(lat[-1]), 2),
-                            "lateral_move_m_sigma": round(sig_lc, 2),
-                            "direction": "left" if lat[-1] > 0 else "right",
-                        },
-                        confidence=track_confidence(tr, actor, t_lc - 1, t_imp, base * 0.9),
-                        evidence={
-                            **tr.span(t_lc - 0.5, t_imp),
-                            "method": "lateral move > 60% of a lane by 2 sigma of the measured error, gap to the "
-                            "car in the target lane",
-                        },
+            if abs(float(lat[-1])) - 2 * sig_lc > 0.6 * lw:  # more than 60 % of a lane, by 2 sigma
+                t_lc = float(tw[int(np.argmax(np.abs(lat) > 0.5 * lw))])
+                basis, move, move_sig, unit = "world coordinates (no lane paint)", float(lat[-1]), sig_lc, "m"
+                direction, factor = ("left" if lat[-1] > 0 else "right"), WORLD_LANE_FACTOR
+        if t_lc is None:
+            continue
+        px, py, ph, pv = (tr.at(o, k2, t_lc) for k2 in ("x", "y", "heading", "speed"))
+        mx, my = tr.at(actor, "x", t_lc), tr.at(actor, "y", t_lc)
+        gap = (
+            abs((mx - px) * math.cos(ph) + (my - py) * math.sin(ph)) - (tr.v[o]["size"][0] + tr.v[actor]["size"][0]) / 2
+        )
+        if pv <= 1.0:
+            continue
+        facts.append(
+            Fact(
+                id=nid(),
+                actor=actor,
+                type="lane_change",
+                t=round(t_lc, 2),
+                value={
+                    "gap_s": round(max(0.0, gap) / pv, 2),
+                    "gap_s_sigma": round(
+                        math.hypot(
+                            em.along_sigma(_range(tr, "B", t_lc)) / pv, max(0.0, gap) * _speed_sigma(o, pv) / pv**2
+                        ),
+                        2,
+                    ),
+                    "lateral_move": round(move, 2),
+                    "lateral_move_sigma": round(move_sig, 3),
+                    "lateral_move_unit": unit,
+                    "direction": direction,
+                    "basis": basis,
+                },
+                confidence=round(track_confidence(tr, actor, t_lc - 1, t_imp, base * 0.9) * factor, 3),
+                evidence={
+                    **tr.span(t_lc - 0.5, t_imp),
+                    "method": (
+                        "crossed a lane line by 2 sigma (lane paint) with a heading change toward it"
+                        if basis == "lane paint"
+                        else "lateral move > 60% of a lane by 2 sigma in world coordinates (no lane paint: lower "
+                        "confidence)"
                     )
-                )
+                    + "; gap to the car in the target lane",
+                },
+            )
+        )
 
     # --- could each driver have stopped in time once the hazard appeared?
     def hazard_time(driver: Actor) -> float | None:

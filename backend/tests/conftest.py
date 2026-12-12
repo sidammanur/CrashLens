@@ -49,3 +49,12 @@ def well_calibrated(monkeypatch):
 
     monkeypatch.setattr(em, "MODEL", WELL_CALIBRATED)
     monkeypatch.setattr(em, "_C", np.array([b["centre_m"] for b in WELL_CALIBRATED["bands"]]))
+    monkeypatch.setattr(em, "LANE", WELL_READ_PAINT)
+
+
+WELL_READ_PAINT = {
+    "source": {"dataset": "fixture: lane lines read well"},
+    "bands": [{"range": r, "centre_m": c, "n": 200, "sd": 0.03, "bias_rms": 0.02, "total": 0.036, "outlier_rate": 0.0}
+              for r, c in (("0-10 m", 5.0), ("10-20 m", 15.0), ("20-40 m", 30.0), ("40+ m", 50.0))],
+    "rho_per_frame": 0.8,
+}  # fmt: skip

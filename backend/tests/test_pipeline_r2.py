@@ -898,3 +898,68 @@ def test_a_car_beside_the_camera_car_leaves_the_order_ambiguous():
 def test_with_a_well_calibrated_camera_the_follower_is_clear(well_calibrated):
     imp = next(f for f in _truth_facts(SAMPLES / "rear-end" / "truth.json") if f.type == "impact")
     assert imp.value["follower_certain"] is True
+
+
+def _with_lane(path: Path, left_x: float, shift_b_world=None) -> tuple[dict, CaseMeta]:
+    """A truth scene with each sample's lane-relative position as the paint would give it (A's lane's left line at
+    x = left_x at the start, lanes rightward), optionally with B's world x distorted afterwards."""
+    truth = json.loads(path.read_text())
+    lw = truth["road"]["lane_width_m"]
+    for v in truth["vehicles"]:
+        for p in v["track"]:
+            p["lane"] = (p["x"] - left_x) / lw
+    if shift_b_world:
+        for p in truth["vehicles"][1]["track"]:
+            p["x"] += shift_b_world(p)
+    m = truth["meta"]
+    meta = CaseMeta(case_id="t", evidence_sha256="0" * 64, received_at="2026-01-01T00:00:00Z",
+                    location_type=m["location_type"], posted_limit_mph=m["posted_limit_mph"])  # fmt: skip
+    return {k: v for k, v in truth.items() if k != "meta"}, meta
+
+
+def _facts(scene, meta):
+    return facts_stage.extract(scene, meta, {"confidence": 0.85, "signals_inferred": ["SB"]})
+
+
+def test_a_lane_change_is_read_from_the_paint_when_it_is_visible(well_calibrated):
+    scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
+    lc = [f for f in _facts(scene, meta) if f.type == "lane_change"]
+    assert [f.actor for f in lc] == ["B"] and lc[0].value["basis"] == "lane paint"
+
+
+def test_a_drift_within_the_lane_is_not_a_lane_change(well_calibrated):
+    scene, meta = _with_lane(SAMPLES / "expanded" / "rear-end-drift" / "truth.json", left_x=3.66)
+    assert not [f for f in _facts(scene, meta) if f.type == "lane_change"]
+
+
+def test_world_drift_that_tracks_the_range_is_ignored_when_the_paint_says_no_lane_change():
+    """The bias-drift signature: B's world position slides sideways as it gets closer (calibration bias changing with
+    range), its heading doesn't change, and the paint says it stayed in its lane. With the real measured model."""
+    scene, meta = _with_lane(SAMPLES / "rear-end" / "truth.json", left_x=3.66,
+                             shift_b_world=lambda p: -0.6 * max(0.0, p["t"] - 2.0))  # fmt: skip
+    assert not [f for f in _facts(scene, meta) if f.type == "lane_change"]
+
+
+def test_without_paint_the_world_lane_change_has_lower_confidence_and_says_so(well_calibrated):
+    truth = json.loads((SAMPLES / "expanded" / "cut-in" / "truth.json").read_text())
+    scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
+    for v in scene["vehicles"]:
+        for p in v["track"]:
+            p.pop("lane")
+    lc = [f for f in _facts(scene, meta) if f.type == "lane_change"]
+    assert lc and lc[0].value["basis"] == "world coordinates (no lane paint)"
+    del truth
+
+
+def test_same_lane_for_the_following_gap_comes_from_the_paint(well_calibrated):
+    scene, meta = _with_lane(SAMPLES / "rear-end" / "truth.json", left_x=3.66)
+    gap = [f for f in _facts(scene, meta) if f.type == "following_time_gap"]
+    assert gap and gap[0].value["same_lane_basis"] == "lane paint"
+
+
+def test_the_centre_line_distance_comes_from_the_paint(well_calibrated):
+    scene, meta = _with_lane(SAMPLES / "expanded" / "head-on" / "truth.json", left_x=0.0)
+    scene["road"]["centre_line_x"] = 0.0
+    loc = [f for f in _facts(scene, meta) if f.type == "left_of_center" and f.actor == "B"]
+    assert loc and loc[0].value["basis"] == "lane paint"
+    assert loc[0].value["over_at_impact_m"] == pytest.approx(1.52, abs=0.1)

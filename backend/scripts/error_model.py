@@ -46,6 +46,7 @@ def main() -> None:
                 "along_total": round(math.hypot(b["long_sd"], lb), 3),
                 "lat_sd": round(b["lat_sd"], 3), "lat_bias_rms": round(tb, 3),
                 "lat_total": round(math.hypot(b["lat_sd"], tb), 3),
+                "lat_bias_by_seq": {k: round(v, 3) for k, v in b["lat_bias"].items()},
             }
         )  # fmt: skip
     eb = rms(m["ego_speed_rel_bias"].values())
