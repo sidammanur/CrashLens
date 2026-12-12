@@ -16,6 +16,8 @@ from pathlib import Path
 import numpy as np
 
 MODEL = json.loads((Path(__file__).with_name("error_model.json")).read_text())
+_LANE_PATH = Path(__file__).with_name("lane_error_model.json")  # scripts/lanepos_error.py (AV2 vs HD map)
+LANE = json.loads(_LANE_PATH.read_text()) if _LANE_PATH.is_file() else None
 _C = np.array([b["centre_m"] for b in MODEL["bands"]])
 
 
@@ -55,3 +57,32 @@ def ego_speed_change_sigma(v: float) -> float:
 
 def other_speed_sigma() -> float:
     return MODEL["other_speed_total"]
+
+
+def lat_bias_drift_sigma(r0: float, r1: float) -> float:
+    """The calibration bias's change between ranges r0 and r1 (RMS over the measured sequences): a world-coordinate
+    track whose range changes picks this up as a sideways move that never happened."""
+    bands = MODEL["bands"]
+    seqs = set.intersection(*(set(b.get("lat_bias_by_seq", {})) for b in bands)) if bands else set()
+    if not seqs:
+        return 0.0
+
+    def at(r: float, s: str) -> float:
+        return float(np.interp(r, _C, [b["lat_bias_by_seq"][s] for b in bands]))
+
+    d = [at(r1, s) - at(r0, s) for s in seqs]
+    return float(math.sqrt(np.mean(np.square(d))))
+
+
+MIN_LANE_SAMPLES = 200  # measured samples a distance band needs before its lane-relative error is used
+
+
+def lane_sigma(r: float) -> float | None:
+    """1-sigma of the lane-relative position (lanes) at range r, measured on AV2 against the HD map; None if there is
+    no measurement (then lane-relative facts are not used)."""
+    if not LANE:
+        return None
+    bands = [b for b in LANE["bands"] if b.get("sd") is not None and b.get("n", 0) >= MIN_LANE_SAMPLES]
+    if not bands:
+        return None
+    return float(np.interp(max(0.0, r), [b["centre_m"] for b in bands], [b["total"] for b in bands]))
