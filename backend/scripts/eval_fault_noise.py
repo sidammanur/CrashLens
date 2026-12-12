@@ -35,12 +35,14 @@ sys.path.insert(0, str(BACKEND / "scripts"))
 
 import eval_samples as es  # noqa: E402
 
+from crashlens.fault import error_model as em  # noqa: E402
 from crashlens.evaluation import noise, provenance  # noqa: E402
 
 SAMPLES = ("left-turn", "red-light", "rear-end") + tuple(
     f"expanded/{n}" for n in sorted(p.name for p in (BACKEND.parent / "samples" / "expanded").glob("*") if p.is_dir())
 )  # the three README samples + the expanded set (scripts/scenarios.py; renders regenerated from truth.json)
-MODELS = ("clean/realistic", "clean/oracle")
+MODELS = ("clean/realistic", "clean/realistic_lowconf", "clean/oracle")  # painted / low-confidence corners / oracle
+EXAMPLES = {"wrong_driver": 10, "right_driver_wrong_rule": 5, "correct": 2, "abstained": 2}  # kept per scenario+level
 OUTCOMES = ("correct", "abstained", "wrong_driver", "right_driver_wrong_rule")
 
 
@@ -63,9 +65,8 @@ def run(a) -> None:
     models = load_models(a.pairs)
     if not models:
         sys.exit(f"no clean/realistic or clean/oracle pairs in {a.pairs}")
-    scales = [float(s) for s in a.scales.split(",")]
     rng = np.random.default_rng(a.seed)
-    rows, baseline, wrong = [], {}, []
+    rows, baseline, examples = [], {}, []
     t0 = time.time()
     for name in a.samples.split(","):
         res = es.evaluate(name, 1.5, 1)
@@ -79,49 +80,40 @@ def run(a) -> None:
         recon = json.loads((d / "recon.json").read_text())
         lights = json.loads((d / "lights.json").read_text())["states"]
         meta = store.load_case(case)
-        for mkey0, model in models.items():
-            for shape in a.shapes.split(","):  # noqa: E111
-                mkey = f"{mkey0}/{shape}"
-                for scale in scales:
-                    n = 1 if scale == 0 else a.trials
-                    c: Counter = Counter()
-                    for trial in range(n):
-                        sp = noise.perturb(scene, model, scale, rng, smooth=shape == "smooth")
-                        f = facts_stage.extract(sp, meta, recon, lights)
-                        write_json_atomic(d / "facts.json", [x.model_dump() for x in f])
-                        v = verdicts.get_verdict(case).model_dump()
-                        out = es.verdict_outcome(res["expect"], v)
-                        c[out] += 1
-                        if out == "wrong_driver" and len(wrong) < 50:
-                            wrong.append(
-                                {
-                                    "sample": name,
-                                    "model": mkey,
-                                    "scale": scale,
-                                    "trial": trial,
-                                    "split": v["split"],
-                                    "fired": [
-                                        (r["rule_id"], r["charges"], round(r["contribution"], 3))
-                                        for r in v["fired_rules"]
-                                    ],
-                                    "facts": [(x["type"], x["actor"], x["value"]) for x in v["facts"]],
-                                }
-                            )
-                    rows.append(
-                        {
-                            "sample": name,
-                            "model": mkey,
-                            "scale": scale,
-                            "trials": n,
-                            "tapped": bool(res.get("tapped")),
-                            **{k: c[k] for k in OUTCOMES},
-                        }  # fmt: skip
-                    )
-                    print(json.dumps(rows[-1]), flush=True)
+        levels = [("baseline", "smooth", 0.0)] + [
+            tuple(lv.split(":")[:2]) + (float(lv.split(":")[2]),) for lv in a.levels.split(",")
+        ]
+        for mkey0, shape, scale in levels:
+            model = models.get(mkey0) or next(iter(models.values()))
+            if mkey0 != "baseline" and mkey0 not in models:
+                continue
+            mkey = "baseline" if scale == 0 else f"{mkey0}/{shape}"
+            n = 1 if scale == 0 else a.trials
+            c: Counter = Counter()
+            kept: Counter = Counter()
+            for trial in range(n):
+                sp = noise.perturb(scene, model, scale, rng, smooth=shape == "smooth", lane_model=em.LANE)
+                f = facts_stage.extract(sp, meta, recon, lights)
+                write_json_atomic(d / "facts.json", [x.model_dump() for x in f])
+                v = verdicts.get_verdict(case).model_dump()
+                out = es.verdict_outcome(res["expect"], v)
+                c[out] += 1
+                if kept[out] < EXAMPLES.get(out, 0):
+                    kept[out] += 1
+                    examples.append({
+                        "sample": name, "model": mkey, "scale": scale, "trial": trial, "outcome": out,
+                        "split": v["split"],
+                        "fired": [(r["rule_id"], r["charges"], round(r["contribution"], 3)) for r in v["fired_rules"]],
+                        "facts": [(x["type"], x["actor"], x["value"]) for x in v["facts"]],
+                    })  # fmt: skip
+            rows.append({"sample": name, "model": mkey, "scale": scale, "trials": n, "tapped": bool(res.get("tapped")),
+                         **{k: c[k] for k in OUTCOMES}})  # fmt: skip
+            print(json.dumps(rows[-1]), flush=True)
     summary = []
     groups = {"all": lambda r: True, "auto-selected": lambda r: not r["tapped"], "tapped": lambda r: r["tapped"]}
-    for (group, keep), mkey in ((g, m) for g in groups.items() for m in dict.fromkeys(r["model"] for r in rows)):
-        for scale in scales:
+    levels_seen = list(dict.fromkeys((r["model"], r["scale"]) for r in rows))
+    for (group, keep), (mkey, scale) in ((g, lv) for g in groups.items() for lv in levels_seen):
+        if True:
             sel = [r for r in rows if r["model"] == mkey and r["scale"] == scale and keep(r)]
             if not sel:
                 continue
@@ -136,12 +128,12 @@ def run(a) -> None:
         "pairs": str(a.pairs),
         "trials_per_level": a.trials,
         "seed": a.seed,
-        "scales": scales,
+        "levels": a.levels,
         "noise_models": models,
         "baseline": baseline,
         "rows": rows,
         "summary": summary,
-        "wrong_driver_examples": wrong,
+        "examples": examples,
         "wall_time_s": round(time.time() - t0),
     }
     path = provenance.write_results("fault_noise", payload, markdown(payload))
@@ -181,12 +173,10 @@ def markdown(p: dict) -> str:
             f"| {r['sample']} | {r['model']} | {r['scale']:g} | {r['trials']} | {r['correct']} | {r['abstained']} | "
             f"{r['wrong_driver']} | {r['right_driver_wrong_rule']} |"
         )
-    if p["wrong_driver_examples"]:
-        out += ["", "## Wrong-driver trials (first 50)", ""]
-        out += [
-            f"- {w['sample']} {w['model']} x{w['scale']:g}: split {w['split']}, fired {w['fired']}"
-            for w in p["wrong_driver_examples"]
-        ]
+    wrong = [e for e in p["examples"] if e["outcome"] == "wrong_driver"]
+    if wrong:
+        out += ["", "## Wrong-driver trials (up to 10 per scenario and level)", ""]
+        out += [f"- {w['sample']} {w['model']} x{w['scale']:g}: split {w['split']}, fired {w['fired']}" for w in wrong]
     return "\n".join(out) + "\n"
 
 
@@ -194,10 +184,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pairs", type=Path, required=True)
     ap.add_argument("--trials", type=int, default=200)
-    ap.add_argument("--scales", default="0,0.5,1,1.5,2")
     ap.add_argument("--samples", default=",".join(SAMPLES))
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--shapes", default="smooth,harsh", help="noise shapes: smooth (bias varies with distance), harsh")
+    ap.add_argument(
+        "--levels",
+        default="clean/realistic:smooth:1,clean/realistic:harsh:1,clean/realistic:smooth:2,clean/oracle:smooth:1,"
+        "clean/realistic_lowconf:smooth:1,clean/realistic_lowconf:harsh:1",
+        help="model:shape:scale, comma-separated (realistic = painted corners, realistic_lowconf = a curb side)",
+    )
     run(ap.parse_args())
 
 

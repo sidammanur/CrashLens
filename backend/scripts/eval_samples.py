@@ -61,6 +61,22 @@ def tap_other(truth: dict, clip_start_s: float, fps: float, frame: int) -> tuple
     return float(u), float(v)
 
 
+TAP_MARGIN_PX = 20  # a tap this far inside the picture's edge
+
+
+def visible_tap_frame(truth: dict, clip_start_s: float, fps: float, impact_frame: int) -> int | None:
+    """The latest frame before the impact (from 0.3 s before it back to the clip start) on which B's box centre is in
+    front of the camera and inside the picture: where a user would tap it when the app names no frame."""
+    for k in range(impact_frame - max(1, round(0.3 * fps)), -1, -1):
+        t = clip_start_s + k / fps
+        a, b = interp_pose(truth["vehicles"][0]["track"], t), interp_pose(truth["vehicles"][1]["track"], t)
+        ahead = (b["x"] - a["x"]) * math.cos(a["heading"]) + (b["y"] - a["y"]) * math.sin(a["heading"]) > MOUNT[0] + 1
+        u, v = tap_other(truth, clip_start_s, fps, k)
+        if ahead and TAP_MARGIN_PX <= u <= WIDTH - TAP_MARGIN_PX and TAP_MARGIN_PX <= v <= HEIGHT - TAP_MARGIN_PX:
+            return k
+    return None
+
+
 def interp_pose(track: list[dict], t: float) -> dict:
     ts = np.array([p["t"] for p in track])
     return {k: float(np.interp(t, ts, [p[k] for p in track])) for k in ("x", "y", "heading", "speed")}
@@ -315,8 +331,12 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
 
     if r.status_code == 422 and "Tap the other vehicle" in r.text:
         # the frame a user would tap on: 1 s before the impact the app marked (B is in view and not yet hit)
-        tap(max(0, int(round((frames["impact_t_clip"] - 1.0) * frames["fps"]))), r.json()["detail"])
-        r = client.post(f"/cases/{case}/calibration", json=body)
+        k_tap = visible_tap_frame(
+            truth, frames["clip_start_s"], frames["fps"], int(round(frames["impact_t_clip"] * frames["fps"]))
+        )
+        if k_tap is not None:
+            tap(k_tap, r.json()["detail"])
+            r = client.post(f"/cases/{case}/calibration", json=body)
     if r.status_code == 422:
         return {"sample": name, "expect": meta["expect"], "outcome": None,
                 "status": {"stage": "failed", "message": f"calibration refused: {r.text[:300]}"}}  # fmt: skip

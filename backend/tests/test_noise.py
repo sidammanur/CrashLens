@@ -106,3 +106,23 @@ def test_smooth_model_varies_the_bias_continuously_with_distance_and_the_harsh_o
     harsh, smooth = shifts(False), shifts(True)
     assert harsh == pytest.approx([0.0, 2.0])  # jumps at 10 m
     assert smooth == pytest.approx([0.98, 1.02])  # between the 5 m (0) and 15 m (2) centres
+
+
+def test_lane_positions_get_the_measured_lane_error_only_from_bands_with_enough_samples():
+    from crashlens.fault import error_model as em
+
+    sc = _scene()
+    for v in sc["vehicles"]:
+        for p in v["track"]:
+            p["lane"] = 0.5
+    m = _bias_only_model()
+    thin = {"bands": [{"range": "10-20 m", "centre_m": 15.0, "n": 5, "sd": 0.2, "bias_rms": 0.0, "total": 0.2,
+                       "bias_by_log": {}}], "rho_per_frame": 0.0}  # fmt: skip
+    out = noise.perturb(sc, m, 1.0, np.random.default_rng(0), lane_model=thin)
+    assert all(p["lane"] == 0.5 for p in out["vehicles"][1]["track"])
+    ok = {
+        "bands": [dict(thin["bands"][0], n=em.MIN_LANE_SAMPLES, bias_by_log={"x": 0.3}, sd=0.0)],
+        "rho_per_frame": 0.0,
+    }
+    out = noise.perturb(sc, m, 1.0, np.random.default_rng(0), lane_model=ok)
+    assert [p["lane"] for p in out["vehicles"][1]["track"] if p["t"] <= 2.5] == pytest.approx([0.8] * 26)

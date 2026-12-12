@@ -124,7 +124,14 @@ def _bias(vals: dict[str, float], seq: str, rng: np.random.Generator) -> float:
 CENTRES_M = (5.0, 15.0, 30.0, 50.0)  # the BUCKETS' representative distances, for the smooth model
 
 
-def perturb(scene: dict, model: dict, scale: float, rng: np.random.Generator, smooth: bool = False) -> dict:
+def perturb(
+    scene: dict,
+    model: dict,
+    scale: float,
+    rng: np.random.Generator,
+    smooth: bool = False,
+    lane_model: dict | None = None,
+) -> dict:
     """B's positions and both speeds with the measured error injected (one drawn sequence's biases + AR(1) noise).
 
     smooth=False (the harsh stress test): bias and SD jump at the distance-band edges (10, 20, 40 m).
@@ -173,4 +180,32 @@ def perturb(scene: dict, model: dict, scale: float, rng: np.random.Generator, sm
         dlat = scale * (tb + tsd * zt[k])
         p["x"], p["y"] = (float(v) for v in np.array([p["x"], p["y"]]) + dlong * fwd + dlat * right)
         p["speed"] = max(0.0, p["speed"] + scale * (sb + model["other_speed_sd"] * zs[k]))
+    _perturb_lane(out, lane_model, scale, rng, a_by_t, t_imp)
     return out
+
+
+def _perturb_lane(out: dict, lane_model: dict | None, scale: float, rng, a_by_t: dict, t_imp: float) -> None:
+    """Lane-relative positions (`lane`) get the lane-relative error measured on AV2 (one drawn log's bias + AR(1)
+    frame noise, by range), only from bands with enough measured samples; the world error never touches them."""
+    from ..fault.error_model import MIN_LANE_SAMPLES
+
+    bands = [
+        b for b in (lane_model or {}).get("bands", []) if b.get("sd") is not None and b.get("n", 0) >= MIN_LANE_SAMPLES
+    ]
+    if not bands:
+        return
+    centres = [b["centre_m"] for b in bands]
+    logs = sorted(set().union(*(b.get("bias_by_log", {}) for b in bands)))
+    lg = logs[int(rng.integers(len(logs)))] if logs else None
+    biases = [b.get("bias_by_log", {}).get(lg, 0.0) for b in bands]
+    sds = [b["sd"] for b in bands]
+    rho = float(lane_model.get("rho_per_frame", 0.0))
+    for v in out["vehicles"]:
+        tr = v["track"]
+        z = _ar1(len(tr), rho, rng)
+        for k, p in enumerate(tr):
+            if p.get("lane") is None or p["t"] > t_imp:
+                continue
+            a = a_by_t.get(round(p["t"], 3))
+            r = 0.0 if v["id"] == "A" or a is None else float(np.hypot(p["x"] - a["x"], p["y"] - a["y"]))
+            p["lane"] = float(p["lane"] + scale * (np.interp(r, centres, biases) + np.interp(r, centres, sds) * z[k]))
