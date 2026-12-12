@@ -132,3 +132,18 @@ def test_no_ideal_clicks_without_a_map_lane_under_the_car(tmp_path):
     log.pose_p[:, 1] += 50.0  # the car is 50 m to the side of the only lane
     pts, info = av2.ideal_clicks(log, 0)
     assert pts is None and "not in a mapped lane" in info["reason"]
+
+
+def test_ground_truth_lane_fraction_from_the_map():
+    """Ground truth for the lane-relative position: where an ego-frame point sits across the mapped lane the car is
+    in (0 = its left boundary, 1 = its right, lanes beyond extrapolate)."""
+    d = _write_log(tmp_path := Path(__import__("tempfile").mkdtemp()))
+    _write_map(d, half_w=1.8)
+    log = av2.load_log(d)
+    lane, _ = av2.own_lane(log, 0)
+    assert lane is not None
+    assert av2.lane_fraction(lane, 20.0, 0.0) == pytest.approx(0.5)
+    assert av2.lane_fraction(lane, 20.0, 1.8) == pytest.approx(0.0)
+    assert av2.lane_fraction(lane, 20.0, -5.4) == pytest.approx(2.0)
+    assert av2.lane_fraction(lane, 500.0, 0.0) is None  # beyond the mapped chain
+    del tmp_path

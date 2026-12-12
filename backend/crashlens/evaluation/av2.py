@@ -279,9 +279,9 @@ def _at_x(poly: np.ndarray, x: float) -> np.ndarray | None:
     return None
 
 
-def ideal_clicks(log: Log, k: int, hood_row: int | None = None) -> tuple[list | None, dict]:
-    """The four corners a perfect user would place on frame k: the boundaries of the mapped lane the car is in,
-    projected into the raw (distorted) camera picture at the near and far distances the automatic finder uses."""
+def own_lane(log: Log, k: int) -> tuple[tuple[np.ndarray, np.ndarray] | None, dict]:
+    """The mapped lane the car is in at frame k, followed straight-on up to IDEAL_CHAIN_M: its left and right
+    boundaries as ego-frame polylines (x forward, y left, z up), or None and why."""
     lanes = _lanes(log)
     if not lanes:
         return None, {"reason": "no HD map for this log"}
@@ -312,7 +312,27 @@ def ideal_clicks(log: Log, k: int, hood_row: int | None = None) -> tuple[list | 
         left.append(cur["left"])
         right.append(cur["right"])
     to_ego = lambda P: (P - p) @ R  # noqa: E731 - R^T (P - p) row-wise
-    L, Rb = to_ego(np.vstack(left)), to_ego(np.vstack(right))
+    return (to_ego(np.vstack(left)), to_ego(np.vstack(right))), {"segment": seg["id"], "marks": seg.get("marks")}
+
+
+def lane_fraction(lane: tuple[np.ndarray, np.ndarray], x: float, y: float) -> float | None:
+    """Where ego-frame point (x forward, y left) sits across the lane at its forward distance: 0 = left boundary,
+    1 = right boundary (beyond: neighbouring lanes, by extrapolation). None outside the mapped chain."""
+    a, b = _at_x(lane[0], x), _at_x(lane[1], x)
+    if a is None or b is None or abs(a[1] - b[1]) < 0.5:
+        return None
+    return float((a[1] - y) / (a[1] - b[1]))
+
+
+def ideal_clicks(log: Log, k: int, hood_row: int | None = None) -> tuple[list | None, dict]:
+    """The four corners a perfect user would place on frame k: the boundaries of the mapped lane the car is in,
+    projected into the raw (distorted) camera picture at the near and far distances the automatic finder uses."""
+    got, info = own_lane(log, k)
+    if got is None:
+        return None, info
+    L, Rb = got
+    tk = log.t0_ns + log.t[k] * 1e9
+    R, p = log.pose(tk)
     W, H = log.size
     v_max = (hood_row - 4) if hood_row else H - 10
 
@@ -339,4 +359,4 @@ def ideal_clicks(log: Log, k: int, hood_row: int | None = None) -> tuple[list | 
     pts = [[float(n_uv[0, 0]), float(n_uv[0, 1])], [float(n_uv[1, 0]), float(n_uv[1, 1])],
            [float(f_uv[1, 0]), float(f_uv[1, 1])], [float(f_uv[0, 0]), float(f_uv[0, 1])]]  # fmt: skip
     return pts, {"near_m": float(near), "far_m": float(far), "lane_width_m": round(float(w_near), 3),
-                 "marks": seg["marks"], "segment": seg["id"]}  # fmt: skip
+                 "marks": info["marks"], "segment": info["segment"]}  # fmt: skip
