@@ -33,6 +33,35 @@ def _upload(cid, data, mime, name):
     return r.json()["id"]
 
 
+def test_the_pdf_text_layer_is_read_on_every_platform(tmp_path, monkeypatch):
+    """macOS reads a PDF's text layer with PDFKit; Linux and Windows with pypdf (BSD-3-Clause). Both give the text."""
+    import sys
+
+    from crashlens.evidence import media, prefill
+
+    pdf = tmp_path / "report.pdf"
+    pdf.write_bytes(sample_cr3_pdf())
+    monkeypatch.setattr(prefill.sys, "platform", "linux")  # the pypdf reader, on any machine
+    text, source = prefill.extract_text(pdf, media.PDF)
+    assert source == "pdf_text_layer" and REPORT_MARK in text and "545.152" in text
+    monkeypatch.undo()
+    if sys.platform == "darwin":  # PDFKit only exists on macOS: elsewhere only the pypdf reader above can run
+        mac, source_mac = prefill.extract_text(pdf, media.PDF)
+        assert source_mac == "pdf_text_layer" and REPORT_MARK in mac
+        assert prefill.suggest(mac) == prefill.suggest(text)  # both readers give the same suggestions
+
+
+def test_a_scanned_pdf_without_a_text_layer_reads_as_none_with_pypdf(tmp_path, monkeypatch):
+    from crashlens.evidence import media, prefill
+
+    buf = io.BytesIO()
+    Image.new("RGB", (200, 100), "white").save(buf, format="PDF")  # an image-only PDF: no text layer
+    pdf = tmp_path / "scan.pdf"
+    pdf.write_bytes(buf.getvalue())
+    monkeypatch.setattr(prefill.sys, "platform", "linux")
+    assert prefill.extract_text(pdf, media.PDF) == ("", "none")
+
+
 def test_prefill_from_a_pdf_text_layer_suggests_fields_but_applies_nothing():
     cid = _case()
     before = client.get(f"/cases/{cid}/verdict").json()

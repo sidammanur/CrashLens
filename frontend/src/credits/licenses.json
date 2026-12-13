@@ -154,6 +154,15 @@
    "url": "https://github.com/ronaldoussoren/pyobjc",
    "installed": "13.1",
    "purpose": "macOS: reads speed numbers burned into dashcam video with Apple's on-device text recognition."
+  },
+  {
+   "name": "pypdf",
+   "version": "7.3.1",
+   "platform": null,
+   "license": "BSD-3-Clause",
+   "url": "https://github.com/py-pdf/pypdf",
+   "installed": "7.3.1",
+   "purpose": "Linux and Windows: reads the text of an uploaded police report PDF to suggest form fields."
   }
  ],
  "frontend": [
@@ -505,6 +514,11 @@
    "name": "pyparsing",
    "version": "3.3.3",
    "license": "MIT"
+  },
+  {
+   "name": "pypdf",
+   "version": "7.3.1",
+   "license": "BSD-3-Clause"
   },
   {
    "name": "python-dateutil",

@@ -17,7 +17,7 @@ installed package's metadata), and the official pages linked below.
 | soxr 1.1.0 | LGPL-2.1-or-later | weak copyleft (library) | runtime, pulled in by librosa (audio impact cue) |
 | certifi; tqdm | MPL-2.0; MPL-2.0 AND MIT | weak, file-level copyleft | runtime, indirect |
 | imageio-ffmpeg 0.8.2 (dev only) | BSD-2-Clause; the FFmpeg binary it bundles has its own (LGPL or GPL) licence | dev tool, not shipped | `make eval-real` only |
-| Every other runtime library (79 Python and 62 JavaScript packages in all) | MIT, BSD, Apache-2.0, ISC, PSF, Zlib, CC0, public domain | permissive | see the Credits page |
+| Every other runtime library (80 Python and 62 JavaScript packages in all; pypdf is BSD-3-Clause) | MIT, BSD, Apache-2.0, ISC, PSF, Zlib, CC0, public domain | permissive | see the Credits page |
 | Kenney Car Kit models | CC0 1.0 | public domain | 3D replay |
 | IBM Plex fonts (Fontsource packages) | SIL OFL 1.1 | permissive for fonts | bundled with the app; licence texts in `frontend/public/fonts/` |
 | KITTI (raw + tracking) | CC BY-NC-SA 3.0 | **non-commercial, share-alike** | evaluation only, never redistributed |
