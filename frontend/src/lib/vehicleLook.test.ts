@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Scene, Vehicle } from '../types'
-import { resetMissingModelWarnings, vehicleLook, warnMissingModel } from './vehicleLook'
+import { resetMissingModelWarnings, speedLabel, vehicleLook, warnMissingModel } from './vehicleLook'
 
 // Every scene the repo ships: the three README samples (ground truth) and the bundled demo case.
 const samples = import.meta.glob<Scene>('../../../samples/*/truth.json', { eager: true, import: 'default' })
@@ -17,9 +17,9 @@ afterEach(() => { vi.restoreAllMocks(); resetMissingModelWarnings() })
 describe('vehicleLook', () => {
   it('draws a type with a model file as that model, measured or not', () => {
     const v = vehicle('compact_sedan', [undefined, 'assumed', 'measured'])
-    expect(vehicleLook(v, 0)).toEqual({ shape: 'model', url: '/models/kenney/sedan.glb', ghost: false })
+    expect(vehicleLook(v, 0)).toEqual({ shape: 'model', url: '/models/kenney/sedan.glb', ghost: false, unreliable: false })
     // an assumed (not visible) position keeps the vehicle's shape, drawn as a ghost: never a box
-    expect(vehicleLook(v, 1)).toEqual({ shape: 'model', url: '/models/kenney/sedan.glb', ghost: true })
+    expect(vehicleLook(v, 1)).toEqual({ shape: 'model', url: '/models/kenney/sedan.glb', ghost: true, unreliable: false })
   })
 
   it('maps legacy type ids (car, truck) to their models', () => {
@@ -28,7 +28,7 @@ describe('vehicleLook', () => {
   })
 
   it('draws a type with no model as a silhouette, never a box', () => {
-    expect(vehicleLook(vehicle('hovercraft', [undefined]), 0)).toEqual({ shape: 'silhouette', ghost: false })
+    expect(vehicleLook(vehicle('hovercraft', [undefined]), 0)).toEqual({ shape: 'silhouette', ghost: false, unreliable: false })
   })
 
   it('is not a ghost after the impact (the modelled slide is labelled separately)', () => {
@@ -58,5 +58,19 @@ describe('warnMissingModel', () => {
     expect(String(warn.mock.calls[0][0])).toMatch(/no 3D model for vehicle type "hovercraft"/)
     expect(String(warn.mock.calls[0][0])).toMatch(/no entry in src\/config\/vehicleModels.ts/)
     expect(String(warn.mock.calls[1][0])).toMatch(/"bus".*marked "procedural"/)
+  })
+})
+
+describe('physically implausible ("unreliable") moments', () => {
+  it('draw the vehicle as a ghost, flagged unreliable', () => {
+    const v = vehicle('van', ['measured', 'unreliable', 'measured'])
+    expect(vehicleLook(v, 1)).toMatchObject({ shape: 'model', ghost: true, unreliable: true })
+    expect(vehicleLook(v, 0)).toMatchObject({ ghost: false, unreliable: false })
+  })
+
+  it('label the speed as unreliable instead of showing it', () => {
+    const v = vehicle('van', ['measured', 'unreliable', 'measured'])
+    expect(speedLabel(v, 1)).toBe('B · speed unreliable here')
+    expect(speedLabel(v, 0)).toBe('B · 11 mph')
   })
 })

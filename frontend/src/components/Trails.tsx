@@ -6,11 +6,13 @@ import type { TrackSample, Vehicle } from '../types'
 import { DRIVER_COLOR } from './Car'
 
 /** Trail styles by sample type (T-01): solid = measured, dashed with a widening band = interpolated across a short
- * gap, faint dashed = assumed (not visible: outside the measured span, a long gap, the post-impact model). */
+ * gap, faint dashed = assumed (not visible: outside the measured span, a long gap, the post-impact model), fainter
+ * dashed = unreliable (physically implausible for the vehicle type; never used in a finding). */
 export const TRAIL_STYLE = {
   measured: { dashed: false, opacity: 0.85, label: 'measured (seen in the video)' },
   interpolated: { dashed: true, opacity: 0.7, label: 'filled in (short gap, ≤ 0.3 s)' },
   assumed: { dashed: true, opacity: 0.25, label: 'assumed (not visible)' },
+  unreliable: { dashed: true, opacity: 0.15, label: 'unreliable (physically implausible, not used)' },
 } as const
 
 export function Trail({ vehicle }: { vehicle: Vehicle }) {

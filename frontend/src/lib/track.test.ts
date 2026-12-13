@@ -163,3 +163,13 @@ describe('preImpactReading (T-01: never an assumed speed shown as measured)', ()
     expect(preImpactReading(tr, 5.0)?.speed).toBeCloseTo(17)
   })
 })
+
+describe('preImpactReading skips physically implausible samples', () => {
+  it('reads the last measured speed before the unreliable stretch', () => {
+    const track = [0, 0.1, 0.2, 0.3, 0.4, 0.5].map((t, i) => ({
+      t, x: 0, y: t * 10, heading: 0, speed: i >= 3 ? 119 : 10, sigma: 0.3,
+      kind: (i >= 3 ? 'unreliable' : 'measured') as 'unreliable' | 'measured',
+    }))
+    expect(preImpactReading(track, 0.8)).toMatchObject({ speed: 10, t: 0.2 })
+  })
+})
