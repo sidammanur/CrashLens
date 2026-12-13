@@ -1,6 +1,9 @@
-"""Vehicle types (crashlens/vehicle_types.yaml): one config drives dimensions, geometry, physics and the 3D model."""
+"""Vehicle types (crashlens/vehicle_types.yaml): one config drives dimensions, geometry and physics. How a type is drawn
+(its 3D model) is presentation, kept in the frontend (frontend/src/config/vehicleModels.ts)."""
 
 import math
+import re
+from pathlib import Path
 
 import pytest
 
@@ -13,13 +16,34 @@ ALL = ["compact_sedan", "suv", "pickup", "van", "box_truck", "semi_tractor", "se
 def test_the_config_lists_every_type_with_every_parameter():
     assert list(V.TYPES) == ALL
     for tid, t in V.TYPES.items():
-        assert t.label and t.model
+        assert t.label
         assert 0 < t.width_m < t.length_m and 0 < t.height_m
         lo, hi, typ = t.camera_height_m
         assert 0 < lo < typ < hi
         dlo, dhi, dtyp = t.brake_decel_g
         assert 0 < dlo <= dtyp <= dhi < 1.2
         assert t.detector_classes, tid
+
+
+FRONTEND_MODELS = Path(__file__).resolve().parents[2] / "frontend" / "src" / "config" / "vehicleModels.ts"
+
+
+def test_every_vehicle_type_has_a_frontend_model_mapping():
+    """Adding a type to vehicle_types.yaml without saying how the replay draws it fails here."""
+    src = FRONTEND_MODELS.read_text()
+    body = src[src.index("VEHICLE_MODELS") :]
+    body = body[: body.index("}")]
+    mapped = set(re.findall(r"^\s*([a-z_]+)\s*:", body, re.M))
+    assert set(V.TYPES) <= mapped, f"no frontend model for: {sorted(set(V.TYPES) - mapped)}"
+    assert mapped <= set(V.TYPES), f"frontend models for unknown types: {sorted(mapped - set(V.TYPES))}"
+
+
+def test_the_backend_config_carries_no_presentation():
+    import yaml
+
+    raw = yaml.safe_load(V.CONFIG.read_text())
+    assert all("model" not in v for v in raw.values())
+    assert all("model" not in t for t in V.public())
 
 
 @pytest.mark.parametrize(

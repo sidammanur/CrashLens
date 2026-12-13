@@ -4,7 +4,7 @@
 
 export type ModelSource = { kind: 'gltf'; url: string } | { kind: 'procedural' }
 
-/** The config's `model` value (vehicle_types.yaml) -> where to get the shape. */
+/** A model path from config/vehicleModels.ts -> where to get the shape. */
 export function modelSource(model: string | undefined): ModelSource {
   if (!model || model === 'procedural' || model === 'box') return { kind: 'procedural' }
   return { kind: 'gltf', url: `/models/${model}` }

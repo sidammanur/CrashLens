@@ -1,6 +1,7 @@
-# Vehicle types: the ONE place a type's dimensions, geometry, physics and 3D model are defined.
+# Vehicle types: the ONE place a type's dimensions, geometry and physics are defined (how it is drawn: frontend).
 # Loaded by crashlens/vehicles.py; the frontend gets the same list from GET /vehicle-types.
-# Add a type by adding an entry here (and a CC0 3D model under frontend/public/models/, or `model: procedural`).
+# Add a type by adding an entry here AND its 3D model in frontend/src/config/vehicleModels.ts (presentation lives in the
+# frontend; backend/tests/test_vehicles.py fails if a type has no model there).
 #
 # Every value says where it comes from: a cited source, or "assumption:" with the reasoning. Ranges are
 # [min, max, typical]. Nothing here is measured from a clip.
@@ -16,8 +17,6 @@
 #                                A focal-length solution is only accepted if the camera height it implies is inside it.
 #   brake_decel_g                peak braking deceleration in g on a dry road; the road's friction caps it (wet). The
 #                                stopping-distance fact uses typical, and the range for its uncertainty.
-#   model                        3D model file under frontend/public/models/ (CC0, see frontend/public/models/LICENSES.md),
-#                                or "procedural" for a low-poly shape built in frontend/src/lib/vehicleModel.ts.
 #   articulated                  tractor + trailer: the trailer doesn't follow the tractor's path in a turn.
 #   detector_classes             COCO classes (YOLO) this type can be detected as, the usual one first; used to suggest
 #                                B's type.
@@ -32,7 +31,6 @@ compact_sedan:
   contact_to_centre_m: 2.25
   camera_height_m: [0.9, 1.8, 1.3]   # assumption: windshield dashcam; the prior used before this list for "car"
   brake_decel_g: [0.6, 0.8, 0.7]     # assumption: 0.7 g is the dry friction the stop-distance fact always used (facts.MU)
-  model: kenney/sedan.glb        # Kenney Car Kit 3.1, CC0
   articulated: false
   detector_classes: [car]
   legacy: [car]
@@ -45,7 +43,6 @@ suv:
   contact_to_centre_m: 2.4
   camera_height_m: [1.1, 2.3, 1.6]   # assumption: the prior used before this list for "suv_pickup"
   brake_decel_g: [0.55, 0.8, 0.7]    # assumption: higher centre of mass, similar tyres to a car
-  model: kenney/suv.glb          # Kenney Car Kit 3.1, CC0
   articulated: false
   detector_classes: [car, truck]
   legacy: [suv_pickup, suv]
@@ -58,7 +55,6 @@ pickup:
   contact_to_centre_m: 2.9
   camera_height_m: [1.1, 2.3, 1.6]   # assumption: the prior used before this list for "suv_pickup"
   brake_decel_g: [0.55, 0.8, 0.7]    # assumption: light truck, passenger-car tyres
-  model: kenney/truck.glb        # Kenney Car Kit 3.1 'truck' (a pickup), CC0
   articulated: false
   detector_classes: [truck, car]
   legacy: [pickup]
@@ -71,7 +67,6 @@ van:
   contact_to_centre_m: 2.55
   camera_height_m: [1.1, 2.4, 1.7]   # assumption: like an SUV, slightly higher seat
   brake_decel_g: [0.5, 0.8, 0.65]    # assumption: heavier when loaded
-  model: kenney/van.glb          # Kenney Car Kit 3.1, CC0
   articulated: false
   detector_classes: [car, truck]
   legacy: []
@@ -84,7 +79,6 @@ box_truck:
   contact_to_centre_m: 3.75
   camera_height_m: [1.6, 4.0, 2.6]   # assumption: the prior used before this list for "box_truck"; cab cameras up to ~4 m
   brake_decel_g: [0.4, 0.65, 0.5]    # assumption: heavy trucks stop longer than cars (see semi_trailer)
-  model: kenney/delivery.glb     # Kenney Car Kit 3.1 'delivery' (a box truck), CC0
   articulated: false
   detector_classes: [truck]
   legacy: [box_truck]
@@ -97,7 +91,6 @@ semi_tractor:
   contact_to_centre_m: 3.25
   camera_height_m: [1.8, 4.0, 2.8]   # assumption: the prior used before this list for "semi"
   brake_decel_g: [0.3, 0.55, 0.45]   # assumption: an unladen ("bobtail") tractor brakes poorly: light rear axle
-  model: procedural             # no CC0 model in the Kenney Car Kit: built in frontend/src/lib/vehicleModel.ts
   articulated: false
   detector_classes: [truck]
   # assumption: a detection box can't show whether a trailer follows; a tractor seen alone is the rarer case, so the
@@ -115,7 +108,6 @@ semi_trailer:
   # FMVSS 121 (49 CFR 571.121) requires most loaded truck tractors to stop from 60 mph within 250 ft: 26.8 m/s over
   # 76.2 m is 0.48 g on average (a regulatory minimum, so typical is near it). Min and max: assumption.
   brake_decel_g: [0.35, 0.6, 0.48]
-  model: procedural             # no CC0 model in the Kenney Car Kit: built in frontend/src/lib/vehicleModel.ts
   articulated: true
   detector_classes: [truck]
   legacy: [semi]
@@ -128,7 +120,6 @@ bus:
   contact_to_centre_m: 6.1
   camera_height_m: [1.5, 3.2, 2.2]   # assumption: driver's windshield camera
   brake_decel_g: [0.4, 0.65, 0.5]    # assumption: heavy vehicle, like a box truck
-  model: procedural             # no CC0 model in the Kenney Car Kit: built in frontend/src/lib/vehicleModel.ts
   articulated: false
   detector_classes: [bus]
   legacy: []
@@ -141,7 +132,6 @@ motorcycle:
   contact_to_centre_m: 1.1
   camera_height_m: [0.9, 1.7, 1.2]   # assumption: handlebar or helmet camera
   brake_decel_g: [0.5, 0.9, 0.7]     # assumption: strongly rider-dependent, so the widest range
-  model: procedural             # no CC0 model in the Kenney Car Kit: built in frontend/src/lib/vehicleModel.ts
   articulated: false
   detector_classes: [motorcycle]
   legacy: []
