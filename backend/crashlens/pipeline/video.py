@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+import shutil
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -144,11 +146,39 @@ def crop_window(t: float, duration_s: float) -> tuple[float, float]:
     return max(0.0, t - CROP_BEFORE_S), min(duration_s, t + CROP_AFTER_S)
 
 
+FFMPEG_MISSING = (
+    "This computer can't save a cropped copy of the video: its OpenCV has no H.264 encoder and ffmpeg isn't installed. "
+    "Install ffmpeg (macOS: brew install ffmpeg; Ubuntu or Debian: sudo apt install ffmpeg; Windows: winget install "
+    "ffmpeg), then try again."
+)
+
+
+def find_ffmpeg() -> str | None:
+    """The system ffmpeg, if installed. It is run as a separate program, never bundled or linked (docs/licensing.md)."""
+    return shutil.which("ffmpeg")
+
+
+def _opencv_writer(path: Path, fps: float, size: tuple[int, int]):
+    return cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"avc1"), fps, size)
+
+
 def write_crop(path: Path, fps: float, start_s: float, end_s: float, out: Path, max_width: int = 1280) -> None:
-    """Re-encode [start, end] of the source as browser-playable H.264 (avc1), scaled to at most max_width.
-    The original file is never modified (it's the hashed evidence)."""
-    cap = cv2.VideoCapture(str(path))
+    """Re-encode [start, end] of the source as browser-playable H.264, scaled to at most max_width: with OpenCV's
+    encoder when it has one (macOS), else with the system ffmpeg (libx264; the Linux opencv-python wheels ship without
+    an H.264 encoder). The original file is never modified (it's the hashed evidence)."""
     tmp = out.with_suffix(".tmp.mp4")
+    if not _write_crop_opencv(path, fps, start_s, end_s, tmp, max_width):
+        tmp.unlink(missing_ok=True)
+        _write_crop_ffmpeg(path, fps, start_s, end_s, tmp, max_width)
+    if not tmp.is_file() or tmp.stat().st_size == 0:
+        tmp.unlink(missing_ok=True)
+        raise VideoError("Couldn't save a cropped copy of the video around the crash.")
+    tmp.replace(out)
+
+
+def _write_crop_opencv(path: Path, fps: float, start_s: float, end_s: float, tmp: Path, max_width: int) -> bool:
+    """False if OpenCV has no H.264 encoder (nothing written)."""
+    cap = cv2.VideoCapture(str(path))
     writer = None
     try:
         first = max(0, int(round(start_s * fps)))
@@ -162,20 +192,33 @@ def write_crop(path: Path, fps: float, start_s: float, end_s: float, out: Path, 
                 frame = _resize_to_width(frame, max_width)
             if writer is None:
                 h, w = frame.shape[:2]
-                writer = cv2.VideoWriter(str(tmp), cv2.VideoWriter_fourcc(*"avc1"), fps, (w - w % 2, h - h % 2))
+                writer = _opencv_writer(tmp, fps, (w - w % 2, h - h % 2))
                 if not writer.isOpened():
-                    raise VideoError(
-                        "This computer can't save a cropped copy of the video (its video encoder is missing)."
-                    )
+                    return False
             writer.write(frame[: frame.shape[0] - frame.shape[0] % 2, : frame.shape[1] - frame.shape[1] % 2])
     finally:
         cap.release()
         if writer is not None:
             writer.release()
-    if not tmp.is_file() or tmp.stat().st_size == 0:
+    return True
+
+
+def _write_crop_ffmpeg(path: Path, fps: float, start_s: float, end_s: float, tmp: Path, max_width: int) -> None:
+    exe = find_ffmpeg()
+    if exe is None:
+        raise VideoError(FFMPEG_MISSING)
+    first, last = max(0, int(round(start_s * fps))), int(round(end_s * fps))  # the same frames OpenCV would write
+    cmd = [
+        exe, "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+        "-ss", f"{first / fps:.3f}", "-i", str(path), "-t", f"{(last - first) / fps:.3f}",
+        "-vf", f"scale='min({max_width},iw)':-2", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+        "-an", "-movflags", "+faststart", str(tmp),
+    ]  # fmt: skip
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=600, check=False)
+    if res.returncode != 0:
         tmp.unlink(missing_ok=True)
-        raise VideoError("Couldn't save a cropped copy of the video around the crash.")
-    tmp.replace(out)
+        tail = (res.stderr or "").strip().splitlines()[-1:] or ["no message"]
+        raise VideoError(f"ffmpeg couldn't save a cropped copy of the video ({tail[0]}).")
 
 
 def window_times(
