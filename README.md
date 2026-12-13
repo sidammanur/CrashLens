@@ -84,46 +84,92 @@ facts only use samples the tracker is confident about.
 
 ## Results
 
-### Synthetic (measured)
+### Synthetic rendered clips (end to end)
 
-Measured on **3 synthetic rendered clips** (left turn, red light, rear-end; `samples/`), each scored with 3
-click-noise seeds per noise level, so 9 runs per row. These are clean Blender renders with exact ground truth,
-**not real-world accuracy**: no rain, glare, night, blur, rolling shutter, compression or lens distortion.
+**3 Blender-rendered clips** (left turn, red light, rear-end; `samples/`), each with 3 click-noise seeds per noise
+level, so 9 runs per row. Clean renders with exact ground truth, **not real-world accuracy**.
 
-Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_d0f7b0b.json` (`make eval-sweep` in a clean worktree, commit `d0f7b0b`,
-2026-12-10, Apple M5, 24 GB, macOS 26.6.2, AC power). Every eval reports the wrong-driver count, which must stay 0: it is 0/18.
-Against `71fd770`: verdicts and own-speed figures unchanged; B's position error rose 0.03-0.32 m per bin because B now
-gets its suggested type's size (2 of 3 samples: an SUV, matching the truth; edge case V-02); two ±3 px splits moved
-under 0.2 points. Since `ed121b8`
-facts use only measured samples and short (<= 0.3 s) interpolated gaps; the figures did not move. An intermediate sweep
-at `45aa510` gave 16/18 (two +-3 px red-light runs abstained) because the pre-detection prior parked cross traffic off
-its road; fixed in `fe83292`.
+Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_430071b.json` (`make eval-sweep` at `430071b`, 2026-12-12,
+Apple M5, 24 GB, macOS 26.6.2). The fault rules now need every numeric fact to hold by 2 sigma of the *measured* error
+for the case's calibration source (see "Rule margins" below), so the clips abstain more often than before (18/18
+correct at `d0f7b0b`): the measured error of clicked calibration on real roads is far larger than on these renders.
 
-| Simulated click noise | Correct verdicts | Own-speed median error per run | Own-speed MAE per run | Other-car position error, 20–40 m (median per run) |
-|---|---|---|---|---|
-| ±1.5 px | 9/9 (0 wrong driver) | 0.5–6.3 % (median 3.3 %) | 0.34–2.71 mph | 0.68–2.50 m |
-| ±3.0 px | 9/9 (0 wrong driver) | 1.1–10.2 % (median 5.6 %) | 0.54–4.73 mph | 2.49–3.82 m |
+| Simulated click noise | Correct | Abstained | Wrong driver | Own-speed median error per run | Own-speed MAE per run |
+|---|---|---|---|---|---|
+| ±1.5 px | 4/9 | 5/9 | **0** | 0.5–6.3 % (median 3.3 %) | 0.34–2.71 mph |
+| ±3.0 px | 4/9 | 5/9 | **0** | 1.1–10.2 % (median 5.6 %) | 0.54–4.73 mph |
 
-Against the previous figures (`a9beb29`: 9/9 and 7/9, median 2.5 % / 5.1 %, worst run 6.8 % / 14.4 %): the two
-abstentions at ±3 px are now correct and the worst runs improved; the median speed error rose (3.3 % / 5.6 %),
-the cost of the line-scan no longer trusting far, poorly resolved paint (the fix that stopped real footage reading
-false stops). Per-commit before/after sweeps: `results/eval_synthetic_*_{f94595f,3821c52,bf861bc,edcd207,781639c,bebe3d1}*`.
+By clip: red light correct in 6/6 runs, left turn 2/6 (4 abstained), rear-end 0/6 (6 abstained). Perception is
+unchanged from `d0f7b0b` (same speed figures; the other car's position error at 20–40 m is identical, e.g. 1.49 m
+median for seed 1). `make eval` (±1.5 px, seed 1): 1 correct, 2 abstained, 0 wrong driver.
 
-Position error stays around 1–3.5 m out to 40 m and jumps to 2–14 m beyond 40 m (plots:
-`results/*_distance.png`). Method and per-clip detail: [samples/README.md](samples/README.md).
+### Real-world measurement accuracy (held out)
 
-### Real-world (pending)
+Only the held-out sets are reported: **KITTI tracking TEST** (11 sequences fixed before any tuning,
+`validation/kitti_split.json`) and **Argoverse 2 sensor val** (25 logs, never tuned on). Modes:
 
-On real footage so far (no ground truth, so these are outcomes, not accuracy): a single-view rear-end dashcam
-clip gives A at fault (follow_too_close), matching the uploader's own account; a TV-news composite of a centre-line
-crash is refused until cropped, and once cropped with the other vehicle tapped it abstains (insufficient evidence)
-because the reconstructed own speed is 45 % below the dashcam's burned-in GPS speed and the other vehicle's lateral
-position is ~2 m off. No real-world accuracy number exists yet. The harness is ready (see Validation): own-speed error against KITTI
-raw GPS/IMU and against an OBD-II speed log. Results will be written to `results/` with the git SHA they came
-from. Until then, treat the synthetic numbers as an upper bound on accuracy.
+- **oracle**: the dataset's true camera calibration (an upper bound on what the reconstruction can do);
+- **ideal clicks** (AV2 only): the four calibration corners a perfect user would place, projected from the HD map's
+  lane boundaries, with ±3 px user-like jitter (the clicked-calibration error model the fault rules use);
+- **realistic**: corners placed automatically on painted lines, with the app's lane width and camera-type lens prior;
+- **low confidence**: one side of the lane is a curb or road edge.
 
-The development real clips are not in this repo (no redistribution rights, see
-[samples/README.md](samples/README.md)); their results were hand-checked, not measured.
+Own speed: median error per analysis frame. Position: median error of the other vehicles at 10–20 m. Counts in brackets.
+
+| Dataset · mode | Seqs | Own-speed median error | Along the road, 10–20 m | Across the road, 10–20 m | Lane accuracy | File |
+|---|---|---|---|---|---|---|
+| KITTI-TEST · oracle | 11 | 12.9 % (4,151) | 1.53 m (1,316) | 0.47 m | 0.81 | `real_kitti_test_1229a02` |
+| KITTI-TEST · realistic | 9 | 29.5 % (3,987) | 3.82 m (1,280) | 1.31 m | 0.51 | same |
+| AV2 · oracle | 25 | 13.0 % (3,768) | 0.78 m (1,980) | 0.30 m | 0.91 | `real_av2_fd5fb0e` |
+| AV2 · ideal clicks ±3 px, painted lines | 12 | 15.7 % (1,828) | 1.81 m (1,669) | 0.62 m | 0.76 | `real_av2_ideal_jitter3_fbe51b7` |
+| AV2 · ideal clicks ±3 px, curb side | 10 | 31.3 % (1,492) | 2.92 m (412) | 0.70 m | 0.58 | same |
+| AV2 · realistic, painted lines | 7 | 38.9 % (1,045) | 1.66 m (597) | 0.75 m | 0.66 | `real_av2_fd5fb0e` |
+| AV2 · realistic, low confidence | 15 | 25.0 % (2,275) | 2.33 m (1,412) | 0.73 m | 0.68 | same |
+
+Self-calibration is the main error source: with the true calibration the own-speed error is ~13 % on both datasets;
+with corners placed automatically it is 25–39 %. Degraded copies of KITTI-TEST (heavy H.264, down-scaling, barrel
+distortion, half frame rate, motion blur) are in the same results file.
+
+### Fault layer
+
+**No public dataset pairs crash video with fault outcomes, so the fault layer is validated synthetically, on top of
+real measured error.** 17 rendered crash scenarios (`samples/` and `samples/expanded/`: every rule, the camera car
+and the other driver at fault, borderline and near-miss variants) go through the real pipeline once; then 200 times
+per level, the measured error of a calibration source (bias per sequence varying with distance, plus frame-to-frame
+noise; "harsh" lets the bias jump at distance-band edges) is injected into the reconstruction and the verdict
+re-derived. 16 of 17 scenarios ran: in the stop-sign scenario the other car is outside the camera's view until the
+last ~0.2 s, so the app asks for a tap and there is no frame to tap on (correct behaviour, no result).
+
+Source: `results/fault_noise_5ace1f5.json` (`make eval-fault-noise`, 200 trials per scenario and level, 3,200 per row).
+Clicked = the clicked-calibration error (AV2 ideal clicks ±3 px); auto = automatic corners (KITTI-TEST realistic).
+
+| Calibration source · noise | Correct | Abstained | Wrong driver |
+|---|---|---|---|
+| Clicked · smooth 1× | 604 | 2,587 | **9 (0.28 %)** |
+| Clicked · harsh 1× | 579 | 2,594 | 27 (0.84 %) |
+| Clicked · smooth 2× | 671 | 2,491 | 38 |
+| Auto · smooth 1× | 482 | 2,686 | **32 (1.0 %)** |
+| Auto · harsh 1× | 465 | 2,691 | 44 (1.4 %) |
+| Auto · smooth 2× | 469 | 2,683 | 48 |
+| Oracle (true calibration) · 1× | 496 | 2,703 | 1 |
+| Low-confidence corners · smooth 1× | 452 | 2,740 | 8 |
+
+The remaining wrong-driver cases are a documented limitation (see Limitations): rear-ends where measured noise makes
+the car ahead look as if it had just cut in (unsafe lane change charged to it), and, with automatic corners, a
+camera-car left turn whose own turn isn't recovered, so a red light seen after the turn is credited to the oncoming
+car. Abstentions dominate: the measured error leaves most facts too close to their thresholds to decide.
+
+**Rule margins (audit).** Before: no numeric rule had a margin from measured error; only the centre-line rule was
+re-tested at ±1/±2 sigma, with the track's own sigma. Now every numeric condition (stop speed, time-to-collision,
+following gap, stopping margin, distance over the centre line, lane-change gap, speed over the limit) must hold by
+2 sigma of the measured error for the case's calibration source, and all are in the ±1/±2 sigma re-test. Categorical
+facts (light colour, impact type) have no margin. Logic fixes the noise test found: the lane-change fact fired on
+world-coordinate drift with no margin (now 2 sigma plus the calibration bias's drift with distance); who is following
+now comes from the forward camera (a car it sees is ahead); a following gap needs both cars in the same lane; a lane
+change before a rear-end only charges the car that changed lanes if it entered the other's lane within the other
+driver's avoidance time; a light counts only for the approach it governs. Lane-relative facts from the lane paint are
+built but off: on Argoverse 2 the paint was found on only 3.7 % of frames (fewer than 200 samples per distance band,
+`results/lanepos_error_av2_9edc340-dirty.md`), not enough to measure their error.
 
 ## Validation
 
@@ -213,11 +259,27 @@ make eval    # end-to-end accuracy vs ground truth on the rendered samples
 
 Every known edge case with its severity, current tested behaviour and status: [docs/edge-cases.md](docs/edge-cases.md).
 
+- **Self-calibration is the main error source.** With the true camera calibration the own speed is ~13 % off on KITTI
+  and Argoverse 2; with corners placed automatically, 25–39 %; with the user's clicks on painted lines (AV2 ideal
+  clicks ±3 px) ~16 %. Margins follow the calibration source, so poor calibrations mostly abstain.
+- **Known wrong-driver rate under measured noise** (`results/fault_noise_5ace1f5.json`, 16 synthetic scenarios ×
+  200 trials): 0.28 % with clicked calibration, 1.0 % with automatic corners (smooth noise, 1×). Where: (a) rear-ends
+  (`rear-end`, `-weave`, `-drift`, `-longer-gap`): world-coordinate noise makes the car ahead appear to leave and
+  re-enter the camera car's lane just before the impact, and the unsafe-lane-change rule charges it; the lane-paint
+  position that would reject this is built but off (paint found on 3.7 % of Argoverse 2 frames, too few to measure
+  its error). (b) `left-turn-camera-car` with automatic corners: the camera car's own turn isn't recovered (its
+  heading stays straight), so a red light it sees after turning is credited to the oncoming car. How the app words
+  these: a lane change from world coordinates is shown with lower confidence (x0.7) and the method "lateral move > 60% of a
+  lane by 2 sigma in world coordinates (no lane paint: lower confidence)"; the oncoming car's light is shown as "inferred from A's light: same
+  phase on the same axis, opposite across" with confidence 0.55 (a light read directly gets 0.55–0.95). Whether the verdict itself is labelled low confidence in
+  those trials was not measured.
+- **Texas statutes only; two vehicles only** (a third vehicle in or near contact is refused); **one forward-facing
+  camera in an involved vehicle** (rear-facing cameras and bystander footage are refused).
+
 - One forward camera; the other car must be visible and on the same flat road plane.
 - Daylight, dry, rendered clips only for measured accuracy; night, rain glare and heavy occlusion are untested.
 - Needs visible lane markings for calibration; roads without dashes fall back to an assumed lens angle.
 - Light colour is reported only when the lamp is large enough to read; otherwise "not seen".
-- Texas statutes only.
 - Edited or broadcast videos with several views must be cropped to the road camera (suggested automatically from
   panel edges and blurred side-fill); a top/bottom split-screen with no blur and no vertical border is not detected.
 - When more than one vehicle could be the other party, the user must tap it; it is auto-selected only when exactly
