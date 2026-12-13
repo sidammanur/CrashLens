@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api'
 import { CalibrationScreen } from './components/CalibrationScreen'
+import { CaseStepper, stepOf } from './components/CaseStepper'
 import { ConfirmImpactScreen } from './components/ConfirmImpactScreen'
 import { FailedPanel } from './components/FailedPanel'
 import { PipelineHeader } from './components/PipelineHeader'
@@ -75,8 +76,9 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   else body = <ProcessingScreen status={status} />
 
   return (
-    <main className="mx-auto max-w-[1400px] space-y-6 p-4 lg:p-6">
-      <PipelineHeader caseId={caseId} sha={sha} />
+    <main className="mx-auto max-w-[1400px] space-y-4 px-4 pb-4 lg:px-6 lg:pb-6">
+      <CaseStepper current={stepOf(stage, { adjusting, calibrating: calibrationStage && !adjusting })} />
+      {!(calibrationStage && !adjusting && !error && !(failed && !recalibrating)) && <PipelineHeader caseId={caseId} sha={sha} />}
       {body}
     </main>
   )

@@ -176,6 +176,7 @@ def reconstruct_and_judge(case_dir: Path) -> None:
                 crop=crop,
                 left_line=calib.left_line,
                 corners_source=calib.corners_source,
+                confirmed=calib.confirmed,
                 vehicle_type=meta.vehicle_type,
                 other_type=calib.other_type,
                 other_type_source=calib.other_type_source,

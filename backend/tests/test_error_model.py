@@ -91,3 +91,36 @@ def test_the_calibration_source_survives_the_saved_report():
 
     assert "calibration_source" in ReconReport.model_fields
     assert ReconReport.model_fields["calibration_source"].default is None
+
+
+def test_a_kept_click_counts_half_a_snapped_corner():
+    """Owner: a corner the user kept by hand ("Keep my click") sits between snapped and failed: it counts half as much
+    as a corner on the paint toward the two needed for the clicked-calibration margins and no paint penalty."""
+    from crashlens.pipeline import reconstruct as rc
+
+    assert rc.calibration_source("user", 1, n_kept=2) == "clicked"  # 1 + 2 x 0.5 = 2
+    assert rc.calibration_source("user", 1, n_kept=1) == "low_confidence"  # 1.5
+    assert rc.calibration_source("user", 0, n_kept=4) == "clicked"
+    assert rc.calibration_source("user", 0, n_kept=3) == "low_confidence"
+    assert rc.paint_penalty(1, n_kept=2) == 0.0
+    assert rc.paint_penalty(1, n_kept=1) == pytest.approx(0.1)
+    assert rc.paint_penalty(1) == pytest.approx(0.1)  # unchanged without kept corners
+    assert rc.calibration_source("auto", 0, n_kept=4) == "auto"
+
+
+def test_kept_marks_only_corners_that_did_not_snap():
+    from crashlens.pipeline import reconstruct as rc
+
+    corners = [{"snapped": True}, {"snapped": False}, {"snapped": False}, {"snapped": True}]
+    assert rc.apply_kept(corners, [True, True, False, False]) == 1  # a snapped corner needs no keeping
+    assert [c["kept"] for c in corners] == [False, True, False, False]
+    assert rc.apply_kept([dict(c) for c in corners], None) == 0
+
+
+def test_the_request_and_report_carry_kept_corners():
+    from crashlens.schemas import CalibrationRequest, ReconReport
+
+    req = CalibrationRequest(points=[(0, 0)] * 4, width_m=3.66, length_m=12.19, confirmed=[True, False, False, True])
+    assert req.confirmed == [True, False, False, True]
+    assert CalibrationRequest(points=[(0, 0)] * 4, width_m=3.66, length_m=12.19).confirmed is None
+    assert ReconReport.model_fields["corners_kept"].default == 0

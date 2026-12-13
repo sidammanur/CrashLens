@@ -60,7 +60,8 @@ export function HowItWorksPage() {
       <section className="space-y-2">
         <H>2. Lane-line calibration and the ground plane</H>
         <P>
-          You place four corners on your own lane&apos;s two lines. CrashLens snaps each corner onto the painted line, and with the lane
+          You place four corners on your own lane&apos;s two lines. CrashLens snaps each corner onto the painted line (white or yellow, found
+          by colour and stripe shape; a corner you keep where you clicked counts half as much as one on the paint), and with the lane
           width (and either a dash cycle or an assumed lens angle) computes a homography: the mapping from image pixels to metres on a flat
           road. From it the camera&apos;s focal length, height and tilt are recovered, and checked against what is plausible for your
           vehicle type. A vehicle&apos;s position is the point where the bottom of its box meets the road, pushed back to its centre by half

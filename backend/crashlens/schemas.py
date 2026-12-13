@@ -403,6 +403,9 @@ class CalibrationRequest(BaseModel):
     # Who placed the four corners: the user (default) or an automatic proposal. Picks the error model the fault rules'
     # margins use (crashlens/fault/error_model.py).
     corners_source: Literal["user", "auto"] = "user"
+    # Per corner: the user kept a click that did not snap onto paint ("Keep my click"); it counts half a snapped corner
+    # (crashlens/pipeline/reconstruct.py paint_score).
+    confirmed: list[bool] | None = Field(default=None, min_length=4, max_length=4)
     # Opt-in: rescale distances so the camera car's speed matches the dashcam's burned-in speed overlay. The
     # overlay is then calibration, not validation (eval-overlay leaves such cases out).
     scale_from_overlay: bool = False
@@ -445,6 +448,7 @@ class ReconReport(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
     warnings: list[str]
     corners_snapped: int = 0  # calibration corners moved onto the lane paint (0-4)
+    corners_kept: int = 0  # corners off detected paint that the user kept by hand (count half)
     # reconstructed own speed vs the dashcam's burned-in speed overlay (OCR), when the clip has one
     overlay_check: dict[str, Any] | None = None
     impact_gap_m: float | None = None  # footprint gap at the confirmed impact (> 2 m = reconstruction failure)

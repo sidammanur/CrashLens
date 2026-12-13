@@ -368,7 +368,7 @@ export interface Candidate {
   bbox: [number, number, number, number]
 }
 
-export interface CornerStatus { corner: string; snapped: boolean; reason: string | null; contrast: number | null; at: [number, number] }
+export interface CornerStatus { corner: string; snapped: boolean; kept?: boolean; reason: string | null; contrast: number | null; at: [number, number] }
 export interface CalibrationCheck { corners: CornerStatus[]; problems: string[] }
 
 export interface Candidates { impact_frame: number; candidates: Candidate[]; plausible: number[]; tap_required: boolean }
@@ -454,6 +454,7 @@ export interface CalibrationRequest {
   hfov_deg?: number | null
   left_line?: 'lane' | 'centre' | 'unknown' // what the left line of the user's lane is
   scale_from_overlay?: boolean // opt-in: distances rescaled from the dashcam's speed overlay
+  confirmed?: boolean[] // per corner: the user kept a click that did not snap onto paint
   other_type?: VehicleTypeId | null // B's vehicle type
   other_type_source?: 'suggested' | 'user' | null // left as suggested, or picked/confirmed by the user
 }
