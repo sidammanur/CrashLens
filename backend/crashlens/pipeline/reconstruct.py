@@ -174,7 +174,7 @@ def snap_one(
     u2 = ui - win + float((run * wts).sum() / wts.sum())
     c = int(round(u2))
     col = g[vi - win : vi + win + 1, max(0, c - 1) : c + 2].mean(axis=1)
-    span = 2 * max(1, round(blur))  # a blurred edge is spread over more rows
+    span = min(2 * max(1, round(blur)), win)  # a blurred edge is spread over more rows (at most the search radius)
     grad = col[:-span] - col[span:]  # positive where paint is above and road below
     j = int(np.argmax(grad))
     v2 = float(v)

@@ -101,3 +101,13 @@ def test_bridge_clip_frame0_corners_on_the_double_yellow_snap():
     assert rep[0]["snapped"], rep[0]
     assert rep[3]["snapped"], rep[3]
     assert rep[2]["snapped"], rep[2]
+
+
+def test_a_very_blurred_stripe_does_not_crash_the_along_line_step(monkeypatch):
+    """KITTI/AV2 eval crash (argmax of an empty sequence in snap_one): a stripe measured as blurred over more rows than
+    the search window made the along-line edge span longer than the column it searches."""
+    g = np.full((200, 400), 70.0, np.float32)
+    g[60:120, 196:204] = 230.0  # a dash ending at row 120
+    monkeypatch.setattr(rc, "edge_spread", lambda *a: 12.0)  # blur wider than the 8-px window
+    (u, v), moved, _, _ = rc.snap_one(g, 199.0, 118.0)  # must not raise
+    assert moved and u == pytest.approx(199.5, abs=1.0)
