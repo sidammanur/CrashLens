@@ -89,19 +89,22 @@ facts only use samples the tracker is confident about.
 **3 Blender-rendered clips** (left turn, red light, rear-end; `samples/`), each with 3 click-noise seeds per noise
 level, so 9 runs per row. Clean renders with exact ground truth, **not real-world accuracy**.
 
-Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_430071b.json` (`make eval-sweep` at `430071b`, 2026-12-12,
+Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_42ace88.json` (`make eval-sweep` at `42ace88`, 2026-12-13,
 Apple M5, 24 GB, macOS 26.6.2). The fault rules now need every numeric fact to hold by 2 sigma of the *measured* error
 for the case's calibration source (see "Rule margins" below), so the clips abstain more often than before (18/18
 correct at `d0f7b0b`): the measured error of clicked calibration on real roads is far larger than on these renders.
 
 | Simulated click noise | Correct | Abstained | Wrong driver | Own-speed median error per run | Own-speed MAE per run |
 |---|---|---|---|---|---|
-| ±1.5 px | 4/9 | 5/9 | **0** | 0.5–6.3 % (median 3.3 %) | 0.34–2.71 mph |
-| ±3.0 px | 4/9 | 5/9 | **0** | 1.1–10.2 % (median 5.6 %) | 0.54–4.73 mph |
+| ±1.5 px | 5/9 | 4/9 | **0** | 1.0–7.1 % (median 3.6 %) | 0.80–3.33 mph |
+| ±3.0 px | 4/9 | 5/9 | **0** | 1.4–14.8 % (median 8.5 %) | 0.86–5.75 mph |
 
-By clip: red light correct in 6/6 runs, left turn 2/6 (4 abstained), rear-end 0/6 (6 abstained). Perception is
-unchanged from `d0f7b0b` (same speed figures; the other car's position error at 20–40 m is identical, e.g. 1.49 m
-median for seed 1). `make eval` (±1.5 px, seed 1): 1 correct, 2 abstained, 0 wrong driver.
+By clip: red light correct in 6/6 runs, left turn 3/6 (3 abstained), rear-end 0/6 (6 abstained). Against `430071b`
+(8 correct, 10 abstained, 0 wrong driver), the colour-and-shape corner snapping (`c400a87`, fixed in `23d4ab2`) gains one
+left-turn verdict but makes the own speed on these renders worse (median per run 3.6 % vs 3.3 % at ±1.5 px, 8.5 % vs
+5.6 % at ±3 px): the lower, noise-relative paint bar lets corners snap on these clean renders where they used to stay
+where clicked. The other car's position error at 20–40 m is 1.49, 2.60 and 0.82 m (median per seed at ±1.5 px; was
+1.49, 2.50 and 0.68 m). `make eval` (±1.5 px, seed 1): 1 correct, 2 abstained, 0 wrong driver.
 
 ### Real-world measurement accuracy (held out)
 
@@ -118,17 +121,25 @@ Own speed: median error per analysis frame. Position: median error of the other 
 
 | Dataset · mode | Seqs | Own-speed median error | Along the road, 10–20 m | Across the road, 10–20 m | Lane accuracy | File |
 |---|---|---|---|---|---|---|
-| KITTI-TEST · oracle | 11 | 12.9 % (4,151) | 1.53 m (1,316) | 0.47 m | 0.81 | `real_kitti_test_1229a02` |
-| KITTI-TEST · realistic | 9 | 29.5 % (3,987) | 3.82 m (1,280) | 1.31 m | 0.51 | same |
-| AV2 · oracle | 25 | 13.0 % (3,768) | 0.78 m (1,980) | 0.30 m | 0.91 | `real_av2_fd5fb0e` |
-| AV2 · ideal clicks ±3 px, painted lines | 12 | 15.7 % (1,828) | 1.81 m (1,669) | 0.62 m | 0.76 | `real_av2_ideal_jitter3_fbe51b7` |
-| AV2 · ideal clicks ±3 px, curb side | 10 | 31.3 % (1,492) | 2.92 m (412) | 0.70 m | 0.58 | same |
-| AV2 · realistic, painted lines | 7 | 38.9 % (1,045) | 1.66 m (597) | 0.75 m | 0.66 | `real_av2_fd5fb0e` |
-| AV2 · realistic, low confidence | 15 | 25.0 % (2,275) | 2.33 m (1,412) | 0.73 m | 0.68 | same |
+| KITTI-TEST · oracle | 11 | 12.9 % (4,151) | 1.53 m (1,316) | 0.47 m | 0.81 | `real_kitti_test_42ace88` |
+| KITTI-TEST · realistic | 9 | 20.4 % (3,987) | 2.91 m (1,280) | 0.50 m | 0.81 | same |
+| AV2 · oracle | 25 | 13.0 % (3,768) | 0.78 m (1,980) | 0.30 m | 0.91 | `real_av2_42ace88` |
+| AV2 · ideal clicks ±3 px, painted lines | 12 | 16.2 % (1,828) | 1.75 m (1,669) | 0.59 m | 0.77 | `real_av2_ideal_jitter3_42ace88` |
+| AV2 · ideal clicks ±3 px, curb side | 10 | 30.5 % (1,492) | 2.92 m (412) | 0.70 m | 0.57 | same |
+| AV2 · realistic, painted lines | 11 | 36.4 % (1,679) | 2.24 m (1,071) | 0.74 m | 0.79 | `real_av2_42ace88` |
+| AV2 · realistic, low confidence | 13 | 33.1 % (1,939) | 3.12 m (1,043) | 0.83 m | 0.55 | same |
 
 Self-calibration is the main error source: with the true calibration the own-speed error is ~13 % on both datasets;
-with corners placed automatically it is 25–39 %. Degraded copies of KITTI-TEST (heavy H.264, down-scaling, barrel
+with corners placed automatically it is 20–36 %. Degraded copies of KITTI-TEST (heavy H.264, down-scaling, barrel
 distortion, half frame rate, motion blur) are in the same results file.
+
+Corner snapping finds paint by colour (yellow) and stripe shape against a noise-relative contrast bar (`c400a87`).
+Against the previous runs (`1229a02`, `fd5fb0e`, `fbe51b7`): KITTI-TEST realistic improved from 29.5 % to 20.4 % own
+speed and 3.82 to 2.91 m along the road (corners on paint 35/36, was 34/36); on AV2 the finder now uses paint in 11 of
+25 logs (was 7) and fails to calibrate 1 (was 3), with own speed 36.4 % (was 38.9 %) but 2.24 m along the road (was
+1.66 m on the 7 logs then); ideal clicks are essentially unchanged (16.2 % vs 15.7 %, 1.75 m vs 1.81 m). The fault
+layer's error models still come from the earlier pairs files (`kitti_test_1229a02`, `av2_ideal_jitter3_fbe51b7`) and
+were not regenerated.
 
 ### Fault layer
 
@@ -263,7 +274,7 @@ make eval    # end-to-end accuracy vs ground truth on the rendered samples
 Every known edge case with its severity, current tested behaviour and status: [docs/edge-cases.md](docs/edge-cases.md).
 
 - **Self-calibration is the main error source.** With the true camera calibration the own speed is ~13 % off on KITTI
-  and Argoverse 2; with corners placed automatically, 25–39 %; with the user's clicks on painted lines (AV2 ideal
+  and Argoverse 2; with corners placed automatically, 20–36 %; with the user's clicks on painted lines (AV2 ideal
   clicks ±3 px) ~16 %. Margins follow the calibration source, so poor calibrations mostly abstain.
 - **Known wrong-driver rate under measured noise** (`results/fault_noise_fb8a29b.json`, 16 synthetic scenarios ×
   200 trials): 0.28 % with clicked calibration, 1.0 % with automatic corners (smooth noise, 1×). Where: (a) rear-ends

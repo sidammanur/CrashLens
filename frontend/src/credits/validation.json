@@ -5,32 +5,32 @@
     {
       "label": "Own speed, true camera calibration (KITTI held-out test set, 11 drives)",
       "value": "12.9 % median error",
-      "source": "results/real_kitti_test_1229a02.md"
+      "source": "results/real_kitti_test_42ace88.md"
     },
     {
       "label": "Own speed, corners placed automatically (KITTI test set, 9 drives)",
-      "value": "29.5 % median error",
-      "source": "results/real_kitti_test_1229a02.md"
+      "value": "20.4 % median error",
+      "source": "results/real_kitti_test_42ace88.md"
     },
     {
       "label": "Own speed, true camera calibration (Argoverse 2, 25 drives)",
       "value": "13.0 % median error",
-      "source": "results/real_av2_fd5fb0e.md"
+      "source": "results/real_av2_42ace88.md"
     },
     {
       "label": "Own speed, a user's clicks on painted lines (Argoverse 2, 12 drives, ±3 px)",
-      "value": "15.7 % median error",
-      "source": "results/real_av2_ideal_jitter3_fbe51b7.md"
+      "value": "16.2 % median error",
+      "source": "results/real_av2_ideal_jitter3_42ace88.md"
     },
     {
       "label": "Other car's position along the road at 10–20 m, user's clicks (Argoverse 2)",
-      "value": "1.81 m median error",
-      "source": "results/real_av2_ideal_jitter3_fbe51b7.md"
+      "value": "1.75 m median error",
+      "source": "results/real_av2_ideal_jitter3_42ace88.md"
     },
     {
       "label": "Fault decisions on 3 rendered test crashes, 18 runs",
-      "value": "8 correct, 10 undecided, 0 wrong driver",
-      "source": "results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_430071b.md"
+      "value": "9 correct, 9 undecided, 0 wrong driver",
+      "source": "results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_42ace88.md"
     },
     {
       "label": "Fault decisions on 16 rendered crashes with real measured error, user's clicks (3,200 trials)",
