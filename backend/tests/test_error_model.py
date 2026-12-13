@@ -83,3 +83,11 @@ def test_the_calibration_source_comes_from_who_placed_the_corners_and_the_paint(
     assert rc.calibration_source("user", 2) == "clicked"
     assert rc.calibration_source("user", 1) == "low_confidence"
     assert rc.calibration_source("auto", 4) == "auto"
+
+
+def test_the_calibration_source_survives_the_saved_report():
+    """The facts read the source from recon.json, which is written through ReconReport: it must not be dropped."""
+    from crashlens.schemas import ReconReport
+
+    assert "calibration_source" in ReconReport.model_fields
+    assert ReconReport.model_fields["calibration_source"].default is None
