@@ -44,6 +44,7 @@ SAMPLES = ("left-turn", "red-light", "rear-end") + tuple(
 MODELS = ("clean/realistic", "clean/realistic_lowconf", "clean/oracle")  # painted / low-confidence corners / oracle
 EXAMPLES = {"wrong_driver": 10, "right_driver_wrong_rule": 5, "correct": 2, "abstained": 2}  # kept per scenario+level
 OUTCOMES = ("correct", "abstained", "wrong_driver", "right_driver_wrong_rule")
+LOW = ("correct_low", "wrong_driver_low", "right_driver_wrong_rule_low")  # of those, labelled low confidence in the UI
 
 
 SOURCES = {  # calibration source -> (which pairs file, which mode in it, the case's calibration_source for margins)
@@ -110,16 +111,19 @@ def run(a) -> None:
                 v = verdicts.get_verdict(case).model_dump()
                 out = es.verdict_outcome(res["expect"], v)
                 c[out] += 1
+                if v.get("split") and v.get("confidence_level") == "low":
+                    c[f"{out}_low"] += 1
                 if kept[out] < EXAMPLES.get(out, 0):
                     kept[out] += 1
                     examples.append({
                         "sample": name, "model": mkey, "scale": scale, "trial": trial, "outcome": out,
-                        "split": v["split"],
+                        "split": v["split"], "confidence_level": v.get("confidence_level"),
+                        "confidence_reasons": v.get("confidence_reasons"),
                         "fired": [(r["rule_id"], r["charges"], round(r["contribution"], 3)) for r in v["fired_rules"]],
                         "facts": [(x["type"], x["actor"], x["value"]) for x in v["facts"]],
                     })  # fmt: skip
             rows.append({"sample": name, "model": mkey, "scale": scale, "trials": n, "tapped": bool(res.get("tapped")),
-                         **{k: c[k] for k in OUTCOMES}})  # fmt: skip
+                         **{k: c[k] for k in OUTCOMES + LOW}})  # fmt: skip
             print(json.dumps(rows[-1]), flush=True)
     summary = []
     groups = {"all": lambda r: True, "auto-selected": lambda r: not r["tapped"], "tapped": lambda r: r["tapped"]}
@@ -132,6 +136,7 @@ def run(a) -> None:
             tot = sum(r["trials"] for r in sel)
             agg = {k: sum(r[k] for r in sel) for k in OUTCOMES}
             rates = {f"{k}_rate": round(v / tot, 4) if tot else None for k, v in agg.items()}
+            agg.update({k: sum(r.get(k, 0) for r in sel) for k in LOW})
             summary.append({"group": group, "model": mkey, "scale": scale, "trials": tot,
                             "scenarios": len(sel), **agg, **rates})  # fmt: skip
     payload = {
@@ -164,14 +169,17 @@ def markdown(p: dict) -> str:
         f"seed {p['seed']}.",
         "Scale = multiple of the measured error (0 = the reconstruction as is).",
         "",
+        "Counts; in brackets, how many of them the UI labels low confidence.",
+        "",
         "| Scenarios | Noise model | Scale | Trials | Correct | Abstained | Wrong driver | Right driver, wrong rule |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for s in p["summary"]:
         out.append(
             f"| {s['group']} ({s['scenarios']}) | {s['model']} | {s['scale']:g} | {s['trials']} | "
-            f"{s['correct_rate']:.3f} | {s['abstained_rate']:.3f} | "
-            f"{s['wrong_driver_rate']:.3f} | {s['right_driver_wrong_rule_rate']:.3f} |"
+            f"{s['correct']} ({s['correct_low']} low) | {s['abstained']} | "
+            f"{s['wrong_driver']} ({s['wrong_driver_low']} low) | "
+            f"{s['right_driver_wrong_rule']} ({s['right_driver_wrong_rule_low']} low) |"
         )
     out += [
         "",
@@ -182,13 +190,17 @@ def markdown(p: dict) -> str:
     out += ["|---|---|---|---|---|---|---|---|"]
     for r in p["rows"]:
         out.append(
-            f"| {r['sample']} | {r['model']} | {r['scale']:g} | {r['trials']} | {r['correct']} | {r['abstained']} | "
-            f"{r['wrong_driver']} | {r['right_driver_wrong_rule']} |"
+            f"| {r['sample']} | {r['model']} | {r['scale']:g} | {r['trials']} | {r['correct']} ({r['correct_low']}) | "
+            f"{r['abstained']} | {r['wrong_driver']} ({r['wrong_driver_low']}) | {r['right_driver_wrong_rule']} |"
         )
     wrong = [e for e in p["examples"] if e["outcome"] == "wrong_driver"]
     if wrong:
         out += ["", "## Wrong-driver trials (up to 10 per scenario and level)", ""]
-        out += [f"- {w['sample']} {w['model']} x{w['scale']:g}: split {w['split']}, fired {w['fired']}" for w in wrong]
+        out += [
+            f"- {w['sample']} {w['model']} x{w['scale']:g}: split {w['split']}, {w.get('confidence_level')} "
+            f"confidence, fired {w['fired']}"
+            for w in wrong
+        ]
     return "\n".join(out) + "\n"
 
 
