@@ -155,6 +155,9 @@ export function confidenceReason(r: string): string {
     return `The measurement of ${FACT_LABEL[m[1]] ?? words(m[1])} for ${D(m[2])} is within its own margin of error of the point where the rule would stop applying.`
   const w = r.match(/^the evidence for a primary violation is weak \(([\d.]+); a confident split needs ([\d.]+)\)/)
   if (w) return `The evidence for a main violation is weak (${w[1]}, where ${w[2]} is needed for a confident split).`
+  const i = r.match(/^the only violation charged to ([AB]) rests on a light state inferred from ([AB])'s light/)
+  if (i)
+    return `${Cap(D(i[1]))}'s light wasn't seen in the video: it was worked out from ${D(i[2])}'s light, and oncoming traffic can run on a different phase (for example a protected left arrow).`
   return Cap(plainText(r))
 }
 
