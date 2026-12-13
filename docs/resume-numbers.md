@@ -10,8 +10,8 @@ torch 2.15.0, OpenCV 4.11.0**. Date: **2026-11-23**. Power: noted where it matte
 
 | Number | Value | File | Command | Quote? |
 |---|---|---|---|---|
-| Synthetic verdicts, normal clicking (±1.5 px) | 9/9 correct, 0 wrong driver | `results/eval_synthetic_noise1.5_seed{1,2,3}_d0f7b0b.json` | `make eval-sweep` @ `d0f7b0b` (clean worktree), 2026-12-10, AC | Yes, always say "on 3 synthetic rendered clips" |
-| Synthetic verdicts, sloppy clicking (±3 px) | 9/9 correct, 0 wrong driver (was 7/9 with 2 abstentions @ `a9beb29`) | `results/eval_synthetic_noise3_seed{1,2,3}_d0f7b0b.json` | `make eval-sweep` @ `d0f7b0b` (clean worktree), 2026-12-10, AC | Yes, with "synthetic" |
+| Synthetic verdicts, normal clicking (±1.5 px) | 4/9 correct, 5 abstained, 0 wrong driver (was 9/9 @ `d0f7b0b`, before margins from measured error) | `results/eval_synthetic_noise1.5_seed{1,2,3}_430071b.json` | `make eval-sweep` @ `430071b`, 2026-12-12, battery | Yes, always say "on 3 synthetic rendered clips" |
+| Synthetic verdicts, sloppy clicking (±3 px) | 4/9 correct, 5 abstained, 0 wrong driver | `results/eval_synthetic_noise3_seed{1,2,3}_430071b.json` | same | Yes, with "synthetic" |
 | Synthetic own-speed median error (±1.5 px) | 3.3 % (median of 9 runs; range 0.5–6.3 %; was 2.5 % @ `a9beb29`) | same as row 1 | same | Yes, with "synthetic" |
 | Synthetic own-speed MAE (±1.5 px) | 0.34–2.71 mph per run (was 0.76–2.77) | same as row 1 | same | Yes, with "synthetic" |
 | Synthetic other-car position error at 20–40 m (±1.5 px) | 0.68–2.50 m (median per run; was 0.68–2.35 m @ `71fd770`, before B got its type's size) | same as row 1 | same | Yes, with "synthetic" |
@@ -25,7 +25,8 @@ Only KITTI-TEST and Argoverse 2 rows may be quoted (owner's rule: never TUNE). O
 intrinsics and height (an upper bound); REALISTIC = what a user gets (automatic lane corners, app lane width, camera-type
 lens prior); LOW CONFIDENCE = the corners rest on a curb or road edge. "Before" = the calibration before the
 2026-12-11 changes (`c40ec01`..`44a897e`); "after" = with them. Counts: own speed in analysis frames (10/s), position in
-matched vehicle-frames in the 10–20 m band. Lateral/lane rows are PENDING the across-road fix (KITTI-TEST regressed).
+matched vehicle-frames in the 10–20 m band. Across-road: the new corner finder is kept (a hybrid with the old one
+helped KITTI but was worse on AV2: `results/real_av2_hybridfinder_91a7461-dirty.md`).
 
 | Dataset · split · mode | Seqs | Own-speed median error (n) | Position along the road, 10–20 m: median (n) | File | Command | Quote? |
 |---|---|---|---|---|---|---|
@@ -36,8 +37,30 @@ matched vehicle-frames in the 10–20 m band. Lateral/lane rows are PENDING the 
 | Argoverse 2 · realistic, before | 3 | 61.5 % (447) | 7.87 m, 55.3 % (763) | `results/real_av2_dd4c89b.md` | `make eval-av2` @ `dd4c89b` | As the "before" only |
 | Argoverse 2 · realistic, after (painted lines) | 7 | 38.9 % (1,045) | 1.66 m, 10.0 % (597) | `results/real_av2_fd5fb0e.md` | as above | Yes, with "7 of 25 logs had paint the finder used" |
 | Argoverse 2 · realistic, after (low confidence) | 15 | 25.0 % (2,275) | 2.33 m, 15.4 % (1,412) | same | same | Yes, labelled low confidence |
+| Argoverse 2 · ideal clicks (HD map) ±3 px, painted lines | 12 | 15.7 % (1,828) | 1.81 m (1,669) | `results/real_av2_ideal_jitter3_fbe51b7.md` | `cd backend && .venv/bin/python scripts/eval_real.py --dataset av2 --calibration ideal --variants clean --click-jitter 3` @ `fbe51b7` | Yes, as "a user's clicks on painted lines, simulated from the HD map" |
+| Argoverse 2 · ideal clicks ±1.5 px, painted lines | 12 | 15.4 % (1,828) | 1.69 m (1,669) | `results/real_av2_ideal_jitter1.5_e710816-dirty.md` | same with `--click-jitter 1.5` | Yes, with the same wording |
 | KITTI tracking · TUNE · realistic, after | 9 | 23.7 % | 3.81 m, 24.6 % | `results/real_kitti_tune_6a33b5e.md` | `make eval-kitti ARGS="--split tune --variants clean"` | **No: tuned on it** |
-| Fault layer under KITTI-TEST realistic error (3 rendered samples, 200 trials each) | – | correct 59.0 %, abstained 39.5 %, **wrong driver 1.5 %** | – | `results/fault_noise_b4c0ee2.md` | `make eval-fault-noise PAIRS=…kitti_test_1229a02/pairs.json` | **No: before the lane-change fix; superseded when the rule audit lands** |
+
+## Fault layer under real measured error (2026-12-12, Apple M5)
+
+No public dataset pairs crash video with fault outcomes: the fault layer is validated on 17 rendered crash scenarios
+(16 ran; the stop-sign scenario has no frame where the other car is in view) with each calibration source's measured
+error injected, 200 trials per scenario and level. File: `results/fault_noise_5ace1f5.md`; command `make
+eval-fault-noise PAIRS=backend/data/eval_real/kitti_test_1229a02/pairs.json ARGS="--trials 200 --clicked-pairs
+backend/data/eval_real/av2_ideal_jitter3_fbe51b7/pairs.json"` @ `5ace1f5`.
+
+| Calibration source · noise | Correct | Abstained | Wrong driver | Quote? |
+|---|---|---|---|---|
+| User's clicks on paint · smooth 1× | 604 / 3,200 | 2,587 | 9 (0.28 %) | Yes, with "synthetic crashes, real measured error" |
+| User's clicks · harsh 1× | 579 | 2,594 | 27 (0.84 %) | Yes, as the stress test |
+| Automatic corners · smooth 1× | 482 | 2,686 | 32 (1.0 %) | Yes, with the same wording |
+| Automatic corners · harsh 1× | 465 | 2,691 | 44 (1.4 %) | Yes, as the stress test |
+| True calibration · 1× | 496 | 2,703 | 1 | Yes |
+
+Known limitation (not fixed, documented in the README): the remaining wrong-driver trials are rear-ends where noise
+makes the car ahead look like it cut in (unsafe lane change charged to it) and, with automatic corners only, the
+camera-car left turn whose own turn isn't recovered (a red seen after the turn credited to the oncoming car).
+Superseded: `results/fault_noise_b4c0ee2.md` (3 samples, before the rule audit; 1.5 % wrong driver).
 
 ## Performance (Apple M5)
 
