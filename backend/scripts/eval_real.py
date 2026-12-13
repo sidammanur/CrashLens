@@ -49,6 +49,19 @@ FINDER = {"mode": "new"}  # --finder: new, old (v1, 0d32a01), hybrid (old across
 LENS = {"mode": "camera_type", "camera_type": "other"}  # set from --lens: "camera_type" (the app now) or "app110"
 
 
+JITTER = {"px": 0.0}  # --click-jitter: user-like pixel noise on ideal clicks (clicked-calibration error model)
+
+
+def jitter_clicks(pts, px: float, key: str) -> list:
+    """Ideal clicks plus Gaussian pixel noise of SD `px`, seeded by the log/sequence name (reproducible)."""
+    if not px:
+        return list(pts)
+    import zlib
+
+    rng = np.random.default_rng(zlib.crc32(key.encode()))
+    return [(float(u + rng.normal(0, px)), float(v + rng.normal(0, px))) for u, v in pts]
+
+
 def lens_hfov(size) -> float:
     """The lens angle the realistic calibration assumes: the camera type's prior (KITTI's and Argoverse 2's cameras
     are "other"), or the app's old fixed 110 degrees for the before/after comparison."""
@@ -351,6 +364,9 @@ def run(items: list[Item], variants: list[str], label: str, dataset_meta: dict, 
                     if item.ideal is None:
                         continue
                     pts, how = item.ideal(dets.hood_row)
+                    if pts is not None and JITTER["px"]:
+                        pts = jitter_clicks(pts, JITTER["px"], item.name)
+                        how = how | {"click_jitter_px": JITTER["px"]}
                 elif calibration == "manual":
                     if item.name not in clicks:
                         continue
@@ -559,6 +575,7 @@ def main() -> None:
     ap.add_argument("--split", choices=["tune", "test", "all"], default="all", help="KITTI only")
     ap.add_argument("--seqs", help="comma-separated, overrides --split (KITTI only)")
     ap.add_argument("--variants", help=f"comma-separated subset of {','.join(VARIANTS)}")
+    ap.add_argument("--click-jitter", type=float, default=0.0, help="px SD of noise on ideal clicks")
     ap.add_argument("--calibration", choices=["auto", "manual", "ideal"], default="auto",
                     help="auto: found in the picture; manual: kitti_clicks.json; ideal: AV2 HD map")  # fmt: skip
     ap.add_argument(
@@ -577,6 +594,8 @@ def main() -> None:
     FINDER["mode"] = a.finder
     suffix = ("" if a.calibration == "auto" else f"_{a.calibration}") + ("_app110" if a.lens == "app110" else "")
     suffix += "" if a.finder == "new" else f"_{a.finder}finder"
+    JITTER["px"] = a.click_jitter
+    suffix += f"_jitter{a.click_jitter:g}" if a.click_jitter else ""
     if a.dataset == "av2":
         root = a.root or BACKEND / "data" / "av2" / "val"
         if not (root / "logs.txt").is_file():
