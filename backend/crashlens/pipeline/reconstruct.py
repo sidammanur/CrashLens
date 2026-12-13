@@ -1690,13 +1690,17 @@ PEDESTRIAN_SIZE = (0.5, 0.5)
 MIN_OTHER_FRAMES = 4  # a road user seen on fewer analysis frames is too uncertain to draw
 MAX_OTHERS = 40
 PAINT_MIN_BOX_PX = 24  # boxes shorter than this are too small to read a colour from
-PAINT_MAX_SPREAD = 35.0  # per-channel spread of the colour across frames above which the colour is "uncertain"
+PAINT_FRAMES = 4  # the colour comes from the vehicle's largest views (nearest: least haze)
+PAINT_MAX_HUE_SPREAD = 25.0  # degrees: a coloured paint whose hue varies more than this between views is "uncertain"
+PAINT_MAX_VALUE_SPREAD = 45.0  # a grey/white/black paint whose brightness varies more than this is "uncertain"
+PAINT_CHROMATIC_SAT = 60  # HSV saturation (0-255) above which the paint counts as coloured
 
 
 def sample_paint(image, boxes: dict[int, DetObject], max_frames: int = 8) -> str | None:
     """A vehicle's body colour: the median colour of the centre of its box (avoiding windows, wheels and the road),
-    over up to max_frames of its largest boxes; None when it can't be read reliably (few or tiny boxes, or the colour
-    differs too much between frames: lighting, occlusion, a swap). image(i) -> BGR frame or None."""
+    over its largest boxes; None when it can't be read reliably (few or tiny boxes, or the views disagree: the hue of a
+    coloured paint, or the brightness of a grey one, varies too much, as with occlusion or a swap). image(i) -> BGR
+    frame or None."""
     big = sorted(
         (i for i, o in boxes.items() if o.bbox[3] - o.bbox[1] >= PAINT_MIN_BOX_PX),
         key=lambda i: -(boxes[i].bbox[3] - boxes[i].bbox[1]),
@@ -1713,10 +1717,17 @@ def sample_paint(image, boxes: dict[int, DetObject], max_frames: int = 8) -> str
             cols.append(np.median(crop.reshape(-1, 3), axis=0))
     if len(cols) < 2:
         return None
-    arr = np.array(cols)
-    if float(arr.std(axis=0).max()) > PAINT_MAX_SPREAD:
+    arr = np.clip(np.array(cols[:PAINT_FRAMES]), 0, 255).astype(np.uint8)
+    hsv = cv2.cvtColor(arr.reshape(-1, 1, 3), cv2.COLOR_BGR2HSV).reshape(-1, 3).astype(float)
+    if np.median(hsv[:, 1]) > PAINT_CHROMATIC_SAT:  # coloured: the hue must agree (reflections and haze shift the rest)
+        ang = np.radians(hsv[:, 0] * 2)
+        r_len = math.hypot(float(np.mean(np.cos(ang))), float(np.mean(np.sin(ang))))
+        spread = math.degrees(math.sqrt(max(0.0, -2 * math.log(max(r_len, 1e-9)))))
+        if spread > PAINT_MAX_HUE_SPREAD:
+            return None
+    elif float(hsv[:, 2].std()) > PAINT_MAX_VALUE_SPREAD:  # grey, white or black: the brightness must agree
         return None
-    b, g, r = (int(round(v)) for v in np.median(arr, axis=0))
+    b, g, r = (int(round(v)) for v in np.median(arr.astype(float), axis=0))
     return f"#{r:02x}{g:02x}{b:02x}"
 
 

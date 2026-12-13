@@ -130,3 +130,21 @@ def test_facts_and_verdicts_never_read_others_or_paint(case):
 def _hue(hexcol: str) -> float:
     rgb = np.array([[[int(hexcol[i : i + 2], 16) for i in (5, 3, 1)]]], np.uint8)  # as BGR
     return float(cv2.cvtColor(rgb, cv2.COLOR_BGR2HSV)[0, 0, 0]) * 2
+
+
+def test_paint_is_read_through_reflections_and_haze():
+    """The left-turn sample's red B: its frames range from deep red (near) to hazy pink (far) as reflections and
+    distance lift the other channels; the hue agrees, so the colour is red, not uncertain."""
+    frames = {i: np.full((400, 400, 3), bgr, np.uint8) for i, bgr in enumerate(
+        [(50, 32, 179), (59, 42, 180), (85, 74, 202), (103, 91, 207), (108, 85, 186), (135, 114, 186), (150, 131, 184),
+         (161, 138, 177)])}
+    boxes = {i: DetObject(track=1, cls="car", bbox=(50.0, 50.0, 350.0, 350.0 - 25 * i), conf=0.9) for i in frames}
+    paint = rc.sample_paint(lambda i: frames.get(i), boxes)
+    assert paint is not None and _hue(paint) == pytest.approx(_hue("#b4203a"), abs=15)
+    # a grey car under changing light stays grey; a box that swaps between two differently coloured cars is uncertain
+    greys = {i: np.full((400, 400, 3), (v, v, v), np.uint8) for i, v in enumerate((120, 130, 140, 125))}
+    gboxes = {i: DetObject(track=1, cls="car", bbox=(50.0, 50.0, 350.0, 350.0), conf=0.9) for i in greys}
+    assert rc.sample_paint(lambda i: greys.get(i), gboxes) is not None
+    mixed = {0: (40, 40, 200), 1: (200, 80, 30), 2: (40, 40, 200), 3: (200, 80, 30)}
+    mframes = {i: np.full((400, 400, 3), c, np.uint8) for i, c in mixed.items()}
+    assert rc.sample_paint(lambda i: mframes.get(i), gboxes) is None
