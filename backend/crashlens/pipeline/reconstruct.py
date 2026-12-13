@@ -1780,6 +1780,31 @@ def signal_pos(approach: str, half: float) -> tuple[float, float]:
 OPPOSITE = {"green": "red", "green_arrow": "red", "yellow": "red", "red": "green", "unknown": "unknown"}
 
 
+def attribute_lights(
+    lights: Sequence[str], a_head: Sequence[float], a_app: str, b_app: str
+) -> tuple[list[str], list[str], bool]:
+    """Per frame: the light state for A's approach and for B's, from what the forward camera saw.
+
+    The camera sees the lit faces of the heads that govern the approach it is travelling on at that moment
+    (approach_of its heading then). A state counts for A's approach only while A is still on it; once A has turned
+    onto another approach, what it sees governs that one. B's state comes from a frame on A's original approach by
+    the phase rule (same axis: same state, crossing axis: opposite), or directly when A is on B's own approach;
+    anything else is unknown. Returns (A's states, B's states, whether any B state was seen directly)."""
+    same_axis = (a_app in "NS") == (b_app in "NS")
+    sa, sb, seen_b = [], [], False
+    for s_, h in zip(lights, a_head):
+        now = approach_of(float(h))
+        sa.append(s_ if now == a_app else "unknown")
+        if now == b_app and s_ != "unknown":
+            sb.append(s_)
+            seen_b = True
+        elif now == a_app:
+            sb.append(s_ if same_axis else OPPOSITE[s_])
+        else:
+            sb.append("unknown")
+    return sa, sb, seen_b
+
+
 # ------------------------------------------------------------------ main entry
 @dataclass
 class Reconstruction:
@@ -2105,12 +2130,13 @@ def reconstruct(
     if template == "intersection_signal_4way":
         a_app = approach_of(float(a_head[0]))
         b_app = approach_of(float(b_head[min(b_first, k_imp)]))
-        a_states_seg = segments(lights, t)
+        sa_l, sb_l, seen_b = attribute_lights(lights, list(a_head[: len(lights)]), a_app, b_app)
+        a_states_seg = segments(sa_l, t)
         signals.append({"id": "SA", "pos": list(signal_pos(a_app, half)), "faces": "A", "states": a_states_seg})
-        same_axis = (a_app in "NS") == (b_app in "NS")
-        b_seg = a_states_seg if same_axis else [{"t": p["t"], "s": OPPOSITE[p["s"]]} for p in a_states_seg]
+        b_seg = segments(sb_l, t)
         signals.append({"id": "SB", "pos": list(signal_pos(b_app, half)), "faces": "B", "states": b_seg})
-        inferred.append("SB")
+        if not seen_b:
+            inferred.append("SB")
         if not known:
             warnings.append("No traffic light colour could be read in the clip, so the signal is treated as unknown.")
 
