@@ -140,7 +140,8 @@ noise; "harsh" lets the bias jump at distance-band edges) is injected into the r
 re-derived. 16 of 17 scenarios ran: in the stop-sign scenario the other car is outside the camera's view until the
 last ~0.2 s, so the app asks for a tap and there is no frame to tap on (correct behaviour, no result).
 
-Source: `results/fault_noise_5ace1f5.json` (`make eval-fault-noise`, 200 trials per scenario and level, 3,200 per row).
+Source: `results/fault_noise_fb8a29b.json` (`make eval-fault-noise`, 200 trials per scenario and level, 3,200 per row;
+same counts as `5ace1f5`, now with the low-confidence label recorded per trial).
 Clicked = the clicked-calibration error (AV2 ideal clicks ±3 px); auto = automatic corners (KITTI-TEST realistic).
 
 | Calibration source · noise | Correct | Abstained | Wrong driver |
@@ -158,6 +159,8 @@ The remaining wrong-driver cases are a documented limitation (see Limitations): 
 the car ahead look as if it had just cut in (unsafe lane change charged to it), and, with automatic corners, a
 camera-car left turn whose own turn isn't recovered, so a red light seen after the turn is credited to the oncoming
 car. Abstentions dominate: the measured error leaves most facts too close to their thresholds to decide.
+Labelled low confidence in the UI: 0 of the 9 clicked and 27 of the 32 automatic-corner wrong-driver trials (smooth
+1×); and 293 of the 604 clicked correct verdicts.
 
 **Rule margins (audit).** Before: no numeric rule had a margin from measured error; only the centre-line rule was
 re-tested at ±1/±2 sigma, with the track's own sigma. Now every numeric condition (stop speed, time-to-collision,
@@ -262,7 +265,7 @@ Every known edge case with its severity, current tested behaviour and status: [d
 - **Self-calibration is the main error source.** With the true camera calibration the own speed is ~13 % off on KITTI
   and Argoverse 2; with corners placed automatically, 25–39 %; with the user's clicks on painted lines (AV2 ideal
   clicks ±3 px) ~16 %. Margins follow the calibration source, so poor calibrations mostly abstain.
-- **Known wrong-driver rate under measured noise** (`results/fault_noise_5ace1f5.json`, 16 synthetic scenarios ×
+- **Known wrong-driver rate under measured noise** (`results/fault_noise_fb8a29b.json`, 16 synthetic scenarios ×
   200 trials): 0.28 % with clicked calibration, 1.0 % with automatic corners (smooth noise, 1×). Where: (a) rear-ends
   (`rear-end`, `-weave`, `-drift`, `-longer-gap`): world-coordinate noise makes the car ahead appear to leave and
   re-enter the camera car's lane just before the impact, and the unsafe-lane-change rule charges it; the lane-paint
@@ -271,8 +274,15 @@ Every known edge case with its severity, current tested behaviour and status: [d
   heading stays straight), so a red light it sees after turning is credited to the oncoming car. How the app words
   these: a lane change from world coordinates is shown with lower confidence (x0.7) and the method "lateral move > 60% of a
   lane by 2 sigma in world coordinates (no lane paint: lower confidence)"; the oncoming car's light is shown as "inferred from A's light: same
-  phase on the same axis, opposite across" with confidence 0.55 (a light read directly gets 0.55–0.95). Whether the verdict itself is labelled low confidence in
-  those trials was not measured.
+  phase on the same axis, opposite across" with confidence 0.55 (a light read directly gets 0.55–0.95). A light
+  inferred this way is never firm on its own: when it is the only violation charged to a driver, the verdict is
+  labelled low confidence, its range reaches 50 %, and the app says "Driver B's light wasn't seen in the video: it was
+  worked out from driver A's light, and oncoming traffic can run on a different phase (for example a protected left
+  arrow)." Measured (`fault_noise_fb8a29b`, all levels): every `left-turn-camera-car` wrong-driver trial is labelled low
+  confidence with that reason (27/27 auto smooth 1×, 38/38 harsh, 43/43 smooth 2×, 1/1 oracle). None of the rear-end
+  wrong-driver trials is (0 of 9 clicked, 0 of 5 auto, smooth 1×): those read as a normal-confidence verdict with the
+  lane change listed at lower fact confidence. That is the residual risk: 0.28 % (clicked) and 0.16 % (auto, 5/3,200)
+  of trials give a wrong driver without a low-confidence label.
 - **Texas statutes only; two vehicles only** (a third vehicle in or near contact is refused); **one forward-facing
   camera in an involved vehicle** (rear-facing cameras and bystander footage are refused).
 

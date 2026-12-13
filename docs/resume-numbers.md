@@ -45,9 +45,9 @@ helped KITTI but was worse on AV2: `results/real_av2_hybridfinder_91a7461-dirty.
 
 No public dataset pairs crash video with fault outcomes: the fault layer is validated on 17 rendered crash scenarios
 (16 ran; the stop-sign scenario has no frame where the other car is in view) with each calibration source's measured
-error injected, 200 trials per scenario and level. File: `results/fault_noise_5ace1f5.md`; command `make
+error injected, 200 trials per scenario and level. File: `results/fault_noise_fb8a29b.md` (same counts as `5ace1f5`); command `make
 eval-fault-noise PAIRS=backend/data/eval_real/kitti_test_1229a02/pairs.json ARGS="--trials 200 --clicked-pairs
-backend/data/eval_real/av2_ideal_jitter3_fbe51b7/pairs.json"` @ `5ace1f5`.
+backend/data/eval_real/av2_ideal_jitter3_fbe51b7/pairs.json"` @ `fb8a29b`, 2026-12-13, 362 s.
 
 | Calibration source · noise | Correct | Abstained | Wrong driver | Quote? |
 |---|---|---|---|---|
@@ -60,6 +60,8 @@ backend/data/eval_real/av2_ideal_jitter3_fbe51b7/pairs.json"` @ `5ace1f5`.
 Known limitation (not fixed, documented in the README): the remaining wrong-driver trials are rear-ends where noise
 makes the car ahead look like it cut in (unsafe lane change charged to it) and, with automatic corners only, the
 camera-car left turn whose own turn isn't recovered (a red seen after the turn credited to the oncoming car).
+Labelled low confidence in the UI: all left-turn ones (27/27 auto smooth 1×; the inferred light is never firm on its
+own), none of the rear-end ones (0/9 clicked, 0/5 auto). Unlabelled wrong driver: 0.28 % clicked, 0.16 % auto.
 Superseded: `results/fault_noise_b4c0ee2.md` (3 samples, before the rule audit; 1.5 % wrong driver).
 
 ## Performance (Apple M5)
