@@ -148,6 +148,59 @@ LANE_MIN_COVER = 0.5  # the share of a window's samples that need a lane positio
 WORLD_LANE_FACTOR = 0.7  # assumption: lane facts from world coordinates carry the calibration's bias; lower confidence
 
 
+def lane_entry_margin(tr: "Tracks", scene: dict, meta, changer: Actor, other_: Actor, follower: Actor) -> dict:
+    """Causation for a lane change before a rear-end (owner's fix): the changer must have entered the follower's lane
+    (its footprint fully inside) less than the follower's required avoidance time before the impact: perception-
+    reaction plus stopping time at the follower's measured speed (could_avoid's physics). Returns entry_margin_s =
+    required time - (impact - entry) with its sigma (from the lateral position error over the crossing speed, and
+    the speed error), or entry_note only when it can't be established from measured samples (the rule then can't
+    fire). A follower that changes lanes behind the car ahead: the car ahead could not avoid it (always causal)."""
+    if changer == follower:
+        return {"entry_margin_s": 99.0, "entry_margin_s_sigma": 0.0,
+                "entry_note": "the lane changer is the follower: the car ahead could not avoid it"}  # fmt: skip
+    t, use = tr.get(changer, "t"), tr.usable(changer)
+    lw = float(scene["road"]["lane_width_m"])
+    w_c = float(tr.v[changer]["size"][1])
+    lv_c, lv_f = lane_of(tr, changer), lane_of(tr, other_)
+    fx, fy, fh = tr.get(other_, "x"), tr.get(other_, "y"), tr.get(other_, "heading")
+    cx, cy = tr.get(changer, "x"), tr.get(changer, "y")
+    lat = -(cx - fx) * np.sin(fh) + (cy - fy) * np.cos(fh)  # changer across the follower's path, m
+    k_imp = tr.k_imp
+    idx = [i for i in range(k_imp + 1) if use[i]]
+    if not idx:
+        return {"entry_note": "no measured samples of the lane changer"}
+
+    def inside(i: int) -> bool:
+        if np.isfinite(lv_c[i]) and np.isfinite(lv_f[i]) and em.lane_sigma(5.0) is not None:
+            base_ = math.floor(lv_f[i])
+            return base_ + w_c / 2 / lw < lv_c[i] < base_ + 1 - w_c / 2 / lw
+        return abs(float(lat[i])) <= (lw - w_c) / 2
+
+    ins = [inside(i) for i in idx]
+    if ins[0]:
+        return {"entry_note": "already in the lane when first measured: established, not a cut-in within view"}
+    entries = [idx[j] for j in range(1, len(idx)) if ins[j] and not ins[j - 1]]
+    if not entries or not ins[-1]:
+        return {"entry_note": "never fully inside the other car's lane on measured samples"}
+    i_e = entries[-1]
+    t_e = float(t[i_e])
+    r = max(5.0, _range(tr, changer, t_e))
+    lat_sig = (em.lane_sigma(r) or 0.0) * lw if np.isfinite(lv_c[i_e]) and em.lane_sigma(r) else em.lat_sigma(r)
+    lat_speed = abs(float(np.gradient(lat, t)[i_e]))
+    sig_te = lat_sig / max(0.1, lat_speed)
+    vt = vehicles.get(tr.v[other_].get("type"))
+    a_eff = min(vt.brake_decel_g[2], MU.get(getattr(meta, "surface", None) or "dry", 0.7)) * G
+    v_f = tr.at(other_, "speed", t_e)
+    t_req = T_REACT + v_f / a_eff
+    sig_req = _speed_sigma(other_, v_f) / a_eff
+    return {
+        "entry_before_impact_s": round(tr.t_imp - t_e, 2),
+        "required_avoidance_s": round(t_req, 2),
+        "entry_margin_s": round(t_req - (tr.t_imp - t_e), 2),
+        "entry_margin_s_sigma": round(math.hypot(sig_te, sig_req), 2),
+    }
+
+
 def _nanmed(a: np.ndarray) -> float | None:
     a = a[np.isfinite(a)]
     return float(np.median(a)) if a.size else None
@@ -874,6 +927,7 @@ def extract(
         )
         if pv <= 1.0:
             continue
+        causal = lane_entry_margin(tr, scene, meta, actor, o, follower)
         facts.append(
             Fact(
                 id=nid(),
@@ -893,6 +947,7 @@ def extract(
                     "lateral_move_unit": unit,
                     "direction": direction,
                     "basis": basis,
+                    **causal,
                 },
                 confidence=round(track_confidence(tr, actor, t_lc - 1, t_imp, base * 0.9) * factor, 3),
                 evidence={

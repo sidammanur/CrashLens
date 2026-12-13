@@ -31,9 +31,15 @@ def _fact(type_: str, value: dict, actor: str = "B") -> Fact:
 
 def test_a_numeric_condition_must_hold_by_two_sigma():
     rules = [r for r in load_rules() if r.id == "unsafe_lane_change"]
-    near = _fact("lane_change", {"gap_s": 1.2, "gap_s_sigma": 0.2, "direction": "left"})  # 1.2 + 2*0.2 = 1.6 >= 1.5
-    clear = _fact("lane_change", {"gap_s": 0.9, "gap_s_sigma": 0.2, "direction": "left"})  # 0.9 + 0.4 = 1.3 < 1.5
-    legacy = _fact("lane_change", {"gap_s": 1.2, "direction": "left"})  # no sigma: compared as before
+    near = _fact(
+        "lane_change", {"gap_s": 1.2, "gap_s_sigma": 0.2, "direction": "left", "entry_margin_s": 2.0}
+    )  # 1.2 + 2*0.2 = 1.6 >= 1.5
+    clear = _fact(
+        "lane_change", {"gap_s": 0.9, "gap_s_sigma": 0.2, "direction": "left", "entry_margin_s": 2.0}
+    )  # 0.9 + 0.4 = 1.3 < 1.5
+    legacy = _fact(
+        "lane_change", {"gap_s": 1.2, "direction": "left", "entry_margin_s": 2.0}
+    )  # no sigma: compared as before
     assert not engine.fire_rules([near], rules)
     assert engine.fire_rules([clear], rules)
     assert engine.fire_rules([legacy], rules)

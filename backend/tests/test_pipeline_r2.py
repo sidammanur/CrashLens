@@ -963,3 +963,33 @@ def test_the_centre_line_distance_comes_from_the_paint(well_calibrated):
     loc = [f for f in _facts(scene, meta) if f.type == "left_of_center" and f.actor == "B"]
     assert loc and loc[0].value["basis"] == "lane paint"
     assert loc[0].value["over_at_impact_m"] == pytest.approx(1.52, abs=0.1)
+
+
+def test_a_cut_in_is_causal_when_the_lead_entered_inside_the_followers_avoidance_time(well_calibrated):
+    """Owner's causation fix: the lane change may charge B only if B entered A's lane (fully) less than A's
+    required avoidance time (reaction + stopping at A's speed) before the impact."""
+    scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
+    lc = next(f for f in _facts(scene, meta) if f.type == "lane_change" and f.actor == "B")
+    assert lc.value["entry_margin_s"] > 2 * lc.value["entry_margin_s_sigma"]
+    res = evaluate(_facts(scene, meta), load_rules(), "A")
+    assert ("unsafe_lane_change", "B") in {(r.rule_id, r.charges) for r in res.fired_rules}
+
+
+def test_a_lead_car_established_in_the_lane_is_not_charged_for_a_lane_change(well_calibrated, monkeypatch):
+    """A spurious sideways move (world coordinates, no paint: the fallback path) of a car that was in A's lane from
+    the start of the clip: it never entered A's lane within A's avoidance time, so no lane-change charge."""
+    from crashlens.fault import error_model as em
+
+    monkeypatch.setattr(em, "LANE", None)
+    scene, meta = _with_lane(SAMPLES / "rear-end" / "truth.json", left_x=3.66)
+    for p in scene["vehicles"][1]["track"]:  # B appears to slide most of a lane left before the impact (noise)
+        bump = 3.0 if p["t"] >= 3.2 else 0.0
+        p["x"] -= bump
+        p.pop("lane")
+    facts = _facts(scene, meta)
+    assert [f for f in facts if f.type == "lane_change" and f.actor == "B"], "the world fallback sees a lane change"
+    for f in facts:
+        if f.type == "lane_change" and f.actor == "B":
+            assert not f.value.get("entry_margin_s", -1) > 0
+    res = evaluate(facts, load_rules(), "A")
+    assert "unsafe_lane_change" not in {r.rule_id for r in res.fired_rules}
