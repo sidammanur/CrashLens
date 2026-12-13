@@ -19,9 +19,9 @@ import numpy as np
 
 from ..pipeline import reconstruct as rc
 
-PAINT_CONTRAST = 25  # the same paint contrast reconstruct.snap_one requires
+PAINT_CONTRAST = 25  # the finder's own paint bar for its masks (snap_one's bar is now noise-relative, floor 12)
 FAR_RATIO = 0.45  # the far pair sits where the lane looks 0.45x as wide as at the near pair (~2.2x the distance)
-EDGE = 34  # px: snap_one needs 4 x its 8-px window from the picture's sides
+EDGE = 34  # px: snap_one needs 4 x its search radius (8 px at 1280 wide or more) from the picture's sides
 
 
 @dataclass

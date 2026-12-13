@@ -237,18 +237,35 @@ def _is_paint(
     return bool(len(left) and len(right) and left.mean() < level and right.mean() < level)
 
 
-def calibration_source(corners_source: str, n_snapped: int) -> str:
-    """Which error model a case's margins use: auto-placed corners -> "auto"; the user's corners with at least two
-    snapped onto painted lane lines -> "clicked"; otherwise -> "low_confidence" (the realistic model, penalised)."""
+KEPT_WEIGHT = 0.5  # a corner the user kept by hand ("Keep my click"): not refined onto paint, half a snapped corner
+
+
+def paint_score(n_snapped: int, n_kept: int = 0) -> float:
+    """How many calibration corners rest on painted lane lines: snapped corners count 1, kept clicks KEPT_WEIGHT."""
+    return n_snapped + KEPT_WEIGHT * n_kept
+
+
+def calibration_source(corners_source: str, n_snapped: int, n_kept: int = 0) -> str:
+    """Which error model a case's margins use: auto-placed corners -> "auto"; the user's corners with a paint score of
+    at least 2 (snapped corners, kept clicks at half) -> "clicked"; otherwise -> "low_confidence" (the realistic
+    model, penalised)."""
     if corners_source == "auto":
         return "auto"
-    return "clicked" if n_snapped >= 2 else "low_confidence"
+    return "clicked" if paint_score(n_snapped, n_kept) >= 2 else "low_confidence"
 
 
-def paint_penalty(n_snapped: int) -> float:
-    """Confidence lost when fewer than 2 calibration corners are on painted lane lines: the calibration then rests
-    on a curb or road edge and on the lane width the user chose."""
-    return 0.1 if n_snapped < 2 else 0.0
+def paint_penalty(n_snapped: int, n_kept: int = 0) -> float:
+    """Confidence lost when the paint score is under 2: the calibration then rests on a curb or road edge, unchecked
+    clicks and the lane width the user chose."""
+    return 0.1 if paint_score(n_snapped, n_kept) < 2 else 0.0
+
+
+def apply_kept(corners: list[dict], confirmed: Sequence[bool] | None) -> int:
+    """Mark the corners the user kept by hand (only those that did not snap: a snapped corner needs no keeping).
+    Returns how many were kept."""
+    for k, c in enumerate(corners):
+        c["kept"] = bool(confirmed and k < len(confirmed) and confirmed[k] and not c["snapped"])
+    return sum(1 for c in corners if c["kept"])
 
 
 def snap_corners(
@@ -1982,6 +1999,7 @@ def reconstruct(
     crop: tuple[int, int, int, int] | None = None,
     left_line: str = "unknown",
     corners_source: str = "user",
+    confirmed: Sequence[bool] | None = None,
     vehicle_type: str = "car",
     other_type: str | None = None,
     other_type_source: str | None = None,
@@ -2007,7 +2025,13 @@ def reconstruct(
         fallback_hfov_deg=hfov_deg,
     )
     warnings = list(cam.warnings)
-    missed = sum(1 for c in corners if not c["snapped"])  # per-corner detail stays in the report's "corners"
+    n_kept = apply_kept(corners, confirmed)
+    missed = sum(1 for c in corners if not c["snapped"] and not c["kept"])  # per-corner detail: the report's "corners"
+    if n_kept:
+        warnings.append(
+            f"{n_kept} of the 4 corners {'was' if n_kept == 1 else 'were'} kept where you clicked, not refined onto "
+            "detected paint: each counts half as much as a corner on the paint."
+        )
     if missed:
         warnings.append(
             f"{missed} of the 4 corners you placed {'is' if missed == 1 else 'are'} not on a painted lane line. "
@@ -2364,7 +2388,7 @@ def reconstruct(
     conf -= 0.2 * max(0.0, 1 - ego_ok / max(1, n - 1) / 0.8)
     conf -= gap_penalty
     conf -= 0.1 if other_frames < 10 else 0
-    conf -= paint_penalty(n_snapped)
+    conf -= paint_penalty(n_snapped, n_kept)
     report = {
         "evidence_sha256": sha,
         "other_track": other,
@@ -2380,9 +2404,10 @@ def reconstruct(
         "confidence": round(float(np.clip(conf, 0.3, 0.95)), 2),
         "warnings": warnings,
         "corners_snapped": n_snapped,
+        "corners_kept": n_kept,
         "impact_gap_m": round(float(gap), 2),
         "corners": corners,
-        "calibration_source": calibration_source(corners_source, n_snapped),
+        "calibration_source": calibration_source(corners_source, n_snapped, n_kept),
         "lens_sensitivity": lens,
         "samples": {
             who: {k: kinds[: k_imp + 1].count(k) for k in ("measured", "interpolated", "assumed")}

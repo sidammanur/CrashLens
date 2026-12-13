@@ -159,7 +159,40 @@ describe('screen selection by status', () => {
       { corner: 'far-left', snapped: false, reason: 'no lane paint within 8 px of the click (contrast 11, needs 25)', contrast: 11, at: [0, 0] },
     ] }
     render(<App />)
-    expect(await screen.findByText(/Corner 4 \(far-left\) did not snap to the paint: no lane paint within 8 px/)).toBeInTheDocument()
+    const row = await screen.findByRole('listitem', { name: /Corner 4 \(far-left\)/ })
+    await waitFor(() => expect(row).toHaveTextContent(/Not on the paint: no lane paint within 8 px of the click/))
+    expect(screen.getByRole('listitem', { name: /Corner 1 \(near-left\)/ })).toHaveTextContent('On the paint')
+  })
+
+  it('"Keep my click" confirms a corner that did not snap and sends it with the calibration', async () => {
+    stage = st('awaiting_calibration', 100)
+    calCheck = { problems: [], corners: [
+      { corner: 'near-left', snapped: false, reason: 'no lane paint within 11 px of the click (contrast 9, needs 12)', contrast: 9, at: [0, 0] },
+      { corner: 'near-right', snapped: true, reason: null, contrast: 60, at: [0, 0] },
+      { corner: 'far-right', snapped: true, reason: null, contrast: 60, at: [0, 0] },
+      { corner: 'far-left', snapped: true, reason: null, contrast: 60, at: [0, 0] },
+    ] }
+    render(<App />)
+    const row = await screen.findByRole('listitem', { name: /Corner 1 \(near-left\)/ })
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep my click for corner 1' }))
+    expect(row).toHaveTextContent(/Kept your click/)
+    expect(screen.getByText(/counts half as much as a corner on the paint/)).toBeInTheDocument()
+    expect(screen.getByRole('slider', { name: /near-left corner/ })).toHaveAttribute('data-status', 'kept')
+    fireEvent.click(screen.getByRole('button', { name: /Vehicle track 7 \(car\)/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
+    await waitFor(() => expect(calls.some((x) => x.method === 'POST' && x.url.endsWith('/calibration'))).toBe(true))
+    const body = JSON.parse(calls.find((x) => x.method === 'POST' && x.url.endsWith('/calibration'))!.body!)
+    expect(body.confirmed).toEqual([true, false, false, false])
+  })
+
+  it('the calibration panel is grouped, and the steps stay on screen', async () => {
+    stage = st('awaiting_calibration', 100)
+    render(<App />)
+    await screen.findByRole('heading', { name: /Mark your lane/ })
+    for (const name of ['Lane lines', 'Road setup', 'Other vehicle (B)']) expect(screen.getByRole('group', { name })).toBeInTheDocument()
+    const steps = screen.getByRole('navigation', { name: 'Steps' })
+    expect(steps).toHaveTextContent(/Upload.*Impact.*Mark the lane.*Results/)
+    expect(screen.getByText('Mark the lane').closest('[aria-current="step"]')).not.toBeNull()
   })
 
   it('with several plausible other vehicles, a tap is required and the suggestions are listed', async () => {
