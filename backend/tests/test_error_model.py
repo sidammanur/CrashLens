@@ -61,3 +61,25 @@ def test_a_lane_model_band_needs_enough_measured_samples(monkeypatch):
     enough = {"bands": [dict(thin["bands"][0], n=em.MIN_LANE_SAMPLES)]}
     monkeypatch.setattr(em, "LANE", enough)
     assert em.lane_sigma(20.0) == pytest.approx(0.29)
+
+
+def test_margins_follow_the_cases_calibration_source(monkeypatch):
+    """Owner: user clicks that snapped to paint use the clicked-calibration error model (AV2 ideal clicks + 3 px
+    jitter); auto-placed corners and the low-confidence fallback use the KITTI-TEST realistic model."""
+    clicked = dict(em.MODEL, bands=[dict(b, lat_total=0.5) for b in em.MODEL["bands"]])
+    monkeypatch.setitem(em.MODELS, "clicked", clicked)
+    with em.use("clicked"):
+        assert em.lat_sigma(15.0) == pytest.approx(0.5)
+    realistic = em.lat_sigma(15.0)
+    for source in ("auto", "low_confidence", None, "something else"):
+        with em.use(source):
+            assert em.lat_sigma(15.0) == pytest.approx(realistic)
+
+
+def test_the_calibration_source_comes_from_who_placed_the_corners_and_the_paint():
+    from crashlens.pipeline import reconstruct as rc
+
+    assert rc.calibration_source("user", 4) == "clicked"
+    assert rc.calibration_source("user", 2) == "clicked"
+    assert rc.calibration_source("user", 1) == "low_confidence"
+    assert rc.calibration_source("auto", 4) == "auto"

@@ -50,6 +50,8 @@ def well_calibrated(monkeypatch):
     monkeypatch.setattr(em, "MODEL", WELL_CALIBRATED)
     monkeypatch.setattr(em, "_C", np.array([b["centre_m"] for b in WELL_CALIBRATED["bands"]]))
     monkeypatch.setattr(em, "LANE", WELL_READ_PAINT)
+    monkeypatch.setitem(em.MODELS, "auto", WELL_CALIBRATED)
+    monkeypatch.setitem(em.MODELS, "clicked", WELL_CALIBRATED)
 
 
 WELL_READ_PAINT = {

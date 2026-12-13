@@ -543,6 +543,15 @@ OVERLAY_SPEED_CONFIDENCE = 0.9  # the dashcam's own GPS speed, read by OCR: GPS 
 def extract(
     scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[str] | None = None, overlay: dict | None = None
 ) -> list[Fact]:
+    """Facts with margins from the error model matching the case's calibration source (report's calibration_source;
+    cases from before it existed use the realistic model)."""
+    with em.use(report.get("calibration_source")):
+        return _extract(scene, meta, report, light_frames, overlay)
+
+
+def _extract(
+    scene: dict, meta: CaseMeta, report: dict, light_frames: Sequence[str] | None = None, overlay: dict | None = None
+) -> list[Fact]:
     tr = Tracks(scene)
     nid = _Ids()
     facts: list[Fact] = []
