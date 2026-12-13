@@ -437,7 +437,7 @@ def check_calibration(case_id: str, body: CalibrationRequest) -> dict:
     d = _dir(case_id)
     fr = FramesManifest.model_validate(_json_file(d, "frames.json", "frames"))
     k = min(max(0, body.frame), len(fr.frames) - 1)
-    img = cv2.imread(str(d / fr.dir / fr.frames[k].file), cv2.IMREAD_GRAYSCALE)
+    img = cv2.imread(str(d / fr.dir / fr.frames[k].file), cv2.IMREAD_COLOR)  # colour: yellow paint
     if img is None:
         raise HTTPException(status_code=404, detail="Frame not found")
     return {"corners": corner_report(img, body.points), "problems": quad_problems(body.points)}

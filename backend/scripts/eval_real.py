@@ -179,7 +179,7 @@ def transform_points(pts, kind: str, size: tuple[int, int], orig: tuple[int, int
 def app_rejects(cal: realworld.Calibration, case_dir: Path, k: int, size) -> str | None:
     """What the app's calibration screen would tell the user to fix: an implausible camera height, or one near the
     edge of the plausible range for a car (reconstruct.solve_camera's warnings). None if it accepts the corners."""
-    cam = realworld.camera_for(cal, *size, realworld.first_gray(case_dir, k))
+    cam = realworld.camera_for(cal, *size, realworld.first_frame(case_dir, k))
     bad = [w for w in cam.warnings if "camera height" in w.lower() or "could not be recovered" in w.lower()]
     return bad[0] if bad else None
 
@@ -403,7 +403,7 @@ def run(items: list[Item], variants: list[str], label: str, dataset_meta: dict, 
             if how.get("failed"):
                 calib_fail[f"{item.name}/{kind}"] = how
             for cal, c_case, c_info, c_dets, c_how in cals:
-                gray = realworld.first_gray(c_case, c_how.get("frame", 0))
+                gray = realworld.first_frame(c_case, c_how.get("frame", 0))
                 cam = realworld.camera_for(cal, w, h, gray)
                 try:
                     m = realworld.measure(c_case, c_info, c_dets, cam, cal)
@@ -412,7 +412,7 @@ def run(items: list[Item], variants: list[str], label: str, dataset_meta: dict, 
                         # hybrid: across-road position from the old finder's corners, along-road from the new one's
                         try:
                             lcal = realworld.realistic_calibration(lpts, (w, h), lens_hfov((w, h)))
-                            lgray = realworld.first_gray(c_case, c_how["lateral"].get("frame", 0))
+                            lgray = realworld.first_frame(c_case, c_how["lateral"].get("frame", 0))
                             lcam = realworld.camera_for(lcal, w, h, lgray)
                             m, dropped = realworld.merge_lateral(
                                 m, realworld.measure(c_case, c_info, c_dets, lcam, lcal)
