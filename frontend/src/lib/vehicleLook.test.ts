@@ -17,14 +17,14 @@ afterEach(() => { vi.restoreAllMocks(); resetMissingModelWarnings() })
 describe('vehicleLook', () => {
   it('draws a type with a model file as that model, measured or not', () => {
     const v = vehicle('compact_sedan', [undefined, 'assumed', 'measured'])
-    expect(vehicleLook(v, 0)).toEqual({ shape: 'model', url: '/models/kenney/sedan.glb', ghost: false, unreliable: false })
+    expect(vehicleLook(v, 0)).toEqual({ shape: 'model', url: '/models/crashlens/sedan.glb', ghost: false, unreliable: false })
     // an assumed (not visible) position keeps the vehicle's shape, drawn as a ghost: never a box
-    expect(vehicleLook(v, 1)).toEqual({ shape: 'model', url: '/models/kenney/sedan.glb', ghost: true, unreliable: false })
+    expect(vehicleLook(v, 1)).toEqual({ shape: 'model', url: '/models/crashlens/sedan.glb', ghost: true, unreliable: false })
   })
 
   it('maps legacy type ids (car, truck) to their models', () => {
-    expect(vehicleLook(vehicle('car', [undefined]), 0)).toMatchObject({ shape: 'model', url: '/models/kenney/sedan.glb' })
-    expect(vehicleLook(vehicle('truck', [undefined]), 0)).toMatchObject({ shape: 'model', url: '/models/kenney/truck.glb' })
+    expect(vehicleLook(vehicle('car', [undefined]), 0)).toMatchObject({ shape: 'model', url: '/models/crashlens/sedan.glb' })
+    expect(vehicleLook(vehicle('truck', [undefined]), 0)).toMatchObject({ shape: 'model', url: '/models/crashlens/pickup.glb' })
   })
 
   it('draws a type with no model as a silhouette, never a box', () => {
