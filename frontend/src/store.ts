@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type CameraMode = 'top' | 'driverA' | 'driverB' | 'orbit'
+export type CameraMode = 'top' | 'chase' | 'driverA' | 'driverB' | 'orbit'
 export const SPEEDS = [0.25, 0.5, 1] as const
 
 interface ReplayState {

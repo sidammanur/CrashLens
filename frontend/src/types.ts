@@ -35,6 +35,18 @@ export interface Vehicle {
   size: [number, number] // length, width (m)
   color: string
   track: TrackSample[]
+  /** the body colour sampled from the video (#rrggbb); null when uncertain or never in view (the camera car) */
+  paint?: string | null
+}
+
+/** Presentation only (3D replay): another tracked road user, where it was seen. Facts never use it. */
+export interface OtherRoadUser {
+  track_id: number
+  cls: string
+  type: string // a vehicle type id, or "pedestrian"
+  size: [number, number]
+  paint?: string | null
+  track: TrackSample[]
 }
 
 export interface Signal {
@@ -75,6 +87,7 @@ export interface Scene {
   signals: Signal[]
   vehicles: Vehicle[]
   impact: Impact
+  others?: OtherRoadUser[] // presentation only (3D replay)
 }
 
 // ---------------------------------------------------------------- facts

@@ -2,52 +2,39 @@ import { signalStateAt, signalYaw, toThree } from '../lib/track'
 import { useReplay } from '../store'
 import { STATE_COLOR } from '../lib/signals'
 import type { Road, Signal as SignalSpec, SignalState } from '../types'
-const LAMPS: { key: 'red' | 'yellow' | 'green'; dy: number; off: string }[] = [
-  { key: 'red', dy: 0.5, off: '#3a1210' },
-  { key: 'yellow', dy: 0, off: '#38300a' },
-  { key: 'green', dy: -0.5, off: '#0d2a1f' },
-]
-
-function lit(state: SignalState, key: 'red' | 'yellow' | 'green'): boolean {
-  return state === key || (state === 'green_arrow' && key === 'green')
+import { useGLTF } from '@react-three/drei'
+import { useLayoutEffect, useMemo } from 'react'
+import { Color, Mesh, MeshStandardMaterial } from 'three'
+import { sceneModelUrl } from '../config/vehicleModels'
+import { lensLit, type LensName } from '../lib/replay3d'
+const LENS_COLOR: Record<LensName, string> = {
+  lens_red: STATE_COLOR.red, lens_yellow: STATE_COLOR.yellow, lens_green: STATE_COLOR.green, lens_arrow: STATE_COLOR.green_arrow,
 }
+const OFF = new Color(0, 0, 0)
 
-/** One signal head: housing, yellow-bordered backplate, three lamps; the lit one glows (visible from above too). */
+/** One signal head (model: three lenses and a green arrow); the lens for the measured state glows. */
 function Head({ state }: { state: SignalState }) {
-  return (
-    <group>
-      <mesh position={[0, 0, -0.18]}>
-        <boxGeometry args={[1.05, 1.95, 0.04]} />
-        <meshStandardMaterial color="#facc15" />
-      </mesh>
-      <mesh position={[0, 0, -0.15]}>
-        <boxGeometry args={[0.95, 1.85, 0.05]} />
-        <meshStandardMaterial color="#0b0c0e" />
-      </mesh>
-      <mesh>
-        <boxGeometry args={[0.6, 1.6, 0.45]} />
-        <meshStandardMaterial color="#15171b" />
-      </mesh>
-      {LAMPS.map((l) => {
-        const on = lit(state, l.key)
-        return (
-          <group key={l.key} position={[0, l.dy, 0.24]}>
-            <mesh>
-              <sphereGeometry args={[0.21, 18, 12]} />
-              <meshStandardMaterial color={on ? STATE_COLOR[l.key] : l.off} emissive={on ? STATE_COLOR[l.key] : '#000'}
-                                    emissiveIntensity={on ? 2.6 : 0} toneMapped={!on} />
-            </mesh>
-            {on && (
-              <mesh>
-                <sphereGeometry args={[0.55, 16, 12]} />
-                <meshBasicMaterial color={STATE_COLOR[l.key]} transparent opacity={0.22} depthWrite={false} />
-              </mesh>
-            )}
-          </group>
-        )
-      })}
-    </group>
-  )
+  const { scene } = useGLTF(sceneModelUrl('signal_head'))
+  const head = useMemo(() => {
+    const root = scene.clone(true)
+    const lenses: { mat: MeshStandardMaterial; lens: LensName }[] = []
+    root.traverse((o) => {
+      if (!(o instanceof Mesh) || !(o.material instanceof MeshStandardMaterial)) return
+      const m = o.material.clone()
+      o.material = m
+      if (m.name in LENS_COLOR) lenses.push({ mat: m, lens: m.name as LensName })
+    })
+    return { root, lenses }
+  }, [scene])
+  useLayoutEffect(() => {
+    for (const { mat, lens } of head.lenses) {
+      const on = lensLit(state, lens)
+      mat.emissive.copy(on ? new Color(LENS_COLOR[lens]) : OFF)
+      mat.emissiveIntensity = on ? 4 : 0
+      mat.toneMapped = !on
+    }
+  }, [head, state])
+  return <primitive object={head.root} scale={1.4} position={[0, -0.9, 0]} />
 }
 
 /**
@@ -96,19 +83,14 @@ export function Signal({ signal, approachHeading, road }: { signal: SignalSpec; 
   )
 }
 
-/** Octagonal stop sign facing a driver with approach heading `approachHeading`. */
+/** Stop sign (model) facing a driver with approach heading `approachHeading`. */
 export function StopSign({ pos, approachHeading }: { pos: [number, number]; approachHeading: number }) {
+  const { scene } = useGLTF(sceneModelUrl('stop_sign'))
+  const sign = useMemo(() => scene.clone(true), [scene])
   const [x, , z] = toThree(pos[0], pos[1])
   return (
     <group position={[x, 0, z]} rotation={[0, signalYaw(approachHeading), 0]}>
-      <mesh position={[0, 1.2, 0]}>
-        <cylinderGeometry args={[0.04, 0.04, 2.4, 8]} />
-        <meshStandardMaterial color="#9ca3af" />
-      </mesh>
-      <mesh position={[0, 2.5, 0.05]} rotation={[Math.PI / 2, 0, Math.PI / 8]}>
-        <cylinderGeometry args={[0.42, 0.42, 0.04, 8]} />
-        <meshStandardMaterial color="#c8102e" emissive="#c8102e" emissiveIntensity={0.25} />
-      </mesh>
+      <primitive object={sign} scale={1.15} />
     </group>
   )
 }
