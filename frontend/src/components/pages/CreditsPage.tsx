@@ -83,8 +83,10 @@ export function CreditsPage() {
       <section aria-label="3D models" className="space-y-2">
         <h2 className="text-lg font-semibold">3D models and visual assets</h2>
         <p className="text-sm text-slate-300">
-          Sedan, SUV, truck, van and delivery models from the <A href="https://kenney.nl/assets/car-kit">Kenney Car Kit</A> (CC0 1.0, public
-          domain). Credit: Kenney (www.kenney.nl). The car, SUV and pickup models in the realistic replay are this project&apos;s own.
+          The 3D replay&apos;s vehicles, pedestrian, signal heads and signs are this project&apos;s own models, built in Blender
+          (<code>blender/build_replay_models.py</code>). Sky lighting: <A href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky">Kloofendal
+          48d Partly Cloudy (Pure Sky)</A> from Poly Haven by Greg Zaal and Jarod Guest (CC0 1.0). Earlier replay models came from
+          the <A href="https://kenney.nl/assets/car-kit">Kenney Car Kit</A> (CC0 1.0). Credit: Kenney (www.kenney.nl).
         </p>
       </section>
 
