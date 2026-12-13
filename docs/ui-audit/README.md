@@ -21,3 +21,16 @@ plain-language copy (`e5f031a` plus the two small fixes committed with these ima
 
 Case 09 is the left-turn sample with the calibration corners left at their defaults, so it shows the warnings and the
 insufficient-evidence path on purpose.
+
+## Calibration screen layout (2026-12-12)
+
+Same side copy of the app (synthetic intersection case, corners left at the defaults so the per-corner reasons show;
+corner 1 kept with "Keep my click", drawn amber). The steps stay under the top bar, the picture and the frame
+scrubber are fixed, and only the right panel scrolls (Lane lines with each corner's status, Road setup, Other vehicle
+(B)), with "Reconstruct the crash" always visible at its foot.
+
+| # | Width | File |
+|---|---|---|
+| 13 | 1440 px | `after/13-calibration-1440.jpg` |
+| 14 | 1280 px | `after/14-calibration-1280.jpg` |
+| 15 | 1024 px | `after/15-calibration-1024.jpg` |
