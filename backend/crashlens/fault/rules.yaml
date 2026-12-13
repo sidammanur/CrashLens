@@ -104,9 +104,10 @@ rules:
     weight: 0.75
     causation: 1.0
     when:
-      fact: lane_change
-      field: gap_s
-      lt: 1.5
+      all:
+        - {fact: lane_change, field: gap_s, lt: 1.5}
+        # causation: entered the other car's lane within its required avoidance time (facts.lane_entry_margin)
+        - {fact: lane_change, field: entry_margin_s, gt: 0}
     explain: "{driver} changed lanes leaving only a {gap_s:.1f} s gap to {other}."
 
   - id: unsafe_speed
