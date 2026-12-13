@@ -30,3 +30,31 @@ def test_unwrapping_the_camera_cars_own_lane_changes():
     idx = lanepos.lane_index(a)
     assert [i + r for i, r in zip(idx, a)] == pytest.approx([0.5, 0.7, 0.9, 0.98, 1.04, 1.2, 1.5])
     assert lanepos.lane_index([0.5, math.nan, 0.6]) == [0, 0, 0]
+
+
+def _road(pts, w=1280, h=720):
+    import cv2
+    import numpy as np
+
+    img = np.full((h, w), 90, np.uint8)
+    nl, nr, fr, fl = pts
+    cv2.line(img, tuple(int(c) for c in nl), tuple(int(c) for c in fl), 230, 6)
+    cv2.line(img, tuple(int(c) for c in nr), tuple(int(c) for c in fr), 230, 6)
+    return img
+
+
+def test_lines_are_tracked_from_the_previous_frame():
+    """Bounded improvement (owner): once A's lane lines are found, the next frame refits each near its previous
+    position from paint ridges, instead of a fresh whole-picture search."""
+    prev = PTS
+    moved = [(x + 8.0, y) for x, y in PTS]  # the car drifted: lines shifted 8 px right
+    got = lanepos.track_lines(_road(moved), prev, None)
+    assert got is not None
+    for (gx, gy), (mx, my) in zip(got, moved):
+        assert gy == pytest.approx(my) and gx == pytest.approx(mx, abs=2.0)
+
+
+def test_tracking_gives_up_without_paint_near_the_previous_lines():
+    import numpy as np
+
+    assert lanepos.track_lines(np.full((720, 1280), 90, np.uint8), PTS, None) is None
