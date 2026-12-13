@@ -1,0 +1,58 @@
+import { useFrame, useThree } from '@react-three/fiber'
+import { type RefObject } from 'react'
+import { Vector3 } from 'three'
+import { poseAt, toThree } from '../lib/track'
+import { vehicleLabel } from '../lib/vehicleLook'
+import { useReplay } from '../store'
+import type { Vehicle } from '../types'
+import { DRIVER_COLOR } from './Car'
+
+export type LabelEls = Record<string, HTMLDivElement | null>
+const v = new Vector3()
+
+/** Inside the Canvas: each frame, put every A/B label over its vehicle (hidden when behind the camera, or in that
+ * driver's own view). Plain DOM labels, moved by ref: no second React root (drei's Html raced React 19's StrictMode
+ * double mount and lost a label). */
+export function LabelProjector({ vehicles, heights, els }: {
+  vehicles: Vehicle[]; heights: Record<string, number>; els: RefObject<LabelEls>
+}) {
+  const { camera, size } = useThree()
+  useFrame(() => {
+    const { t, camera: mode } = useReplay.getState()
+    for (const veh of vehicles) {
+      const el = els.current?.[veh.id]
+      if (!el) continue
+      const p = poseAt(veh.track, t)
+      const [x, , z] = toThree(p.x, p.y)
+      v.set(x, (heights[veh.id] ?? 1.5) + 1.4, z).project(camera)
+      const hidden = v.z > 1 || mode === (veh.id === 'A' ? 'driverA' : 'driverB')
+      el.style.display = hidden ? 'none' : 'block'
+      el.style.transform =
+        `translate(-50%, -50%) translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px)`
+    }
+  })
+  return null
+}
+
+/** Outside the Canvas: the A/B labels themselves (driver colour, current speed or why it's not shown). */
+export function VehicleLabelOverlay({ vehicles, impactT, els }: {
+  vehicles: Vehicle[]; impactT?: number; els: RefObject<LabelEls>
+}) {
+  const t = useReplay((s) => s.t)
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {vehicles.map((veh) => {
+        const label = vehicleLabel(veh, t, impactT)
+        return (
+          <div key={veh.id} ref={(el) => { if (els.current) els.current[veh.id] = el }}
+               className="absolute left-0 top-0" style={{ display: 'none' }}>
+            <div className="whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold text-white shadow-sm"
+                 style={{ background: DRIVER_COLOR[veh.id] }}>
+              <span title={label.title}>{label.text}</span>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}

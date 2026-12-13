@@ -1,53 +1,19 @@
-import { Html, RoundedBox, useGLTF } from '@react-three/drei'
+import { Line, RoundedBox } from '@react-three/drei'
 import { Component, Suspense, useEffect, useMemo, type ReactNode } from 'react'
-import { Box3, Color, type Material, Mesh, MeshStandardMaterial, type Object3D, Vector3 } from 'three'
 import { poseAt, toThree } from '../lib/track'
 import { useReplay } from '../store'
-import { fitScale, proceduralParts } from '../lib/vehicleModel'
-import { vehicleLabel, vehicleLook, warnMissingModel } from '../lib/vehicleLook'
+import { proceduralParts } from '../lib/vehicleModel'
+import { brakeLightsOn, paintColor, smoothedHeading } from '../lib/replay3d'
+import { VehicleModel } from './VehicleModel'
+import { vehicleLook, warnMissingModel } from '../lib/vehicleLook'
 import { normalizeType } from '../lib/vehicleTypes'
 import type { Vehicle, VehicleTypeInfo } from '../types'
 
-export const DRIVER_COLOR = { A: '#2f5fb3', B: '#b3332b' } as const // matches tailwind driverA / driverB
+/** Driver identity (design B: Okabe-Ito blue and vermillion, darkened for AA text contrast). A and B are told apart by
+ * this ring and label colour, never by paint: paint is the vehicle's own sampled colour. */
+export const DRIVER_COLOR = { A: '#0a64a4', B: '#b34700' } as const
 
-/** Lighter than the label colour: the CC0 models are textured, and the tint multiplies the texture. */
-const TINT = { A: '#7fa6ec', B: '#ec8b84' } as const
 const PART_COLOR = { glass: '#cbd5e1', dark: '#1f2937', rider: '#334155' } as const
-
-/** A CC0 model file (Kenney Car Kit: front +Z), turned to face +X, scaled to the vehicle's footprint and its type's
- * height, origin on the ground under the centre, tinted blue (A) or red (B). */
-function GltfModel({ vehicle, url, height, ghost }: { vehicle: Vehicle; url: string; height: number; ghost: boolean }) {
-  const { scene } = useGLTF(url)
-  const fitted = useMemo(() => {
-    const clone: Object3D = scene.clone(true)
-    const tint = new Color(TINT[vehicle.id])
-    clone.traverse((o) => {
-      if (!(o instanceof Mesh)) return
-      o.castShadow = !ghost
-      const mats = (Array.isArray(o.material) ? o.material : [o.material]) as Material[]
-      const next = mats.map((m) => {
-        if (!(m instanceof MeshStandardMaterial)) return m
-        const c = m.clone()
-        c.color = tint
-        if (ghost) Object.assign(c, GHOST)
-        return c
-      })
-      o.material = Array.isArray(o.material) ? next : next[0]
-    })
-    const bb = new Box3().setFromObject(clone)
-    const size = bb.getSize(new Vector3())
-    const centre = bb.getCenter(new Vector3())
-    return { clone, size, centre, minY: bb.min.y }
-  }, [scene, vehicle.id, ghost])
-  const [length, width] = vehicle.size
-  const [sx, sy, sz] = fitScale(fitted.size, length, width, height)
-  return (
-    <group rotation={[0, Math.PI / 2, 0]}>
-      <primitive object={fitted.clone} scale={[sx, sy, sz]}
-                 position={[-fitted.centre.x * sx, -fitted.minY * sy, -fitted.centre.z * sz]} />
-    </group>
-  )
-}
 
 /** Ghosted (position assumed, not visible in the video): the vehicle's own shape, faint. Never drawn as if measured. */
 const GHOST = { transparent: true, opacity: 0.28, depthWrite: false } as const
@@ -96,52 +62,54 @@ class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode
   }
 }
 
-export function Car({ vehicle, impactT, info }: { vehicle: Vehicle; impactT?: number; info?: VehicleTypeInfo }) {
+export function Car({ vehicle, impactT, info, brakeOnset }: {
+  vehicle: Vehicle; impactT?: number; info?: VehicleTypeInfo; brakeOnset?: number
+}) {
   const t = useReplay((s) => s.t)
   const pose = poseAt(vehicle.track, t)
+  const heading = smoothedHeading(vehicle.track, t)
   const [length, width] = vehicle.size
   const color = DRIVER_COLOR[vehicle.id]
   const [x, , z] = toThree(pose.x, pose.y)
-  const reach = 2 * pose.sigma // translucent box: +2 sigma on each side
-  // In a driver's own view the camera sits inside that car; hide it, like a real dashcam frame.
+  const reach = 2 * pose.sigma // the footprint the car could really occupy: +2 sigma on each side
+  // In a driver's own view the camera sits inside that car; hide it, like a real dashcam frame. (Its label is drawn
+  // by VehicleLabels.)
   const isViewer = useReplay((s) => s.camera === (vehicle.id === 'A' ? 'driverA' : 'driverB'))
   const typeId = normalizeType(vehicle.type)
   const hasModel = vehicleLook(vehicle, 0).shape === 'model'
   useEffect(() => { if (!hasModel) warnMissingModel(typeId) }, [hasModel, typeId])
-  if (isViewer) return null
   const height = info?.height_m ?? 1.5
   // Not visible (T-01): before it is first seen, or in a long gap, the vehicle is a faint ghost of its own shape on a
   // lane-following prior, labelled as such; never drawn as if it were measured.
   const look = vehicleLook(vehicle, t, impactT)
   const ghost = look.ghost
   const fallback = <Silhouette vehicle={vehicle} typeId={typeId} height={height} ghost={ghost} />
-  const label = vehicleLabel(vehicle, t, impactT)
+  const ring = (pad: number): [number, number, number][] => {
+    const hx = length / 2 + pad
+    const hz = width / 2 + pad
+    return [[-hx, 0.07, -hz], [hx, 0.07, -hz], [hx, 0.07, hz], [-hx, 0.07, hz], [-hx, 0.07, -hz]]
+  }
 
   return (
-    <group position={[x, 0, z]} rotation={[0, pose.heading, 0]} name={`car-${vehicle.id}`}>
+    <group position={[x, 0, z]} rotation={[0, heading, 0]} name={`car-${vehicle.id}`} visible={!isViewer}>
       <group name={ghost ? `ghost-${vehicle.id}` : `body-${vehicle.id}`}>
         {look.shape === 'model' ? (
           <ModelBoundary fallback={fallback} typeId={typeId} url={look.url}>
             <Suspense fallback={fallback}>
-              <GltfModel vehicle={vehicle} url={look.url} height={height} ghost={ghost} />
+              <VehicleModel url={look.url} length={length} width={width} height={height}
+                            paint={paintColor(vehicle.paint)} opacity={ghost ? 0.28 : 1} track={vehicle.track}
+                            brake={!ghost && impactT !== undefined && brakeLightsOn(brakeOnset, impactT, t)} />
             </Suspense>
           </ModelBoundary>
         ) : fallback}
       </group>
-      {/* uncertainty: the rectangle the car could really occupy */}
-      <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      {/* identity: a ground ring in the driver's colour (dashed while the position is assumed) */}
+      <Line points={ring(0.45)} color={color} lineWidth={2.5} dashed={ghost} dashSize={0.6} gapSize={0.4} />
+      {/* uncertainty: the footprint the car could really occupy, widening with the position error */}
+      <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[length + 2 * reach, width + 2 * reach]} />
-        <meshBasicMaterial color={color} transparent opacity={0.14} depthWrite={false} />
+        <meshBasicMaterial color={color} transparent opacity={0.12} depthWrite={false} />
       </mesh>
-      <Html position={[0, 3.2, 0]} center zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
-        <div
-          className="whitespace-nowrap rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white"
-          style={{ background: color }}
-        >
-          <span title={label.title}>{label.text}</span>
-        </div>
-      </Html>
     </group>
   )
 }
-

@@ -134,7 +134,8 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
         <div className="min-w-0 space-y-6">
           <div className={recon ? 'grid items-start gap-4 xl:grid-cols-2' : ''}>
             {recon && <SourceVideo caseId={caseId} offset={scene.clip_offset_s} />}
-            <ReplayCanvas scene={scene} inferred={recon?.signals_inferred ?? []} />
+            <ReplayCanvas scene={scene} inferred={recon?.signals_inferred ?? []}
+                          brakeOnset={Object.fromEntries(verdict.facts.filter((f) => f.type === 'braking_onset').map((f) => [f.actor, f.t]))} />
           </div>
           <div className="pb-4 pt-2">
             <Timeline impactT={scene.impact.t} signal={scene.signals.find((s) => s.faces === 'A')} />
