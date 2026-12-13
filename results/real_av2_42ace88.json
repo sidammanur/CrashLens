@@ -1,0 +1,3320 @@
+{
+ "git_sha": "42ace88",
+ "dirty": false,
+ "created_at": "2026-12-13T03:05:19+00:00",
+ "command": "python scripts/eval_real.py --dataset av2",
+ "perf_flags": {},
+ "machine": {
+  "os": "macOS-26.6.2-arm64-arm-64bit",
+  "arch": "arm64",
+  "python": "3.11.18",
+  "chip": "Apple M5",
+  "cpu_cores_total": 10,
+  "cpu_cores_performance": 4,
+  "cpu_cores_efficiency": 6,
+  "ram_gb": 24.0,
+  "gpu_cores": 10,
+  "os_version": "26.6.2",
+  "power": "AC Power",
+  "versions": {
+   "numpy": "2.4.6",
+   "opencv": "4.11.0",
+   "torch": "2.15.0",
+   "ultralytics": "8.3.120",
+   "coremltools": "9.0"
+  }
+ },
+ "kind": "real-world measurement accuracy",
+ "label": "av2",
+ "calibration": "auto",
+ "dataset": {
+  "name": "Argoverse 2 Sensor, validation split, first 25 logs (front-centre camera)",
+  "license": "CC BY-NC-SA 4.0",
+  "sequences": [
+   "02678d04-cc9f-3148-9f95-1ba66347dff9",
+   "02a00399-3857-444e-8db3-a8f58489c394",
+   "04994d08-156c-3018-9717-ba0e29be8153",
+   "05fa5048-f355-3274-b565-c0ddc547b315",
+   "070bbf42-31d3-3aa9-aca4-c262afc9077d",
+   "0aa4e8f5-2f9a-39a1-8f80-c2fdde4405a2",
+   "0b5142c1-420b-3fea-9e98-b87327ae22c6",
+   "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+   "0bae3b5e-417d-3b03-abaa-806b433233b8",
+   "0c3bad78-9f1e-395d-a376-2eb7499229fd",
+   "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+   "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+   "15ec0778-826e-3ed7-9775-54fbf66997f4",
+   "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+   "185d3943-dd15-397a-8b2e-69cd86628fb7",
+   "19350c96-623d-4d77-af96-f8c23f00c358",
+   "19f53e16-9f99-3035-9672-7e860f3b0048",
+   "1da4a0aa-22ae-3958-856d-05303de1f576",
+   "1f434d15-8745-3fba-9c3e-ccb026688397",
+   "201fe83b-7dd7-38f4-9d26-7b4a668638a9",
+   "20bcd747-ef60-391a-9f4a-ae99f049c260",
+   "20d47f81-46e8-3adf-a0ca-564fbb5c599d",
+   "20dd185d-b4eb-3024-a17a-b4e5d8b15b65",
+   "214e388e-cbd7-3dde-a204-d2ec42298808",
+   "22052525-4f85-3fe8-9d7d-000a9fffce36"
+  ]
+ },
+ "method": {
+  "variants": [
+   "clean"
+  ],
+  "oracle_rectangle_m": [
+   3.5,
+   8.0,
+   20.0
+  ],
+  "app_lane_width_m": 3.66,
+  "lens": {
+   "mode": "camera_type",
+   "camera_type": "other"
+  },
+  "finder": "new",
+  "lane_width_truth_m": 3.5,
+  "speed_warmup_frames": 10,
+  "match_iou": 0.5,
+  "gt_speed": "central difference of labelled world positions over +-0.2 s",
+  "crf_clean": 18,
+  "crf_heavy": 40,
+  "barrel_k": 0.25,
+  "blur_px": 9
+ },
+ "wall_time_s": 730,
+ "summary": {
+  "clean/oracle": {
+   "sequences": 25,
+   "ego_speed": {
+    "n": 3768,
+    "mae_ms": 1.116,
+    "median_abs_ms": 0.521,
+    "p90_abs_ms": 1.878,
+    "bias_ms": 0.874,
+    "median_pct": 12.99,
+    "n_pct": 2835
+   },
+   "position": [
+    {
+     "range": "0-10 m",
+     "n": 219,
+     "long_mae_m": 0.858,
+     "long_median_m": 0.932,
+     "long_p90_m": 1.386,
+     "long_bias_m": 0.843,
+     "lat_mae_m": 0.403,
+     "lat_median_m": 0.275,
+     "lat_p90_m": 0.711,
+     "lat_bias_m": 0.039,
+     "long_median_pct": 10.08
+    },
+    {
+     "range": "10-20 m",
+     "n": 1980,
+     "long_mae_m": 1.013,
+     "long_median_m": 0.776,
+     "long_p90_m": 2.066,
+     "long_bias_m": 0.729,
+     "lat_mae_m": 0.343,
+     "lat_median_m": 0.301,
+     "lat_p90_m": 0.689,
+     "lat_bias_m": 0.034,
+     "long_median_pct": 5.09
+    },
+    {
+     "range": "20-40 m",
+     "n": 5198,
+     "long_mae_m": 3.498,
+     "long_median_m": 2.414,
+     "long_p90_m": 7.533,
+     "long_bias_m": -0.081,
+     "lat_mae_m": 0.563,
+     "lat_median_m": 0.335,
+     "lat_p90_m": 1.301,
+     "lat_bias_m": 0.128,
+     "long_median_pct": 8.1
+    },
+    {
+     "range": "40+ m",
+     "n": 9583,
+     "long_mae_m": 15.021,
+     "long_median_m": 9.702,
+     "long_p90_m": 36.831,
+     "long_bias_m": -9.792,
+     "lat_mae_m": 1.722,
+     "lat_median_m": 0.94,
+     "lat_p90_m": 4.364,
+     "lat_bias_m": 0.311,
+     "long_median_pct": 15.84
+    }
+   ],
+   "position_unsmoothed": [
+    {
+     "range": "0-10 m",
+     "n": 219,
+     "long_mae_m": 0.818,
+     "long_median_m": 0.858,
+     "long_p90_m": 1.369,
+     "long_bias_m": 0.801,
+     "lat_mae_m": 0.406,
+     "lat_median_m": 0.284,
+     "lat_p90_m": 0.711,
+     "lat_bias_m": 0.04,
+     "long_median_pct": 9.54
+    },
+    {
+     "range": "10-20 m",
+     "n": 1980,
+     "long_mae_m": 1.005,
+     "long_median_m": 0.798,
+     "long_p90_m": 2.034,
+     "long_bias_m": 0.707,
+     "lat_mae_m": 0.343,
+     "lat_median_m": 0.31,
+     "lat_p90_m": 0.677,
+     "lat_bias_m": 0.037,
+     "long_median_pct": 5.14
+    },
+    {
+     "range": "20-40 m",
+     "n": 5198,
+     "long_mae_m": 3.685,
+     "long_median_m": 2.496,
+     "long_p90_m": 7.66,
+     "long_bias_m": 0.065,
+     "lat_mae_m": 0.56,
+     "lat_median_m": 0.325,
+     "lat_p90_m": 1.276,
+     "lat_bias_m": 0.127,
+     "long_median_pct": 8.33
+    },
+    {
+     "range": "40+ m",
+     "n": 9583,
+     "long_mae_m": 14.33,
+     "long_median_m": 9.964,
+     "long_p90_m": 34.324,
+     "long_bias_m": -6.492,
+     "lat_mae_m": 1.561,
+     "lat_median_m": 0.841,
+     "lat_p90_m": 3.921,
+     "lat_bias_m": 0.26,
+     "long_median_pct": 15.77
+    }
+   ],
+   "other_speed": {
+    "n": 14025,
+    "mae_ms": 4.651,
+    "median_abs_ms": 2.581,
+    "p90_abs_ms": 11.334,
+    "bias_ms": 3.74,
+    "median_pct": 33.27,
+    "n_pct": 5202
+   },
+   "other_speed_by_range": [
+    {
+     "range": "0-10 m",
+     "n": 181,
+     "mae_ms": 0.994,
+     "median_abs_ms": 0.471,
+     "p90_abs_ms": 2.353,
+     "bias_ms": 0.393,
+     "median_pct": 13.54,
+     "n_pct": 91
+    },
+    {
+     "range": "10-20 m",
+     "n": 1780,
+     "mae_ms": 1.35,
+     "median_abs_ms": 0.718,
+     "p90_abs_ms": 3.031,
+     "bias_ms": 0.671,
+     "median_pct": 15.8,
+     "n_pct": 896
+    },
+    {
+     "range": "20-40 m",
+     "n": 4513,
+     "mae_ms": 3.109,
+     "median_abs_ms": 1.78,
+     "p90_abs_ms": 7.347,
+     "bias_ms": 2.314,
+     "median_pct": 29.49,
+     "n_pct": 2002
+    },
+    {
+     "range": "40+ m",
+     "n": 7551,
+     "mae_ms": 6.438,
+     "median_abs_ms": 4.28,
+     "p90_abs_ms": 14.664,
+     "bias_ms": 5.397,
+     "median_pct": 51.42,
+     "n_pct": 2213
+    }
+   ],
+   "lane": {
+    "n": 5088,
+    "accuracy": 0.9059
+   },
+   "detection_recall_40m": {
+    "matched": 7218,
+    "labelled": 11391,
+    "rate": 0.6337
+   }
+  },
+  "clean/realistic": {
+   "sequences": 11,
+   "ego_speed": {
+    "n": 1679,
+    "mae_ms": 2.131,
+    "median_abs_ms": 1.251,
+    "p90_abs_ms": 4.962,
+    "bias_ms": -0.546,
+    "median_pct": 36.37,
+    "n_pct": 1213
+   },
+   "position": [
+    {
+     "range": "0-10 m",
+     "n": 102,
+     "long_mae_m": 1.195,
+     "long_median_m": 1.212,
+     "long_p90_m": 1.668,
+     "long_bias_m": -0.839,
+     "lat_mae_m": 0.882,
+     "lat_median_m": 0.825,
+     "lat_p90_m": 1.598,
+     "lat_bias_m": 0.664,
+     "long_median_pct": 13.98
+    },
+    {
+     "range": "10-20 m",
+     "n": 1071,
+     "long_mae_m": 5.946,
+     "long_median_m": 2.242,
+     "long_p90_m": 10.163,
+     "long_bias_m": 0.72,
+     "lat_mae_m": 1.401,
+     "lat_median_m": 0.739,
+     "lat_p90_m": 2.143,
+     "lat_bias_m": -0.234,
+     "long_median_pct": 15.46
+    },
+    {
+     "range": "20-40 m",
+     "n": 1954,
+     "long_mae_m": 14.138,
+     "long_median_m": 11.484,
+     "long_p90_m": 23.005,
+     "long_bias_m": -9.147,
+     "lat_mae_m": 2.508,
+     "lat_median_m": 1.034,
+     "lat_p90_m": 3.544,
+     "lat_bias_m": -0.802,
+     "long_median_pct": 41.08
+    },
+    {
+     "range": "40+ m",
+     "n": 3834,
+     "long_mae_m": 41.628,
+     "long_median_m": 33.794,
+     "long_p90_m": 83.976,
+     "long_bias_m": -41.211,
+     "lat_mae_m": 2.806,
+     "lat_median_m": 2.016,
+     "lat_p90_m": 5.982,
+     "lat_bias_m": 0.241,
+     "long_median_pct": 53.78
+    }
+   ],
+   "position_unsmoothed": [
+    {
+     "range": "0-10 m",
+     "n": 102,
+     "long_mae_m": 1.153,
+     "long_median_m": 1.22,
+     "long_p90_m": 1.581,
+     "long_bias_m": -0.911,
+     "lat_mae_m": 0.89,
+     "lat_median_m": 0.827,
+     "lat_p90_m": 1.588,
+     "lat_bias_m": 0.681,
+     "long_median_pct": 14.06
+    },
+    {
+     "range": "10-20 m",
+     "n": 1071,
+     "long_mae_m": 5.966,
+     "long_median_m": 2.25,
+     "long_p90_m": 10.182,
+     "long_bias_m": 0.737,
+     "lat_mae_m": 1.409,
+     "lat_median_m": 0.746,
+     "lat_p90_m": 2.088,
+     "lat_bias_m": -0.246,
+     "long_median_pct": 15.45
+    },
+    {
+     "range": "20-40 m",
+     "n": 1954,
+     "long_mae_m": 14.194,
+     "long_median_m": 11.477,
+     "long_p90_m": 22.981,
+     "long_bias_m": -9.079,
+     "lat_mae_m": 2.499,
+     "lat_median_m": 1.057,
+     "lat_p90_m": 3.539,
+     "lat_bias_m": -0.799,
+     "long_median_pct": 40.59
+    },
+    {
+     "range": "40+ m",
+     "n": 3834,
+     "long_mae_m": 40.936,
+     "long_median_m": 33.498,
+     "long_p90_m": 83.219,
+     "long_bias_m": -40.548,
+     "lat_mae_m": 2.738,
+     "lat_median_m": 1.937,
+     "lat_p90_m": 5.844,
+     "lat_bias_m": 0.219,
+     "long_median_pct": 53.12
+    }
+   ],
+   "other_speed": {
+    "n": 5630,
+    "mae_ms": 3.793,
+    "median_abs_ms": 2.96,
+    "p90_abs_ms": 7.627,
+    "bias_ms": 0.612,
+    "median_pct": 44.6,
+    "n_pct": 2768
+   },
+   "other_speed_by_range": [
+    {
+     "range": "0-10 m",
+     "n": 92,
+     "mae_ms": 0.725,
+     "median_abs_ms": 0.322,
+     "p90_abs_ms": 1.787,
+     "bias_ms": -0.497,
+     "median_pct": 29.05,
+     "n_pct": 26
+    },
+    {
+     "range": "10-20 m",
+     "n": 925,
+     "mae_ms": 2.071,
+     "median_abs_ms": 1.051,
+     "p90_abs_ms": 5.177,
+     "bias_ms": 0.117,
+     "median_pct": 30.17,
+     "n_pct": 469
+    },
+    {
+     "range": "20-40 m",
+     "n": 1664,
+     "mae_ms": 3.34,
+     "median_abs_ms": 2.774,
+     "p90_abs_ms": 7.033,
+     "bias_ms": 0.3,
+     "median_pct": 48.15,
+     "n_pct": 830
+    },
+    {
+     "range": "40+ m",
+     "n": 2949,
+     "mae_ms": 4.685,
+     "median_abs_ms": 4.219,
+     "p90_abs_ms": 8.355,
+     "bias_ms": 0.979,
+     "median_pct": 50.3,
+     "n_pct": 1443
+    }
+   ],
+   "lane": {
+    "n": 2206,
+    "accuracy": 0.7865
+   },
+   "detection_recall_40m": {
+    "matched": 3089,
+    "labelled": 5038,
+    "rate": 0.6131
+   }
+  },
+  "clean/realistic_lowconf": {
+   "sequences": 13,
+   "ego_speed": {
+    "n": 1939,
+    "mae_ms": 2.246,
+    "median_abs_ms": 1.091,
+    "p90_abs_ms": 4.605,
+    "bias_ms": 0.721,
+    "median_pct": 33.13,
+    "n_pct": 1526
+   },
+   "position": [
+    {
+     "range": "0-10 m",
+     "n": 186,
+     "long_mae_m": 1.605,
+     "long_median_m": 1.266,
+     "long_p90_m": 3.266,
+     "long_bias_m": -0.017,
+     "lat_mae_m": 1.224,
+     "lat_median_m": 0.468,
+     "lat_p90_m": 3.709,
+     "lat_bias_m": -0.531,
+     "long_median_pct": 14.36
+    },
+    {
+     "range": "10-20 m",
+     "n": 1043,
+     "long_mae_m": 5.334,
+     "long_median_m": 3.121,
+     "long_p90_m": 9.012,
+     "long_bias_m": -1.479,
+     "lat_mae_m": 1.393,
+     "lat_median_m": 0.835,
+     "lat_p90_m": 2.35,
+     "lat_bias_m": 0.514,
+     "long_median_pct": 19.28
+    },
+    {
+     "range": "20-40 m",
+     "n": 2911,
+     "long_mae_m": 11.46,
+     "long_median_m": 9.291,
+     "long_p90_m": 22.129,
+     "long_bias_m": -8.708,
+     "lat_mae_m": 2.179,
+     "lat_median_m": 1.703,
+     "lat_p90_m": 4.679,
+     "lat_bias_m": -0.61,
+     "long_median_pct": 33.01
+    },
+    {
+     "range": "40+ m",
+     "n": 4455,
+     "long_mae_m": 43.912,
+     "long_median_m": 36.006,
+     "long_p90_m": 86.81,
+     "long_bias_m": -40.693,
+     "lat_mae_m": 5.349,
+     "lat_median_m": 4.63,
+     "lat_p90_m": 10.305,
+     "lat_bias_m": 0.764,
+     "long_median_pct": 61.34
+    }
+   ],
+   "position_unsmoothed": [
+    {
+     "range": "0-10 m",
+     "n": 186,
+     "long_mae_m": 1.609,
+     "long_median_m": 1.278,
+     "long_p90_m": 3.396,
+     "long_bias_m": -0.039,
+     "lat_mae_m": 1.227,
+     "lat_median_m": 0.491,
+     "lat_p90_m": 3.678,
+     "lat_bias_m": -0.525,
+     "long_median_pct": 14.39
+    },
+    {
+     "range": "10-20 m",
+     "n": 1043,
+     "long_mae_m": 5.511,
+     "long_median_m": 3.201,
+     "long_p90_m": 8.99,
+     "long_bias_m": -1.324,
+     "lat_mae_m": 1.371,
+     "lat_median_m": 0.818,
+     "lat_p90_m": 2.327,
+     "lat_bias_m": 0.517,
+     "long_median_pct": 19.74
+    },
+    {
+     "range": "20-40 m",
+     "n": 2911,
+     "long_mae_m": 11.602,
+     "long_median_m": 9.419,
+     "long_p90_m": 22.13,
+     "long_bias_m": -8.54,
+     "lat_mae_m": 2.184,
+     "lat_median_m": 1.715,
+     "lat_p90_m": 4.681,
+     "lat_bias_m": -0.602,
+     "long_median_pct": 33.38
+    },
+    {
+     "range": "40+ m",
+     "n": 4455,
+     "long_mae_m": 43.878,
+     "long_median_m": 36.161,
+     "long_p90_m": 86.591,
+     "long_bias_m": -39.904,
+     "lat_mae_m": 5.381,
+     "lat_median_m": 4.587,
+     "lat_p90_m": 10.406,
+     "lat_bias_m": 0.698,
+     "long_median_pct": 61.6
+    }
+   ],
+   "other_speed": {
+    "n": 7162,
+    "mae_ms": 3.794,
+    "median_abs_ms": 2.371,
+    "p90_abs_ms": 9.212,
+    "bias_ms": 2.27,
+    "median_pct": 50.46,
+    "n_pct": 2284
+   },
+   "other_speed_by_range": [
+    {
+     "range": "0-10 m",
+     "n": 149,
+     "mae_ms": 2.333,
+     "median_abs_ms": 0.838,
+     "p90_abs_ms": 6.022,
+     "bias_ms": 1.189,
+     "median_pct": 46.19,
+     "n_pct": 80
+    },
+    {
+     "range": "10-20 m",
+     "n": 944,
+     "mae_ms": 2.821,
+     "median_abs_ms": 1.498,
+     "p90_abs_ms": 6.116,
+     "bias_ms": 0.957,
+     "median_pct": 42.29,
+     "n_pct": 412
+    },
+    {
+     "range": "20-40 m",
+     "n": 2482,
+     "mae_ms": 3.59,
+     "median_abs_ms": 2.332,
+     "p90_abs_ms": 8.202,
+     "bias_ms": 2.013,
+     "median_pct": 46.83,
+     "n_pct": 1013
+    },
+    {
+     "range": "40+ m",
+     "n": 3587,
+     "mae_ms": 4.252,
+     "median_abs_ms": 2.818,
+     "p90_abs_ms": 10.39,
+     "bias_ms": 2.838,
+     "median_pct": 67.4,
+     "n_pct": 779
+    }
+   ],
+   "lane": {
+    "n": 2774,
+    "accuracy": 0.5548
+   },
+   "detection_recall_40m": {
+    "matched": 4034,
+    "labelled": 6562,
+    "rate": 0.6148
+   }
+  }
+ },
+ "sequences": [
+  {
+   "seq": "02678d04-cc9f-3148-9f95-1ba66347dff9",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     395.4,
+     1441.8
+    ],
+    [
+     1174.4,
+     1436.8
+    ],
+    [
+     938.7,
+     1185.6
+    ],
+    [
+     627.0,
+     1187.8
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1781.5,
+    "focal_source": "oracle",
+    "cam_height_m": 1.892,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 110\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 2.90 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.835,
+   "kbps": 21814.1,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 1.141,
+    "median_abs_ms": 0.774,
+    "p90_abs_ms": 2.532,
+    "bias_ms": 0.805,
+    "median_pct": 16.11,
+    "n_pct": 109
+   },
+   "pairs": 441,
+   "ego_reasons": []
+  },
+  {
+   "seq": "02678d04-cc9f-3148-9f95-1ba66347dff9",
+   "variant": "clean",
+   "mode": "realistic",
+   "calibration": {
+    "source": "automatic",
+    "frame": 0,
+    "snapped": 3,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true
+   },
+   "points": [
+    [
+     322.0,
+     1573.0
+    ],
+    [
+     1449.9,
+     1573.0
+    ],
+    [
+     874.6,
+     1090.0
+    ],
+    [
+     487.4,
+     1090.0
+    ]
+   ],
+   "length_m": 8.153,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 2.392,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 2.39 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "4 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.63,
+   "kbps": 26089.5,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 3.211,
+    "median_abs_ms": 3.788,
+    "p90_abs_ms": 7.048,
+    "bias_ms": -3.208,
+    "median_pct": 45.44,
+    "n_pct": 109
+   },
+   "pairs": 456,
+   "ego_reasons": [
+    "recovered camera height 2.39 m (true 1.89 m)",
+    "focal length 1284 px (true 1781 px)"
+   ]
+  },
+  {
+   "seq": "02a00399-3857-444e-8db3-a8f58489c394",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     392.2,
+     1410.8
+    ],
+    [
+     1168.4,
+     1404.1
+    ],
+    [
+     933.2,
+     1173.7
+    ],
+    [
+     622.7,
+     1176.5
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1774.3,
+    "focal_source": "oracle",
+    "cam_height_m": 1.746,
+    "warnings": [
+     "From the lane you marked, the camera would be 1.75 m above the road, close to the limit for a compact / sedan (0.9-1.8 m). Distances may be off: check the corners and the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.709,
+   "kbps": 26994.0,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 1.032,
+    "median_abs_ms": 0.821,
+    "p90_abs_ms": 2.346,
+    "bias_ms": 0.9,
+    "median_pct": 16.78,
+    "n_pct": 149
+   },
+   "pairs": 392,
+   "ego_reasons": [
+    "turns 90 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "02a00399-3857-444e-8db3-a8f58489c394",
+   "variant": "clean",
+   "mode": "realistic_lowconf",
+   "calibration": {
+    "source": "automatic",
+    "frame": 0,
+    "snapped": 1,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true,
+    "low_confidence": true,
+    "why": "no painted lane line on both sides (only 1 of 4 corners on paint: a curb or road edge)"
+   },
+   "points": [
+    [
+     406.5,
+     1432.0
+    ],
+    [
+     1288.8,
+     1432.0
+    ],
+    [
+     1014.7,
+     1201.0
+    ],
+    [
+     618.9,
+     1201.0
+    ]
+   ],
+   "length_m": 6.55,
+   "camera": {
+    "f": 1298.1,
+    "focal_source": "homography",
+    "cam_height_m": 1.692,
+    "warnings": [
+     "1 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.728,
+   "kbps": 31615.4,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.935,
+    "median_abs_ms": 0.948,
+    "p90_abs_ms": 1.556,
+    "bias_ms": -0.868,
+    "median_pct": 18.4,
+    "n_pct": 149
+   },
+   "pairs": 398,
+   "ego_reasons": [
+    "focal length 1298 px (true 1774 px)",
+    "turns 90 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "04994d08-156c-3018-9717-ba0e29be8153",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     406.9,
+     1416.0
+    ],
+    [
+     1186.7,
+     1416.6
+    ],
+    [
+     951.1,
+     1176.7
+    ],
+    [
+     639.2,
+     1177.0
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1782.1,
+    "focal_source": "oracle",
+    "cam_height_m": 1.792,
+    "warnings": [
+     "From the lane you marked, the camera would be 1.79 m above the road, close to the limit for a compact / sedan (0.9-1.8 m). Distances may be off: check the corners and the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.858,
+   "kbps": 17833.2,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.67,
+    "median_abs_ms": 0.645,
+    "p90_abs_ms": 1.147,
+    "bias_ms": 0.504,
+    "median_pct": 12.52,
+    "n_pct": 149
+   },
+   "pairs": 1245,
+   "ego_reasons": []
+  },
+  {
+   "seq": "04994d08-156c-3018-9717-ba0e29be8153",
+   "variant": "clean",
+   "mode": "realistic_lowconf",
+   "calibration": {
+    "source": "automatic",
+    "frame": 100,
+    "snapped": 3,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true,
+    "low_confidence": true,
+    "why": "no painted lane line on both sides (only 3 of 4 corners on paint: a curb or road edge)"
+   },
+   "points": [
+    [
+     1012.1,
+     1194.0
+    ],
+    [
+     1339.0,
+     1194.0
+    ],
+    [
+     1200.5,
+     1097.0
+    ],
+    [
+     1047.5,
+     1097.0
+    ]
+   ],
+   "length_m": 16.782,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 2.091,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 2.09 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "3 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.918,
+   "kbps": 21684.3,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.147,
+    "median_abs_ms": 0.148,
+    "p90_abs_ms": 0.26,
+    "bias_ms": -0.066,
+    "median_pct": 2.76,
+    "n_pct": 149
+   },
+   "pairs": 1412,
+   "ego_reasons": [
+    "focal length 1284 px (true 1782 px)"
+   ]
+  },
+  {
+   "seq": "05fa5048-f355-3274-b565-c0ddc547b315",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     384.9,
+     1410.3
+    ],
+    [
+     1164.5,
+     1408.4
+    ],
+    [
+     930.1,
+     1177.5
+    ],
+    [
+     618.4,
+     1178.2
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1781.0,
+    "focal_source": "oracle",
+    "cam_height_m": 1.732,
+    "warnings": [
+     "From the lane you marked, the camera would be 1.79 m above the road, close to the limit for a compact / sedan (0.9-1.8 m). Distances may be off: check the corners and the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.83,
+   "kbps": 15529.7,
+   "ego_speed": {
+    "n": 150,
+    "mae_ms": 0.426,
+    "median_abs_ms": 0.331,
+    "p90_abs_ms": 0.807,
+    "bias_ms": 0.34,
+    "median_pct": 8.09,
+    "n_pct": 150
+   },
+   "pairs": 464,
+   "ego_reasons": []
+  },
+  {
+   "seq": "05fa5048-f355-3274-b565-c0ddc547b315",
+   "variant": "clean",
+   "mode": "realistic",
+   "calibration": {
+    "source": "automatic",
+    "frame": 80,
+    "snapped": 3,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true
+   },
+   "points": [
+    [
+     803.3,
+     1220.0
+    ],
+    [
+     1118.6,
+     1220.0
+    ],
+    [
+     1084.4,
+     1043.0
+    ],
+    [
+     979.0,
+     1043.0
+    ]
+   ],
+   "length_m": 30.509,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 3.131,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 3.13 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "3 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.906,
+   "kbps": 19321.4,
+   "ego_speed": {
+    "n": 150,
+    "mae_ms": 1.519,
+    "median_abs_ms": 1.523,
+    "p90_abs_ms": 1.887,
+    "bias_ms": 1.519,
+    "median_pct": 31.44,
+    "n_pct": 150
+   },
+   "pairs": 431,
+   "ego_reasons": [
+    "recovered camera height 3.13 m (true 1.73 m)",
+    "focal length 1284 px (true 1781 px)"
+   ]
+  },
+  {
+   "seq": "070bbf42-31d3-3aa9-aca4-c262afc9077d",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     415.0,
+     1420.6
+    ],
+    [
+     1194.7,
+     1422.4
+    ],
+    [
+     959.3,
+     1181.0
+    ],
+    [
+     647.4,
+     1181.0
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1781.8,
+    "focal_source": "oracle",
+    "cam_height_m": 1.799,
+    "warnings": [
+     "From the lane you marked, the camera would be 1.80 m above the road, close to the limit for a compact / sedan (0.9-1.8 m). Distances may be off: check the corners and the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.652,
+   "kbps": 22252.4,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 1.086,
+    "median_abs_ms": 0.9,
+    "p90_abs_ms": 2.137,
+    "bias_ms": 0.608,
+    "median_pct": 9.98,
+    "n_pct": 149
+   },
+   "pairs": 1232,
+   "ego_reasons": []
+  },
+  {
+   "seq": "070bbf42-31d3-3aa9-aca4-c262afc9077d",
+   "variant": "clean",
+   "mode": "realistic",
+   "calibration": {
+    "source": "automatic",
+    "frame": 140,
+    "snapped": 3,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true
+   },
+   "points": [
+    [
+     148.0,
+     1648.0
+    ],
+    [
+     1418.4,
+     1648.0
+    ],
+    [
+     1187.9,
+     1206.9
+    ],
+    [
+     616.2,
+     1206.9
+    ]
+   ],
+   "length_m": 4.633,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 2.285,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 2.28 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "2 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.775,
+   "kbps": 25808.0,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 3.306,
+    "median_abs_ms": 3.212,
+    "p90_abs_ms": 3.99,
+    "bias_ms": -3.306,
+    "median_pct": 34.6,
+    "n_pct": 149
+   },
+   "pairs": 1274,
+   "ego_reasons": [
+    "recovered camera height 2.29 m (true 1.80 m)",
+    "focal length 1284 px (true 1782 px)"
+   ]
+  },
+  {
+   "seq": "0aa4e8f5-2f9a-39a1-8f80-c2fdde4405a2",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     414.9,
+     1404.7
+    ],
+    [
+     1194.7,
+     1406.4
+    ],
+    [
+     959.3,
+     1174.6
+    ],
+    [
+     647.4,
+     1174.6
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1781.8,
+    "focal_source": "oracle",
+    "cam_height_m": 1.727,
+    "warnings": [
+     "From the lane you marked, the camera would be 1.74 m above the road, close to the limit for a compact / sedan (0.9-1.8 m). Distances may be off: check the corners and the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.845,
+   "kbps": 16799.9,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.377,
+    "median_abs_ms": 0.21,
+    "p90_abs_ms": 0.96,
+    "bias_ms": 0.1,
+    "median_pct": 10.02,
+    "n_pct": 90
+   },
+   "pairs": 173,
+   "ego_reasons": [
+    "turns 82 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "0aa4e8f5-2f9a-39a1-8f80-c2fdde4405a2",
+   "variant": "clean",
+   "mode": "realistic",
+   "calibration": {
+    "source": "automatic",
+    "frame": 120,
+    "snapped": 4,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true
+   },
+   "points": [
+    [
+     550.9,
+     1314.0
+    ],
+    [
+     1495.8,
+     1314.0
+    ],
+    [
+     1142.4,
+     1156.0
+    ],
+    [
+     730.5,
+     1156.0
+    ]
+   ],
+   "length_m": 6.454,
+   "camera": {
+    "f": 858.1,
+    "focal_source": "homography",
+    "cam_height_m": 1.425,
+    "warnings": [
+     "4 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.905,
+   "kbps": 21006.2,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 1.535,
+    "median_abs_ms": 1.161,
+    "p90_abs_ms": 3.717,
+    "bias_ms": -1.515,
+    "median_pct": 47.58,
+    "n_pct": 90
+   },
+   "pairs": 234,
+   "ego_reasons": [
+    "recovered camera height 1.43 m (true 1.73 m)",
+    "focal length 858 px (true 1782 px)",
+    "turns 82 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "0b5142c1-420b-3fea-9e98-b87327ae22c6",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     403.4,
+     1422.3
+    ],
+    [
+     1180.2,
+     1420.4
+    ],
+    [
+     945.6,
+     1180.0
+    ],
+    [
+     634.9,
+     1181.1
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1774.8,
+    "focal_source": "oracle",
+    "cam_height_m": 1.808,
+    "warnings": [
+     "From the lane you marked, the camera would be 1.76 m above the road, close to the limit for a compact / sedan (0.9-1.8 m). Distances may be off: check the corners and the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.93,
+   "kbps": 18538.6,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.221,
+    "median_abs_ms": 0.098,
+    "p90_abs_ms": 0.661,
+    "bias_ms": 0.084,
+    "median_pct": 9.78,
+    "n_pct": 17
+   },
+   "pairs": 1044,
+   "ego_reasons": [
+    "camera car mostly stopped (median speed under 2 m/s)"
+   ]
+  },
+  {
+   "seq": "0b5142c1-420b-3fea-9e98-b87327ae22c6",
+   "variant": "clean",
+   "mode": "realistic",
+   "calibration": {
+    "source": "automatic",
+    "frame": 60,
+    "snapped": 3,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true
+   },
+   "points": [
+    [
+     659.6,
+     1140.0
+    ],
+    [
+     923.8,
+     1140.0
+    ],
+    [
+     873.7,
+     1054.0
+    ],
+    [
+     732.3,
+     1054.0
+    ]
+   ],
+   "length_m": 15.485,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 2.512,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 2.51 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "3 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.854,
+   "kbps": 24653.2,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.197,
+    "median_abs_ms": 0.156,
+    "p90_abs_ms": 0.494,
+    "bias_ms": -0.103,
+    "median_pct": 24.26,
+    "n_pct": 17
+   },
+   "pairs": 1066,
+   "ego_reasons": [
+    "camera car mostly stopped (median speed under 2 m/s)",
+    "recovered camera height 2.51 m (true 1.81 m)",
+    "focal length 1284 px (true 1775 px)"
+   ]
+  },
+  {
+   "seq": "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     402.8,
+     1408.3
+    ],
+    [
+     1181.4,
+     1406.6
+    ],
+    [
+     946.3,
+     1176.0
+    ],
+    [
+     635.1,
+     1177.0
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1778.0,
+    "focal_source": "oracle",
+    "cam_height_m": 1.73,
+    "warnings": []
+   },
+   "ego_tracked_fraction": 0.791,
+   "kbps": 26563.1,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.868,
+    "median_abs_ms": 0.582,
+    "p90_abs_ms": 1.827,
+    "bias_ms": 0.008,
+    "median_pct": 5.73,
+    "n_pct": 149
+   },
+   "pairs": 886,
+   "ego_reasons": []
+  },
+  {
+   "seq": "0b86f508-5df9-4a46-bc59-5b9536dbde9f",
+   "variant": "clean",
+   "mode": "realistic_lowconf",
+   "calibration": {
+    "source": "automatic",
+    "frame": 120,
+    "snapped": 2,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true,
+    "low_confidence": true,
+    "why": "no painted lane line on both sides (only 2 of 4 corners on paint: a curb or road edge)"
+   },
+   "points": [
+    [
+     425.2,
+     1825.0
+    ],
+    [
+     1516.0,
+     1825.0
+    ],
+    [
+     912.3,
+     1155.0
+    ],
+    [
+     569.0,
+     1155.0
+    ]
+   ],
+   "length_m": 9.527,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 3.205,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 3.21 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "2 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.604,
+   "kbps": 29537.1,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 3.268,
+    "median_abs_ms": 3.545,
+    "p90_abs_ms": 5.881,
+    "bias_ms": -2.914,
+    "median_pct": 32.54,
+    "n_pct": 149
+   },
+   "pairs": 977,
+   "ego_reasons": [
+    "recovered camera height 3.21 m (true 1.73 m)",
+    "focal length 1284 px (true 1778 px)"
+   ]
+  },
+  {
+   "seq": "0bae3b5e-417d-3b03-abaa-806b433233b8",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     386.3,
+     1421.0
+    ],
+    [
+     1164.0,
+     1422.0
+    ],
+    [
+     930.5,
+     1183.5
+    ],
+    [
+     619.6,
+     1183.3
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1776.2,
+    "focal_source": "oracle",
+    "cam_height_m": 1.785,
+    "warnings": [
+     "From the lane you marked, the camera would be 1.79 m above the road, close to the limit for a compact / sedan (0.9-1.8 m). Distances may be off: check the corners and the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.782,
+   "kbps": 18439.9,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.656,
+    "median_abs_ms": 0.494,
+    "p90_abs_ms": 1.494,
+    "bias_ms": 0.475,
+    "median_pct": 16.69,
+    "n_pct": 82
+   },
+   "pairs": 384,
+   "ego_reasons": [
+    "turns 71 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "0bae3b5e-417d-3b03-abaa-806b433233b8",
+   "variant": "clean",
+   "mode": "realistic",
+   "calibration": {
+    "source": "automatic",
+    "frame": 60,
+    "snapped": 3,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true
+   },
+   "points": [
+    [
+     110.9,
+     1642.0
+    ],
+    [
+     1157.1,
+     1642.0
+    ],
+    [
+     694.8,
+     1095.0
+    ],
+    [
+     359.8,
+     1095.0
+    ]
+   ],
+   "length_m": 9.887,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 2.794,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 2.79 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "2 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.823,
+   "kbps": 23769.3,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.425,
+    "median_abs_ms": 0.295,
+    "p90_abs_ms": 0.978,
+    "bias_ms": -0.217,
+    "median_pct": 11.06,
+    "n_pct": 82
+   },
+   "pairs": 437,
+   "ego_reasons": [
+    "recovered camera height 2.79 m (true 1.79 m)",
+    "focal length 1284 px (true 1776 px)",
+    "turns 71 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "0c3bad78-9f1e-395d-a376-2eb7499229fd",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     403.4,
+     1429.5
+    ],
+    [
+     1180.3,
+     1427.6
+    ],
+    [
+     945.6,
+     1182.9
+    ],
+    [
+     635.0,
+     1184.0
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1774.8,
+    "focal_source": "oracle",
+    "cam_height_m": 1.84,
+    "warnings": [
+     "From the lane you marked, the camera would be 1.79 m above the road, close to the limit for a compact / sedan (0.9-1.8 m). Distances may be off: check the corners and the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.848,
+   "kbps": 18845.3,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.62,
+    "median_abs_ms": 0.55,
+    "p90_abs_ms": 1.24,
+    "bias_ms": 0.532,
+    "median_pct": 13.79,
+    "n_pct": 149
+   },
+   "pairs": 562,
+   "ego_reasons": [
+    "turns 96 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "0c3bad78-9f1e-395d-a376-2eb7499229fd",
+   "variant": "clean",
+   "mode": "realistic",
+   "calibration": {
+    "source": "automatic",
+    "frame": 140,
+    "snapped": 4,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true
+   },
+   "points": [
+    [
+     266.9,
+     1309.0
+    ],
+    [
+     1151.4,
+     1309.0
+    ],
+    [
+     877.0,
+     1111.0
+    ],
+    [
+     580.4,
+     1111.0
+    ]
+   ],
+   "length_m": 10.539,
+   "camera": {
+    "f": 826.7,
+    "focal_source": "homography",
+    "cam_height_m": 1.532,
+    "warnings": [
+     "4 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.867,
+   "kbps": 23571.4,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 1.965,
+    "median_abs_ms": 2.066,
+    "p90_abs_ms": 2.419,
+    "bias_ms": -1.965,
+    "median_pct": 49.12,
+    "n_pct": 149
+   },
+   "pairs": 553,
+   "ego_reasons": [
+    "recovered camera height 1.53 m (true 1.84 m)",
+    "focal length 827 px (true 1775 px)",
+    "turns 96 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     399.0,
+     1416.5
+    ],
+    [
+     1175.3,
+     1408.6
+    ],
+    [
+     939.6,
+     1176.8
+    ],
+    [
+     629.2,
+     1180.0
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1774.2,
+    "focal_source": "oracle",
+    "cam_height_m": 1.759,
+    "warnings": []
+   },
+   "ego_tracked_fraction": 0.921,
+   "kbps": 23537.8,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.186,
+    "median_abs_ms": 0.118,
+    "p90_abs_ms": 0.415,
+    "bias_ms": 0.1,
+    "median_pct": 7.42,
+    "n_pct": 85
+   },
+   "pairs": 567,
+   "ego_reasons": []
+  },
+  {
+   "seq": "0fb7276f-ecb5-3e5b-87a8-cc74c709c715",
+   "variant": "clean",
+   "mode": "realistic_lowconf",
+   "calibration": {
+    "source": "automatic",
+    "frame": 0,
+    "snapped": 1,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true,
+    "low_confidence": true,
+    "why": "no painted lane line on both sides (only 1 of 4 corners on paint: a curb or road edge)"
+   },
+   "points": [
+    [
+     746.0,
+     1324.0
+    ],
+    [
+     1135.0,
+     1324.0
+    ],
+    [
+     927.0,
+     1116.0
+    ],
+    [
+     749.5,
+     1116.0
+    ]
+   ],
+   "length_m": 14.429,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 3.314,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 3.31 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "1 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.94,
+   "kbps": 29056.0,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.587,
+    "median_abs_ms": 0.587,
+    "p90_abs_ms": 1.043,
+    "bias_ms": 0.586,
+    "median_pct": 28.95,
+    "n_pct": 85
+   },
+   "pairs": 532,
+   "ego_reasons": [
+    "recovered camera height 3.31 m (true 1.76 m)",
+    "focal length 1284 px (true 1774 px)"
+   ]
+  },
+  {
+   "seq": "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     393.4,
+     1430.5
+    ],
+    [
+     1166.2,
+     1425.4
+    ],
+    [
+     932.3,
+     1186.8
+    ],
+    [
+     623.5,
+     1189.0
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1763.2,
+    "focal_source": "oracle",
+    "cam_height_m": 1.811,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 110\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 2.77 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.861,
+   "kbps": 23513.0,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.472,
+    "median_abs_ms": 0.271,
+    "p90_abs_ms": 1.246,
+    "bias_ms": 0.362,
+    "median_pct": 23.31,
+    "n_pct": 78
+   },
+   "pairs": 1066,
+   "ego_reasons": [
+    "turns 92 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "11ba4e81-c26f-3cd1-827d-b6913bcef64e",
+   "variant": "clean",
+   "mode": "realistic_lowconf",
+   "calibration": {
+    "source": "automatic",
+    "frame": 120,
+    "snapped": 2,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true,
+    "low_confidence": true,
+    "why": "no painted lane line on both sides (only 2 of 4 corners on paint: a curb or road edge)"
+   },
+   "points": [
+    [
+     561.2,
+     1368.0
+    ],
+    [
+     1097.6,
+     1368.0
+    ],
+    [
+     970.1,
+     1039.0
+    ],
+    [
+     750.1,
+     1039.0
+    ]
+   ],
+   "length_m": 12.82,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 3.608,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 3.61 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "2 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.915,
+   "kbps": 29103.3,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.421,
+    "median_abs_ms": 0.163,
+    "p90_abs_ms": 1.316,
+    "bias_ms": 0.253,
+    "median_pct": 22.85,
+    "n_pct": 78
+   },
+   "pairs": 1288,
+   "ego_reasons": [
+    "recovered camera height 3.61 m (true 1.81 m)",
+    "focal length 1284 px (true 1763 px)",
+    "turns 92 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "15ec0778-826e-3ed7-9775-54fbf66997f4",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     387.7,
+     1397.2
+    ],
+    [
+     1159.9,
+     1397.7
+    ],
+    [
+     928.2,
+     1173.6
+    ],
+    [
+     619.5,
+     1173.4
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1762.8,
+    "focal_source": "oracle",
+    "cam_height_m": 1.691,
+    "warnings": []
+   },
+   "ego_tracked_fraction": 0.842,
+   "kbps": 21848.8,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.585,
+    "median_abs_ms": 0.448,
+    "p90_abs_ms": 1.178,
+    "bias_ms": 0.314,
+    "median_pct": 13.42,
+    "n_pct": 105
+   },
+   "pairs": 355,
+   "ego_reasons": [
+    "turns 95 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "15ec0778-826e-3ed7-9775-54fbf66997f4",
+   "variant": "clean",
+   "mode": "realistic",
+   "calibration": {
+    "source": "automatic",
+    "frame": 140,
+    "snapped": 3,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true
+   },
+   "points": [
+    [
+     150.9,
+     1253.0
+    ],
+    [
+     1464.0,
+     1253.0
+    ],
+    [
+     1017.6,
+     1091.0
+    ],
+    [
+     548.8,
+     1091.0
+    ]
+   ],
+   "length_m": 6.446,
+   "camera": {
+    "f": 351.9,
+    "focal_source": "homography",
+    "cam_height_m": 1.086,
+    "warnings": [
+     "3 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.652,
+   "kbps": 27596.3,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 3.036,
+    "median_abs_ms": 3.147,
+    "p90_abs_ms": 5.363,
+    "bias_ms": -2.972,
+    "median_pct": 81.99,
+    "n_pct": 105
+   },
+   "pairs": 199,
+   "ego_reasons": [
+    "recovered camera height 1.09 m (true 1.69 m)",
+    "focal length 352 px (true 1763 px)",
+    "turns 95 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     397.7,
+     1481.5
+    ],
+    [
+     1169.5,
+     1481.8
+    ],
+    [
+     937.5,
+     1201.1
+    ],
+    [
+     628.7,
+     1201.2
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1764.5,
+    "focal_source": "oracle",
+    "cam_height_m": 2.12,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 110\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 3.24 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.924,
+   "kbps": 31274.0,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 1.079,
+    "median_abs_ms": 1.125,
+    "p90_abs_ms": 1.575,
+    "bias_ms": 1.07,
+    "median_pct": 28.73,
+    "n_pct": 149
+   },
+   "pairs": 488,
+   "ego_reasons": []
+  },
+  {
+   "seq": "182ba3f7-b89a-36cc-ae40-32a341b0d3e9",
+   "variant": "clean",
+   "mode": "realistic_lowconf",
+   "calibration": {
+    "source": "automatic",
+    "frame": 40,
+    "snapped": 0,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true,
+    "low_confidence": true,
+    "why": "no painted lane line on both sides (only 0 of 4 corners on paint: a curb or road edge)"
+   },
+   "points": [
+    [
+     85.7,
+     1852.0
+    ],
+    [
+     1209.0,
+     1852.0
+    ],
+    [
+     820.6,
+     1477.0
+    ],
+    [
+     339.1,
+     1477.0
+    ]
+   ],
+   "length_m": 5.727,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 2.12,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 2.12 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "0 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.43,
+   "kbps": 38083.3,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 12.583,
+    "median_abs_ms": 10.929,
+    "p90_abs_ms": 23.411,
+    "bias_ms": 12.534,
+    "median_pct": 279.01,
+    "n_pct": 149
+   },
+   "pairs": 32,
+   "ego_reasons": [
+    "road texture/lines tracked on only 43% of steps",
+    "focal length 1284 px (true 1765 px)"
+   ]
+  },
+  {
+   "seq": "185d3943-dd15-397a-8b2e-69cd86628fb7",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     395.1,
+     1401.0
+    ],
+    [
+     1171.1,
+     1397.2
+    ],
+    [
+     936.7,
+     1166.6
+    ],
+    [
+     626.2,
+     1168.2
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1773.9,
+    "focal_source": "oracle",
+    "cam_height_m": 1.742,
+    "warnings": [
+     "From the lane you marked, the camera would be 1.74 m above the road, close to the limit for a compact / sedan (0.9-1.8 m). Distances may be off: check the corners and the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.883,
+   "kbps": 16448.9,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.359,
+    "median_abs_ms": 0.219,
+    "p90_abs_ms": 0.987,
+    "bias_ms": 0.041,
+    "median_pct": 11.46,
+    "n_pct": 69
+   },
+   "pairs": 919,
+   "ego_reasons": [
+    "camera car mostly stopped (median speed under 2 m/s)"
+   ]
+  },
+  {
+   "seq": "185d3943-dd15-397a-8b2e-69cd86628fb7",
+   "variant": "clean",
+   "mode": "realistic_lowconf",
+   "calibration": {
+    "source": "automatic",
+    "frame": 100,
+    "snapped": 2,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true,
+    "low_confidence": true,
+    "why": "no painted lane line on both sides (only 2 of 4 corners on paint: a curb or road edge)"
+   },
+   "points": [
+    [
+     168.3,
+     1165.0
+    ],
+    [
+     709.3,
+     1165.0
+    ],
+    [
+     666.7,
+     1038.0
+    ],
+    [
+     244.6,
+     1038.0
+    ]
+   ],
+   "length_m": 2.634,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 3.575,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 3.58 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "2 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.915,
+   "kbps": 20859.0,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.577,
+    "median_abs_ms": 0.247,
+    "p90_abs_ms": 1.623,
+    "bias_ms": -0.576,
+    "median_pct": 26.2,
+    "n_pct": 69
+   },
+   "pairs": 964,
+   "ego_reasons": [
+    "camera car mostly stopped (median speed under 2 m/s)",
+    "recovered camera height 3.58 m (true 1.74 m)",
+    "focal length 1284 px (true 1774 px)"
+   ]
+  },
+  {
+   "seq": "19350c96-623d-4d77-af96-f8c23f00c358",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     392.1,
+     1400.0
+    ],
+    [
+     1168.3,
+     1393.2
+    ],
+    [
+     933.1,
+     1169.4
+    ],
+    [
+     622.7,
+     1172.2
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1774.3,
+    "focal_source": "oracle",
+    "cam_height_m": 1.697,
+    "warnings": []
+   },
+   "ego_tracked_fraction": 0.908,
+   "kbps": 25110.8,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.558,
+    "median_abs_ms": 0.329,
+    "p90_abs_ms": 1.695,
+    "bias_ms": 0.157,
+    "median_pct": 7.59,
+    "n_pct": 124
+   },
+   "pairs": 248,
+   "ego_reasons": [
+    "turns 77 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "19350c96-623d-4d77-af96-f8c23f00c358",
+   "variant": "clean",
+   "mode": "realistic_lowconf",
+   "calibration": {
+    "source": "automatic",
+    "frame": 140,
+    "snapped": 1,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true,
+    "low_confidence": true,
+    "why": "no painted lane line on both sides (only 1 of 4 corners on paint: a curb or road edge)"
+   },
+   "points": [
+    [
+     500.7,
+     1326.0
+    ],
+    [
+     1145.6,
+     1326.0
+    ],
+    [
+     1018.8,
+     1198.8
+    ],
+    [
+     728.6,
+     1198.8
+    ]
+   ],
+   "length_m": 8.974,
+   "camera": {
+    "f": 1231.3,
+    "focal_source": "homography",
+    "cam_height_m": 1.286,
+    "warnings": [
+     "1 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.712,
+   "kbps": 30447.6,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 1.855,
+    "median_abs_ms": 1.688,
+    "p90_abs_ms": 3.55,
+    "bias_ms": -1.328,
+    "median_pct": 41.84,
+    "n_pct": 124
+   },
+   "pairs": 106,
+   "ego_reasons": [
+    "recovered camera height 1.29 m (true 1.70 m)",
+    "focal length 1231 px (true 1774 px)",
+    "turns 77 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "19f53e16-9f99-3035-9672-7e860f3b0048",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     403.4,
+     1414.7
+    ],
+    [
+     1180.2,
+     1412.7
+    ],
+    [
+     945.6,
+     1176.9
+    ],
+    [
+     634.9,
+     1178.0
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1774.8,
+    "focal_source": "oracle",
+    "cam_height_m": 1.773,
+    "warnings": [
+     "From the lane you marked, the camera would be 1.72 m above the road, close to the limit for a compact / sedan (0.9-1.8 m). Distances may be off: check the corners and the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.899,
+   "kbps": 16685.5,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.448,
+    "median_abs_ms": 0.192,
+    "p90_abs_ms": 1.162,
+    "bias_ms": 0.423,
+    "median_pct": 10.29,
+    "n_pct": 90
+   },
+   "pairs": 1349,
+   "ego_reasons": []
+  },
+  {
+   "seq": "19f53e16-9f99-3035-9672-7e860f3b0048",
+   "variant": "clean",
+   "mode": "realistic",
+   "calibration": {
+    "source": "automatic",
+    "frame": 0,
+    "snapped": 4,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true
+   },
+   "points": [
+    [
+     292.1,
+     1525.0
+    ],
+    [
+     1311.1,
+     1525.0
+    ],
+    [
+     1025.5,
+     1239.0
+    ],
+    [
+     565.4,
+     1239.0
+    ]
+   ],
+   "length_m": 5.605,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 1.836,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 1.84 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "4 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.946,
+   "kbps": 21501.8,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.423,
+    "median_abs_ms": 0.29,
+    "p90_abs_ms": 0.861,
+    "bias_ms": -0.261,
+    "median_pct": 16.7,
+    "n_pct": 90
+   },
+   "pairs": 1399,
+   "ego_reasons": [
+    "focal length 1284 px (true 1775 px)"
+   ]
+  },
+  {
+   "seq": "1da4a0aa-22ae-3958-856d-05303de1f576",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     387.8,
+     1410.4
+    ],
+    [
+     1165.5,
+     1408.8
+    ],
+    [
+     931.9,
+     1174.1
+    ],
+    [
+     620.8,
+     1174.7
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1777.5,
+    "focal_source": "oracle",
+    "cam_height_m": 1.764,
+    "warnings": [
+     "From the lane you marked, the camera would be 1.76 m above the road, close to the limit for a compact / sedan (0.9-1.8 m). Distances may be off: check the corners and the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.777,
+   "kbps": 23479.7,
+   "ego_speed": {
+    "n": 150,
+    "mae_ms": 0.921,
+    "median_abs_ms": 0.818,
+    "p90_abs_ms": 1.797,
+    "bias_ms": 0.912,
+    "median_pct": 12.65,
+    "n_pct": 150
+   },
+   "pairs": 904,
+   "ego_reasons": []
+  },
+  {
+   "seq": "1da4a0aa-22ae-3958-856d-05303de1f576",
+   "variant": "clean",
+   "mode": "realistic_lowconf",
+   "calibration": {
+    "source": "automatic",
+    "frame": 100,
+    "snapped": 3,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true,
+    "low_confidence": true,
+    "why": "no painted lane line on both sides (only 3 of 4 corners on paint: a curb or road edge)"
+   },
+   "points": [
+    [
+     688.3,
+     1330.0
+    ],
+    [
+     1044.2,
+     1330.0
+    ],
+    [
+     897.1,
+     1162.0
+    ],
+    [
+     720.0,
+     1162.0
+    ]
+   ],
+   "length_m": 13.351,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 3.746,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 3.75 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "3 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.679,
+   "kbps": 27697.3,
+   "ego_speed": {
+    "n": 150,
+    "mae_ms": 2.607,
+    "median_abs_ms": 2.634,
+    "p90_abs_ms": 4.224,
+    "bias_ms": 2.597,
+    "median_pct": 48.72,
+    "n_pct": 150
+   },
+   "pairs": 933,
+   "ego_reasons": [
+    "recovered camera height 3.75 m (true 1.76 m)",
+    "focal length 1284 px (true 1778 px)"
+   ]
+  },
+  {
+   "seq": "1f434d15-8745-3fba-9c3e-ccb026688397",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     384.1,
+     1383.4
+    ],
+    [
+     1163.0,
+     1383.1
+    ],
+    [
+     929.4,
+     1165.6
+    ],
+    [
+     617.8,
+     1165.6
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1780.8,
+    "focal_source": "oracle",
+    "cam_height_m": 1.63,
+    "warnings": []
+   },
+   "ego_tracked_fraction": 0.734,
+   "kbps": 20533.6,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.512,
+    "median_abs_ms": 0.267,
+    "p90_abs_ms": 1.569,
+    "bias_ms": 0.241,
+    "median_pct": 13.14,
+    "n_pct": 77
+   },
+   "pairs": 421,
+   "ego_reasons": [
+    "turns 55 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "1f434d15-8745-3fba-9c3e-ccb026688397",
+   "variant": "clean",
+   "mode": "realistic_lowconf",
+   "calibration": {
+    "source": "automatic",
+    "frame": 0,
+    "snapped": 2,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true,
+    "low_confidence": true,
+    "why": "no painted lane line on both sides (only 2 of 4 corners on paint: a curb or road edge)"
+   },
+   "points": [
+    [
+     527.0,
+     1201.0
+    ],
+    [
+     886.6,
+     1201.0
+    ],
+    [
+     807.0,
+     1030.0
+    ],
+    [
+     618.0,
+     1030.0
+    ]
+   ],
+   "length_m": 11.933,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 3.537,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 3.54 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "2 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.87,
+   "kbps": 25891.1,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.79,
+    "median_abs_ms": 0.525,
+    "p90_abs_ms": 1.68,
+    "bias_ms": -0.747,
+    "median_pct": 36.92,
+    "n_pct": 77
+   },
+   "pairs": 472,
+   "ego_reasons": [
+    "recovered camera height 3.54 m (true 1.63 m)",
+    "focal length 1284 px (true 1781 px)",
+    "turns 55 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "201fe83b-7dd7-38f4-9d26-7b4a668638a9",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     394.2,
+     1403.9
+    ],
+    [
+     1172.0,
+     1399.4
+    ],
+    [
+     937.0,
+     1170.1
+    ],
+    [
+     625.9,
+     1172.0
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1778.4,
+    "focal_source": "oracle",
+    "cam_height_m": 1.729,
+    "warnings": []
+   },
+   "ego_tracked_fraction": 0.079,
+   "kbps": 16874.2,
+   "ego_speed": {
+    "n": 150,
+    "mae_ms": 12.083,
+    "median_abs_ms": 10.678,
+    "p90_abs_ms": 21.935,
+    "bias_ms": 12.083,
+    "median_pct": 198.43,
+    "n_pct": 96
+   },
+   "pairs": 561,
+   "ego_reasons": [
+    "road texture/lines tracked on only 8% of steps",
+    "turns 54 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "20bcd747-ef60-391a-9f4a-ae99f049c260",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     402.1,
+     1411.8
+    ],
+    [
+     1180.5,
+     1414.3
+    ],
+    [
+     946.4,
+     1183.8
+    ],
+    [
+     635.3,
+     1183.2
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1777.3,
+    "focal_source": "oracle",
+    "cam_height_m": 1.72,
+    "warnings": [
+     "From the lane you marked, the camera would be 1.74 m above the road, close to the limit for a compact / sedan (0.9-1.8 m). Distances may be off: check the corners and the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.861,
+   "kbps": 21990.4,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.604,
+    "median_abs_ms": 0.468,
+    "p90_abs_ms": 1.643,
+    "bias_ms": 0.406,
+    "median_pct": 12.82,
+    "n_pct": 84
+   },
+   "pairs": 960,
+   "ego_reasons": [
+    "turns 102 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "20bcd747-ef60-391a-9f4a-ae99f049c260",
+   "variant": "clean",
+   "mode": "realistic",
+   "calibration": {
+    "source": "automatic",
+    "frame": 140,
+    "snapped": 3,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true
+   },
+   "points": [
+    [
+     568.2,
+     1838.0
+    ],
+    [
+     1081.5,
+     1838.0
+    ],
+    [
+     1050.4,
+     1373.0
+    ],
+    [
+     872.3,
+     1373.0
+    ]
+   ],
+   "length_m": 17.635,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 5.275,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 5.28 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "3 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.791,
+   "kbps": 26677.8,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 7.121,
+    "median_abs_ms": 4.741,
+    "p90_abs_ms": 18.974,
+    "bias_ms": 7.121,
+    "median_pct": 242.06,
+    "n_pct": 84
+   },
+   "pairs": 166,
+   "ego_reasons": [
+    "recovered camera height 5.28 m (true 1.72 m)",
+    "focal length 1284 px (true 1777 px)",
+    "turns 102 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "20d47f81-46e8-3adf-a0ca-564fbb5c599d",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     389.0,
+     1375.7
+    ],
+    [
+     1167.0,
+     1374.5
+    ],
+    [
+     933.1,
+     1159.6
+    ],
+    [
+     621.8,
+     1160.1
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1779.0,
+    "focal_source": "oracle",
+    "cam_height_m": 1.614,
+    "warnings": []
+   },
+   "ego_tracked_fraction": 0.766,
+   "kbps": 17446.3,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.538,
+    "median_abs_ms": 0.455,
+    "p90_abs_ms": 1.349,
+    "bias_ms": -0.118,
+    "median_pct": 7.74,
+    "n_pct": 149
+   },
+   "pairs": 399,
+   "ego_reasons": []
+  },
+  {
+   "seq": "20d47f81-46e8-3adf-a0ca-564fbb5c599d",
+   "variant": "clean",
+   "mode": "realistic_lowconf",
+   "calibration": {
+    "source": "automatic",
+    "frame": 100,
+    "snapped": 2,
+    "dashed": [
+     true,
+     false
+    ],
+    "straddles": true,
+    "low_confidence": true,
+    "why": "no painted lane line on both sides (only 2 of 4 corners on paint: a curb or road edge)"
+   },
+   "points": [
+    [
+     823.5,
+     1195.0
+    ],
+    [
+     1119.8,
+     1195.0
+    ],
+    [
+     1062.1,
+     1032.0
+    ],
+    [
+     883.4,
+     1032.0
+    ]
+   ],
+   "length_m": 10.738,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 5.411,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 5.41 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "2 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.842,
+   "kbps": 21531.2,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 2.409,
+    "median_abs_ms": 2.438,
+    "p90_abs_ms": 3.386,
+    "bias_ms": 2.378,
+    "median_pct": 48.64,
+    "n_pct": 149
+   },
+   "pairs": 373,
+   "ego_reasons": [
+    "recovered camera height 5.41 m (true 1.61 m)",
+    "focal length 1284 px (true 1779 px)"
+   ]
+  },
+  {
+   "seq": "20dd185d-b4eb-3024-a17a-b4e5d8b15b65",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     387.7,
+     1395.0
+    ],
+    [
+     1167.4,
+     1394.7
+    ],
+    [
+     932.8,
+     1173.3
+    ],
+    [
+     621.1,
+     1173.5
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1780.8,
+    "focal_source": "oracle",
+    "cam_height_m": 1.656,
+    "warnings": []
+   },
+   "ego_tracked_fraction": 0.825,
+   "kbps": 16920.9,
+   "ego_speed": {
+    "n": 188,
+    "mae_ms": 0.676,
+    "median_abs_ms": 0.606,
+    "p90_abs_ms": 1.24,
+    "bias_ms": 0.192,
+    "median_pct": 13.67,
+    "n_pct": 188
+   },
+   "pairs": 677,
+   "ego_reasons": [
+    "turns 219 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "20dd185d-b4eb-3024-a17a-b4e5d8b15b65",
+   "variant": "clean",
+   "mode": "realistic",
+   "calibration": {
+    "source": "automatic",
+    "frame": 20,
+    "snapped": 4,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true
+   },
+   "points": [
+    [
+     253.6,
+     1693.0
+    ],
+    [
+     1499.2,
+     1693.0
+    ],
+    [
+     1235.9,
+     1428.0
+    ],
+    [
+     472.7,
+     1428.0
+    ]
+   ],
+   "length_m": 2.387,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 1.983,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 1.98 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "4 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.883,
+   "kbps": 20678.8,
+   "ego_speed": {
+    "n": 188,
+    "mae_ms": 1.001,
+    "median_abs_ms": 0.947,
+    "p90_abs_ms": 1.397,
+    "bias_ms": -0.991,
+    "median_pct": 20.76,
+    "n_pct": 188
+   },
+   "pairs": 746,
+   "ego_reasons": [
+    "recovered camera height 1.98 m (true 1.66 m)",
+    "focal length 1284 px (true 1781 px)",
+    "turns 219 degrees over the sequence"
+   ]
+  },
+  {
+   "seq": "214e388e-cbd7-3dde-a204-d2ec42298808",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     392.7,
+     1438.6
+    ],
+    [
+     1171.7,
+     1435.1
+    ],
+    [
+     936.6,
+     1183.9
+    ],
+    [
+     624.9,
+     1185.5
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1781.4,
+    "focal_source": "oracle",
+    "cam_height_m": 1.889,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 110\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 2.89 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.642,
+   "kbps": 21549.0,
+   "ego_speed": {
+    "n": 150,
+    "mae_ms": 1.476,
+    "median_abs_ms": 1.332,
+    "p90_abs_ms": 2.501,
+    "bias_ms": 1.39,
+    "median_pct": 16.56,
+    "n_pct": 150
+   },
+   "pairs": 529,
+   "ego_reasons": []
+  },
+  {
+   "seq": "214e388e-cbd7-3dde-a204-d2ec42298808",
+   "variant": "clean",
+   "mode": "realistic_lowconf",
+   "calibration": {
+    "source": "automatic",
+    "frame": 120,
+    "snapped": 2,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true,
+    "low_confidence": true,
+    "why": "no painted lane line on both sides (only 2 of 4 corners on paint: a curb or road edge)"
+   },
+   "points": [
+    [
+     643.0,
+     1237.0
+    ],
+    [
+     1098.3,
+     1237.0
+    ],
+    [
+     1000.5,
+     1129.0
+    ],
+    [
+     780.8,
+     1129.0
+    ]
+   ],
+   "length_m": 11.134,
+   "camera": {
+    "f": 1237.5,
+    "focal_source": "homography",
+    "cam_height_m": 1.557,
+    "warnings": [
+     "2 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.616,
+   "kbps": 25460.4,
+   "ego_speed": {
+    "n": 150,
+    "mae_ms": 1.974,
+    "median_abs_ms": 2.164,
+    "p90_abs_ms": 3.037,
+    "bias_ms": -1.504,
+    "median_pct": 27.37,
+    "n_pct": 150
+   },
+   "pairs": 350,
+   "ego_reasons": [
+    "recovered camera height 1.56 m (true 1.89 m)",
+    "focal length 1238 px (true 1781 px)"
+   ]
+  },
+  {
+   "seq": "22052525-4f85-3fe8-9d7d-000a9fffce36",
+   "variant": "clean",
+   "mode": "oracle",
+   "calibration": {
+    "source": "oracle (undistorted frames)"
+   },
+   "points": [
+    [
+     392.2,
+     1410.5
+    ],
+    [
+     1169.5,
+     1407.0
+    ],
+    [
+     935.1,
+     1171.6
+    ],
+    [
+     624.0,
+     1173.1
+    ]
+   ],
+   "length_m": 12.0,
+   "camera": {
+    "f": 1778.1,
+    "focal_source": "oracle",
+    "cam_height_m": 1.774,
+    "warnings": [
+     "From the lane you marked, the camera would be 1.75 m above the road, close to the limit for a compact / sedan (0.9-1.8 m). Distances may be off: check the corners and the lane width."
+    ]
+   },
+   "ego_tracked_fraction": 0.725,
+   "kbps": 17743.2,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 0.339,
+    "median_abs_ms": 0.295,
+    "p90_abs_ms": 0.787,
+    "bias_ms": 0.033,
+    "median_pct": 14.23,
+    "n_pct": 48
+   },
+   "pairs": 714,
+   "ego_reasons": [
+    "camera car mostly stopped (median speed under 2 m/s)"
+   ]
+  },
+  {
+   "seq": "22052525-4f85-3fe8-9d7d-000a9fffce36",
+   "variant": "clean",
+   "mode": "realistic_lowconf",
+   "calibration": {
+    "source": "automatic",
+    "frame": 60,
+    "snapped": 1,
+    "dashed": [
+     true,
+     true
+    ],
+    "straddles": true,
+    "low_confidence": true,
+    "why": "no painted lane line on both sides (only 1 of 4 corners on paint: a curb or road edge)"
+   },
+   "points": [
+    [
+     34.9,
+     1179.0
+    ],
+    [
+     900.0,
+     1179.0
+    ],
+    [
+     873.5,
+     1039.0
+    ],
+    [
+     192.7,
+     1039.0
+    ]
+   ],
+   "length_m": 1.579,
+   "camera": {
+    "f": 1284.2,
+    "focal_source": "assumed",
+    "cam_height_m": 2.625,
+    "warnings": [
+     "The lens angle couldn't be measured from the lane you marked, so a typical 62\u00b0 lens was assumed. Distances along the road may be off; marking a longer stretch of lane helps.",
+     "From the lane you marked, the camera would be 2.62 m above the road, which isn't possible for a compact / sedan (0.9-1.8 m). The corners are probably off: adjust them, or check the lane width.",
+     "1 of 4 corners snapped"
+    ]
+   },
+   "ego_tracked_fraction": 0.889,
+   "kbps": 21494.2,
+   "ego_speed": {
+    "n": 149,
+    "mae_ms": 1.051,
+    "median_abs_ms": 0.248,
+    "p90_abs_ms": 3.103,
+    "bias_ms": -0.976,
+    "median_pct": 58.55,
+    "n_pct": 48
+   },
+   "pairs": 758,
+   "ego_reasons": [
+    "camera car mostly stopped (median speed under 2 m/s)",
+    "recovered camera height 2.62 m (true 1.77 m)",
+    "focal length 1284 px (true 1778 px)"
+   ]
+  }
+ ],
+ "calibration_failures": {
+  "201fe83b-7dd7-38f4-9d26-7b4a668638a9/clean": {
+   "source": "automatic",
+   "failed": true,
+   "tries": 8,
+   "most_common_reason": "no lines in the lower half of the picture"
+  }
+ },
+ "raw_pairs": "backend/data/eval_real/av2_42ace88"
+}
