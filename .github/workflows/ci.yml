@@ -24,7 +24,7 @@ jobs:
         run: python backend/scripts/licenses.py --check
       - name: "Tests (local-footage regressions skip: no CRASHLENS_LOCAL, no footage)"
         working-directory: backend
-        run: python -m pytest -q
+        run: python -m pytest -q -rs  # -rs: list every skip with its reason
 
   frontend:
     runs-on: ubuntu-latest
