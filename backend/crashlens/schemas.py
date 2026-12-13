@@ -400,6 +400,9 @@ class CalibrationRequest(BaseModel):
     # What the left line of the user's lane is: the centre line between opposing traffic enables the
     # left-of-centre fact (Tex. Transp. Code § 545.051); "unknown" leaves it out.
     left_line: Literal["lane", "centre", "unknown"] = "unknown"
+    # Who placed the four corners: the user (default) or an automatic proposal. Picks the error model the fault rules'
+    # margins use (crashlens/fault/error_model.py).
+    corners_source: Literal["user", "auto"] = "user"
     # Opt-in: rescale distances so the camera car's speed matches the dashcam's burned-in speed overlay. The
     # overlay is then calibration, not validation (eval-overlay leaves such cases out).
     scale_from_overlay: bool = False

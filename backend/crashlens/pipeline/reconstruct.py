@@ -163,6 +163,14 @@ def _is_paint(g: np.ndarray, vi: int, x0: int, x1: int, level: float) -> bool:
     return bool(len(left) and len(right) and left.mean() < level and right.mean() < level)
 
 
+def calibration_source(corners_source: str, n_snapped: int) -> str:
+    """Which error model a case's margins use: auto-placed corners -> "auto"; the user's corners with at least two
+    snapped onto painted lane lines -> "clicked"; otherwise -> "low_confidence" (the realistic model, penalised)."""
+    if corners_source == "auto":
+        return "auto"
+    return "clicked" if n_snapped >= 2 else "low_confidence"
+
+
 def paint_penalty(n_snapped: int) -> float:
     """Confidence lost when fewer than 2 calibration corners are on painted lane lines: the calibration then rests
     on a curb or road edge and on the lane width the user chose."""
@@ -1897,6 +1905,7 @@ def reconstruct(
     src_fps: float | None = None,
     crop: tuple[int, int, int, int] | None = None,
     left_line: str = "unknown",
+    corners_source: str = "user",
     vehicle_type: str = "car",
     other_type: str | None = None,
     other_type_source: str | None = None,
@@ -2297,6 +2306,7 @@ def reconstruct(
         "corners_snapped": n_snapped,
         "impact_gap_m": round(float(gap), 2),
         "corners": corners,
+        "calibration_source": calibration_source(corners_source, n_snapped),
         "lens_sensitivity": lens,
         "samples": {
             who: {k: kinds[: k_imp + 1].count(k) for k in ("measured", "interpolated", "assumed")}

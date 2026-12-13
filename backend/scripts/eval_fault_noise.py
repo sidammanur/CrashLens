@@ -46,13 +46,23 @@ EXAMPLES = {"wrong_driver": 10, "right_driver_wrong_rule": 5, "correct": 2, "abs
 OUTCOMES = ("correct", "abstained", "wrong_driver", "right_driver_wrong_rule")
 
 
-def load_models(pairs_path: Path) -> dict:
-    per = json.loads(pairs_path.read_text())
+SOURCES = {  # calibration source -> (which pairs file, which mode in it, the case's calibration_source for margins)
+    "clicked": ("clicked", "clean/ideal", "clicked"),  # AV2 ideal clicks + 3 px jitter (held out)
+    "auto": ("kitti", "clean/realistic", "auto"),  # KITTI-TEST automatic corners on paint
+    "low_confidence": ("kitti", "clean/realistic_lowconf", "low_confidence"),  # KITTI-TEST, one curb-side sequence
+    "oracle": ("kitti", "clean/oracle", "auto"),  # true calibration, realistic margins
+}
+
+
+def load_models(pairs: dict[str, Path]) -> dict:
+    """The measured error model per calibration source (only sources whose pairs file and mode exist)."""
+    files = {k: json.loads(v.read_text()) for k, v in pairs.items() if v is not None}
     out = {}
-    for key in MODELS:
+    for src, (f, key, _) in SOURCES.items():
+        per = files.get(f, {})
         if key in per:
             ego = {s: (np.array(e), np.array(t)) for s, (e, t) in per[key]["ego_by_seq"].items()}
-            out[key] = noise.model_from_pairs(per[key]["pairs"], ego)
+            out[src] = noise.model_from_pairs(per[key]["pairs"], ego)
     return out
 
 
@@ -62,7 +72,7 @@ def run(a) -> None:
     from crashlens.pipeline.status import write_json_atomic
 
     header = provenance.header(" ".join(["python", "scripts/eval_fault_noise.py", *sys.argv[1:]]))
-    models = load_models(a.pairs)
+    models = load_models({"kitti": a.pairs, "clicked": a.clicked_pairs})
     if not models:
         sys.exit(f"no clean/realistic or clean/oracle pairs in {a.pairs}")
     rng = np.random.default_rng(a.seed)
@@ -88,12 +98,14 @@ def run(a) -> None:
             if mkey0 != "baseline" and mkey0 not in models:
                 continue
             mkey = "baseline" if scale == 0 else f"{mkey0}/{shape}"
+            # the case's calibration source decides its margins (crashlens/fault/error_model.use)
+            rec = dict(recon, calibration_source=SOURCES[mkey0][2]) if mkey0 in SOURCES else recon
             n = 1 if scale == 0 else a.trials
             c: Counter = Counter()
             kept: Counter = Counter()
             for trial in range(n):
                 sp = noise.perturb(scene, model, scale, rng, smooth=shape == "smooth", lane_model=em.LANE)
-                f = facts_stage.extract(sp, meta, recon, lights)
+                f = facts_stage.extract(sp, meta, rec, lights)
                 write_json_atomic(d / "facts.json", [x.model_dump() for x in f])
                 v = verdicts.get_verdict(case).model_dump()
                 out = es.verdict_outcome(res["expect"], v)
@@ -182,15 +194,16 @@ def markdown(p: dict) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--pairs", type=Path, required=True)
+    ap.add_argument("--pairs", type=Path, required=True, help="KITTI-TEST pairs (auto, low_confidence, oracle)")
+    ap.add_argument("--clicked-pairs", type=Path, default=None, help="AV2 ideal-click + 3 px jitter pairs (clicked)")
     ap.add_argument("--trials", type=int, default=200)
     ap.add_argument("--samples", default=",".join(SAMPLES))
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument(
         "--levels",
-        default="clean/realistic:smooth:1,clean/realistic:harsh:1,clean/realistic:smooth:2,clean/oracle:smooth:1,"
-        "clean/realistic_lowconf:smooth:1,clean/realistic_lowconf:harsh:1",
-        help="model:shape:scale, comma-separated (realistic = painted corners, realistic_lowconf = a curb side)",
+        default="clicked:smooth:1,clicked:harsh:1,clicked:smooth:2,auto:smooth:1,auto:harsh:1,auto:smooth:2,"
+        "oracle:smooth:1,low_confidence:smooth:1",
+        help="source:shape:scale, comma-separated; source: clicked, auto, low_confidence, oracle",
     )
     run(ap.parse_args())
 
