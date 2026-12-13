@@ -47,6 +47,20 @@ class Vehicle(BaseModel):
     size: tuple[float, float]  # length, width (m)
     color: str
     track: list[TrackSample]
+    # Presentation only (3D replay): the body colour sampled from the video (#rrggbb), None when uncertain or never in
+    # view (the camera car). Facts never read it.
+    paint: str | None = None
+
+
+class OtherRoadUser(BaseModel):
+    """Presentation only (3D replay): a tracked road user besides A and B, where it was seen. Facts never read it."""
+
+    track_id: int
+    cls: str  # detector class: car, truck, bus, motorcycle, person
+    type: str  # replay model: a vehicle type id, or "pedestrian"
+    size: tuple[float, float]
+    paint: str | None = None
+    track: list[TrackSample]
 
 
 class SignalPhase(BaseModel):
@@ -93,6 +107,7 @@ class Scene(BaseModel):
     signals: list[Signal]
     vehicles: list[Vehicle]
     impact: Impact
+    others: list[OtherRoadUser] = Field(default_factory=list)  # presentation only (3D replay)
 
 
 # ---------------------------------------------------------------- facts
