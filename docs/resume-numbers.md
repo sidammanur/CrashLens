@@ -10,11 +10,11 @@ torch 2.15.0, OpenCV 4.11.0**. Date: **2026-11-23**. Power: noted where it matte
 
 | Number | Value | File | Command | Quote? |
 |---|---|---|---|---|
-| Synthetic verdicts, normal clicking (±1.5 px) | 4/9 correct, 5 abstained, 0 wrong driver (was 9/9 @ `d0f7b0b`, before margins from measured error) | `results/eval_synthetic_noise1.5_seed{1,2,3}_430071b.json` | `make eval-sweep` @ `430071b`, 2026-12-12, battery | Yes, always say "on 3 synthetic rendered clips" |
-| Synthetic verdicts, sloppy clicking (±3 px) | 4/9 correct, 5 abstained, 0 wrong driver | `results/eval_synthetic_noise3_seed{1,2,3}_430071b.json` | same | Yes, with "synthetic" |
-| Synthetic own-speed median error (±1.5 px) | 3.3 % (median of 9 runs; range 0.5–6.3 %; was 2.5 % @ `a9beb29`) | same as row 1 | same | Yes, with "synthetic" |
-| Synthetic own-speed MAE (±1.5 px) | 0.34–2.71 mph per run (was 0.76–2.77) | same as row 1 | same | Yes, with "synthetic" |
-| Synthetic other-car position error at 20–40 m (±1.5 px) | 0.68–2.50 m (median per run; was 0.68–2.35 m @ `71fd770`, before B got its type's size) | same as row 1 | same | Yes, with "synthetic" |
+| Synthetic verdicts, normal clicking (±1.5 px) | 5/9 correct, 4 abstained, 0 wrong driver (4/9 @ `430071b`; 9/9 @ `d0f7b0b`, before margins from measured error) | `results/eval_synthetic_noise1.5_seed{1,2,3}_42ace88.json` | `make eval-sweep` @ `42ace88`, 2026-12-13 | Yes, always say "on 3 synthetic rendered clips" |
+| Synthetic verdicts, sloppy clicking (±3 px) | 4/9 correct, 5 abstained, 0 wrong driver | `results/eval_synthetic_noise3_seed{1,2,3}_42ace88.json` | same | Yes, with "synthetic" |
+| Synthetic own-speed median error (±1.5 px) | 3.6 % (median of 9 runs; range 1.0–7.1 %; was 3.3 % @ `430071b`, 2.5 % @ `a9beb29`) | same as row 1 | same | Yes, with "synthetic" |
+| Synthetic own-speed MAE (±1.5 px) | 0.80–3.33 mph per run (was 0.34–2.71 @ `430071b`) | same as row 1 | same | Yes, with "synthetic" |
+| Synthetic other-car position error at 20–40 m (±1.5 px) | 0.82–2.60 m (median per run; was 0.68–2.50 m @ `430071b`) | same as row 1 | same | Yes, with "synthetic" |
 | Real-world own-speed error vs KITTI raw OXTS (10 drives, fixed rectangle from the true camera matrix) | MAE 1.71 mph, median 7.9 % | `results/eval_kitti_88ec2cc.md` | `make eval-kitti-raw` @ `88ec2cc`, 2026-12-11 | Only as "with the true camera geometry"; superseded by the table below |
 | Real-world own-speed error vs OBD-II | [PENDING] | `results/eval_obd_<sha>.md` | `make eval-obd` (needs your drives) | No: not measured |
 | Real-world crash-type / verdict accuracy | [PENDING] | n/a | needs footage you have rights to, with known outcomes | No: not measured |
@@ -30,14 +30,14 @@ helped KITTI but was worse on AV2: `results/real_av2_hybridfinder_91a7461-dirty.
 
 | Dataset · split · mode | Seqs | Own-speed median error (n) | Position along the road, 10–20 m: median (n) | File | Command | Quote? |
 |---|---|---|---|---|---|---|
-| KITTI tracking · TEST · oracle | 11 | 12.9 % (4,151) | 1.53 m, 10.4 % of range (1,316) | `results/real_kitti_test_1229a02.md` | `make eval-kitti ARGS="--split test"` @ `1229a02` | Yes, as "with the true camera calibration" |
+| KITTI tracking · TEST · oracle | 11 | 12.9 % (4,151) | 1.53 m, 10.4 % of range (1,316) | `results/real_kitti_test_42ace88.md` | `make eval-kitti ARGS="--split test"` @ `42ace88`, 2026-12-13 | Yes, as "with the true camera calibration" |
 | KITTI tracking · TEST · realistic, before | 6 | 45.4 % (2,501) | 6.46 m, 42.6 % (794) | `results/real_kitti_test_from_0d32a01_dd4c89b.md` | `eval_real.py --split test --resummarize` of the `0d32a01` run | As the "before" only |
-| KITTI tracking · TEST · realistic, after | 9 | 29.5 % (3,987) | 3.82 m, 24.0 % (1,280) | `results/real_kitti_test_1229a02.md` | as above | Yes, with "KITTI-TEST, automatic calibration" |
-| Argoverse 2 · val, 25 logs · oracle | 25 | 13.0 % (3,768) | 0.78 m, 5.1 % (1,980) | `results/real_av2_fd5fb0e.md` | `make eval-av2` @ `fd5fb0e` (code `44a897e`) | Yes, as "with the true camera calibration" |
+| KITTI tracking · TEST · realistic, after | 9 | 20.4 % (3,987) | 2.91 m, 20.4 % (1,280) (was 29.5 %, 3.82 m @ `1229a02`, before colour snapping) | `results/real_kitti_test_42ace88.md` | as above | Yes, with "KITTI-TEST, automatic calibration" |
+| Argoverse 2 · val, 25 logs · oracle | 25 | 13.0 % (3,768) | 0.78 m, 5.1 % (1,980) | `results/real_av2_42ace88.md` | `make eval-av2` @ `42ace88`, 2026-12-13 | Yes, as "with the true camera calibration" |
 | Argoverse 2 · realistic, before | 3 | 61.5 % (447) | 7.87 m, 55.3 % (763) | `results/real_av2_dd4c89b.md` | `make eval-av2` @ `dd4c89b` | As the "before" only |
-| Argoverse 2 · realistic, after (painted lines) | 7 | 38.9 % (1,045) | 1.66 m, 10.0 % (597) | `results/real_av2_fd5fb0e.md` | as above | Yes, with "7 of 25 logs had paint the finder used" |
-| Argoverse 2 · realistic, after (low confidence) | 15 | 25.0 % (2,275) | 2.33 m, 15.4 % (1,412) | same | same | Yes, labelled low confidence |
-| Argoverse 2 · ideal clicks (HD map) ±3 px, painted lines | 12 | 15.7 % (1,828) | 1.81 m (1,669) | `results/real_av2_ideal_jitter3_fbe51b7.md` | `cd backend && .venv/bin/python scripts/eval_real.py --dataset av2 --calibration ideal --variants clean --click-jitter 3` @ `fbe51b7` | Yes, as "a user's clicks on painted lines, simulated from the HD map" |
+| Argoverse 2 · realistic, after (painted lines) | 11 | 36.4 % (1,679) | 2.24 m, 15.5 % (1,071) (was 7 logs, 38.9 %, 1.66 m @ `fd5fb0e`) | `results/real_av2_42ace88.md` | as above | Yes, with "11 of 25 logs had paint the finder used" |
+| Argoverse 2 · realistic, after (low confidence) | 13 | 33.1 % (1,939) | 3.12 m, 19.3 % (1,043) (was 15 logs, 25.0 %, 2.33 m) | same | same | Yes, labelled low confidence |
+| Argoverse 2 · ideal clicks (HD map) ±3 px, painted lines | 12 | 16.2 % (1,828) | 1.75 m (1,669) (was 15.7 %, 1.81 m @ `fbe51b7`) | `results/real_av2_ideal_jitter3_42ace88.md` | `cd backend && .venv/bin/python scripts/eval_real.py --dataset av2 --calibration ideal --variants clean --click-jitter 3` @ `42ace88` | Yes, as "a user's clicks on painted lines, simulated from the HD map" |
 | Argoverse 2 · ideal clicks ±1.5 px, painted lines | 12 | 15.4 % (1,828) | 1.69 m (1,669) | `results/real_av2_ideal_jitter1.5_e710816-dirty.md` | same with `--click-jitter 1.5` | Yes, with the same wording |
 | KITTI tracking · TUNE · realistic, after | 9 | 23.7 % | 3.81 m, 24.6 % | `results/real_kitti_tune_6a33b5e.md` | `make eval-kitti ARGS="--split tune --variants clean"` | **No: tuned on it** |
 
