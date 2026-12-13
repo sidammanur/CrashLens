@@ -23,8 +23,13 @@ installed package's metadata), and the official pages linked below.
 | KITTI (raw + tracking) | CC BY-NC-SA 3.0 | **non-commercial, share-alike** | evaluation only, never redistributed |
 | Texas statutes, TxDOT CR-3 code sheet / CR-100 | public government documents | n/a | rule citations, form field names |
 | Apple Vision framework | macOS platform API (Apple's terms) | n/a | on-device text recognition, macOS |
+| FFmpeg with libx264 (system `ffmpeg`, optional) | GPL-2.0-or-later as usually built with libx264 (FFmpeg itself is LGPL-2.1-or-later without GPL parts) | separate program, **not distributed** | runtime fallback: cropping a long recording when OpenCV has no H.264 encoder (Linux) |
 
-The only strong copyleft is **Ultralytics (code and weights) and ultralytics-thop**. The LGPL and MPL packages are
+The only strong copyleft is **Ultralytics (code and weights) and ultralytics-thop**. FFmpeg/libx264 (GPL) is not part of
+CrashLens: when OpenCV can't write H.264 (the Linux `opencv-python` wheels ship without an encoder), CrashLens runs
+the `ffmpeg` the user installed as a separate program (`crashlens/pipeline/video.py`, `_write_crop_ffmpeg`) and reads
+the file it writes. Nothing is bundled or linked, so its licence doesn't extend to CrashLens; without it, cropping a
+long recording stops with install instructions. The LGPL and MPL packages are
 used unmodified, as separately installed libraries, which those licences allow in a program under any licence.
 
 ## What the AGPL-3.0 requires
