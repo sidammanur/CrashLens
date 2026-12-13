@@ -20,7 +20,7 @@ jobs:
         run: ruff check --config backend/pyproject.toml backend blender
       - name: Credits & licenses data matches the dependency manifests (else run make licenses)
         run: python backend/scripts/licenses.py --check
-      - name: Tests (local-footage regressions skip: no CRASHLENS_LOCAL, no footage)
+      - name: "Tests (local-footage regressions skip: no CRASHLENS_LOCAL, no footage)"
         working-directory: backend
         run: python -m pytest -q
 
