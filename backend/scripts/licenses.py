@@ -37,6 +37,7 @@ PURPOSE = {
     "pydantic": "Checks the shape of every request and every saved file.",
     "pyyaml": "Reads the traffic-rule and vehicle-type files.",
     "python-multipart": "Receives uploaded videos and evidence files.",
+    "pypdf": "Linux and Windows: reads the text of an uploaded police report PDF to suggest form fields.",
     "numpy": "Number crunching behind every measurement.",
     "opencv-python": "Reads video frames and does the image geometry (OpenCV).",
     "librosa": "Listens to the audio track to help find the moment of impact.",

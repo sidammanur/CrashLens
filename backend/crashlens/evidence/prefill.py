@@ -18,6 +18,21 @@ from . import cr3, media
 _NUM = r"(\d{1,2})"
 
 
+def _pdf_text_pypdf(path: Path) -> tuple[str, str]:
+    from pypdf import PdfReader
+    from pypdf.errors import PdfReadError
+
+    try:
+        raw = "\n".join(page.extract_text() or "" for page in PdfReader(str(path)).pages)
+    except (PdfReadError, OSError, ValueError):
+        return "", "none"
+    # pypdf keeps the PDF's runs of spaces; PDFKit collapses them. Collapsed, both readers give the same text.
+    text = "\n".join(re.sub(r"[ \t]+", " ", line).strip() for line in raw.splitlines())
+    if text.strip():
+        return text, "pdf_text_layer"
+    return "", "none"  # a scanned PDF without a text layer: OCR of PDF pages isn't done
+
+
 def extract_text(path: Path, mime: str, preview: Path | None = None) -> tuple[str, str]:
     """(text, source): "pdf_text_layer", "ocr" or "none"."""
     if mime == media.PDF and sys.platform == "darwin":
@@ -29,6 +44,8 @@ def extract_text(path: Path, mime: str, preview: Path | None = None) -> tuple[st
         if text.strip():
             return text, "pdf_text_layer"
         return "", "none"  # a scanned PDF without a text layer: OCR of PDF pages isn't done
+    if mime == media.PDF:  # Linux, Windows: pypdf (BSD-3-Clause)
+        return _pdf_text_pypdf(path)
     if mime in (media.JPEG, media.PNG, media.HEIC):
         from ..pipeline import overlay
 
