@@ -283,8 +283,13 @@ def test_the_extracted_inferred_light_is_marked():
     if not path.is_file():
         pytest.skip("samples not generated")
     truth = json.loads(path.read_text())
-    meta = CaseMeta(case_id="red-light", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z",
-                    location_type=truth["meta"]["location_type"], posted_limit_mph=truth["meta"]["posted_limit_mph"])  # fmt: skip
+    meta = CaseMeta(
+        case_id="red-light",
+        evidence_sha256="0" * 64,
+        received_at="2026-11-21T00:00:00Z",
+        location_type=truth["meta"]["location_type"],
+        posted_limit_mph=truth["meta"]["posted_limit_mph"],
+    )
     scene = {k: v for k, v in truth.items() if k != "meta"}
     facts = facts_stage.extract(scene, meta, {"confidence": 0.85, "signals_inferred": ["SB"]})
     light = {f.actor: f for f in facts if f.type == "signal_state_at_entry"}
