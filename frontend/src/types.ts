@@ -13,7 +13,7 @@ export interface TrackSample {
   sigma: number // 1-sigma position uncertainty, m
   // measured (a detection), interpolated (gap <= 0.3 s) or assumed (outside the measured span, a longer gap, the
   // post-impact model); absent in scenes written before sample types existed
-  kind?: 'measured' | 'interpolated' | 'assumed' | null
+  kind?: 'measured' | 'interpolated' | 'assumed' | 'unreliable' | null // unreliable: physically implausible, never used
 }
 
 /** A vehicle type id from backend/crashlens/vehicle_types.yaml (GET /vehicle-types), or a legacy id

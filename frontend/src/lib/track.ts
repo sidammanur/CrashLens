@@ -77,7 +77,7 @@ export function preImpactSpeed(track: readonly TrackSample[], impactT: number): 
   return poseAt(track, Math.max(track[0]?.t ?? 0, impactT - PRE_IMPACT_LEAD_S)).speed
 }
 
-export type SampleKind = 'measured' | 'interpolated' | 'assumed'
+export type SampleKind = 'measured' | 'interpolated' | 'assumed' | 'unreliable'
 
 /** Time the vehicle is first measured, or null when it is seen from the start (or the scene has no sample types). */
 export function firstSeen(track: readonly TrackSample[]): number | null {

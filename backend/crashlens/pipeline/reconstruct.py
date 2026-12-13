@@ -31,6 +31,7 @@ from shapely.affinity import rotate, translate
 from shapely.geometry import box as shp_box
 
 from .. import perf, vehicles
+from .plausibility import mark_unreliable
 from ..schemas import Detections, DetObject
 
 # Vehicle types (sizes, the camera-height prior, labels) come from crashlens/vehicle_types.yaml. These names are
@@ -83,6 +84,8 @@ def _dlt4(src: np.ndarray, dst: np.ndarray) -> np.ndarray:
     h = np.linalg.solve(np.array(A), np.array(b))
     return np.append(h, 1.0).reshape(3, 3)
 
+
+IMPLAUSIBLE_PENALTY = 0.15  # confidence lost per vehicle with physically implausible samples (plausibility.py)
 
 CORNER_NAMES = ("near-left", "near-right", "far-right", "far-left")
 
@@ -2370,6 +2373,22 @@ def reconstruct(
         },
     }
 
+    # Physically implausible samples (faster than the type can go, accelerating or braking harder than it can, or
+    # jumping between samples): marked "unreliable", never used in a fact, and they lower the confidence.
+    implausible: dict[str, dict] = {}
+    for veh in scene["vehicles"]:
+        veh["track"], info = mark_unreliable(veh["track"], vehicles.get(veh["type"]), t_imp)
+        if info["count"]:
+            implausible[veh["id"]] = info
+            lo_t, hi_t = info["t_range"]
+            label = vehicles.get(veh["type"]).label.lower()
+            warnings.append(
+                f"{veh['id']}'s reconstructed motion is physically implausible for a {label} at "
+                f"{lo_t:.1f}-{hi_t:.1f} s ({info['reason']}; up to {info['max_speed_mph']:.0f} mph). Those moments are "
+                "marked unreliable and not used for any finding; the calibration or the vehicle's detection is "
+                "probably off there."
+            )
+
     a_sp = np.hypot(a_states[:, 2], a_states[:, 3])
     lens = lens_sensitivity(
         points, width_m, dets.width, dets.height, hfov_deg, float(np.median(a_sp[: max(1, k_imp - 3)])), length_assumed
@@ -2389,6 +2408,7 @@ def reconstruct(
     conf -= gap_penalty
     conf -= 0.1 if other_frames < 10 else 0
     conf -= paint_penalty(n_snapped, n_kept)
+    conf -= IMPLAUSIBLE_PENALTY * len(implausible)
     report = {
         "evidence_sha256": sha,
         "other_track": other,
@@ -2413,6 +2433,7 @@ def reconstruct(
             who: {k: kinds[: k_imp + 1].count(k) for k in ("measured", "interpolated", "assumed")}
             for who, kinds in (("A", a_kind), ("B", b_kind))
         },
+        "implausible": implausible,
         "other_type": {
             "id": b_type,
             "source": b_source,

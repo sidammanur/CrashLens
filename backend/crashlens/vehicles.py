@@ -22,6 +22,9 @@ class VehicleType:
     contact_to_centre_m: float
     camera_height_m: tuple[float, float, float]  # min, max, typical
     brake_decel_g: tuple[float, float, float]  # min, max, typical
+    max_speed_ms: float  # plausibility limits (crashlens/pipeline/plausibility.py)
+    max_accel_ms2: float
+    max_decel_ms2: float
     articulated: bool
     detector_classes: tuple[str, ...]
     legacy: tuple[str, ...]
@@ -40,6 +43,9 @@ def _load() -> dict[str, VehicleType]:
             contact_to_centre_m=float(v["contact_to_centre_m"]),
             camera_height_m=tuple(float(x) for x in v["camera_height_m"]),  # type: ignore[arg-type]
             brake_decel_g=tuple(float(x) for x in v["brake_decel_g"]),  # type: ignore[arg-type]
+            max_speed_ms=float(v["max_speed_ms"]),
+            max_accel_ms2=float(v["max_accel_ms2"]),
+            max_decel_ms2=float(v["max_decel_ms2"]),
             articulated=bool(v["articulated"]),
             detector_classes=tuple(v["detector_classes"]),
             legacy=tuple(v.get("legacy") or ()),

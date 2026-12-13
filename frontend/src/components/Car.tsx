@@ -1,11 +1,10 @@
 import { Html, RoundedBox, useGLTF } from '@react-three/drei'
 import { Component, Suspense, useEffect, useMemo, type ReactNode } from 'react'
 import { Box3, Color, type Material, Mesh, MeshStandardMaterial, type Object3D, Vector3 } from 'three'
-import { mph } from '../lib/format'
-import { firstSeen, poseAt, preImpactReading, toThree } from '../lib/track'
+import { poseAt, toThree } from '../lib/track'
 import { useReplay } from '../store'
 import { fitScale, proceduralParts } from '../lib/vehicleModel'
-import { vehicleLook, warnMissingModel } from '../lib/vehicleLook'
+import { vehicleLabel, vehicleLook, warnMissingModel } from '../lib/vehicleLook'
 import { normalizeType } from '../lib/vehicleTypes'
 import type { Vehicle, VehicleTypeInfo } from '../types'
 
@@ -116,11 +115,7 @@ export function Car({ vehicle, impactT, info }: { vehicle: Vehicle; impactT?: nu
   const look = vehicleLook(vehicle, t, impactT)
   const ghost = look.ghost
   const fallback = <Silhouette vehicle={vehicle} typeId={typeId} height={height} ghost={ghost} />
-  const seenAt = firstSeen(vehicle.track)
-  const pre = impactT !== undefined ? preImpactReading(vehicle.track, impactT) : null
-  // The camera car is always in the video; what can be missing is the measurement of its own motion.
-  const unseen = vehicle.id === 'A' ? 'own motion not measured' : 'not visible'
-  const seenWord = vehicle.id === 'A' ? 'measured from' : 'first seen at'
+  const label = vehicleLabel(vehicle, t, impactT)
 
   return (
     <group position={[x, 0, z]} rotation={[0, pose.heading, 0]} name={`car-${vehicle.id}`}>
@@ -143,15 +138,7 @@ export function Car({ vehicle, impactT, info }: { vehicle: Vehicle; impactT?: nu
           className="whitespace-nowrap rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white"
           style={{ background: color }}
         >
-          {ghost
-            ? <span title="Position assumed: the car is not visible in the video here (lane-following prior)">
-                {vehicle.id} · {unseen}{seenAt !== null && t < seenAt ? ` · ${seenWord} t = ${seenAt.toFixed(1)} s` : ''}
-              </span>
-            : impactT !== undefined && t >= impactT
-            ? <span title="Last measured (or short-gap) speed at least 0.3 s before contact. After the impact the motion shown is a modelled slide to rest, not measured.">
-                {vehicle.id} · {pre ? `${mph(pre.speed)} mph before impact` : 'speed before impact not measured'}
-              </span>
-            : <span title="Speed at the current replay time">{vehicle.id} · {mph(pose.speed)} mph</span>}
+          <span title={label.title}>{label.text}</span>
         </div>
       </Html>
     </group>

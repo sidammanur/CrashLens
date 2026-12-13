@@ -35,7 +35,7 @@ class TrackSample(BaseModel):
     sigma: float  # 1-sigma position uncertainty, m
     # measured (a detection), interpolated (a gap <= 0.3 s between measurements) or assumed (outside the measured
     # span, a longer gap, or the post-impact model). None in scenes written before sample types existed.
-    kind: Literal["measured", "interpolated", "assumed"] | None = None
+    kind: Literal["measured", "interpolated", "assumed", "unreliable"] | None = None  # unreliable: implausible
     # Position across the camera car's lane from the lane paint (pipeline/lanepos.py), in lanes: 0..1 = A's lane at
     # the clip start, increasing to the right. Free of the calibration's scale error. None where no paint was found.
     lane: float | None = None
@@ -460,4 +460,5 @@ class ReconReport(BaseModel):
     )  # per calibration corner: snapped onto paint, or why not
     lens_sensitivity: dict[str, Any] | None = None  # speed range over plausible lens angles (Section 2.6)
     samples: dict[str, Any] | None = None  # per vehicle, up to the impact: counts of measured / interpolated / assumed
+    implausible: dict[str, Any] = Field(default_factory=dict)  # per vehicle: implausible samples (plausibility.py)
     scale_from_overlay: dict[str, Any] | None = None  # {"factor", "applied"} when the user opted in
