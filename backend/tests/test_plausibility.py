@@ -55,7 +55,7 @@ def test_an_impossible_acceleration_is_marked_unreliable():
     speeds = [10.0] * 30 + [10.0 + 20.0 * k / 6 for k in range(1, 7)] + [30.0] * 30
     marked, info = P.mark_unreliable(_track(speeds), V.get("compact_sedan"), t_impact=10.0)
     bad = [i for i, p in enumerate(marked) if p["kind"] == "unreliable"]
-    assert bad and 28 <= min(bad) and max(bad) <= 38
+    assert bad and 24 <= min(bad) and max(bad) <= 40  # the ramp at 30-36, give or take the 0.3 s window
     assert info["max_accel_ms2"] > V.get("compact_sedan").max_accel_ms2
 
 
@@ -88,3 +88,21 @@ def test_facts_never_use_unreliable_samples():
     assert mph is not None and mph == pytest.approx(15.0 * MPH, abs=0.5)  # the spike is not in the mean
     k = tr.kinds("B", 1.9, 2.3)
     assert k["unreliable"] >= 6  # the spike, and the samples braking / accelerating into and out of it
+
+
+def test_the_collision_onset_and_frame_noise_are_not_implausible():
+    """The last 0.3 s before contact (jolted frames, the collision's own deceleration starting) is not judged for
+    acceleration, and a one-frame wobble in a measured speed is noise, not motion; the speed and jump checks still
+    apply right up to the impact."""
+    speeds = [15.0] * 60 + [15.0 - 0.8 * k for k in range(1, 9)]  # 24 m/s^2 in the last 0.27 s before contact
+    t_imp = (len(speeds) - 1) / FPS
+    marked, info = P.mark_unreliable(_track(speeds), V.get("compact_sedan"), t_impact=t_imp)
+    assert info["count"] == 0
+    wobble = [15.0] * 60
+    wobble[30] = 15.6  # one sample 0.6 m/s off: 18 m/s^2 sample to sample, ~2 m/s^2 over 0.3 s
+    marked, info = P.mark_unreliable(_track(wobble), V.get("van"), t_impact=10.0)
+    assert info["count"] == 0
+    spike = [15.0] * 60 + [119.0] * 3  # the speed limit still applies at the impact
+    tr = _track(spike)
+    marked, info = P.mark_unreliable(tr, V.get("van"), t_impact=tr[-1]["t"])
+    assert info["count"] >= 3

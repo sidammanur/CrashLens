@@ -12,7 +12,10 @@ import math
 from typing import Any
 
 MPH = 2.23694
-ACCEL_WINDOW_S = 0.1  # speed change measured over this span (one analysis frame at 10 fps), not sample to sample
+ACCEL_WINDOW_S = 0.3  # speed change measured over this span (3 analysis frames at 10 fps): a one-frame wobble in a
+# measured speed is noise, a sustained change is motion
+CONTACT_S = 0.3  # the last 0.3 s before contact (jolted frames, the collision's own deceleration starting) isn't judged
+# for acceleration; speed and jumps still are
 
 
 def mark_unreliable(track: list[dict], vtype: Any, t_impact: float) -> tuple[list[dict], dict]:
@@ -43,7 +46,7 @@ def mark_unreliable(track: list[dict], vtype: Any, t_impact: float) -> tuple[lis
         # acceleration over ACCEL_WINDOW_S centred on the sample (both neighbours inside the pre-impact span)
         j0 = next((j for j in range(i, -1, -1) if p["t"] - track[j]["t"] >= ACCEL_WINDOW_S / 2 - 1e-9), None)
         j1 = next((j for j in range(i, n) if track[j]["t"] - p["t"] >= ACCEL_WINDOW_S / 2 - 1e-9), None)
-        if j0 is not None and j1 is not None and track[j1]["t"] <= t_impact + 1e-9:
+        if j0 is not None and j1 is not None and track[j1]["t"] <= t_impact - CONTACT_S + 1e-9:
             a = (track[j1]["speed"] - track[j0]["speed"]) / (track[j1]["t"] - track[j0]["t"])
             limit = vtype.max_accel_ms2 if a > 0 else vtype.max_decel_ms2
             worst_accel = max(worst_accel, abs(a))
