@@ -22,7 +22,6 @@ class VehicleType:
     contact_to_centre_m: float
     camera_height_m: tuple[float, float, float]  # min, max, typical
     brake_decel_g: tuple[float, float, float]  # min, max, typical
-    model: str
     articulated: bool
     detector_classes: tuple[str, ...]
     legacy: tuple[str, ...]
@@ -41,7 +40,6 @@ def _load() -> dict[str, VehicleType]:
             contact_to_centre_m=float(v["contact_to_centre_m"]),
             camera_height_m=tuple(float(x) for x in v["camera_height_m"]),  # type: ignore[arg-type]
             brake_decel_g=tuple(float(x) for x in v["brake_decel_g"]),  # type: ignore[arg-type]
-            model=v["model"],
             articulated=bool(v["articulated"]),
             detector_classes=tuple(v["detector_classes"]),
             legacy=tuple(v.get("legacy") or ()),
@@ -113,7 +111,7 @@ def suggest(cls: str, aspect: float | None = None, height_m: float | None = None
 
 
 def public() -> list[dict]:
-    """The list the frontend shows (dropdowns, 3D models)."""
+    """The list the frontend shows (dropdowns; it maps each id to a 3D model itself)."""
     return [
         {
             "id": t.id,
@@ -121,7 +119,6 @@ def public() -> list[dict]:
             "length_m": t.length_m,
             "width_m": t.width_m,
             "height_m": t.height_m,
-            "model": t.model,
             "articulated": t.articulated,
         }
         for t in TYPES.values()

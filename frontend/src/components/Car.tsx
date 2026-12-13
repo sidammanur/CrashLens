@@ -4,7 +4,8 @@ import { Box3, Color, type Material, Mesh, MeshStandardMaterial, type Object3D, 
 import { mph } from '../lib/format'
 import { firstSeen, kindAt, poseAt, preImpactReading, toThree } from '../lib/track'
 import { useReplay } from '../store'
-import { fitScale, modelSource, proceduralParts } from '../lib/vehicleModel'
+import { fitScale, proceduralParts } from '../lib/vehicleModel'
+import { modelFor } from '../config/vehicleModels'
 import { normalizeType } from '../lib/vehicleTypes'
 import type { Vehicle, VehicleTypeInfo } from '../types'
 
@@ -88,7 +89,7 @@ export function Car({ vehicle, impactT, info }: { vehicle: Vehicle; impactT?: nu
   if (isViewer) return null
   const typeId = normalizeType(vehicle.type)
   const height = info?.height_m ?? 1.5
-  const src = modelSource(info?.model)
+  const src = modelFor(typeId)
   const fallback = <ProceduralModel vehicle={vehicle} typeId={typeId} height={height} />
   // Not visible (T-01): before it is first seen, or in a long gap, the car is a faint ghost on a lane-following
   // prior, labelled as such; never drawn as if it were measured.

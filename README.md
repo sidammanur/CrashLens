@@ -344,7 +344,7 @@ Every known edge case with its severity, current tested behaviour and status: [d
 | `backend/crashlens/api.py` | FastAPI app |
 | `backend/crashlens/pipeline/` | Stages: ingest, frames, perception, reconstruct, facts, run |
 | `backend/crashlens/fault/` | Deterministic fault engine + `rules.yaml`; statute texts in `fault/statutes/` |
-| `backend/crashlens/vehicle_types.yaml` | Every vehicle type's dimensions, camera-height prior, braking and 3D model |
+| `backend/crashlens/vehicle_types.yaml` | Every vehicle type's dimensions, camera-height prior and braking (its 3D model: `frontend/src/config/vehicleModels.ts`) |
 | `backend/crashlens/evidence/` | Outside evidence: storage and hashing, CR-3 codes, annotations, facts, pre-fill, export |
 | `blender/` | Procedural vehicles/road/signals; dashcam renderer, replay renderer, glTF export |
 | `samples/` | Rendered dashcam clips with exact ground truth and accuracy scores |

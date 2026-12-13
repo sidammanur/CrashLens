@@ -26,8 +26,7 @@ export interface VehicleTypeInfo {
   length_m: number
   width_m: number
   height_m: number
-  model: string // 3D model file in public/models/, or 'box'
-  articulated: boolean
+  articulated: boolean // how it's drawn: src/config/vehicleModels.ts
 }
 
 export interface Vehicle {
