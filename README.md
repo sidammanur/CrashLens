@@ -89,7 +89,7 @@ facts only use samples the tracker is confident about.
 **3 Blender-rendered clips** (left turn, red light, rear-end; `samples/`), each with 3 click-noise seeds per noise
 level, so 9 runs per row. Clean renders with exact ground truth, **not real-world accuracy**.
 
-Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_42ace88.json` (`make eval-sweep` at `42ace88`, 2026-12-13,
+Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_1c85db0.json` (`make eval-sweep` at `1c85db0`, 2026-12-13,
 Apple M5, 24 GB, macOS 26.6.2). The fault rules now need every numeric fact to hold by 2 sigma of the *measured* error
 for the case's calibration source (see "Rule margins" below), so the clips abstain more often than before (18/18
 correct at `d0f7b0b`): the measured error of clicked calibration on real roads is far larger than on these renders.
@@ -97,9 +97,12 @@ correct at `d0f7b0b`): the measured error of clicked calibration on real roads i
 | Simulated click noise | Correct | Abstained | Wrong driver | Own-speed median error per run | Own-speed MAE per run |
 |---|---|---|---|---|---|
 | ±1.5 px | 5/9 | 4/9 | **0** | 1.0–7.1 % (median 3.6 %) | 0.80–3.33 mph |
-| ±3.0 px | 4/9 | 5/9 | **0** | 1.4–14.8 % (median 8.5 %) | 0.86–5.75 mph |
+| ±3.0 px | 3/9 | 6/9 | **0** | 1.4–14.8 % (median 8.5 %) | 0.86–5.75 mph |
 
-By clip: red light correct in 6/6 runs, left turn 3/6 (3 abstained), rear-end 0/6 (6 abstained). Against `430071b`
+By clip: red light correct in 5/6 runs (1 abstained), left turn 3/6 (3 abstained), rear-end 0/6 (6 abstained). The red-light
+abstention (±3 px, seed 3) is the physical-plausibility check (`b62844b`, `1c85db0`): with those clicks B's track swings
+to 102 mph and 31.7 m/s² (over 3 g), impossible for its type, so those samples are unreliable and B's light fact is not
+made (it was correct at `42ace88` on that implausible track). Against `430071b`
 (8 correct, 10 abstained, 0 wrong driver), the colour-and-shape corner snapping (`c400a87`, fixed in `23d4ab2`) gains one
 left-turn verdict but makes the own speed on these renders worse (median per run 3.6 % vs 3.3 % at ±1.5 px, 8.5 % vs
 5.6 % at ±3 px): the lower, noise-relative paint bar lets corners snap on these clean renders where they used to stay

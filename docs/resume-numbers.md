@@ -10,8 +10,8 @@ torch 2.15.0, OpenCV 4.11.0**. Date: **2026-11-23**. Power: noted where it matte
 
 | Number | Value | File | Command | Quote? |
 |---|---|---|---|---|
-| Synthetic verdicts, normal clicking (±1.5 px) | 5/9 correct, 4 abstained, 0 wrong driver (4/9 @ `430071b`; 9/9 @ `d0f7b0b`, before margins from measured error) | `results/eval_synthetic_noise1.5_seed{1,2,3}_42ace88.json` | `make eval-sweep` @ `42ace88`, 2026-12-13 | Yes, always say "on 3 synthetic rendered clips" |
-| Synthetic verdicts, sloppy clicking (±3 px) | 4/9 correct, 5 abstained, 0 wrong driver | `results/eval_synthetic_noise3_seed{1,2,3}_42ace88.json` | same | Yes, with "synthetic" |
+| Synthetic verdicts, normal clicking (±1.5 px) | 5/9 correct, 4 abstained, 0 wrong driver (4/9 @ `430071b`; 9/9 @ `d0f7b0b`, before margins from measured error) | `results/eval_synthetic_noise1.5_seed{1,2,3}_1c85db0.json` | `make eval-sweep` @ `1c85db0`, 2026-12-13 | Yes, always say "on 3 synthetic rendered clips" |
+| Synthetic verdicts, sloppy clicking (±3 px) | 3/9 correct, 6 abstained, 0 wrong driver (4/9 @ `42ace88`: one red-light run now abstains because B's track is physically implausible) | `results/eval_synthetic_noise3_seed{1,2,3}_1c85db0.json` | same | Yes, with "synthetic" |
 | Synthetic own-speed median error (±1.5 px) | 3.6 % (median of 9 runs; range 1.0–7.1 %; was 3.3 % @ `430071b`, 2.5 % @ `a9beb29`) | same as row 1 | same | Yes, with "synthetic" |
 | Synthetic own-speed MAE (±1.5 px) | 0.80–3.33 mph per run (was 0.34–2.71 @ `430071b`) | same as row 1 | same | Yes, with "synthetic" |
 | Synthetic other-car position error at 20–40 m (±1.5 px) | 0.82–2.60 m (median per run; was 0.68–2.50 m @ `430071b`) | same as row 1 | same | Yes, with "synthetic" |

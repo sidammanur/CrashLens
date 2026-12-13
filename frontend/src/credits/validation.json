@@ -29,8 +29,8 @@
     },
     {
       "label": "Fault decisions on 3 rendered test crashes, 18 runs",
-      "value": "9 correct, 9 undecided, 0 wrong driver",
-      "source": "results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_42ace88.md"
+      "value": "8 correct, 10 undecided, 0 wrong driver",
+      "source": "results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_1c85db0.md"
     },
     {
       "label": "Fault decisions on 16 rendered crashes with real measured error, user's clicks (3,200 trials)",
