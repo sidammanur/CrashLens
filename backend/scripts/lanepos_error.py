@@ -37,14 +37,16 @@ def measure_log(d: Path) -> list[dict]:
     gt = av2.ground_truth(log, distorted=False)
     W, _ = log.size
     cx = float(log.K[0, 2])
-    rows = []
+    rows, prev = [], None
     for k, img in enumerate(av2.frames(log, undistort=True)):
         if k >= len(log.t):
             break
         lane, _ = av2.own_lane(log, k)
         if lane is None:
+            prev = None
             continue
-        pts = lanepos.lines_in(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), None)
+        pts = lanepos.next_lines(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), prev, None)
+        prev = pts
         if pts is None:
             rows.append({"log": d.name, "k": k, "who": "A", "found": False})
             continue

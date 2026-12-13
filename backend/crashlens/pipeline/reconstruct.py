@@ -1866,7 +1866,7 @@ def lane_series(frame_paths: list, boxes: dict, hood_row: int | None, last: int,
         img = cv2.imread(str(frame_paths[i]), cv2.IMREAD_GRAYSCALE)
         if img is not None:
             width = img.shape[1]
-            lines[i] = lanepos.lines_in(img, hood_row)
+            lines[i] = lanepos.next_lines(img, lines[i - 1] if i else None, hood_row)
     a_rel, b_rel = np.full(n, np.nan), np.full(n, np.nan)
     for i in range(min(n, last + 1)):
         near = [j for j in range(i - LANE_REUSE_FRAMES, i + LANE_REUSE_FRAMES + 1) if 0 <= j < n and lines[j]]

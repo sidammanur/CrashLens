@@ -46,3 +46,62 @@ def lines_in(gray, hood_row: int | None) -> Points | None:
 
     f = lanefind.propose(gray, hood_row, tries=1)
     return f.points if f.ok else None
+
+
+TRACK_ROWS = 14  # rows sampled between the far and near points per line
+TRACK_SEARCH_FRAC = 1 / 40  # search +- this fraction of the picture width around the previous line
+TRACK_MIN_ROWS = 8  # rows that must show paint for a line to count as found
+
+
+def track_lines(gray, prev: Points, hood_row: int | None) -> Points | None:
+    """Refit A's lane lines in this frame near their position in the previous one: on rows between the far and near
+    points, the strongest paint ridge (horizontal top-hat, the finder's contrast threshold) within a small window
+    around the previous line; a straight-line fit through them. None if either line has too few paint rows."""
+    import cv2
+    import numpy as np
+
+    from ..evaluation.lanefind import PAINT_CONTRAST
+
+    h, w = gray.shape[:2]
+    k = max(15, w // 40)
+    top = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_RECT, (k, 1)))
+    nl, nr, fr, fl = prev
+    y_near, y_far = nl[1], fl[1]
+    if hood_row is not None:
+        y_near = min(y_near, hood_row - 4)
+    rows = np.linspace(y_far, y_near, TRACK_ROWS)
+    reach = max(6, int(w * TRACK_SEARCH_FRAC))
+    fits = []
+    for p, q in ((nl, fl), (nr, fr)):
+        ys, xs = [], []
+        for y in rows:
+            yi = int(round(y))
+            if not 0 <= yi < h:
+                continue
+            x0 = int(round(_x_at(p, q, y)))
+            lo, hi = max(0, x0 - reach), min(w, x0 + reach + 1)
+            if hi - lo < 3:
+                continue
+            seg = top[yi, lo:hi]
+            j = int(np.argmax(seg))
+            if seg[j] > PAINT_CONTRAST:
+                a_, b_ = j, j  # the ridge's top (within 80 % of its peak), centred: the middle of the paint stripe
+                while a_ > 0 and seg[a_ - 1] >= 0.8 * seg[j]:
+                    a_ -= 1
+                while b_ < len(seg) - 1 and seg[b_ + 1] >= 0.8 * seg[j]:
+                    b_ += 1
+                ys.append(y)
+                xs.append(lo + (a_ + b_) / 2)
+        if len(ys) < TRACK_MIN_ROWS:
+            return None
+        b, a = np.polyfit(ys, xs, 1)  # x = a + b y
+        fits.append((a, b))
+    (al, bl), (ar, br) = fits
+    return [(al + bl * nl[1], nl[1]), (ar + br * nr[1], nr[1]), (ar + br * fr[1], fr[1]), (al + bl * fl[1], fl[1])]
+
+
+def next_lines(gray, prev: Points | None, hood_row: int | None) -> Points | None:
+    """A's lane lines in this frame: tracked from the previous frame's when there were some, else a fresh search."""
+    if prev is not None and (got := track_lines(gray, prev, hood_row)) is not None:
+        return got
+    return lines_in(gray, hood_row)
