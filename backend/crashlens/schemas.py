@@ -439,6 +439,9 @@ class ReconReport(BaseModel):
     other_frames: int
     signal_source: Literal["detected", "none"]
     signals_inferred: list[str]  # signal ids whose state was inferred from the phase, not seen
+    # clicked (user corners on paint) / auto (placed automatically) / low_confidence: picks the margins' error model.
+    # None in reports from before it existed (the realistic model is used).
+    calibration_source: Literal["clicked", "auto", "low_confidence"] | None = None
     confidence: float = Field(ge=0.0, le=1.0)
     warnings: list[str]
     corners_snapped: int = 0  # calibration corners moved onto the lane paint (0-4)
