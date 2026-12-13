@@ -920,3 +920,21 @@ def test_corners_off_paint_lower_the_reconstruction_confidence():
     from crashlens.pipeline import reconstruct as rc
 
     assert [rc.paint_penalty(n) for n in range(5)] == [0.1, 0.1, 0.0, 0.0, 0.0]
+
+
+def test_lights_seen_after_the_camera_car_turns_away_are_not_credited_to_its_approach():
+    """Owner's fix: a light counts for an approach only if it governs it. The camera sees the faces of the lights for
+    the approach it is travelling on at that moment; after A turns from N to W, a red seen then belongs to the W
+    approach, not A's (N) and not an oncoming B's (S)."""
+    import math as m
+
+    heads = [m.pi / 2] * 5 + [m.pi / 2 + m.radians(60)] * 3  # northbound, then turned 60 deg left (now westbound)
+    lights = ["green"] * 5 + ["red"] * 3
+    sa, sb, seen_b = rc.attribute_lights(lights, heads, "N", "S")
+    assert sa == ["green"] * 5 + ["unknown"] * 3
+    assert sb == ["green"] * 5 + ["unknown"] * 3  # same axis as A's original approach: same phase
+    assert not seen_b
+    sa, sb, _ = rc.attribute_lights(lights, heads, "N", "E")  # B is cross traffic: opposite phase, never the W red
+    assert sb == ["red"] * 5 + ["unknown"] * 3
+    sa, sb, seen_b = rc.attribute_lights(lights, heads, "N", "W")  # B on the approach A turned onto: seen directly
+    assert sb == ["red"] * 5 + ["red"] * 3 and seen_b
