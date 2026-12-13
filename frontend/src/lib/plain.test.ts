@@ -58,6 +58,14 @@ describe('confidenceReason', () => {
     expect(s).not.toMatch(/[a-z]+_[a-z]+|sigma/)
     expect(s).toContain('driver B')
   })
+  it("says when the only violation rests on a light worked out from the other driver's light", () => {
+    const s = confidenceReason(
+      "the only violation charged to B rests on a light state inferred from A's light, not seen in the video; oncoming traffic may run on a different phase (a protected left arrow)",
+    )
+    expect(s).toBe(
+      "Driver B's light wasn't seen in the video: it was worked out from driver A's light, and oncoming traffic can run on a different phase (for example a protected left arrow).",
+    )
+  })
 })
 
 describe('reconLines', () => {

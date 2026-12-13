@@ -49,6 +49,11 @@ class Hit:
     facts: tuple[Fact, ...]
     explanation: str
     basis: str = "video"  # "evidence": rests on a fact from outside the video (police report, photo, witness)
+    inferred: tuple[Fact, ...] = ()  # the facts carrying its confidence (an inferred light is marked in evidence)
+
+    @property
+    def confidence_facts_inferred(self) -> bool:
+        return bool(self.inferred) and all(f.evidence.get("inferred") for f in self.inferred)
 
     def contribution(self, shift: float = 0.0) -> float:
         c = min(1.0, max(0.0, self.confidence + shift))
@@ -171,7 +176,7 @@ def fire_rules(facts: Sequence[Fact], rules: Sequence[Rule]) -> list[Hit]:
             conf = min((f.confidence for f in m.confidence_facts), default=1.0)
             fired_primary = fired_primary or rule.primary
             basis = "evidence" if any(f.source not in VIDEO_SOURCES for f in m.confidence_facts or m.facts) else "video"
-            hits.append(Hit(rule, d, weight, conf, m.facts, _explain(rule, ctx), basis))
+            hits.append(Hit(rule, d, weight, conf, m.facts, _explain(rule, ctx), basis, m.confidence_facts))
     return hits
 
 
@@ -491,6 +496,17 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
             "a measurement from the video"
         )
         lo, hi = min(lo, 0.5), max(hi, 0.5)
+    # A light state inferred from the other approach's light (not seen) is never enough on its own: oncoming traffic
+    # doesn't always share that phase (protected left arrows). If it is the only primary violation charging a driver,
+    # the range spans 50% and the verdict is low confidence.
+    for d in ("A", "B"):
+        mine = [h for h in prim if h.driver == d]
+        if mine and all(h.confidence_facts_inferred for h in mine):
+            reasons.append(
+                f"the only violation charged to {d} rests on a light state inferred from {other_of(d)}'s light, not "
+                "seen in the video; oncoming traffic may run on a different phase (a protected left arrow)"
+            )
+            lo, hi = min(lo, 0.5), max(hi, 0.5)
     split = Split(A=nominal, B=1 - nominal)
     return FaultResult(
         "ok",

@@ -646,6 +646,7 @@ def _extract(
                         "method": "traffic light colour (HSV) at stop-line crossing"
                         if seen
                         else f"inferred from {other[actor]}'s light: same phase on the same axis, opposite across",
+                        **({} if seen else {"inferred": True}),  # never firm on its own (fault/engine.py)
                     },
                 )
             )

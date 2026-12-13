@@ -236,3 +236,57 @@ def test_diagnostics_list_each_reason_once():
 
     for d in diagnose([], RULES):
         assert len(d["reasons"]) == len(set(d["reasons"])), (d["rule_id"], d["reasons"])
+
+
+# ---------------------------------------------------------------- inferred light state (never firm on its own)
+def _light(fid, actor, state, inferred):
+    f = fact(fid, actor, "signal_state_at_entry", {"signal_state": state, "crossed_stop_line": True},
+             conf=0.55 if inferred else 0.9)  # fmt: skip
+    return f.model_copy(update={"evidence": {"inferred": True}}) if inferred else f
+
+
+def test_an_inferred_light_alone_never_makes_a_firm_verdict():
+    """Owner: oncoming traffic doesn't always share A's phase (protected left arrows), so a red worked out from A's
+    light is not enough on its own: the verdict is low confidence and its range reaches 50 %."""
+    res = evaluate([_light("F1", "A", "green", False), _light("F2", "B", "red", True)], RULES, "A")
+    assert res.status == "ok" and res.split.B > 0.5  # the nominal split stands, labelled
+    assert res.confidence == "low"
+    assert any("inferred" in r for r in res.confidence_reasons), res.confidence_reasons
+    assert res.split_range.B[0] <= 0.5
+
+
+def test_a_seen_light_or_a_second_measured_violation_stays_firm():
+    seen = evaluate([_light("F1", "A", "green", False), _light("F2", "B", "red", False)], RULES, "A")
+    assert seen.confidence == "normal"
+    both = evaluate(
+        [
+            _light("F1", "A", "green", False),
+            _light("F2", "B", "red", True),
+            fact("F3", "B", "turning_left", {"direction": "left"}),
+            fact("F4", "B", "oncoming_ttc_s", {"ttc_s": 1.0}),
+        ],
+        RULES,
+        "A",
+    )
+    assert ("left_turn_yield", "B") in {(r.rule_id, r.charges) for r in both.fired_rules}
+    assert not any("inferred" in r for r in both.confidence_reasons)
+
+
+def test_the_extracted_inferred_light_is_marked():
+    import json
+    from pathlib import Path
+
+    from crashlens.pipeline import facts as facts_stage
+    from crashlens.schemas import CaseMeta
+
+    path = Path(__file__).resolve().parents[2] / "samples" / "red-light" / "truth.json"
+    if not path.is_file():
+        pytest.skip("samples not generated")
+    truth = json.loads(path.read_text())
+    meta = CaseMeta(case_id="red-light", evidence_sha256="0" * 64, received_at="2026-11-21T00:00:00Z",
+                    location_type=truth["meta"]["location_type"], posted_limit_mph=truth["meta"]["posted_limit_mph"])  # fmt: skip
+    scene = {k: v for k, v in truth.items() if k != "meta"}
+    facts = facts_stage.extract(scene, meta, {"confidence": 0.85, "signals_inferred": ["SB"]})
+    light = {f.actor: f for f in facts if f.type == "signal_state_at_entry"}
+    assert light["B"].evidence.get("inferred") is True
+    assert not light["A"].evidence.get("inferred")
