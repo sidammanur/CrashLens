@@ -204,3 +204,18 @@ def test_hybrid_measurement_takes_across_road_from_one_calibration_and_along_roa
     assert m["tracks"]["t1"]["frames"] == {3: {"est": [2.0, 20.0], "raw": [2.1, 21.0], "speed": 5.0}}
     assert dropped == 1
     assert along["tracks"]["t1"]["frames"][3]["est"] == [0.5, 20.0]  # inputs untouched
+
+
+def test_click_jitter_is_seeded_per_log_and_has_the_requested_spread():
+    """Clicked-calibration error model (owner): ideal clicks plus user-like jitter, reproducible per log."""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import eval_real as er
+
+    pts = [(100.0, 600.0), (500.0, 600.0), (420.0, 400.0), (180.0, 400.0)]
+    a, b = er.jitter_clicks(pts, 3.0, "log-1"), er.jitter_clicks(pts, 3.0, "log-1")
+    assert a == b and a != pts and er.jitter_clicks(pts, 0.0, "log-1") == pts
+    d = np.array([er.jitter_clicks(pts, 3.0, f"l{i}") for i in range(400)]) - np.array(pts)
+    assert float(d.std()) == pytest.approx(3.0, rel=0.1)
