@@ -74,6 +74,7 @@ def realistic_calibration(
 
 
 def camera_for(cal: Calibration, width: int, height: int, gray: np.ndarray | None = None) -> rc.Camera:
+    # gray: the frame the corners are snapped on (colour preferred: first_frame)
     """The app's camera from the calibration (realistic: corners snapped to the paint first, as reconstruct does)."""
     pts = cal.points
     snapped = 0
@@ -150,6 +151,11 @@ def detect(case_dir: Path) -> Detections:
 
 def first_gray(case_dir: Path, k: int = 0) -> np.ndarray:
     return cv2.imread(str(case_dir / "frames" / f"{k:03d}.jpg"), cv2.IMREAD_GRAYSCALE)
+
+
+def first_frame(case_dir: Path, k: int = 0) -> np.ndarray:
+    """The frame in colour, as the app snaps corners on it (yellow paint)."""
+    return cv2.imread(str(case_dir / "frames" / f"{k:03d}.jpg"), cv2.IMREAD_COLOR)
 
 
 def measure(case_dir: Path, info: dict, dets: Detections, cam: rc.Camera, cal: Calibration) -> dict:

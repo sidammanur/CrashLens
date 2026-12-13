@@ -993,3 +993,24 @@ def test_a_lead_car_established_in_the_lane_is_not_charged_for_a_lane_change(wel
             assert not f.value.get("entry_margin_s", -1) > 0
     res = evaluate(facts, load_rules(), "A")
     assert "unsafe_lane_change" not in {r.rule_id for r in res.fired_rules}
+
+
+def test_calibration_check_sees_yellow_paint(clip):
+    """The live check reads the frame in colour: a yellow line with little luminance contrast still snaps."""
+    import cv2 as _cv2
+
+    from crashlens import store
+    from crashlens.schemas import FramesManifest
+
+    case = _ready_case(clip)
+    d = store.case_dir(case)
+    fr = FramesManifest.model_validate_json((d / "frames.json").read_text())
+    path = d / fr.dir / fr.frames[0].file
+    h, w = _cv2.imread(str(path)).shape[:2]
+    img = np.zeros((h, w, 3), np.uint8)
+    img[:] = (118, 120, 122)
+    img[:, w // 2 - 2 : w // 2 + 2] = (20, 135, 150)  # yellow: ~6 grey levels above the road
+    _cv2.imwrite(str(path), img)
+    pts = [[w // 2 + 2, int(0.8 * h)], [w - 60, int(0.8 * h)], [w - 90, int(0.5 * h)], [w // 2 + 30, int(0.5 * h)]]
+    r = client.post(f"/cases/{case}/calibration/check", json={**GOOD, "points": pts})
+    assert r.json()["corners"][0]["snapped"], r.json()["corners"][0]

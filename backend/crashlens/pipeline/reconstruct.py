@@ -87,10 +87,52 @@ def _dlt4(src: np.ndarray, dst: np.ndarray) -> np.ndarray:
 CORNER_NAMES = ("near-left", "near-right", "far-right", "far-left")
 
 
+MIN_PAINT_CONTRAST = 12.0  # paint must stand out from the road by at least this much (paint-image levels)...
+PAINT_NOISE_K = 5.0  # ...and by this many times the road's own noise next to the click (robust sigma)
+YELLOW_GAIN = 1.5  # weight of yellow chroma (Lab b* above a*) added to the luminance in the paint image
+SNAP_WIN = 8  # px: the search radius on a sharp picture of ordinary resolution
+SNAP_REF_W = 1280  # picture width at or above which SNAP_WIN is used
+
+
+def paint_image(img: np.ndarray) -> np.ndarray:
+    """One channel in which lane paint stands out from asphalt: luminance (white paint), plus yellow chroma for yellow
+    paint, whose luminance is often close to grey asphalt. A grey picture is used as it is."""
+    if img.ndim == 2:
+        return img.astype(np.float32)
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)
+    a, b = lab[..., 1] - 128.0, lab[..., 2] - 128.0
+    yellow = np.clip(b - np.abs(a), 0.0, None)  # yellow: b* high with a* near 0 (rust and brick have a* > 0)
+    return gray + YELLOW_GAIN * yellow
+
+
+def snap_window(p: np.ndarray) -> int:
+    """Search radius for this picture: SNAP_WIN at SNAP_REF_W wide or more, growing as sqrt(SNAP_REF_W / width) up to
+    twice that on a low-resolution picture (a cropped broadcast panel), where a click is less precise in pixels. Blur
+    is measured on the paint itself (edge_spread) and widens the stripe and edge checks, not the search."""
+    w = p.shape[1]
+    return int(round(SNAP_WIN * float(np.clip(math.sqrt(SNAP_REF_W / max(w, 1)), 1.0, 2.0))))
+
+
+def edge_spread(prof: np.ndarray, i0: int, i1: int, base: float, peak: float) -> float:
+    """Blur of a paint stripe, in px: how many pixels its outer edges take to rise from 20 % to 80 % of the contrast
+    (about 1 on a sharp picture, several on a soft or heavily compressed one)."""
+    lo, hi = base + 0.2 * (peak - base), base + 0.8 * (peak - base)
+    widths = []
+    for step, start in ((-1, i0), (1, i1)):
+        k, n = start, 0
+        while 0 <= k < len(prof) and prof[k] > lo:
+            n += prof[k] < hi
+            k += step
+        widths.append(n)
+    return float(max(1, np.mean(widths)))
+
+
 def snap_one(
-    g: np.ndarray, u: float, v: float, win: int = 8
+    g: np.ndarray, u: float, v: float, win: int = SNAP_WIN
 ) -> tuple[tuple[float, float], bool, str | None, float | None]:
-    """One clicked corner onto the lane paint: ((u, v) refined or as clicked, moved?, why not, paint contrast)."""
+    """One clicked corner onto the lane paint: ((u, v) refined or as clicked, moved?, why not, paint contrast).
+    g is the paint image (paint_image); a grey picture works too (white paint only)."""
     h, w = g.shape[:2]
     ui, vi = int(round(u)), int(round(v))
     if not (4 * win < ui < w - 4 * win and win + 2 < vi < h - win - 2):
@@ -98,39 +140,51 @@ def snap_one(
     # Lateral search on the click's own rows only: a wider band of rows lets the corner jump to other paint
     # (the next dash, the edge line), which measurably hurt accuracy in the sample sweep.
     row = g[vi - 1 : vi + 2, ui - win : ui + win + 1].mean(axis=0)
-    base = float(np.median(g[vi - 1 : vi + 2, ui - 4 * win : ui + 4 * win + 1]))
+    around = g[vi - 1 : vi + 2, ui - 4 * win : ui + 4 * win + 1].mean(axis=0)
+    base = float(np.median(around))
+    # The road's own texture and compression noise, from neighbouring-pixel differences (robust sigma): flat paint and
+    # flat road both give ~0, so paint covering much of the window doesn't raise the bar; texture and noise do.
+    noise = 1.4826 * float(np.median(np.abs(np.diff(around)))) / math.sqrt(2)
+    need = max(MIN_PAINT_CONTRAST, PAINT_NOISE_K * noise)
     contrast = float(row.max()) - base
-    if contrast < 25:
+    if contrast < need:
         return (
             (float(u), float(v)),
             False,
-            f"no lane paint within {win} px of the click (contrast {contrast:.0f}, needs 25)",
+            f"no lane paint within {win} px of the click (contrast {contrast:.0f}, needs {need:.0f})",
             contrast,
         )
-    bright = np.nonzero(row > base + 0.5 * contrast)[0]
-    runs = np.split(bright, np.nonzero(np.diff(bright) > 1)[0] + 1)
+    # Bright runs on the wider profile; runs split by a gap of at most win // 2 px are one marking (a double centre
+    # line: two stripes, a small gap), which may reach past the search window. Only markings that overlap it count.
+    level = base + 0.5 * contrast
+    bright = np.nonzero(around > level)[0] - 3 * win  # in `row` coordinates (0 .. 2 * win)
+    runs = _merge_double(np.split(bright, np.nonzero(np.diff(bright) > 1)[0] + 1), win)
+    runs = [r for r in runs if r[-1] >= 0 and r[0] <= 2 * win]
     run = min(runs, key=lambda r: abs(r.mean() - win))
-    if not _is_paint(g, vi, ui - win + int(run[0]), ui - win + int(run[-1]), base + 0.5 * contrast):
+    blur = edge_spread(around, int(run[0]) + 3 * win, int(run[-1]) + 3 * win, base, float(around.max()))
+    double = bool(np.any(around[run + 3 * win] <= level))  # a merged double line has a gap inside
+    if not _is_paint(g, vi, ui - win + int(run[0]), ui - win + int(run[-1]), level, blur, double):
         return (
             (float(u), float(v)),
             False,
             "this looks like a curb or road edge, not painted lane line, so the click was kept",
             contrast,
         )
-    wts = row[run] - base
+    wts = np.clip(around[run + 3 * win] - base, 0.0, None)
     u2 = ui - win + float((run * wts).sum() / wts.sum())
     c = int(round(u2))
     col = g[vi - win : vi + win + 1, max(0, c - 1) : c + 2].mean(axis=1)
-    grad = col[:-2] - col[2:]  # positive where paint is above and road below
+    span = 2 * max(1, round(blur))  # a blurred edge is spread over more rows
+    grad = col[:-span] - col[span:]  # positive where paint is above and road below
     j = int(np.argmax(grad))
     v2 = float(v)
-    if grad[j] > 0.5 * contrast:
+    if grad[j] > 0.5 * contrast and not double:  # a double centre line is solid (and its centre column is the gap)
         off = 0.0
         if 0 < j < len(grad) - 1:  # sub-pixel peak
             a, b, d = grad[j - 1], grad[j], grad[j + 1]
             den = a - 2 * b + d
             off = 0.5 * (a - d) / den if abs(den) > 1e-6 else 0.0
-        v2 = vi - win + j + 1 + off
+        v2 = vi - win + j + span / 2 + off
     if abs(u2 - u) <= win and abs(v2 - v) <= win:
         return (float(u2), float(v2)), True, None, float(contrast)  # plain floats: the report is written as JSON
     return (
@@ -141,16 +195,36 @@ def snap_one(
     )
 
 
+def _merge_double(runs: list[np.ndarray], win: int) -> list[np.ndarray]:
+    """Two stripes separated by a gap no wider than the narrower stripe (or win // 2 px) are one marking: a double
+    centre line. Its centre is the lane boundary."""
+    out: list[np.ndarray] = []
+    for r in runs:
+        if len(r) == 0:
+            continue
+        if out:
+            gap = int(r[0]) - int(out[-1][-1]) - 1
+            if gap <= max(win // 2, min(len(r), len(out[-1]))):
+                out[-1] = np.arange(int(out[-1][0]), int(r[-1]) + 1)
+                continue
+        out.append(r)
+    return out
+
+
 PAINT_MAX_WIDTH_FRAC = 0.035  # lane paint is a thin stripe: at most this share of the picture's width (min 12 px)
 
 
-def _is_paint(g: np.ndarray, vi: int, x0: int, x1: int, level: float) -> bool:
+def _is_paint(
+    g: np.ndarray, vi: int, x0: int, x1: int, level: float, blur: float = 1.0, double: bool = False
+) -> bool:
     """A bright run on row vi is lane paint if it is a thin ridge: it ends within a few pixels on both sides (a curb
     or the edge of the road is a step: bright on one side only), and it is narrow (a sidewalk or a strip of concrete
     is wide)."""
     h, w = g.shape[:2]
     prof = g[max(0, vi - 1) : vi + 2].mean(axis=0)
-    max_w = max(12, int(PAINT_MAX_WIDTH_FRAC * w))
+    max_w = int(max(12, PAINT_MAX_WIDTH_FRAC * w) + 2 * (blur - 1))  # blur widens the stripe on both sides
+    if double:
+        max_w *= 2  # two stripes and the gap between them
     while x0 > 0 and prof[x0 - 1] > level and x1 - x0 <= max_w:
         x0 -= 1
     while x1 < w - 1 and prof[x1 + 1] > level and x1 - x0 <= max_w:
@@ -178,20 +252,22 @@ def paint_penalty(n_snapped: int) -> float:
 
 
 def snap_corners(
-    gray: np.ndarray, points: Sequence[Sequence[float]], win: int = 8
+    img: np.ndarray, points: Sequence[Sequence[float]], win: int | None = None
 ) -> tuple[list[tuple[float, float]], int]:
-    """Move each clicked corner onto the lane paint: sideways to the centre of the nearest bright line, and, on a
-    dashed line, along it to the dash's near edge (bright above, road below). A corner only moves when the paint is
-    clearly visible within `win` px; a click on a solid line keeps its position along the line.
-    Returns the refined points and how many moved."""
-    g = gray.astype(np.float32)
+    """Move each clicked corner onto the lane paint: sideways to the centre of the nearest painted line (white or
+    yellow), and, on a dashed line, along it to the dash's near edge (paint above, road below). A corner only moves
+    when the paint clearly stands out within the search radius; a click on a solid line keeps its position along it.
+    img: the frame (colour, or grey). Returns the refined points and how many moved."""
+    g = paint_image(img)
+    win = win or snap_window(g)
     res = [snap_one(g, u, v, win) for u, v in points]
     return [r[0] for r in res], sum(1 for r in res if r[1])
 
 
-def corner_report(gray: np.ndarray, points: Sequence[Sequence[float]], win: int = 8) -> list[dict]:
+def corner_report(img: np.ndarray, points: Sequence[Sequence[float]], win: int | None = None) -> list[dict]:
     """Per corner: snapped onto paint or not, and why not."""
-    g = gray.astype(np.float32)
+    g = paint_image(img)
+    win = win or snap_window(g)
     out = []
     for name, (u, v) in zip(CORNER_NAMES, points):
         (u2, v2), moved, why, contrast = snap_one(g, u, v, win)
@@ -1915,7 +1991,7 @@ def reconstruct(
         raise ReconstructionError("At least 5 frames are needed. Set the impact time later in the clip.")
     t = np.arange(n) / fps
     homography(points, width_m, length_m)  # validate the user's shape first (clear error if it's not a quad)
-    ref_img = cv2.imread(str(frame_paths[min(max(0, calib_frame), n - 1)]), cv2.IMREAD_GRAYSCALE)
+    ref_img = cv2.imread(str(frame_paths[min(max(0, calib_frame), n - 1)]), cv2.IMREAD_COLOR)  # colour: yellow paint
     snapped, n_snapped = snap_corners(ref_img, points) if ref_img is not None else (list(points), 0)
     corners = corner_report(ref_img, points) if ref_img is not None else []
     try:
