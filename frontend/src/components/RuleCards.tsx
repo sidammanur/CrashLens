@@ -20,10 +20,9 @@ export function RuleCards({ rules, facts, onJump, onDispute }: Props) {
   }, [rules])
 
   return (
-    <section aria-label="Rules that fired" className="space-y-2">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">Why: the rules that applied</h2>
+    <section aria-label="Rules that fired" className="grid gap-4 md:grid-cols-2">
       {rules.length === 0 && (
-        <p className="rounded-md border border-dashed border-slate-700 p-3 text-sm text-slate-400">
+        <p className="rounded-lg border border-dashed border-slate-700 p-4 text-sm text-slate-400 md:col-span-2">
           Nothing in the evidence triggered a Texas rule. That is not the same as "nobody was at fault".
         </p>
       )}

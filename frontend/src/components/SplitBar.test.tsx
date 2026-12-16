@@ -22,6 +22,14 @@ describe('SplitBar', () => {
     expect(screen.getByRole('link', { name: /33\.001/ })).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
+  it('heads the split with who is likely primarily responsible, and says so plainly when it is even', () => {
+    const { unmount } = render(<SplitBar split={{ A: 0.09, B: 0.91 }} range={null} recovery={null} />)
+    expect(screen.getByRole('heading', { name: 'B is likely primarily responsible' })).toBeInTheDocument()
+    unmount()
+    render(<SplitBar split={{ A: 0.5, B: 0.5 }} range={null} recovery={null} />)
+    expect(screen.getByRole('heading', { name: 'Shared equally' })).toBeInTheDocument()
+  })
+
   it('shows an explicit insufficient-evidence state instead of a fake 50/50', () => {
     render(<SplitBar split={null} range={null} recovery={null} />)
     expect(screen.getByText('Insufficient evidence')).toBeInTheDocument()
