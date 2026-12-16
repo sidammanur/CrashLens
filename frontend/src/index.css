@@ -4,6 +4,8 @@
 
 html, body, #root { height: 100%; }
 body { @apply bg-slate-950 text-slate-100 antialiased; }
-h1, h2 { @apply font-serif; }
+h1, h2 { @apply font-semibold tracking-[-0.01em]; }
+/* measured numbers line up in columns */
+.font-mono { font-variant-numeric: tabular-nums; }
 /* no motion for decoration: state changes are instant */
 *, *::before, *::after { transition: none !important; animation: none !important; }
