@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { btn } from '../lib/ui'
 import { api, BASE } from '../api'
 import type { Layout, RoadView, Status, VideoInfo } from '../types'
 import { clampView } from '../lib/roadView'
@@ -182,14 +183,14 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
         {auto !== null && (
           <button
             type="button" disabled={busy} onClick={() => void confirm(auto)}
-            className="rounded-sm bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-40"
+            className={btn('primary')}
           >
             Use detected impact (t = {fmt(auto)})
           </button>
         )}
         <button
           type="button" disabled={busy} onClick={() => void confirm(video.current ? video.current.currentTime + offset : now)}
-          className={`rounded-sm px-4 py-2 text-sm font-semibold disabled:opacity-40 ${auto === null ? 'bg-amber-400 text-slate-950' : 'border border-slate-600 hover:bg-slate-800'}`}
+          className={btn(auto === null ? 'primary' : 'secondary')}
         >
           Set impact to current time ({fmt(now)})
         </button>

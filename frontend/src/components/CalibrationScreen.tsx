@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { btn } from '../lib/ui'
 import { api, BASE } from '../api'
 import { useVehicleTypes } from '../lib/vehicleTypes'
 import type { CalibrationCheck, Candidates, Detections, FramesManifest, OtherTypeSuggestion, OtherVehiclePick, Status } from '../types'
@@ -443,7 +444,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
           <div className="space-y-2 border-t border-slate-800 pt-3 lg:mt-2">
             {submitError && <p role="alert" className="text-red-300">{submitError}</p>}
             <button type="button" onClick={() => void submit()} disabled={busy || (!pick && cands?.tap_required === true)}
-                    className="w-full rounded bg-amber-400 px-3 py-2 font-semibold text-slate-950 disabled:opacity-60">
+                    className={`${btn('primary', 'lg')} w-full`}>
               {busy ? 'Starting…' : 'Reconstruct the crash'}
             </button>
             <button type="button" onClick={onAdjustImpact} className="text-amber-300 underline underline-offset-2">

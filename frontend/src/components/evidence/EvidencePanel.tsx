@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { btn, input } from '../../lib/ui'
 import { api, evidenceUrl, exportUrl } from '../../api'
 import type { EvidenceItem, EvidenceKind, EvidenceList, PoliceReport } from '../../types'
 import { PhotoAnnotator } from './PhotoAnnotator'
@@ -8,7 +9,7 @@ import { plainError } from '../../lib/plain'
 
 const KINDS: [EvidenceKind, string][] = [['police_report', 'Police crash report (PDF or photo)'], ['photo', 'Photo'],
   ['witness', 'Witness statement'], ['video', 'Second video (stored, not analysed)'], ['other', 'Other document']]
-const field = 'w-full rounded-sm border border-slate-700 bg-slate-950 px-2 py-1 text-xs focus:border-amber-400 focus:outline-none'
+const field = input
 
 function timeCheck(it: EvidenceItem): string | null {
   const c = it.time_check
@@ -81,7 +82,7 @@ export function EvidencePanel({ caseId, onChanged }: { caseId: string; onChanged
         </label>
       </div>
       <button type="button" disabled={busy || (!file && !(kind === 'witness' && text.trim()))} onClick={() => void add()}
-              className="rounded bg-amber-400 px-3 py-1.5 text-sm font-semibold text-slate-950 disabled:opacity-40">Add evidence</button>
+              className={btn('primary')}>Add evidence</button>
       {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
 
       <label className="block text-xs">Crash date and time (to compare photo times with)
@@ -102,7 +103,7 @@ export function EvidencePanel({ caseId, onChanged }: { caseId: string; onChanged
                 <p className="break-all font-mono text-[10px] text-slate-500" title="SHA-256">{it.sha256}</p>
                 {it.note && <p>Note: {it.note}</p>}
                 {it.status_note && <p className="text-slate-400">{it.status_note}</p>}
-                {timeCheck(it) && <p className={it.time_check?.status === 'mismatch' ? 'text-amber-300' : 'text-slate-400'}>{timeCheck(it)}</p>}
+                {timeCheck(it) && <p className={it.time_check?.status === 'mismatch' ? 'text-warn-ink' : 'text-slate-400'}>{timeCheck(it)}</p>}
                 {it.exif?.gps && <p className="text-slate-400">Has GPS in its metadata (kept in the original; stripped from any export).</p>}
               </div>
             </div>
@@ -139,7 +140,7 @@ export function EvidencePanel({ caseId, onChanged }: { caseId: string; onChanged
       </ul>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-slate-800 pt-3 text-xs">
-        <a href={exportUrl(caseId, personal)} className="rounded border border-slate-600 px-2 py-1 hover:bg-slate-800">Export report (ZIP)</a>
+        <a href={exportUrl(caseId, personal)} className={`${btn('secondary', 'sm')}`}>Export report (ZIP)</a>
         <label className="flex items-center gap-1">
           <input type="checkbox" checked={personal} onChange={(e) => setPersonal(e.target.checked)} />
           Include personal data (names, dates of birth, addresses, licence and plate numbers, photos)

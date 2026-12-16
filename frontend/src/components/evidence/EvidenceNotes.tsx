@@ -1,4 +1,5 @@
 import type { Verdict } from '../../types'
+import { btn } from '../../lib/ui'
 import { FACT_LABEL, plainText, RULE_TITLE } from '../../lib/plain'
 
 const label = (type: string) => FACT_LABEL[type] ?? plainText(type)
@@ -43,7 +44,7 @@ export function EvidenceNotes({ verdict, onDisputeWith }: {
               <p className="text-slate-400">The video&apos;s value stands unless you dispute it with this evidence.</p>
               {c.video_fact && onDisputeWith && (
                 <button type="button" onClick={() => onDisputeWith(c.video_fact!, c.evidence_id)}
-                        className="mt-1 rounded border border-slate-600 px-2 py-0.5 hover:bg-slate-800">
+                        className={`${btn('secondary', 'sm')} mt-1`}>
                   Dispute the video&apos;s value with {c.evidence_id}
                 </button>
               )}

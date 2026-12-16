@@ -1,3 +1,4 @@
+import { btn } from '../lib/ui'
 interface Props {
   message: string
   onHome: () => void
@@ -18,7 +19,7 @@ export function FailedPanel({ message, onHome, retry, onRetry, retryError }: Pro
           : 'Try a different export of the clip, or trim it to the crash.'}
       </p>
       {retry && (
-        <button type="button" onClick={onRetry} className="mr-2 rounded-sm bg-amber-400 px-3 py-1.5 text-sm font-semibold text-slate-950">
+        <button type="button" onClick={onRetry} className={`${btn('primary')} mr-2`}>
           {retry === 'calibrate' ? 'Adjust the calibration' : retry === 'impact' ? 'Pick the impact time again' : 'Retry analysis'}
         </button>
       )}

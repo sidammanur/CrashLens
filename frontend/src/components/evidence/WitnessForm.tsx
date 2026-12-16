@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { btn } from '../../lib/ui'
 
 const ACTIONS = [['turned_left', 'turned left'], ['ran_red_light', 'ran a red light'], ['ran_stop_sign', 'ran a stop sign'],
   ['speeding', 'was speeding'], ['changed_lanes', 'changed lanes'], ['crossed_centre_line', 'crossed the centre line'],
@@ -37,8 +38,8 @@ export function WitnessForm({ initial, onSave, onCancel }: {
       <label className="block">Witness name (personal data, redacted from exports by default)
         <input aria-label="Witness name" className={field} value={name} onChange={(e) => setName(e.target.value)} /></label>
       <div className="flex gap-2">
-        <button type="submit" className="rounded bg-amber-400 px-3 py-1 font-semibold text-slate-950">Save statement</button>
-        <button type="button" onClick={onCancel} className="rounded border border-slate-600 px-3 py-1">Cancel</button>
+        <button type="submit" className={btn('primary')}>Save statement</button>
+        <button type="button" onClick={onCancel} className={`${btn('secondary', 'sm')}`}>Cancel</button>
       </div>
     </form>
   )

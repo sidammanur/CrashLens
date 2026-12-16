@@ -1,4 +1,5 @@
 import { pct } from '../lib/format'
+import { btn } from '../lib/ui'
 import { fieldLabel, plainValue } from '../lib/plain'
 
 const change = (v: Record<string, unknown>) =>
@@ -21,7 +22,7 @@ export function DisputeLog({ disputes, onReset, busy }: Props) {
         <button
           onClick={onReset}
           disabled={busy}
-          className="rounded border border-slate-600 px-3 py-1 text-xs hover:bg-slate-800 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+          className={`${btn('secondary', 'sm')}`}
         >
           Reset demo
         </button>
@@ -43,7 +44,7 @@ export function DisputeLog({ disputes, onReset, busy }: Props) {
                 </div>
               </div>
               <div className="text-right">
-                <span className={`rounded-sm px-1.5 py-0.5 text-[10px] font-semibold uppercase ${d.outcome === 'flipped' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}>
+                <span className={`rounded-sm px-1.5 py-0.5 text-[10px] font-semibold uppercase ${d.outcome === 'flipped' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-warn-soft text-warn-ink'}`}>
                   {d.outcome}
                 </span>
                 <div className="mt-1 font-mono text-xs text-slate-300">{splitText(d.old_split)} → {splitText(d.new_split)}</div>
