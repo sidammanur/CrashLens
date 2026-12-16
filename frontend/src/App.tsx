@@ -77,7 +77,7 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   else body = <ProcessingScreen status={status} />
 
   return (
-    <main className="mx-auto max-w-[1400px] space-y-4 px-4 pb-4 lg:px-6 lg:pb-6">
+    <main className="mx-auto max-w-[1200px] space-y-4 px-4 pb-4 lg:px-8 lg:pb-6">
       <CaseStepper current={stepOf(stage, { adjusting, calibrating: calibrationStage && !adjusting })} />
       {!(calibrationStage && !adjusting && !error && !(failed && !recalibrating)) && <PipelineHeader caseId={caseId} sha={sha} />}
       {body}

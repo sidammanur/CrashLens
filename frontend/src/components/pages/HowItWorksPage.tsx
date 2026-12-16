@@ -23,7 +23,7 @@ function Pipeline() {
           <rect x={6} y={14} width={w - 30} height={60} rx={6} fill="none" stroke="currentColor" strokeOpacity={0.5} />
           <text x={(w - 24) / 2 + 3} y={40} textAnchor="middle" fontSize={15} fontWeight={600} fill="currentColor">{name}</text>
           <text x={(w - 24) / 2 + 3} y={60} textAnchor="middle" fontSize={11} fill="currentColor" fillOpacity={0.7}>{tool}</text>
-          {i < STEPS.length - 1 && <path d={`M${w - 22} 44 h14 m-5 -5 l5 5 l-5 5`} fill="none" stroke="#fbbf24" strokeWidth={2} />}
+          {i < STEPS.length - 1 && <path d={`M${w - 22} 44 h14 m-5 -5 l5 5 l-5 5`} fill="none" stroke="#0b6560" strokeWidth={2} />}
         </g>
       ))}
     </svg>
@@ -38,7 +38,7 @@ export function HowItWorksPage() {
   return (
     <main className="mx-auto max-w-4xl space-y-7 p-4 lg:p-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400">CrashLens</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">CrashLens</p>
         <h1 className="text-2xl font-semibold">How CrashLens works</h1>
         <P>
           From one dashcam clip to a fault split that cites Texas law, entirely on your own computer. Every tool named here is listed
@@ -82,8 +82,9 @@ export function HowItWorksPage() {
         <H>4. Smoothing</H>
         <P>
           Each path is smoothed with a constant-velocity Kalman filter and a Rauch-Tung-Striebel (RTS) smoother, which also yields speeds
-          and a position uncertainty for every moment. Every sample is labelled measured, filled in over a short gap (≤ 0.3 s), or assumed
-          (not visible), and an assumed sample never decides a fact.
+          and a position uncertainty for every moment. Every sample is labelled measured, filled in over a short gap (≤ 0.3 s), assumed
+          (not visible), or unreliable (physically implausible for the vehicle&apos;s type: too fast, or speeding up or braking harder than
+          it can). Only measured and filled-in samples decide a fact; the replay shows the others, labelled as such.
         </P>
       </section>
 
