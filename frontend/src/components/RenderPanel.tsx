@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { btn } from '../lib/ui'
 import { api, BASE } from '../api'
 import type { RenderInfo } from '../types'
 import { plainError } from '../lib/plain'
@@ -49,7 +50,7 @@ export function RenderPanel({ caseId }: { caseId: string }) {
               <option value="chase">Chase camera</option>
               <option value="aerial">Aerial camera</option>
             </select>
-            <button type="button" onClick={() => void start()} className="rounded bg-slate-100 px-3 py-1 font-medium text-slate-900">
+            <button type="button" onClick={() => void start()} className={btn('secondary', 'sm')}>
               {info.state === 'done' ? 'Render again' : 'Render'}
             </button>
           </div>
