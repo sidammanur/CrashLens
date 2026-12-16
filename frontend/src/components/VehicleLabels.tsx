@@ -46,7 +46,7 @@ export function VehicleLabelOverlay({ vehicles, impactT, els }: {
         return (
           <div key={veh.id} ref={(el) => { if (els.current) els.current[veh.id] = el }}
                className="absolute left-0 top-0" style={{ display: 'none' }}>
-            <div className="whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold text-white shadow-sm"
+            <div className="whitespace-nowrap rounded-full px-2 py-1 font-mono text-xs font-semibold text-white shadow-hair"
                  style={{ background: DRIVER_COLOR[veh.id] }}>
               <span title={label.title}>{label.text}</span>
             </div>

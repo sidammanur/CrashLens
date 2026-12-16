@@ -148,7 +148,7 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
               >
                 <img src={`${BASE}/cases/${caseId}/thumbs/${n}`} alt="" loading="lazy" className="h-14 w-auto" />
                 {auto !== null && auto >= t && auto < t + step && (
-                  <span data-testid="auto-marker" className="absolute inset-x-0 bottom-0 bg-driverB px-1 text-center text-[10px] font-semibold text-white">
+                  <span data-testid="auto-marker" className="absolute inset-x-0 bottom-0 bg-driverB px-1 text-center text-xs font-semibold text-white">
                     detected
                   </span>
                 )}

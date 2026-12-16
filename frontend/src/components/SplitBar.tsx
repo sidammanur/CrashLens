@@ -64,7 +64,7 @@ export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
         )}
         <div className="absolute inset-y-0 left-1/2 w-0.5 bg-white" data-testid="fifty-line" />
       </div>
-      <div className="relative mt-1 h-4 text-[11px] uppercase tracking-wide text-slate-500">
+      <div className="relative mt-1 h-4 text-xs uppercase tracking-wide text-slate-500">
         <span className="absolute left-1/2 -translate-x-1/2">50% line</span>
       </div>
       {range && (

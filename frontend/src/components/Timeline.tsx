@@ -66,7 +66,7 @@ export function Timeline({ impactT, signal }: { impactT: number; signal?: Signal
           style={{ left: `${impactPct}%` }}
         >
           <span className="h-2 w-0.5 bg-amber-400" />
-          <span className="text-[10px] uppercase tracking-wide text-amber-400">impact</span>
+          <span className="text-xs uppercase tracking-wide text-amber-400">impact</span>
         </div>
       </div>
 
@@ -81,7 +81,7 @@ export function Timeline({ impactT, signal }: { impactT: number; signal?: Signal
             role="radio"
             aria-checked={speed === s}
             onClick={() => setSpeed(s)}
-            className={`px-2.5 py-1.5 font-mono focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 ${
+            className={`px-3 py-2 font-mono focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 ${
               speed === s ? 'bg-slate-100 text-slate-900' : 'text-slate-300 hover:bg-slate-800'
             }`}
           >

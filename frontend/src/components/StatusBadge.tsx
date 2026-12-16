@@ -7,7 +7,7 @@ export function StatusBadge({ status }: { status: Fact['status'] }) {
       ? 'border-warn-line bg-warn-soft text-warn-ink'
       : 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300'
   return (
-    <span className={`rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${tone}`}>
+    <span className={`rounded-sm border px-2 py-1 text-xs font-semibold uppercase tracking-wide ${tone}`}>
       {status}
     </span>
   )

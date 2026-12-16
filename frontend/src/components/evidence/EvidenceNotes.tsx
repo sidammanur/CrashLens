@@ -34,7 +34,7 @@ export function EvidenceNotes({ verdict, onDisputeWith }: {
         </div>
       )}
       {conflicts.length > 0 && (
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {conflicts.map((c, k) => (
             <li key={k} aria-label={`Conflict about ${label(c.fact_type)}, driver ${c.driver}`} className="rounded border border-red-900/60 bg-red-950/30 p-2 text-xs">
               <p className="font-medium text-red-200">Conflict about {label(c.fact_type)} (driver {c.driver})</p>

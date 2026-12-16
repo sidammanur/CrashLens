@@ -44,7 +44,7 @@ export function DisputeLog({ disputes, onReset, busy }: Props) {
                 </div>
               </div>
               <div className="text-right">
-                <span className={`rounded-sm px-1.5 py-0.5 text-[10px] font-semibold uppercase ${d.outcome === 'flipped' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-warn-soft text-warn-ink'}`}>
+                <span className={`rounded-sm px-2 py-1 text-xs font-semibold uppercase ${d.outcome === 'flipped' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-warn-soft text-warn-ink'}`}>
                   {d.outcome}
                 </span>
                 <div className="mt-1 font-mono text-xs text-slate-300">{splitText(d.old_split)} → {splitText(d.new_split)}</div>
