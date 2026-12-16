@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { btn } from '../../lib/ui'
 import { CarDiagram, type DamageZone } from './CarDiagram'
 
 type Tag =
@@ -38,7 +39,7 @@ export function PhotoAnnotator({ initial, onSave, onCancel }: {
           <select aria-label="Damaged vehicle" className={field} value={vehicle} onChange={(e) => setVehicle(e.target.value as 'A' | 'B')}>
             <option value="A">Vehicle A</option><option value="B">Vehicle B</option>
           </select>
-          <button type="button" disabled={!zone} className="block rounded border border-slate-600 px-2 disabled:opacity-40"
+          <button type="button" disabled={!zone} className={`${btn('secondary', 'sm')} block`}
                   onClick={() => zone && setTags([...tags, { tag: 'damage', vehicle, zone }])}>Add damage</button>
         </div>
       </fieldset>
@@ -51,7 +52,7 @@ export function PhotoAnnotator({ initial, onSave, onCancel }: {
           <option value="A">Vehicle A&apos;s approach</option><option value="B">Vehicle B&apos;s approach</option>
         </select>
         {sign === 'speed_limit' && <input aria-label="Speed limit (mph)" className={field} type="number" value={speed} onChange={(e) => setSpeed(e.target.value)} />}
-        <button type="button" disabled={sign === 'speed_limit' && !speed} className="block rounded border border-slate-600 px-2 disabled:opacity-40"
+        <button type="button" disabled={sign === 'speed_limit' && !speed} className={`${btn('secondary', 'sm')} block`}
                 onClick={() => setTags([...tags, { tag: 'sign', sign, governs, ...(sign === 'speed_limit' ? { speed_mph: Number(speed) } : {}) }])}>Add sign</button>
       </fieldset>
       <fieldset className="space-y-1 rounded border border-slate-800 p-2">
@@ -59,12 +60,12 @@ export function PhotoAnnotator({ initial, onSave, onCancel }: {
         <select aria-label="Road condition" className={field} value={road} onChange={(e) => setRoad(e.target.value as typeof road)}>
           <option value="wet">Wet</option><option value="dry">Dry</option><option value="construction">Construction</option><option value="debris">Debris</option>
         </select>
-        <button type="button" className="block rounded border border-slate-600 px-2" onClick={() => setTags([...tags, { tag: 'road', condition: road }])}>Add road condition</button>
+        <button type="button" className={`${btn('secondary', 'sm')} block`} onClick={() => setTags([...tags, { tag: 'road', condition: road }])}>Add road condition</button>
       </fieldset>
       <div className="flex gap-2">
         <button type="button" disabled={tags.length === 0} onClick={() => onSave({ tags })}
-                className="rounded bg-amber-400 px-3 py-1 font-semibold text-slate-950 disabled:opacity-40">Save tags</button>
-        <button type="button" onClick={onCancel} className="rounded border border-slate-600 px-3 py-1">Cancel</button>
+                className={btn('primary')}>Save tags</button>
+        <button type="button" onClick={onCancel} className={`${btn('secondary', 'sm')}`}>Cancel</button>
       </div>
     </div>
   )

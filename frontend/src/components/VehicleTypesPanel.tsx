@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { btn } from '../lib/ui'
 import { normalizeType } from '../lib/vehicleTypes'
 import type { TypeChange, VerdictSummary, VehicleTypeInfo } from '../types'
 
@@ -41,7 +42,7 @@ export function VehicleTypesPanel({ types, current, busy, onRerun }: {
       </p>
       <button type="button" disabled={busy || (!changedA && !changedB)}
               onClick={() => onRerun({ ...(changedA ? { vehicle_type: a } : {}), ...(changedB ? { other_type: b } : {}) })}
-              className="rounded bg-amber-400 px-3 py-1.5 text-sm font-semibold text-slate-950 disabled:opacity-50">
+              className={btn('primary')}>
         Re-run with these types
       </button>
     </section>

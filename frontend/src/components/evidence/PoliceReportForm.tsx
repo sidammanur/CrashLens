@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { btn } from '../../lib/ui'
 import { api } from '../../api'
 import type { Cr3Codes, PoliceReport, PoliceUnit, PrefillResult } from '../../types'
 
@@ -60,7 +61,7 @@ export function PoliceReportForm({ caseId, itemId, initial, onSave, onCancel }: 
         Fields of the Texas Peace Officer&apos;s Crash Report (CR-3). Codes from the {codes?.source ?? 'CR-3 code sheet'}.
         Map each unit to vehicle A or B yourself.
       </p>
-      <button type="button" className="rounded border border-slate-600 px-2 py-1 hover:bg-slate-800"
+      <button type="button" className={`${btn('secondary', 'sm')}`}
               onClick={() => api.prefillEvidence(caseId, itemId).then(setPrefill).catch((e: unknown) => setError(String(e)))}>
         Pre-fill from the report
       </button>
@@ -72,7 +73,7 @@ export function PoliceReportForm({ caseId, itemId, initial, onSave, onCancel }: 
               <li key={f.path} aria-label={`Suggestion ${f.path}`} className="flex items-start justify-between gap-2">
                 <span><span className="font-mono">{f.path}</span> = <span className="font-mono">{JSON.stringify(f.value)}</span>
                   <span className="block text-slate-500">from: “{f.snippet}”</span></span>
-                <button type="button" disabled={used.has(f.path)} className="rounded border border-slate-600 px-2 disabled:opacity-40"
+                <button type="button" disabled={used.has(f.path)} className={`${btn('secondary', 'sm')}`}
                         onClick={() => { setForm((x) => setPath(x, f.path, f.value)); setUsed((u) => new Set(u).add(f.path)) }}>
                   {used.has(f.path) ? 'Used' : 'Use'}
                 </button>
@@ -145,8 +146,8 @@ export function PoliceReportForm({ caseId, itemId, initial, onSave, onCancel }: 
       </label>
       {error && <p role="alert" className="text-red-300">{error}</p>}
       <div className="flex gap-2">
-        <button type="submit" className="rounded bg-amber-400 px-3 py-1 font-semibold text-slate-950">Save report</button>
-        <button type="button" onClick={onCancel} className="rounded border border-slate-600 px-3 py-1">Cancel</button>
+        <button type="submit" className={btn('primary')}>Save report</button>
+        <button type="button" onClick={onCancel} className={`${btn('secondary', 'sm')}`}>Cancel</button>
       </div>
     </form>
   )

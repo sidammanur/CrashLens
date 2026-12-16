@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { btn, input, textarea } from '../lib/ui'
 import { pct } from '../lib/format'
 import { FACT_LABEL, factSentence, fieldLabel, plainError, plainValue } from '../lib/plain'
 import type { DisputeRequest, EvidenceType, Fact, SignalState } from '../types'
@@ -29,7 +30,7 @@ function Editor({ name, value, draft, set }: { name: string; value: unknown; dra
   const id = useId()
   const cur = draft[name]
   const label = <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-300">{fieldLabel(name)}</label>
-  const field = 'w-full rounded border border-slate-600 bg-slate-950 px-2 py-1.5 font-mono text-sm focus:outline focus:outline-2 focus:outline-amber-400'
+  const field = `${input} font-mono`
   if (typeof value === 'boolean')
     return (
       <div className="flex items-center gap-2">
@@ -168,7 +169,7 @@ export function DisputeDialog({ fact, onClose, onSubmit, withEvidence }: Props) 
           </fieldset>
           <div>
             <label htmlFor="evidence-type" className="mb-1 block text-xs font-medium text-slate-300">Evidence you have</label>
-            <select id="evidence-type" value={evidence} onChange={(e) => setEvidence(e.target.value as EvidenceType)} className="w-full rounded border border-slate-600 bg-slate-950 px-2 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-amber-400">
+            <select id="evidence-type" value={evidence} onChange={(e) => setEvidence(e.target.value as EvidenceType)} className={input}>
               {EVIDENCE.map((x) => (
                 <option key={x.id} value={x.id}>{x.label} ({pct(x.confidence)}% confidence)</option>
               ))}
@@ -181,12 +182,12 @@ export function DisputeDialog({ fact, onClose, onSubmit, withEvidence }: Props) 
           </div>
           <div>
             <label htmlFor="dispute-note" className="mb-1 block text-xs font-medium text-slate-300">Note (optional)</label>
-            <textarea id="dispute-note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded border border-slate-600 bg-slate-950 px-2 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-amber-400" />
+            <textarea id="dispute-note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className={textarea} />
           </div>
           {error && <p role="alert" className="rounded border border-red-800 bg-red-950/50 p-2 text-sm text-red-200">{error}</p>}
           <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className="rounded border border-slate-600 px-3 py-1.5 text-sm hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400">Cancel</button>
-            <button type="submit" disabled={busy} className="rounded bg-amber-400 px-4 py-1.5 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+            <button type="button" onClick={onClose} className={btn('secondary')}>Cancel</button>
+            <button type="submit" disabled={busy} className={btn('primary')}>
               {busy ? 'Recomputing…' : 'Submit dispute'}
             </button>
           </div>

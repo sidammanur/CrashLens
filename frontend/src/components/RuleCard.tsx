@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { btn } from '../lib/ui'
 import { plainWindow } from '../lib/format'
 import { factSentence, FACT_LABEL, plainText } from '../lib/plain'
 import type { Fact, FiredRule } from '../types'
@@ -31,7 +32,7 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
     <article
       aria-label={`${rule.title}, charged to driver ${rule.charges}`}
       data-flash={flash}
-      className={`rounded-md border bg-slate-900 p-3 ${flash ? 'border-amber-400' : 'border-slate-800'}`}
+      className={`rounded-lg border bg-slate-900 p-6 shadow-hair ${flash ? 'border-accent' : 'border-slate-800'}`}
     >
       <header className="flex items-start justify-between gap-2">
         <div>
@@ -52,7 +53,7 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
       </header>
       <p className="mt-2 text-sm text-slate-300">{rule.explanation}</p>
       {rule.basis === 'evidence' && (
-        <p role="note" className="mt-1 rounded bg-amber-950/40 px-2 py-1 text-xs text-amber-200">
+        <p role="note" className="mt-1 rounded bg-warn-soft px-2 py-1 text-xs text-warn-ink">
           {rule.basis_note ? plainText(rule.basis_note) : 'based on outside evidence, not measured from video'}
         </p>
       )}
@@ -65,7 +66,7 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
             </div>
             {plainWindow(f.evidence) && <div className="mt-0.5 text-[11px] text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
             {f.alternative && (
-              <div className="mt-0.5 text-amber-300/90">
+              <div className="mt-1 text-warn-ink">
                 {f.status === 'corrected' ? 'Previously' : 'Alternative'}:{' '}
                 {factSentence({ ...f, value: f.alternative.value as Record<string, unknown> })}
               </div>
@@ -75,14 +76,14 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
               <div className="flex gap-1.5">
                 <button
                   onClick={() => onJump(f.t)}
-                  className="rounded border border-slate-600 px-2 py-0.5 text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                  className={`${btn('secondary', 'sm')}`}
                 >
                   Jump to moment
                 </button>
                 <button
                   onClick={() => onDispute(f)}
                   aria-label={`Dispute ${FACT_LABEL[f.type] ?? 'this fact'} (driver ${f.actor})`}
-                  className="rounded border border-amber-600/70 px-2 py-0.5 text-amber-300 hover:bg-amber-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                  className={`${btn('secondary', 'sm')} border-accent-line text-accent hover:bg-accent-soft`}
                 >
                   Dispute
                 </button>
