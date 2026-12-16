@@ -49,7 +49,7 @@ export function Trail({ vehicle }: { vehicle: Vehicle }) {
 
 export function TrailLegend() {
   return (
-    <div aria-label="Trail legend" className="pointer-events-none absolute bottom-2 left-2 rounded bg-slate-950/80 px-2 py-1 text-[11px] text-slate-200">
+    <div aria-label="Trail legend" className="flex flex-wrap gap-x-5 gap-y-1 border-t border-slate-800 px-3 py-2 text-xs text-slate-300">
       {(Object.keys(TRAIL_STYLE) as (keyof typeof TRAIL_STYLE)[]).map((k) => (
         <div key={k} className="flex items-center gap-2">
           <svg width="28" height="6" aria-hidden="true">

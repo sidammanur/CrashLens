@@ -44,7 +44,7 @@ export function CreditsPage() {
   return (
     <main className="mx-auto max-w-4xl space-y-8 p-4 lg:p-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400">CrashLens</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">CrashLens</p>
         <h1 className="text-2xl font-semibold">Credits &amp; licenses</h1>
         <p className="mt-1 text-sm text-slate-400">
           CrashLens is built on the work below. Curious how the pieces fit together? See{' '}

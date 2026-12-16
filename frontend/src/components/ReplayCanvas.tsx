@@ -78,12 +78,12 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
   const labelEls = useRef<LabelEls>({})
   const heights = Object.fromEntries(scene.vehicles.map((v) => [v.id, types.find((x) => x.id === normalizeType(v.type))?.height_m ?? 1.5]))
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-800 bg-slate-900">
+    <div className="overflow-hidden rounded-lg border border-slate-800 bg-slate-900 shadow-hair">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2">
         <div
           role="radiogroup"
           aria-label="Camera"
-          className="flex overflow-hidden rounded-md border border-slate-700 bg-slate-950 text-xs"
+          className="flex gap-1 rounded bg-slate-950 p-1 text-xs font-semibold"
         >
           {CAMERA_MODES.map((m) => (
             <button
@@ -91,8 +91,8 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
               role="radio"
               aria-checked={camera === m.id}
               onClick={() => setCamera(m.id)}
-              className={`px-3 py-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 ${
-                camera === m.id ? 'bg-slate-100 text-slate-900' : 'text-slate-300 hover:bg-slate-800'
+              className={`rounded px-3 py-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+                camera === m.id ? 'bg-slate-900 text-slate-100 shadow-hair' : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               {m.label}
@@ -159,8 +159,8 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
            style={{ background: 'rgba(255,255,255,0.92)', color: '#3d4652' }}>
           Reconstruction, not a recording · How it works
         </a>
-        {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend />}
       </div>
+      {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend />}
     </div>
   )
 }

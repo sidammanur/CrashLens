@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { ACCEPT } from '../lib/upload'
+import { REPO_URL } from './SiteFooter'
 
 /** Graphite top bar on every page: back to the start, the method and credits, and a one-click way to analyze a
  * video (a video can also be dropped anywhere on a case page). */
@@ -14,6 +15,7 @@ export function TopBar({ onHome, onPick }: { onHome: () => void; onPick: (file: 
         <nav aria-label="Site" className="flex items-center gap-4 sm:gap-6">
           <a href="?page=how-it-works" className="hidden text-sm text-topbar-ink/90 hover:underline sm:inline">How it works</a>
           <a href="?page=credits" className="hidden text-sm text-topbar-ink/90 hover:underline md:inline">Credits</a>
+          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="hidden text-sm text-topbar-ink/90 hover:underline md:inline">GitHub</a>
           <input
             ref={picker} type="file" accept={ACCEPT} className="sr-only" aria-label="Choose a video to upload" tabIndex={-1}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); e.target.value = '' }}
