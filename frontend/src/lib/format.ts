@@ -18,6 +18,16 @@ export function formatFields(value: Record<string, unknown>): string {
     .join('  ')
 }
 
+/** The location types in the words the upload form uses. */
+export const LOCATION_LABEL: Record<string, string> = {
+  intersection_signal: 'Intersection with traffic lights',
+  intersection_stop: 'Intersection with stop signs',
+  multilane_road: 'Multi-lane road',
+  parking_lot: 'Parking lot',
+}
+
+export const locationLabel = (t: string): string => LOCATION_LABEL[t] ?? humanize(t)
+
 export function humanize(s: string): string {
   const t = s.replace(/_/g, ' ')
   return t.charAt(0).toUpperCase() + t.slice(1)

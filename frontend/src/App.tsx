@@ -8,7 +8,7 @@ import { PipelineHeader } from './components/PipelineHeader'
 import { ProcessingScreen } from './components/ProcessingScreen'
 import { ResultsScreen } from './components/ResultsScreen'
 import { TopBar } from './components/TopBar'
-import { UploadScreen } from './components/UploadScreen'
+import { Landing } from './components/Landing'
 import { SiteFooter } from './components/SiteFooter'
 import { CreditsPage } from './components/pages/CreditsPage'
 import { HowItWorksPage } from './components/pages/HowItWorksPage'
@@ -136,7 +136,7 @@ export default function App() {
         <TopBar onHome={home} onPick={startUpload} />
         <CaseRouter key={caseId} caseId={caseId} onHome={home} />
         {dropping && (
-          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center border-4 border-dashed border-amber-400 bg-slate-950/80 text-lg font-semibold text-amber-200">
+          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center border-4 border-dashed border-accent bg-slate-950/90 text-lg font-semibold text-accent">
             Drop the video to start a new case
           </div>
         )}
@@ -144,10 +144,10 @@ export default function App() {
       </>
     )
   return (
-    <main className="mx-auto max-w-[1200px] space-y-6 p-4 lg:p-6">
-      <PipelineHeader />
-      <UploadScreen key={pendingFile ? `${pendingFile.name}-${pendingFile.size}` : 'empty'} initialFile={pendingFile} onUploaded={open} onOpen={open} />
+    <>
+      <TopBar onHome={home} onPick={startUpload} />
+      <Landing initialFile={pendingFile} onUploaded={open} onOpen={open} />
       <SiteFooter />
-    </main>
+    </>
   )
 }
