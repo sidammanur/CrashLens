@@ -118,17 +118,19 @@ export function HowItWorksPage() {
         {v.status === 'pending' || v.entries.length === 0 ? (
           <p className="text-sm text-slate-400">The real-world results are being measured; they appear here once the runs are complete.</p>
         ) : (
-          <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full table-fixed text-left text-sm">
             <tbody>
               {v.entries.map((e) => (
                 <tr key={e.label} className="border-t border-slate-800 align-top">
-                  <td className="py-1.5 pr-3 text-slate-300">{e.label}</td>
-                  <td className="py-1.5 pr-3 font-mono">{e.value}</td>
-                  <td className="py-1.5 text-xs text-slate-500">{e.source}</td>
+                  <td className="w-2/5 py-2 pr-3 text-slate-300">{e.label}</td>
+                  <td className="w-1/5 py-2 pr-3 font-mono">{e.value}</td>
+                  <td className="break-all py-2 text-xs text-slate-500">{e.source}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </section>
     </main>

@@ -28,10 +28,10 @@ function DepTable({ rows }: { rows: Dep[] }) {
       <tbody>
         {rows.map((d) => (
           <tr key={d.name} className="border-t border-slate-800 align-top">
-            <td className="py-1.5 pr-3">{d.url ? <A href={d.url}>{d.name}</A> : d.name} <span className="text-xs text-slate-500">{d.version}</span>
-              {d.platform && <span className="block text-[11px] text-slate-500">macOS only</span>}</td>
-            <td className="py-1.5 pr-3 text-slate-300">{d.purpose}</td>
-            <td className="py-1.5 pr-3 text-slate-300">{d.license}</td>
+            <td className="py-2 pr-3">{d.url ? <A href={d.url}>{d.name}</A> : d.name} <span className="text-xs text-slate-500">{d.version}</span>
+              {d.platform && <span className="block text-xs text-slate-500">macOS only</span>}</td>
+            <td className="py-2 pr-3 text-slate-300">{d.purpose}</td>
+            <td className="py-2 pr-3 text-slate-300">{d.license}</td>
           </tr>
         ))}
       </tbody>

@@ -105,8 +105,15 @@ def _py_license(dist: metadata.Distribution) -> str:
     return lic.splitlines()[0][:80] if lic and lic.upper() != "UNKNOWN" else "see project"
 
 
+# Homepages in a package's metadata that no longer answer (checked by following every Credits link): point at the source.
+URL_OVERRIDE = {"uvicorn": "https://github.com/encode/uvicorn"}  # www.uvicorn.org timed out, 2026-12-16
+
+
 def _py_url(dist: metadata.Distribution) -> str | None:
     md = dist.metadata
+    name = (md.get("Name") or "").lower()
+    if name in URL_OVERRIDE:
+        return URL_OVERRIDE[name]
     for u in md.get_all("Project-URL") or []:
         label, _, url = u.partition(",")
         if label.strip().lower() in ("homepage", "home", "source", "repository", "source code"):

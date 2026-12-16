@@ -314,13 +314,13 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                 <label className="flex items-center gap-2"><input type="radio" name="mode" checked={mode === 'width_only'} onChange={() => setMode('width_only')} />
                   Solid lines or a curb (no dashes)</label>
               </fieldset>
-              <ul aria-label="Calibration corners" className="space-y-1.5">
+              <ul aria-label="Calibration corners" className="space-y-2">
                 {CORNERS.map((name, k) => {
                   const st = status(k)
                   const c = check?.corners[k]
                   return (
                     <li key={name} aria-label={`Corner ${k + 1} (${name})`} className="flex items-start gap-2">
-                      <span aria-hidden="true" className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 bg-amber-300 text-xs font-semibold text-slate-950 ${MARK[st].ring}`}>{k + 1}</span>
+                      <span aria-hidden="true" className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 bg-amber-300 text-xs font-semibold text-slate-950 ${MARK[st].ring}`}>{k + 1}</span>
                       <div className="min-w-0 flex-1">
                         <span className="text-slate-300">{name}: </span>
                         <span className={MARK[st].text}>
@@ -331,13 +331,13 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                         {st === 'missed' && (
                           <button type="button" onClick={() => setKept((ks) => ks.map((x, i) => (i === k ? true : x)))}
                                   aria-label={`Keep my click for corner ${k + 1}`}
-                                  className="mt-0.5 block rounded border border-amber-600 px-2 py-0.5 text-xs text-amber-200 hover:bg-amber-900/30">
+                                  className="mt-1 block rounded border border-amber-600 px-2 py-1 text-xs text-amber-200 hover:bg-amber-900/30">
                             Keep my click
                           </button>
                         )}
                         {st === 'kept' && (
                           <button type="button" onClick={() => setKept((ks) => ks.map((x, i) => (i === k ? false : x)))}
-                                  className="mt-0.5 block text-xs text-slate-400 underline underline-offset-2">Undo</button>
+                                  className="mt-1 block text-xs text-slate-400 underline underline-offset-2">Undo</button>
                         )}
                       </div>
                     </li>
@@ -369,7 +369,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
               <label className="block space-y-1">
                 <span className="text-slate-300">Lane width (between the two lines)</span>
                 <select value={WIDTHS.some((w) => w.m === width) ? width : ''} onChange={(e) => e.target.value && setWidth(Number(e.target.value))}
-                        aria-label="Lane width" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5">
+                        aria-label="Lane width" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-2">
                   {WIDTHS.map((w) => <option key={w.m} value={w.m}>{w.label}</option>)}
                   <option value="">Other (type it below)</option>
                 </select>
@@ -380,7 +380,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                 <label className="block space-y-1">
                   <span className="text-slate-300">Distance from 1/2 to 3/4 along the lane</span>
                   <select value={LENGTHS.some((l) => l.m === length) ? length : ''} onChange={(e) => e.target.value && setLength(Number(e.target.value))}
-                          aria-label="Rectangle length" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5">
+                          aria-label="Rectangle length" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-2">
                     {LENGTHS.map((l) => <option key={l.m} value={l.m}>{l.label}</option>)}
                     <option value="">Other (type it below)</option>
                   </select>
@@ -391,7 +391,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                 <label className="block space-y-1">
                   <span className="text-slate-300">Lens angle (check the camera's box or manual)</span>
                   <select value={hfov ?? ''} onChange={(e) => setHfov(e.target.value === '' ? null : Number(e.target.value))} aria-label="Lens angle"
-                          className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1.5">
+                          className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-2">
                     <option value="">Not sure: use the usual lens for the camera type you chose</option>
                     {LENSES.map((l) => <option key={l} value={l}>{l}° wide</option>)}
                   </select>
@@ -421,7 +421,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                     : 'Not picked yet: tap the other vehicle on any frame.'}
               </p>
               {cands && cands.candidates.some((c) => c.plausible) && (
-                <ul className="space-y-0.5">
+                <ul className="space-y-1">
                   {cands.candidates.filter((c) => c.plausible).slice(0, 4).map((c, k) => (
                     <li key={c.track}>
                       <button type="button" onClick={() => setFrame(c.last_frame)} className="text-amber-300 underline underline-offset-2">

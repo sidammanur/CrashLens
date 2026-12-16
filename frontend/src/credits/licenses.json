@@ -16,7 +16,7 @@
    "version": "0.34.2",
    "platform": null,
    "license": "BSD-3-Clause",
-   "url": "https://www.uvicorn.org/",
+   "url": "https://github.com/encode/uvicorn",
    "installed": "0.34.2",
    "purpose": "Serves the app on this computer."
   },

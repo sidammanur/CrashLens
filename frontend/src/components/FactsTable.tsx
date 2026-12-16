@@ -35,7 +35,7 @@ export function FactsTable({ facts, onJump, onDispute }: Props) {
                 <td className={`row-span-4 px-4 py-2 font-semibold md:table-cell ${f.actor === 'A' ? 'text-driverA' : 'text-driverB'}`}>{f.actor}</td>
                 <td className="px-4 py-2 text-slate-200 md:table-cell">
                   {factSentence(f)}
-                  {plainWindow(f.evidence) && <div className="mt-0.5 text-[11px] text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
+                  {plainWindow(f.evidence) && <div className="mt-1 text-xs text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
                   {!fromVideo(f) && (
                     <div className="mt-1 text-xs text-warn-ink">
                       {plainText(String(f.evidence.label ?? 'based on outside evidence, not measured from video'))}
@@ -54,7 +54,7 @@ export function FactsTable({ facts, onJump, onDispute }: Props) {
                   {f.status === 'measured' && <span className="text-xs text-slate-500">{fromVideo(f) ? 'measured' : SOURCE[f.source] ?? 'outside evidence'}</span>}
                 </td>
                 <td className="whitespace-nowrap px-4 py-2 text-xs md:table-cell md:text-right">
-                  <button onClick={() => onJump(f.t)} aria-label={`Jump to ${about(f)}`} className="mr-1.5 rounded border border-slate-700 px-2 py-1 font-mono hover:bg-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                  <button onClick={() => onJump(f.t)} aria-label={`Jump to ${about(f)}`} className="mr-2 rounded border border-slate-700 px-2 py-1 font-mono hover:bg-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
                     {f.t.toFixed(1)} s
                   </button>
                   <button onClick={() => onDispute(f)} aria-label={`Dispute ${about(f)} in table`} className="rounded border border-accent-line px-2 py-1 font-semibold text-accent hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">

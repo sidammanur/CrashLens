@@ -36,7 +36,7 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
     >
       <header className="flex items-start justify-between gap-2">
         <div>
-          <p className={`text-[11px] font-semibold uppercase tracking-wider ${text}`}>Charged to {rule.charges}</p>
+          <p className={`text-xs font-semibold uppercase tracking-wider ${text}`}>Charged to {rule.charges}</p>
           <h3 className="font-semibold leading-snug">{rule.title}</h3>
           <a
             href={rule.statute_url}
@@ -64,16 +64,16 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
               <p className="text-sm text-slate-200">{factSentence(f)}</p>
               <StatusBadge status={f.status} />
             </div>
-            {plainWindow(f.evidence) && <div className="mt-0.5 text-[11px] text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
+            {plainWindow(f.evidence) && <div className="mt-1 text-xs text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
             {f.alternative && (
               <div className="mt-1 text-warn-ink">
                 {f.status === 'corrected' ? 'Previously' : 'Alternative'}:{' '}
                 {factSentence({ ...f, value: f.alternative.value as Record<string, unknown> })}
               </div>
             )}
-            <div className="mt-1.5 flex items-center justify-between gap-2">
+            <div className="mt-2 flex items-center justify-between gap-2">
               <ConfidenceBar value={f.confidence} label={`How sure: ${FACT_LABEL[f.type] ?? 'this fact'}`} />
-              <div className="flex gap-1.5">
+              <div className="flex gap-2">
                 <button
                   onClick={() => onJump(f.t)}
                   className={`${btn('secondary', 'sm')}`}

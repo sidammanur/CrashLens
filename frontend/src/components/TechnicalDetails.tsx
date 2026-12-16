@@ -24,7 +24,7 @@ export function TechnicalDetails({ verdict, recon }: { verdict: Verdict; recon: 
         {recon && (
           <section aria-label="Camera and tracking">
             <h3 className="mb-1 font-semibold text-slate-400">Camera and tracking</h3>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
               <Row k="Lane-line calibration" v={`${recon.corners_snapped ?? 0} of 4 corners matched to lane paint`} />
               {corners.map((c) => <Row key={c.corner} k={`Corner ${c.corner.replace('-', ' ')}`} v={c.reason ?? 'not matched'} />)}
               <Row k="Focal length" v={`${recon.focal_px.toFixed(0)} px (${recon.focal_source === 'homography' ? 'from the road-plane homography' : 'assumed lens'})`} />

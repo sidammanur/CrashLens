@@ -100,7 +100,7 @@ export function EvidencePanel({ caseId, onChanged }: { caseId: string; onChanged
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{it.id} · {KINDS.find((k) => k[0] === it.kind)?.[1]} {it.annotation ? '· annotated' : '· not annotated yet'}</p>
                 <p className="text-slate-400">{it.filename ?? 'typed statement'} · received {it.received_at}</p>
-                <p className="break-all font-mono text-[10px] text-slate-500" title="SHA-256">{it.sha256}</p>
+                <p className="break-all font-mono text-xs text-slate-500" title="SHA-256">{it.sha256}</p>
                 {it.note && <p>Note: {it.note}</p>}
                 {it.status_note && <p className="text-slate-400">{it.status_note}</p>}
                 {timeCheck(it) && <p className={it.time_check?.status === 'mismatch' ? 'text-warn-ink' : 'text-slate-400'}>{timeCheck(it)}</p>}

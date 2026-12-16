@@ -8,7 +8,7 @@ export function CaseHeader({ meta }: { meta: CaseMeta }) {
       <div>
         <h1 className="text-[24px] leading-8 lg:text-[32px] lg:leading-10">
           {locationLabel(meta.location_type)}
-          {meta.sample && <span className="ml-3 rounded bg-slate-800 px-2 py-0.5 align-middle text-xs font-semibold text-slate-300">sample</span>}
+          {meta.sample && <span className="ml-3 rounded bg-slate-800 px-2 py-1 align-middle text-xs font-semibold text-slate-300">sample</span>}
         </h1>
         <p className="mt-1 text-sm text-slate-400">
           Case <span className="font-mono">{meta.case_id}</span> · you are Vehicle {meta.user_vehicle}

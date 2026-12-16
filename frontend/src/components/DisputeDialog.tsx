@@ -157,7 +157,7 @@ export function DisputeDialog({ fact, onClose, onSubmit, withEvidence }: Props) 
             <StatusBadge status={fact.status} />
           </div>
           <div className="mt-1 text-slate-200">Currently: {factSentence(fact)}</div>
-          <div className="mt-1.5"><ConfidenceBar value={fact.confidence} label="How sure, currently" /></div>
+          <div className="mt-2"><ConfidenceBar value={fact.confidence} label="How sure, currently" /></div>
         </div>
 
         <form onSubmit={submit} className="mt-4 space-y-3">

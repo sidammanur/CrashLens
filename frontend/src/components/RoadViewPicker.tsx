@@ -55,7 +55,7 @@ export function RoadViewPicker({ imageSrc, width, height, value, onChange }: Pro
       <span className="text-slate-400">{label}</span>
       <input type="number" value={value[k]} aria-label={`Road view ${label}`}
              onChange={(e) => onChange(clampView({ ...value, [k]: Number(e.target.value) }, width, height))}
-             className="w-20 rounded border border-slate-700 bg-slate-900 px-1 py-0.5 font-mono" />
+             className="w-20 rounded border border-slate-700 bg-slate-900 px-1 py-1 font-mono" />
     </label>
   )
 
