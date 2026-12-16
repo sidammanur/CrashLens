@@ -55,3 +55,6 @@ docs/ui-audit/**/*.png
 
 # Expanded fault-noise scenarios: renders are regenerated from truth.json (samples/README.md)
 samples/expanded/*/dashcam.mp4
+
+# Full-size UI audit screenshots stay local; only downscaled 1x copies are committed.
+docs/ui-audit/redesign/full/

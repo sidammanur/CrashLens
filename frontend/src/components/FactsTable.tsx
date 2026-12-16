@@ -1,4 +1,5 @@
 import { plainWindow } from '../lib/format'
+import { btn } from '../lib/ui'
 import { FACT_LABEL, factSentence, plainText } from '../lib/plain'
 import type { Fact } from '../types'
 import { ConfidenceBar } from './ConfidenceBar'
@@ -54,10 +55,10 @@ export function FactsTable({ facts, onJump, onDispute }: Props) {
                   {f.status === 'measured' && <span className="text-xs text-slate-500">{fromVideo(f) ? 'measured' : SOURCE[f.source] ?? 'outside evidence'}</span>}
                 </td>
                 <td className="whitespace-nowrap px-4 py-2 text-xs md:table-cell md:text-right">
-                  <button onClick={() => onJump(f.t)} aria-label={`Jump to ${about(f)}`} className="mr-2 rounded border border-slate-700 px-2 py-1 font-mono hover:bg-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                  <button onClick={() => onJump(f.t)} aria-label={`Jump to ${about(f)}`} className={`${btn('secondary', 'sm')} mr-2 font-mono`}>
                     {f.t.toFixed(1)} s
                   </button>
-                  <button onClick={() => onDispute(f)} aria-label={`Dispute ${about(f)} in table`} className="rounded border border-accent-line px-2 py-1 font-semibold text-accent hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                  <button onClick={() => onDispute(f)} aria-label={`Dispute ${about(f)} in table`} className={`${btn('secondary', 'sm')} border-accent-line text-accent hover:bg-accent-soft`}>
                     Dispute
                   </button>
                 </td>

@@ -276,8 +276,8 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                      aria-label="Frame" className="flex-1 accent-amber-400" />
               <span className="w-28 shrink-0 font-mono tabular-nums text-slate-300">{frame} · t={(frame / m.fps).toFixed(1)} s</span>
             </label>
-            <button type="button" onClick={() => setFrame(0)} className="rounded border border-slate-700 px-2 py-1 hover:bg-slate-800">First</button>
-            <button type="button" onClick={() => setFrame(impactIdx)} className="rounded border border-slate-700 px-2 py-1 hover:bg-slate-800">Impact</button>
+            <button type="button" onClick={() => setFrame(0)} className={btn('secondary', 'sm')}>First</button>
+            <button type="button" onClick={() => setFrame(impactIdx)} className={btn('secondary', 'sm')}>Impact</button>
           </div>
           {afterCrash && <p role="alert" className="text-sm text-red-300">This frame is at or after the crash. Pick an earlier one where the lane is clear.</p>}
         </div>

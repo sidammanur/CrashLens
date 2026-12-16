@@ -24,7 +24,7 @@ export function FailedPanel({ message, onHome, retry, onRetry, retryError }: Pro
         </button>
       )}
       {retryError && <p className="text-sm">{retryError}</p>}
-      <button type="button" onClick={onHome} className="rounded-sm border border-red-700 px-3 py-2 text-sm hover:bg-red-900/40">
+      <button type="button" onClick={onHome} className={btn('danger')}>
         Upload another video
       </button>
     </section>
