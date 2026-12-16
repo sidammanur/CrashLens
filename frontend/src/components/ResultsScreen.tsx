@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { mph } from '../lib/format'
 import { diagnosticReason, plainError } from '../lib/plain'
@@ -21,6 +21,19 @@ import type { CaseMeta, DisputeRequest, EvidenceType, Fact, ReconReport, Scene, 
 import { TypeChangeSummary, VehicleTypesPanel, type TypeChangeBody } from './VehicleTypesPanel'
 import { EvidenceNotes } from './evidence/EvidenceNotes'
 import { EvidencePanel } from './evidence/EvidencePanel'
+
+/** A numbered section of the results page (design B: mono number, then the title). */
+function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  const id = `results-${n}`
+  return (
+    <section aria-labelledby={id} className="mt-12">
+      <h2 id={id} className="mb-4 flex items-baseline gap-3 text-2xl">
+        <span className="font-mono text-sm font-normal text-slate-500">0{n}</span>{title}
+      </h2>
+      {children}
+    </section>
+  )
+}
 
 export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   caseId: string
@@ -126,52 +139,60 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
       </main>
     )
 
+  const brakeOnset = Object.fromEntries(verdict.facts.filter((f) => f.type === 'braking_onset').map((f) => [f.actor, f.t]))
+  const dispute = (f: Fact) => { setDisputeWith(undefined); setDisputing(f) }
   return (
-    <main className="mx-auto max-w-[1600px] space-y-6 p-4 lg:p-6">
+    <main className="mx-auto max-w-[1200px] px-4 pb-8 lg:px-8">
       <CaseHeader meta={meta} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
-        <div className="min-w-0 space-y-6">
-          <div className={recon ? 'grid items-start gap-4 xl:grid-cols-2' : ''}>
-            {recon && <SourceVideo caseId={caseId} offset={scene.clip_offset_s} />}
-            <ReplayCanvas scene={scene} inferred={recon?.signals_inferred ?? []}
-                          brakeOnset={Object.fromEntries(verdict.facts.filter((f) => f.type === 'braking_onset').map((f) => [f.actor, f.t]))} />
-          </div>
-          <div className="pb-4 pt-2">
-            <Timeline impactT={scene.impact.t} signal={scene.signals.find((s) => s.faces === 'A')} />
-          </div>
-        </div>
-        <aside className="min-w-0 space-y-4">
-          <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery}
-                    lowConfidence={verdict.confidence_level === 'low' ? verdict.confidence_reasons ?? [] : []} />
+      <div className="mt-6 grid overflow-hidden rounded-lg border border-slate-800 bg-slate-900 shadow-hair lg:grid-cols-[1.2fr_1fr]">
+        <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery}
+                  lowConfidence={verdict.confidence_level === 'low' ? verdict.confidence_reasons ?? [] : []} />
+        <div className="space-y-4 border-t border-slate-800 p-6 lg:border-l lg:border-t-0 lg:p-8">
           {scene.vehicles.length > 0 && (
-            <p className="rounded border border-slate-800 bg-slate-900 p-3 text-sm text-slate-300" aria-label="Speeds just before impact">
+            <p className="text-sm text-slate-200" aria-label="Speeds just before impact">
               Speeds just before impact:{' '}
               {scene.vehicles.map((v) => {
                 const r = preImpactReading(v.track, scene.impact.t)
                 if (!r) return `${v.id} not measured in the last second (${v.id === 'A' ? 'own motion lost' : 'not visible'})`
                 return `${v.id} ${mph(r.speed)} mph` + (r.kind ? ` (${r.kind === 'interpolated' ? 'filled in over a short gap' : r.kind}, at ${r.t.toFixed(1)} s)` : '')
               }).join(', ')}
-              <span className="mt-1 block text-xs text-slate-500">
+              <span className="mt-2 block text-xs text-slate-500">
                 The last measured (or filled-in, short-gap) speed at least 0.3 s before contact; an assumed speed is never shown here.
                 The motion after contact is a modelled slide to rest, not measured.
               </span>
             </p>
           )}
+          <p className="text-xs text-slate-500">{verdict.disclaimer}</p>
+        </div>
+      </div>
+
+      <Section n={2} title="Replay and the original video">
+        <div className={recon ? 'grid items-start gap-6 xl:grid-cols-2' : ''}>
+          <ReplayCanvas scene={scene} inferred={recon?.signals_inferred ?? []} brakeOnset={brakeOnset} />
+          {recon && <SourceVideo caseId={caseId} offset={scene.clip_offset_s} />}
+        </div>
+        <div className="mt-4">
+          <Timeline impactT={scene.impact.t} signal={scene.signals.find((s) => s.faces === 'A')} />
+        </div>
+      </Section>
+
+      <Section n={3} title="Why: the rules that applied">
+        <div className="space-y-4">
           <EvidenceNotes verdict={verdict} onDisputeWith={(f, e) => void disputeWithEvidence(f, e)} />
-          <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={(f) => { setDisputeWith(undefined); setDisputing(f) }} />
+          <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={dispute} />
           {verdict.diagnostics && verdict.diagnostics.length > 0 && (
-            <details open={verdict.status === 'insufficient_evidence'} className="rounded border border-slate-800 bg-slate-900 p-3 text-sm">
-              <summary className="cursor-pointer font-medium text-slate-200">
+            <details open={verdict.status === 'insufficient_evidence'} className="rounded-lg border border-slate-800 bg-slate-900 p-6 text-sm shadow-hair">
+              <summary className="cursor-pointer font-semibold text-slate-100">
                 {verdict.status === 'insufficient_evidence' ? 'Why no rule applied' : 'How every rule was checked'}
               </summary>
-              <ul className="mt-2 space-y-2">
+              <ul className="mt-4 grid gap-x-8 gap-y-4 md:grid-cols-2">
                 {verdict.diagnostics.map((d) => (
                   <li key={`${d.rule_id}-${d.driver}`}>
-                    <p className={d.fired ? 'text-amber-200' : 'text-slate-300'}>
+                    <p className={d.fired ? 'font-semibold text-amber-200' : 'text-slate-200'}>
                       {d.title} ({d.driver === 'A' ? 'Vehicle A' : 'Vehicle B'}): {d.fired ? 'applies' : 'does not apply'}
                     </p>
-                    <ul className="ml-4 list-disc text-xs text-slate-400">
+                    <ul className="ml-4 mt-1 list-disc text-xs text-slate-400">
                       {d.reasons.map((r) => <li key={r}>{diagnosticReason(r)}</li>)}
                     </ul>
                   </li>
@@ -179,26 +200,35 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
               </ul>
             </details>
           )}
+        </div>
+      </Section>
+
+      <Section n={4} title="What the evidence shows">
+        <div className="space-y-4">
+          <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={dispute} />
+          {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
+          <DisputeLog disputes={verdict.disputes} onReset={reset} busy={resetting} />
+        </div>
+      </Section>
+
+      {!meta.sample && (
+        <Section n={5} title="Add evidence and export">
+          <EvidencePanel caseId={caseId} onChanged={refreshVerdict} />
+        </Section>
+      )}
+
+      <Section n={meta.sample ? 5 : 6} title="Reconstruction details">
+        <div className="space-y-4">
           {typeChange && <TypeChangeSummary change={typeChange} types={types} />}
           {recon && <ReconPanel report={recon} onRecalibrate={onRecalibrate} />}
-          {recon && onRerun && scene && (
+          {recon && onRerun && (
             <VehicleTypesPanel types={types} busy={rerunning} onRerun={(b) => void rerunWithTypes(b)}
                                current={{ A: scene.vehicles[0].type, B: scene.vehicles[1].type }} />
           )}
-        </aside>
-      </div>
-
-      {recon && <RenderPanel caseId={caseId} />}
-
-      {!meta.sample && <EvidencePanel caseId={caseId} onChanged={refreshVerdict} />}
-
-      <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={(f) => { setDisputeWith(undefined); setDisputing(f) }} />
-      {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
-      <DisputeLog disputes={verdict.disputes} onReset={reset} busy={resetting} />
-
-      <TechnicalDetails verdict={verdict} recon={recon} />
-
-      <footer className="border-t border-slate-800 pt-4 text-xs text-slate-500">{verdict.disclaimer}</footer>
+          {recon && <RenderPanel caseId={caseId} />}
+          <TechnicalDetails verdict={verdict} recon={recon} />
+        </div>
+      </Section>
 
       {disputing && (
         <DisputeDialog

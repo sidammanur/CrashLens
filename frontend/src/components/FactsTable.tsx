@@ -18,10 +18,7 @@ interface Props {
 /** What was measured, in sentences. The raw values are in Technical details. */
 export function FactsTable({ facts, onJump, onDispute }: Props) {
   return (
-    <section aria-label="Facts" className="rounded-lg border border-slate-800 bg-slate-900">
-      <h2 className="border-b border-slate-800 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-        What the evidence shows
-      </h2>
+    <section aria-label="Facts" className="rounded-lg border border-slate-800 bg-slate-900 shadow-hair">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="text-xs uppercase tracking-wide text-slate-500">
