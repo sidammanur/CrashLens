@@ -63,6 +63,8 @@ PURPOSE = {
     "@fontsource/ibm-plex-sans": "The IBM Plex Sans typeface, bundled so the app loads no outside fonts.",
     "@fontsource/ibm-plex-serif": "The IBM Plex Serif typeface (headings), bundled.",
     "@fontsource/ibm-plex-mono": "The IBM Plex Mono typeface (numbers and hashes), bundled.",
+    "@fontsource/public-sans": "The Public Sans typeface (all text in the interface), bundled so the app loads no outside fonts.",
+    "@fontsource/jetbrains-mono": "The JetBrains Mono typeface (measured numbers and hashes), bundled.",
 }
 
 

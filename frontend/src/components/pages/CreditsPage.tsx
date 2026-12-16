@@ -93,12 +93,11 @@ export function CreditsPage() {
       <section aria-label="Fonts" className="space-y-2">
         <h2 className="text-lg font-semibold">Fonts</h2>
         <p className="text-sm text-slate-300">
-          IBM Plex Sans, IBM Plex Serif and IBM Plex Mono by IBM, under the{' '}
+          Public Sans (U.S. Web Design System) and JetBrains Mono (JetBrains), under the{' '}
           <A href="https://openfontlicense.org/">SIL Open Font License 1.1</A>. The font files are bundled with the app (from the
           Fontsource packages), so opening CrashLens loads nothing from another server. Licence texts:{' '}
-          <a href="/fonts/IBM-Plex-sans-OFL.txt" className="text-amber-300 underline">Sans</a>,{' '}
-          <a href="/fonts/IBM-Plex-serif-OFL.txt" className="text-amber-300 underline">Serif</a>,{' '}
-          <a href="/fonts/IBM-Plex-mono-OFL.txt" className="text-amber-300 underline">Mono</a>.
+          <a href="/fonts/Public-Sans-OFL.txt" className="text-amber-300 underline">Public Sans</a>,{' '}
+          <a href="/fonts/JetBrains-Mono-OFL.txt" className="text-amber-300 underline">JetBrains Mono</a>.
         </p>
       </section>
 

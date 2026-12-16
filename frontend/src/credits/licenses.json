@@ -191,6 +191,22 @@
    "purpose": "The IBM Plex Serif typeface (headings), bundled."
   },
   {
+   "name": "@fontsource/jetbrains-mono",
+   "range": "5.3.1",
+   "version": "5.3.1",
+   "license": "OFL-1.1",
+   "url": "https://fontsource.org/fonts/jetbrains-mono",
+   "purpose": "The JetBrains Mono typeface (measured numbers and hashes), bundled."
+  },
+  {
+   "name": "@fontsource/public-sans",
+   "range": "5.3.1",
+   "version": "5.3.1",
+   "license": "OFL-1.1",
+   "url": "https://fontsource.org/fonts/public-sans",
+   "purpose": "The Public Sans typeface (all text in the interface), bundled so the app loads no outside fonts."
+  },
+  {
    "name": "@react-three/drei",
    "range": "10.7.9",
    "version": "10.7.9",
@@ -675,6 +691,16 @@
   },
   {
    "name": "@fontsource/ibm-plex-serif",
+   "version": "5.3.1",
+   "license": "OFL-1.1"
+  },
+  {
+   "name": "@fontsource/jetbrains-mono",
+   "version": "5.3.1",
+   "license": "OFL-1.1"
+  },
+  {
+   "name": "@fontsource/public-sans",
    "version": "5.3.1",
    "license": "OFL-1.1"
   },
