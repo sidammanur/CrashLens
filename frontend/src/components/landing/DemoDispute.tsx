@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Skeleton } from '../ui'
 import { focusRing, reducedMotion } from '../../lib/ui'
 import { verdictDisplay } from '../../lib/verdictDisplay'
 
@@ -62,7 +63,7 @@ export function DemoDispute() {
     io.observe(box.current)
     return () => { io.disconnect(); window.clearInterval(timer) }
   }, [rec])
-  if (!rec) return <div ref={box} className="p-6 text-sm text-slate-500">Loading the recorded dispute…</div>
+  if (!rec) return <div ref={box} className="p-6"><Skeleton label="Loading the recorded dispute" className="h-64" /></div>
   const s = rec.steps[step]
   return (
     <div ref={box} className="space-y-4 bg-white p-6">

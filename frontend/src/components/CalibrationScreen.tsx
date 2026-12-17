@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Skeleton } from './ui'
 import { usePageMeta } from '../lib/pageMeta'
 import { btn } from '../lib/ui'
 import { api, BASE } from '../api'
@@ -161,7 +162,13 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   }, [dets, frame])
 
   if (error) return <p role="alert" className="text-red-300">Could not load the frames: {error}</p>
-  if (!m || !dets || !points) return <p role="status" className="text-slate-400">Loading frames and detections…</p>
+  if (!m || !dets || !points)
+    return (
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <Skeleton label="Loading frames and detections" className="aspect-video" />
+        <Skeleton label="Loading the calibration panel" className="h-96" />
+      </div>
+    )
 
   const n = m.frames.length
   const impactIdx = Math.min(n - 1, Math.max(0, Math.round(m.impact_t_clip * m.fps)))

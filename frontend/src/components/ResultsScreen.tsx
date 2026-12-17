@@ -156,7 +156,11 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   if (!meta || !scene || !verdict)
     return (
       <main className="p-6">
-        <p className="text-slate-400" role="status">Loading case…</p>
+        <div className="mx-auto max-w-[1200px] space-y-6 px-4 lg:px-8">
+          <Skeleton label="Loading the case" className="h-10 w-2/3" />
+          <Skeleton label="Loading the verdict" className="h-56" />
+          <Skeleton label="Loading the replay" className="h-[460px]" />
+        </div>
       </main>
     )
 

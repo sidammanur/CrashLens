@@ -43,7 +43,7 @@ export function VehicleTypesPanel({ types, current, busy, onRerun }: {
       <button type="button" disabled={busy || (!changedA && !changedB)}
               onClick={() => onRerun({ ...(changedA ? { vehicle_type: a } : {}), ...(changedB ? { other_type: b } : {}) })}
               className={btn('primary')}>
-        Re-run with these types
+        {busy ? 'Re-running…' : 'Re-run with these types'}
       </button>
     </section>
   )

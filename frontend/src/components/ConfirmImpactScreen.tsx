@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Skeleton } from './ui'
 import { btn } from '../lib/ui'
 import { api, BASE } from '../api'
 import type { Layout, RoadView, Status, VideoInfo } from '../types'
@@ -49,7 +50,7 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
   }, [caseId])
 
   if (loadError) return <p role="alert" className="text-red-300">Could not load the analysis: {loadError}</p>
-  if (!info) return <p role="status" className="text-slate-400">Loading analysis…</p>
+  if (!info) return <Skeleton label="Loading the analysis" className="aspect-video max-w-4xl" />
 
   const long = info.duration_s > LONG_S
   const fmt = (t: number) => fmtTime(t, long)
@@ -185,14 +186,14 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
             type="button" disabled={busy} onClick={() => void confirm(auto)}
             className={btn('primary')}
           >
-            Use detected impact (t = {fmt(auto)})
+            {busy ? 'Confirming…' : <>Use detected impact (t = {fmt(auto)})</>}
           </button>
         )}
         <button
           type="button" disabled={busy} onClick={() => void confirm(video.current ? video.current.currentTime + offset : now)}
           className={btn(auto === null ? 'primary' : 'secondary')}
         >
-          Set impact to current time ({fmt(now)})
+          {busy ? 'Confirming…' : <>Set impact to current time ({fmt(now)})</>}
         </button>
         {auto !== null && (
           <button type="button" onClick={() => seek(auto)} className="text-sm text-amber-300 underline underline-offset-2">

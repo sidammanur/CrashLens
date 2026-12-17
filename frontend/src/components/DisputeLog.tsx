@@ -24,7 +24,7 @@ export function DisputeLog({ disputes, onReset, busy }: Props) {
           disabled={busy}
           className={`${btn('secondary', 'sm')}`}
         >
-          Reset demo
+          {busy ? 'Resetting…' : 'Reset demo'}
         </button>
       </header>
       {disputes.length === 0 ? (

@@ -7,9 +7,11 @@ interface Props {
   retry: 'calibrate' | 'impact' | 'reingest' | null
   onRetry: () => void
   retryError?: string | null
+  /** the retry request is in flight */
+  busy?: boolean
 }
 
-export function FailedPanel({ message, onHome, retry, onRetry, retryError }: Props) {
+export function FailedPanel({ message, onHome, retry, onRetry, retryError, busy = false }: Props) {
   return (
     <section role="alert" className="max-w-xl space-y-3 rounded border border-red-800 bg-red-950/50 p-4 text-red-200">
       <p className="font-medium">{message}</p>
@@ -19,8 +21,8 @@ export function FailedPanel({ message, onHome, retry, onRetry, retryError }: Pro
           : 'Try a different export of the clip, or trim it to the crash.'}
       </p>
       {retry && (
-        <button type="button" onClick={onRetry} className={`${btn('primary')} mr-2`}>
-          {retry === 'calibrate' ? 'Adjust the calibration' : retry === 'impact' ? 'Pick the impact time again' : 'Retry analysis'}
+        <button type="button" onClick={onRetry} disabled={busy} className={`${btn('primary')} mr-2`}>
+          {busy ? 'Retrying…' : retry === 'calibrate' ? 'Adjust the calibration' : retry === 'impact' ? 'Pick the impact time again' : 'Retry analysis'}
         </button>
       )}
       {retryError && <p className="text-sm">{retryError}</p>}
