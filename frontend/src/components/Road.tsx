@@ -1,5 +1,5 @@
 import { CanvasTexture, RepeatWrapping } from 'three'
-import { roadExtent } from '../lib/road'
+import { roadExtent, sidewalkSlabs } from '../lib/road'
 import type { Road as RoadSpec, Vehicle } from '../types'
 
 // Design B's scene palette: graphite asphalt, light concrete kerbs, a pale neutral ground fading into the sky.
@@ -105,11 +105,12 @@ export function Road({ road, vehicles }: Props) {
       {shoulder > 0 && [1, -1].map((side) => (
         <Slab key={`sh${side}`} cx={side * (half + shoulder / 2)} cy={0} sx={shoulder} sy={EXTENT * 2} h={0.02} color="#6b6f73" />
       ))}
-      {/* sidewalks frame the road so it reads from above */}
+      {/* sidewalks frame the road so it reads from above; split where the other road crosses (no strips across asphalt) */}
+      {sidewalkSlabs(road, EXTENT, shoulder).map((w) => (
+        <Slab key={`sw${w.cx}_${w.cy}`} cx={w.cx} cy={w.cy} sx={w.sx} sy={w.sy} h={0.15} color={CONCRETE} />
+      ))}
       {[1, -1].map((side) => (
         <group key={`sw${side}`}>
-          <Slab cx={side * (half + shoulder + 1.2)} cy={0} sx={2.4} sy={EXTENT * 2} h={0.15} color={CONCRETE} />
-          {isIntersection && <Slab cx={0} cy={side * (half + 1.2)} sx={EXTENT * 2} sy={2.4} h={0.15} color={CONCRETE} lift={0.001} />}
           {/* white edge lines */}
           <Slab cx={side * (half - 0.15)} cy={0} sx={0.15} sy={EXTENT * 2} h={0.02} lift={0.03} color={LINE} />
           {isIntersection && <Slab cx={0} cy={side * (half - 0.15)} sx={EXTENT * 2} sy={0.15} h={0.02} lift={0.03} color={LINE} />}
