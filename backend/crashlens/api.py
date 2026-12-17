@@ -30,6 +30,7 @@ from .schemas import (
     FramesManifest,
     ImpactConfirm,
     ImpactInfo,
+    LocationRequest,
     ReconReport,
     Scene,
     Status,
@@ -565,6 +566,58 @@ def post_vehicle_types(case_id: str, body: VehicleTypesRequest, background: Back
         new = write_status(d, "reconstructing", 0, "Re-running the reconstruction with the new vehicle types")
     background.add_task(jobs.run, pipeline_run.reconstruct_and_judge, d)
     return new
+
+
+
+
+@app.post("/cases/{case_id}/location", response_model=Status)
+def post_location(case_id: str, body: LocationRequest, background: BackgroundTasks) -> Status:
+    """Correct the case's location type (it sets the road template and which rules can apply) and re-run only what
+    depends on it: reconstruction, facts, verdict. The detections, the calibration and the tap are reused (no
+    re-detection). Recorded in corrections.json with the verdict before, like a dispute."""
+    d = _dir(case_id)
+    with _case_lock(case_id):
+        st = read_status(d)
+        if st is None or st.stage not in ("done", "failed") or not (d / "calibration.json").is_file():
+            raise HTTPException(status_code=409, detail="The location can be corrected once the case has been analysed")
+        meta = store.load_case(case_id)
+        if body.location_type == meta.location_type:
+            raise HTTPException(status_code=400, detail="That is already the case's location type")
+        log = _corrections(d)
+        log.append({
+            "kind": "location_type", "old": meta.location_type, "new": body.location_type, "at": now_iso(),
+            "before": _verdict_summary(case_id) if st.stage == "done" else None,
+        })
+        write_json_atomic(d / "corrections.json", log)
+        write_json_atomic(d / "case.json", meta.model_copy(update={"location_type": body.location_type}).model_dump())
+        pipeline_run.clear_derived(d, keep_detections=True)
+        new = write_status(d, "reconstructing", 0, "Re-running the reconstruction for the corrected location")
+    background.add_task(jobs.run, pipeline_run.reconstruct_and_judge, d)
+    return new
+
+
+from .evidence.export import LOCATION_LABEL  # noqa: E402 - one wording for the app and the report
+
+
+def _corrections(d: Path) -> list[dict]:
+    f = d / "corrections.json"
+    return json.loads(f.read_text()) if f.is_file() else []
+
+
+@app.get("/cases/{case_id}/corrections")
+def get_corrections(case_id: str) -> dict:
+    """Every user correction to the case (oldest first), each with the verdict before it and after it: the next
+    correction's "before", or for the last one the verdict now (once the re-run has finished)."""
+    d = _dir(case_id)
+    log = _corrections(d)
+    st = read_status(d)
+    stage = st.stage if st else None
+    now = _verdict_summary(case_id) if stage == "done" else None
+    for k, c in enumerate(log):
+        c["after"] = log[k + 1].get("before") if k + 1 < len(log) else now
+        old, new = (LOCATION_LABEL.get(c[k], c[k]) for k in ("old", "new"))
+        c["label"] = f"Location type: {old} → {new}"
+    return {"corrections": log, "stage": stage}
 
 
 @app.get("/cases/{case_id}/type-change")

@@ -26,6 +26,9 @@ SignalState = Literal["red", "yellow", "green", "green_arrow", "unknown"]
 
 
 # ---------------------------------------------------------------- scene.json
+
+LocationType = Literal["intersection_signal", "intersection_stop", "multilane_road", "parking_lot"]
+
 class TrackSample(BaseModel):
     t: float
     x: float
@@ -134,7 +137,7 @@ class CaseMeta(BaseModel):
     case_id: str
     evidence_sha256: str
     received_at: str  # ISO-8601 UTC, "Z" suffix
-    location_type: Literal["intersection_signal", "intersection_stop", "multilane_road", "parking_lot"]
+    location_type: LocationType
     user_vehicle: Actor = "A"
     description: str = ""
     posted_limit_mph: float | None = None
@@ -428,6 +431,12 @@ class CalibrationRequest(BaseModel):
     # "suggested" = left as the tap screen's suggestion (reconstruction re-suggests it from B's measured height).
     other_type: VehicleTypeId | None = None
     other_type_source: Literal["suggested", "user"] | None = None
+
+
+class LocationRequest(BaseModel):
+    """Correct a case's location type after the analysis (a user correction, recorded like a dispute)."""
+
+    location_type: LocationType
 
 
 class VehicleTypesRequest(BaseModel):
