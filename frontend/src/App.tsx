@@ -3,6 +3,7 @@ import { api } from './api'
 import { CalibrationScreen } from './components/CalibrationScreen'
 import { CaseStepper } from './components/CaseStepper'
 import { ConfirmImpactScreen } from './components/ConfirmImpactScreen'
+import { EvidenceStep } from './components/EvidenceStep'
 import { FailedPanel } from './components/FailedPanel'
 import { PipelineHeader } from './components/PipelineHeader'
 import { ProcessingScreen } from './components/ProcessingScreen'
@@ -29,6 +30,8 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   const [retry, setRetry] = useState<Retry | null>(null)
   const [retryError, setRetryError] = useState<string | null>(null)
   const [retrying, setRetrying] = useState(false)
+  // The optional evidence step: offered once, after the first calibration, while the analysis runs.
+  const [offerEvidence, setOfferEvidence] = useState(false)
   const failed = status?.stage === 'failed'
 
   // What a failed case can retry: calibration if detections exist, the impact pick if analysis exists, else ingest.
@@ -58,7 +61,9 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
 
   // Cases without a pipeline status are bundled results-only cases (it has its own header).
   if (missing) return <ResultsScreen caseId={caseId} />
-  if (status?.stage === 'done' && !recalibrating && !adjusting)
+  const calibrated = (s: Status) => { if (!recalibrating) setOfferEvidence(true); confirmed(s) }
+  const evidenceStep = offerEvidence && !failed && !error && !recalibrating && !adjusting
+  if (status?.stage === 'done' && !recalibrating && !adjusting && !evidenceStep)
     return <ResultsScreen caseId={caseId} onRecalibrate={() => setRecalibrating(true)} onRerun={apply} />
 
   const stage = status?.stage
@@ -76,12 +81,13 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
     )
   else if (stage === 'awaiting_impact') body = <ConfirmImpactScreen caseId={caseId} onConfirmed={confirmed} />
   else if (calibrationStage)
-    body = <CalibrationScreen caseId={caseId} sha={sha} onSubmitted={confirmed} onAdjustImpact={() => setAdjusting(true)} />
+    body = <CalibrationScreen caseId={caseId} sha={sha} onSubmitted={calibrated} onAdjustImpact={() => setAdjusting(true)} />
+  else if (evidenceStep) body = <EvidenceStep caseId={caseId} status={status} onNext={() => setOfferEvidence(false)} />
   else body = <ProcessingScreen status={status} />
 
   return (
     <main className="mx-auto max-w-[1200px] space-y-4 px-4 pb-4 lg:px-8 lg:pb-6">
-      <CaseStepper current={stepOf(stage, { adjusting, calibrating: calibrationStage && !adjusting })} />
+      <CaseStepper current={stepOf(stage, { adjusting, calibrating: calibrationStage && !adjusting, evidence: evidenceStep && !calibrationStage })} />
       {!(calibrationStage && !adjusting && !error && !(failed && !recalibrating)) && <PipelineHeader caseId={caseId} sha={sha} />}
       {body}
     </main>
