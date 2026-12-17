@@ -22,7 +22,8 @@ reconstructed A. The error chip is B's relative position error, the eval's own m
 the last scored moment (0.3 s before the impact: contact frames aren't scored).
 
 The leak check (find_local_clip_leaks) is used by the tests and the build: the real clips in
-backend/data/local-samples/ are third-party footage and must never be in git or in a build.
+backend/data/local-samples/ are third-party footage and must never be in git or in a build, by name or by content,
+and nothing named after a configured local sample (frames, posters) may ship either: only derived .json data.
 """
 
 from __future__ import annotations
@@ -156,6 +157,17 @@ def find_local_clip_leaks(root: Path) -> list[str]:
             problems.append(f"tracked in git: {rel}")
         elif p.suffix.lower() in VIDEO and p.is_file() and _sha(p) in hashes:
             problems.append(f"tracked in git: {rel} (same bytes as {hashes[_sha(p)]})")
+    # anything named after a configured local sample (frames, posters, thumbnails) other than derived JSON data
+    cfg = local / "samples.json"
+    slugs = [e["slug"] for e in json.loads(cfg.read_text()).get("samples", [])] if cfg.is_file() else []
+    for rel in filter(None, tracked):
+        if any(s in rel for s in slugs) and not rel.endswith(".json"):
+            problems.append(f"tracked in git: {rel} (named after a local-only sample)")
+    for b in BUILD_DIRS:
+        for p in (root / b).rglob("*") if (root / b).is_dir() else []:
+            rel = str(p.relative_to(root))
+            if p.is_file() and any(s in rel for s in slugs) and p.suffix.lower() != ".json":
+                problems.append(f"in a build: {rel} (named after a local-only sample; only derived .json may ship)")
     for b in BUILD_DIRS:
         if not (root / b).is_dir():
             continue

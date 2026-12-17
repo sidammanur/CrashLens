@@ -1,26 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { usePageMeta } from '../lib/pageMeta'
-import { api } from '../api'
-import { rememberCase } from '../lib/route'
 import { focusRing } from '../lib/ui'
 import { REPO_URL } from './SiteFooter'
-import { Accordion, ButtonLink, DarkPanel, Eyebrow, NumberedRow, Reveal, SectionHeading } from './ui'
+import { Accordion, ButtonLink, DarkPanel, NumberedRow, Reveal, SectionHeading } from './ui'
 import { SampleViewer } from './viewer/SampleViewer'
 
 const README = `${REPO_URL}/blob/main/README.md`
-const HAS_API = import.meta.env.VITE_STATIC !== '1'
-
-/** Which bundled samples are installed: the landing never links to (or requests) one that isn't there. */
-function useInstalledSamples(): Set<string> {
-  const [ids, setIds] = useState<Set<string>>(new Set())
-  useEffect(() => {
-    if (!HAS_API) return
-    let alive = true
-    api.listCases().then((cs) => alive && setIds(new Set(cs.filter((c) => c.sample).map((c) => c.case_id)))).catch(() => undefined)
-    return () => { alive = false }
-  }, [])
-  return ids
-}
 
 /** The glyph-trace motif as a small divider: ● measured ○ filled in · assumed (the replay's own trail legend). */
 function GlyphRule() {
@@ -33,19 +18,14 @@ function GlyphRule() {
   )
 }
 
-/** A landing section: a small mono eyebrow, then its content; generous rhythm (96-128 px). */
-function Section({ label, id, children, className = '' }: { label: string; id?: string; children: ReactNode; className?: string }) {
+/** The thin connector between the How-it-works cards; a subtle pulse runs along it under normal motion. */
+function Connector() {
   return (
-    <section aria-label={label} id={id} className={`scroll-mt-24 py-24 lg:py-32 ${className}`}>
-      <Reveal className="mx-auto max-w-[1200px] px-4 lg:px-8">
-        <Eyebrow>{label}</Eyebrow>
-        <div className="mt-8">{children}</div>
-      </Reveal>
-    </section>
+    <div aria-hidden="true" className="flex items-center justify-center py-1 lg:py-0">
+      <span className="connector-pulse block h-6 w-px bg-accent lg:h-px lg:w-10" />
+    </div>
   )
 }
-
-const PROMISES = ['Runs on your computer', 'Videos never uploaded', 'Open source', 'Not legal advice'] as const
 
 /** Validation cards: every number from docs/resume-numbers.md (rows marked quotable), the worse case beside the best,
  * and a footnote that says what the number is not. */
@@ -64,18 +44,19 @@ const STATS: { label: string; values: { v: string; sub?: string }[]; footnote: s
     footnote: '16 rendered crash scenarios × 200, with real measured calibration error injected. Rendered, not real: no public dataset pairs crash video with who was at fault.' },
 ]
 
+/** Each rule's synthetic sample in the viewer (public/samples/); null: no reconstructed sample yet, show the render. */
 const CHECKS = [
-  { category: 'Red lights & stop signs', title: 'Ran a red light · failed to stop', statutes: ['§ 544.007', '§ 545.153'], render: 'red-light', sample: 'demo-red-light',
+  { category: 'Red lights & stop signs', title: 'Ran a red light · failed to stop', statutes: ['§ 544.007', '§ 545.153'], render: 'red-light', sample: 'red-light',
     alt: '3D replay of the synthetic red-light sample: cross traffic enters the intersection on red', caption: 'The light each driver saw, read at the stop line.' },
-  { category: 'Left turns', title: 'Failed to yield on a left turn', statutes: ['§ 545.152'], render: 'left-turn', sample: 'demo-left-turn',
+  { category: 'Left turns', title: 'Failed to yield on a left turn', statutes: ['§ 545.152'], render: 'left-turn', sample: 'left-turn',
     alt: '3D replay of the synthetic left-turn sample: an oncoming car turns across the camera car’s path', caption: 'The turn, and how soon the oncoming car arrived.' },
-  { category: 'Following distance', title: 'Followed too closely', statutes: ['§ 545.062'], render: 'rear-end', sample: 'demo-rear-end',
+  { category: 'Following distance', title: 'Followed too closely', statutes: ['§ 545.062'], render: 'rear-end', sample: 'rear-end',
     alt: '3D replay of the synthetic rear-end sample: the camera car closes on the car ahead', caption: 'The gap in seconds, and whether a stop was possible.' },
   { category: 'Lane changes & centre line', title: 'Unsafe lane change · left of centre', statutes: ['§ 545.060', '§ 545.051'], render: 'lane-change', sample: null,
     alt: '3D replay of the synthetic lane-change sample: a car moves across a lane line before impact', caption: 'A move across a lane line, or over the centre line you marked.' },
 ] as const
 
-function Checks({ installed }: { installed: Set<string> }) {
+function Checks() {
   const [active, setActive] = useState(0)
   const c = CHECKS[active]
   return (
@@ -83,19 +64,22 @@ function Checks({ installed }: { installed: Set<string> }) {
       <div className="border-t border-slate-800">
         {CHECKS.map((x, k) => (
           <NumberedRow key={x.category} index={k + 1} category={x.category} title={x.title} active={k === active} onSelect={() => setActive(k)}
-                       line={<span className="flex flex-wrap gap-x-3">{x.statutes.map((s) => <span key={s} className="font-mono">{s}</span>)}</span>} />
+                       line={<span className="flex flex-wrap gap-x-3">{x.statutes.map((st) => <span key={st} className="font-mono">{st}</span>)}</span>} />
         ))}
       </div>
-      <figure className="relative overflow-hidden rounded-2xl border border-slate-800 bg-graphite">
-        <img src={`/landing/renders/${c.render}.jpg`} alt={c.alt} width={1108} height={960} loading="lazy"
-             className="aspect-[4/3] w-full object-cover object-bottom" />
-        <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 bg-gradient-to-t from-graphite/90 to-transparent p-6 pt-16">
+      <figure className="overflow-hidden rounded-2xl border border-slate-800 bg-graphite">
+        {c.sample
+          ? <SampleViewer only={c.sample} initialMode="reconstruction" bare />
+          : <img src={`/landing/renders/${c.render}.jpg`} alt={c.alt} width={1108} height={960} loading="lazy" className="aspect-video w-full object-cover" />}
+        <figcaption className="flex items-end justify-between gap-4 p-6">
           <span>
-            <span className="block font-mono text-xs uppercase tracking-[0.14em] text-graphite-muted">{c.category} · 3D replay</span>
+            <span className="block font-mono text-xs uppercase tracking-[0.14em] text-graphite-muted">
+              {c.category} · {c.sample ? 'reconstruction of the rendered sample' : 'rendered still · no reconstructed sample yet'}
+            </span>
             <span className="mt-1 block font-serif text-2xl text-white">{c.caption}</span>
           </span>
-          {c.sample && installed.has(c.sample) && (
-            <a href={`?case=${c.sample}`} onClick={() => rememberCase(c.sample)} className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-100 ${focusRing}`}>
+          {c.sample && (
+            <a href={`?page=samples`} className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-100 ${focusRing}`}>
               Explore <span aria-hidden="true">→</span>
             </a>
           )}
@@ -106,11 +90,26 @@ function Checks({ installed }: { installed: Set<string> }) {
 }
 
 const LIMITS = [
-  ['Camera', 'One forward-facing camera, in a car that was in the crash. Rear-facing footage and bystander video are refused.'],
-  ['Vehicles', 'Two vehicles. A third in or near contact is refused.'],
-  ['Law', 'Texas statutes only.'],
-  ['Error', 'Calibration is the main error source: about 13 % speed error at best, 20–36 % with automatic corners. A poor calibration mostly abstains.'],
-  ['Status', 'An evidence summary: not legal advice, not a substitute for an attorney, not an official fault determination.'],
+  'One front camera, in a car that was in the crash',
+  'Two vehicles; a third in contact is refused',
+  'Texas statutes only',
+  'Calibration is the main error source',
+  'An evidence summary, not legal advice',
+] as const
+
+const HOW = {
+  inputs: ['Dashcam video', 'Four calibration clicks', 'Optional evidence: police report, photos, witnesses'],
+  reconstruction: 'Both vehicles found in every frame, the road calibrated from your clicks, paths and speeds rebuilt in metres.',
+  rules: 'Texas statutes as readable rules, applied to the measured facts.',
+  uncertainty: 'Every fact carries its error; a close call abstains.',
+  outputs: ['3D replay', 'Fault split with statute citations', 'Evidence report', 'Dispute log'],
+}
+
+const WHY = [
+  { title: 'Rules you can read', body: 'Eight rules in one plain file (rules.yaml), each tied to a Texas statute. No rule, no fault.' },
+  { title: 'Abstains instead of guessing', body: 'Weak evidence gives “insufficient evidence” or a range, never a 50/50 guess or a confident number it can’t back.' },
+  { title: 'Runs on your machine', body: 'Detection, reconstruction and the verdict run locally. Your video and evidence never leave this computer.' },
+  { title: 'Every number has a frame', body: 'Each speed, gap and light is tied to the frames it was measured from, and jumps there in the video.' },
 ] as const
 
 const FAQ = [
@@ -123,7 +122,6 @@ const FAQ = [
 ] as const
 
 export function Landing() {
-  const installed = useInstalledSamples()
   usePageMeta('CrashLens', 'Rebuilds a crash in 3D from one dashcam clip, measures speeds and gaps, and shows which Texas traffic laws apply, with every number traced to a frame.')
   useEffect(() => {
     const id = window.location.hash.slice(1)
@@ -132,33 +130,59 @@ export function Landing() {
 
   return (
     <main>
-      {/* hero: centred over a faint grid, then the sample viewer at full container width */}
+      {/* hero: the claim on the left; the sample viewer on the right, taller than wide on desktop */}
       <section aria-label="CrashLens" className="relative overflow-hidden">
-        <div aria-hidden="true" className="hero-grid pointer-events-none absolute inset-x-0 top-0 h-[560px]" />
-        <div className="relative mx-auto max-w-[1200px] px-4 pb-16 pt-16 lg:px-8 lg:pb-24 lg:pt-24">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="inline-block rounded-full border border-slate-800 bg-slate-900 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
-              Validated on KITTI · Argoverse 2
-            </p>
-            <h1 className="display mt-8">Dashcam footage, <span className="accent-italic">quantified.</span></h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg text-slate-500 lg:text-xl">
+        <div aria-hidden="true" className="hero-grid pointer-events-none absolute inset-x-0 top-0 h-[520px]" />
+        <div className="relative mx-auto grid max-w-[1200px] items-start gap-12 px-4 pb-20 pt-12 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16 lg:px-8 lg:pb-28 lg:pt-16">
+          <div className="lg:pt-16">
+            <h1 className="display display-split">Dashcam footage, <span className="accent-italic">quantified.</span></h1>
+            <p className="mt-6 max-w-xl text-lg text-slate-500 lg:text-xl">
               Rebuilds the crash in 3D, measures speeds and gaps, and shows which Texas traffic laws apply, with every
               number traced to a frame.
             </p>
-            <div className="mt-10 flex flex-wrap justify-center gap-4">
+            <div className="mt-10 flex flex-wrap gap-4">
               <ButtonLink href="?page=analyze" size="lg" arrow>Analyze a video</ButtonLink>
               <ButtonLink href="#samples" variant="secondary" size="lg" className="pr-6">See it on a sample <span aria-hidden="true">↓</span></ButtonLink>
             </div>
+            <a href="#validation" className={`mt-8 inline-block rounded font-mono text-xs uppercase tracking-[0.16em] text-slate-500 hover:text-slate-100 ${focusRing}`}>
+              Validated on KITTI · Argoverse 2 <span aria-hidden="true">→</span>
+            </a>
           </div>
-          <div id="samples" className="mt-16 scroll-mt-24">
-            <SampleViewer initial="red-light" />
+          <div id="samples" className="scroll-mt-24">
+            <SampleViewer initial="red-light" layout="portrait" />
+            <p className="mt-6 text-sm text-slate-500">Runs on your computer. Videos are never uploaded. Open source. Not legal advice.</p>
           </div>
-          <ul aria-label="Promises" className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm text-slate-400">
-            {PROMISES.map((p) => (
-              <li key={p} className="flex items-center gap-2"><span aria-hidden="true" className="text-accent">●</span>{p}</li>
-            ))}
-          </ul>
         </div>
+      </section>
+
+      <section aria-label="How it works" id="how-it-works" className="scroll-mt-24 py-24 lg:py-32">
+        <Reveal className="mx-auto max-w-[1200px] px-4 lg:px-8">
+          <SectionHeading eyebrow="How it works" title="One video in." accent="A cited answer out." />
+          <div className="mt-14 grid items-stretch gap-4 lg:grid-cols-[1fr_auto_1.4fr_auto_1fr]">
+            <div className="rounded-2xl border border-dashed border-slate-700 bg-white p-6">
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">Inputs</p>
+              <ul className="mt-6 space-y-3 text-slate-300">{HOW.inputs.map((x) => <li key={x}>{x}</li>)}</ul>
+            </div>
+            <Connector />
+            <div className="rounded-2xl border border-accent-line bg-gradient-to-br from-white to-accent-soft p-6">
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent">Reconstruction</p>
+              <p className="mt-4 text-slate-300">{HOW.reconstruction}</p>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                {[['Rules engine', HOW.rules], ['Uncertainty', HOW.uncertainty]].map(([t, b]) => (
+                  <div key={t} className="rounded-xl border border-slate-800 bg-white p-4">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">{t}</p>
+                    <p className="mt-2 text-sm text-slate-400">{b}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <Connector />
+            <div className="rounded-2xl bg-graphite p-6 text-graphite-ink">
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-graphite-muted">Outputs</p>
+              <ul className="mt-6 space-y-3 text-white">{HOW.outputs.map((x) => <li key={x}>{x}</li>)}</ul>
+            </div>
+          </div>
+        </Reveal>
       </section>
 
       <GlyphRule />
@@ -193,28 +217,44 @@ export function Landing() {
         </Reveal>
       </section>
 
-      {/* rebuilt after the checkpoint: what it checks, limits, FAQ, closing */}
-      <Section label="What it checks">
-        <Checks installed={installed} />
-      </Section>
+      <section aria-label="What it checks" className="scroll-mt-24 py-24 lg:py-32">
+        <Reveal className="mx-auto max-w-[1200px] px-4 lg:px-8">
+          <SectionHeading eyebrow="What it checks" title="Four kinds of crash," accent="one rule at a time." />
+          <div className="mt-12"><Checks /></div>
+        </Reveal>
+      </section>
 
-      <Section label="Limits" className="bg-paper">
-        <dl className="border border-slate-700">
-          {LIMITS.map(([k, v], i) => (
-            <div key={k} className={`grid gap-2 p-6 md:grid-cols-[200px_1fr] ${i ? 'border-t border-slate-700' : ''}`}>
-              <dt className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">{k}</dt>
-              <dd className="font-mono text-sm text-slate-300">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </Section>
+      <GlyphRule />
 
-      <Section label="FAQ" id="faq">
-        <div className="grid gap-12 lg:grid-cols-[1fr_2fr]">
-          <h2 className="h-section">Accuracy, privacy, <span className="accent-italic">limits.</span></h2>
-          <Accordion items={FAQ} />
-        </div>
-      </Section>
+      <section aria-label="Why CrashLens" className="scroll-mt-24 py-24 lg:py-32">
+        <Reveal className="mx-auto max-w-[1200px] px-4 lg:px-8">
+          <SectionHeading eyebrow="Why CrashLens" title="Built to be checked," accent="not trusted." />
+          <div className="mt-12 grid gap-4 md:grid-cols-2">
+            {WHY.map((w, k) => (
+              <article key={w.title} className="rounded-2xl border border-slate-800 bg-slate-900 p-8">
+                <p className="font-mono text-xs text-slate-500">{String(k + 1).padStart(2, '0')}</p>
+                <h3 className="mt-6 text-2xl font-medium tracking-[-0.03em] text-slate-100">{w.title}</h3>
+                <p className="mt-3 max-w-md text-slate-500">{w.body}</p>
+              </article>
+            ))}
+          </div>
+        </Reveal>
+      </section>
+
+      <section aria-label="Limits and FAQ" id="faq" className="scroll-mt-24 bg-paper py-24 lg:py-32">
+        <Reveal className="mx-auto max-w-[1200px] px-4 lg:px-8">
+          <div className="flex flex-col gap-4 border-y border-slate-800 py-6 lg:flex-row lg:items-baseline lg:gap-8">
+            <p className="shrink-0 font-mono text-xs uppercase tracking-[0.14em] text-slate-500">Know the limits</p>
+            <ul aria-label="Know the limits" className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-300">
+              {LIMITS.map((l) => <li key={l} className="flex items-center gap-2"><span aria-hidden="true" className="text-slate-500">·</span>{l}</li>)}
+            </ul>
+          </div>
+          <div className="mt-20 grid gap-12 lg:grid-cols-[1fr_2fr]">
+            <SectionHeading eyebrow="FAQ" title="Accuracy, privacy," accent="limits." />
+            <Accordion items={FAQ} />
+          </div>
+        </Reveal>
+      </section>
 
       <section aria-label="Next step" className="px-4 pb-8 lg:px-8">
         <DarkPanel className="mx-auto max-w-[1200px] px-6 py-20 text-center lg:py-28">

@@ -1,10 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { usePageMeta } from '../lib/pageMeta'
 import { Skeleton } from './ui'
-import { AppWindow } from './system'
 import { CorrectionsLog, LocationPanel, type Correction } from './LocationPanel'
 import { LanesPanel } from './LanesPanel'
-import { api } from '../api'
+import { api, BASE } from '../api'
 import { groupDiagnostics } from '../lib/diagnostics'
 import { speedSummary } from '../lib/speedSummary'
 import { diagnosticReason, plainError } from '../lib/plain'
@@ -16,7 +15,7 @@ import { FactsTable } from './FactsTable'
 import { ReconPanel } from './ReconPanel'
 import { RenderPanel } from './RenderPanel'
 import { RuleCards } from './RuleCards'
-import { SourceVideo } from './SourceVideo'
+import { CaseReplay } from './viewer/CaseReplay'
 import { SplitBar } from './SplitBar'
 import { Timeline } from './Timeline'
 import { useReplay } from '../store'
@@ -27,7 +26,6 @@ import { EvidenceNotes } from './evidence/EvidenceNotes'
 import { EvidencePanel } from './evidence/EvidencePanel'
 
 /** The 3D replay (three.js, models, post-processing) is its own bundle, loaded only on a results page. */
-const ReplayCanvas = lazy(() => import('./ReplayCanvas').then((m) => ({ default: m.ReplayCanvas })))
 
 /** A numbered section of the results page (design B: mono number, then the title). */
 function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
@@ -178,6 +176,9 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
       </main>
     )
 
+  // the footage: your own case's video; a bundled synthetic sample's rendered clip; none for the hand-made demos
+  const footageUrl = recon ? `${BASE}/cases/${caseId}/video`
+    : meta.case_id.startsWith('sample-') ? `/samples/${meta.case_id.slice('sample-'.length)}/footage.mp4` : null
   const brakeOnset = Object.fromEntries(verdict.facts.filter((f) => f.type === 'braking_onset').map((f) => [f.actor, f.t]))
   const dispute = (f: Fact) => { setDisputeWith(undefined); setDisputing(f) }
   const diag = groupDiagnostics(verdict.diagnostics ?? [], meta.location_type)
@@ -205,15 +206,8 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
         </div>
       </div>
 
-      <Section n={2} title="Replay and the original video">
-        <div className={recon ? 'grid items-start gap-6 xl:grid-cols-2' : ''}>
-          <AppWindow title={`crashlens · case ${meta.case_id} · ${meta.location_type.replace(/_/g, ' ')} · replay`}>
-            <Suspense fallback={<Skeleton label="Loading the 3D replay" className="h-[460px] lg:h-[540px]" />}>
-              <ReplayCanvas scene={scene} inferred={recon?.signals_inferred ?? []} brakeOnset={brakeOnset} />
-            </Suspense>
-          </AppWindow>
-          {recon && <SourceVideo caseId={caseId} offset={scene.clip_offset_s} />}
-        </div>
+      <Section n={2} title={footageUrl ? 'Replay and the original video' : 'Replay'}>
+        <CaseReplay scene={scene} footageUrl={footageUrl} inferred={recon?.signals_inferred ?? []} brakeOnset={brakeOnset} />
         <div className="mt-4">
           <Timeline impactT={scene.impact.t} signal={scene.signals.find((s) => s.faces === 'A')} />
         </div>

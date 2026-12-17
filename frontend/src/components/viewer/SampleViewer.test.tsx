@@ -107,7 +107,7 @@ describe('SampleViewer', () => {
     render(<SampleViewer />)
     await screen.findByText('B · 50–100 % · Ran a red light (§ 544.007)')
     await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Jump to impact' })) })
-    expect(useReplay.getState().t).toBeCloseTo(5.0, 1)
+    expect(screen.getByText('5.0 s')).toBeInTheDocument()
     expect(screen.getAllByText(/31 mph/).length).toBeGreaterThan(0)
   })
 
@@ -118,10 +118,52 @@ describe('SampleViewer', () => {
     expect(await screen.findByText(/B position error 1.6 m, 0.3 s before impact/)).toBeInTheDocument()
   })
 
+  it('portrait (the landing hero on desktop): Compare stacks footage over the reconstruction; Footage shows the readings below', async () => {
+    mockFetch(null)
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce') || q.includes('min-width: 1024px'), media: q, addEventListener() {}, removeEventListener() {} }))
+    render(<SampleViewer layout="portrait" />)
+    expect(await screen.findByRole('region', { name: 'Sample viewer' })).toHaveAttribute('data-layout', 'portrait')
+    await screen.findByText('B · 50–100 % · Ran a red light (§ 544.007)')
+    expect(screen.queryByRole('slider', { name: /Split/ })).toBeNull() // stacked, not a side-by-side split
+    expect(screen.getAllByText('Footage').length).toBeGreaterThan(1) // the mode button and the pane label
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Footage' }))
+    expect(await screen.findByRole('group', { name: 'Readings at this moment' })).toBeInTheDocument()
+  })
+
+  it('a public real-footage measurement demo: reconstruction only, no verdict, credited, linking to the original', async () => {
+    const demo = { slug: 'pexels-1', kind: 'real', title: 'Highway driving', footage: false, demo: 'measurement',
+      credit: { creator: 'Jane Doe', creator_url: 'https://www.pexels.com/@jane', url: 'https://www.pexels.com/video/1/' },
+      case_id: null, duration_s: 6.9, impact_t: 0 }
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      const ok = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      if (url.endsWith('/samples/index.json')) return ok({ samples: [demo, ...INDEX.samples] })
+      if (url.endsWith('/scene.json')) return ok(SCENE)
+      return new Response('{}', { status: 404 })
+    }))
+    render(<SampleViewer initial="pexels-1" />)
+    expect(await screen.findByText('Measurement demo: no crash. Shows speeds, lanes and vehicles CrashLens measures from real footage.')).toBeInTheDocument()
+    const modes = screen.getByRole('radiogroup', { name: 'View' })
+    expect(within(modes).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Reconstruction'])
+    expect(screen.getByRole('link', { name: 'Watch the original on Pexels ↗' })).toHaveAttribute('href', 'https://www.pexels.com/video/1/')
+    expect(screen.getByRole('link', { name: 'Jane Doe' })).toHaveAttribute('href', 'https://www.pexels.com/@jane')
+    expect(screen.queryByText(/Insufficient|B ·|%/)).toBeNull()
+  })
+
   it('reduced motion: nothing plays by itself', async () => {
     mockFetch(null)
     render(<SampleViewer />)
     await screen.findByText('B · 50–100 % · Ran a red light (§ 544.007)')
-    expect(useReplay.getState().playing).toBe(false)
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+  })
+
+  it('two viewers on one page keep their own clocks', async () => {
+    mockFetch(null)
+    render(<><SampleViewer /><SampleViewer initial="left-turn" /></>)
+    await screen.findByText('Insufficient evidence')
+    const jumps = await screen.findAllByRole('button', { name: 'Jump to impact' })
+    await act(async () => { fireEvent.click(jumps[0]) })
+    expect(screen.getAllByText('5.0 s')).toHaveLength(1)
+    expect(screen.getAllByText('0.0 s')).toHaveLength(1)
   })
 })

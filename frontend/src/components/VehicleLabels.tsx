@@ -3,7 +3,7 @@ import { type RefObject } from 'react'
 import { Vector3 } from 'three'
 import { poseAt, toThree } from '../lib/track'
 import { vehicleLabel } from '../lib/vehicleLook'
-import { useReplay } from '../store'
+import { useReplay, useReplayApi } from '../store'
 import type { Vehicle } from '../types'
 import { DRIVER_COLOR } from './Car'
 
@@ -16,9 +16,10 @@ const v = new Vector3()
 export function LabelProjector({ vehicles, heights, els }: {
   vehicles: Vehicle[]; heights: Record<string, number>; els: RefObject<LabelEls>
 }) {
+  const replay = useReplayApi()
   const { camera, size } = useThree()
   useFrame(() => {
-    const { t, camera: mode } = useReplay.getState()
+    const { t, camera: mode } = replay.getState()
     for (const veh of vehicles) {
       const el = els.current?.[veh.id]
       if (!el) continue

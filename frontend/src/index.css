@@ -18,6 +18,9 @@ h1, h2, h3 { @apply font-semibold; letter-spacing: -0.02em; }
   @media (min-width: 768px) { .display { font-size: 64px; } }
   @media (min-width: 1200px) { .display { font-size: 80px; letter-spacing: -0.03em; } }
   /* the key phrase of a headline: italic serif in the accent, on its own line */
+  /* the split hero's headline: one line for "Dashcam footage," beside the viewer */
+  @media (min-width: 1024px) { .display-split { font-size: 68px; } }
+  @media (min-width: 1200px) { .display-split { font-size: 76px; } }
   .accent-italic { @apply block font-serif font-normal italic text-accent; letter-spacing: -0.03em; }
   /* section H2: Manrope 500, tight */
   .h-section { @apply font-sans font-medium text-slate-100; font-size: 36px; line-height: 1.06; letter-spacing: -0.045em; }

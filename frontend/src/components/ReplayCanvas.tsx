@@ -1,7 +1,7 @@
 import { Environment, PerformanceMonitor, SoftShadows } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { EffectComposer, N8AO, SMAA } from '@react-three/postprocessing'
-import { Suspense, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ACESFilmicToneMapping } from 'three'
 import { useReplay } from '../store'
 import type { Scene, SignalState } from '../types'
@@ -58,6 +58,15 @@ function stopSigns(scene: Scene): { pos: [number, number]; heading: number }[] {
 const SKY = '#e8ecf0'
 const HDRI = '/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr' // Poly Haven, CC0 (public/models/LICENSES.md)
 
+/** drei's SoftShadows patches three.js's shared shader code; a second canvas patching it again (the landing has two
+ * viewers) duplicates functions and the shaders fail to compile. Only one mounted canvas owns it at a time. */
+let softShadowsOwned = false
+function useSoftShadowsOwner(): boolean {
+  const [own] = useState(() => { if (softShadowsOwned) return false; softShadowsOwned = true; return true })
+  useEffect(() => () => { if (own) softShadowsOwned = false }, [own])
+  return own
+}
+
 /** Quality from the device's own frame rate: high = soft shadows, ambient occlusion, 2x pixel ratio; low = none of
  * them (weak GPUs, phones). PerformanceMonitor steps down when the frame rate stays low. */
 type Quality = 'high' | 'low'
@@ -72,6 +81,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = 
   const types = useVehicleTypes()
   const [quality, setQuality] = useState<Quality>(initialQuality)
   const high = quality === 'high'
+  const softShadows = useSoftShadowsOwner()
   const a = scene.vehicles.find((v) => v.id === 'A')
   const labelEls = useRef<LabelEls>({})
   const gap = useMemo(() => impactGap(scene.vehicles, scene.impact.t), [scene])
@@ -99,7 +109,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = 
           <Suspense fallback={null}>
             <Environment files={HDRI} environmentIntensity={0.55} />
           </Suspense>
-          {high && <SoftShadows size={22} samples={10} focus={0.5} />}
+          {high && softShadows && <SoftShadows size={22} samples={10} focus={0.5} />}
           <hemisphereLight args={['#f4f7fb', '#9aa3ad', 0.35]} />
           <directionalLight position={[40, 70, 25]} intensity={2.1} castShadow={high}
                             shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004}
@@ -140,7 +150,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = 
             </EffectComposer>
           )}
         </Canvas>
-        <VehicleLabelOverlay vehicles={scene.vehicles} impactT={scene.impact.t} els={labelEls} />
+        {!compact && <VehicleLabelOverlay vehicles={scene.vehicles} impactT={scene.impact.t} els={labelEls} />}
         {!compact && (
           <div className="pointer-events-none absolute inset-x-4 top-4 flex justify-center">
             <CameraTabs className="pointer-events-auto min-w-0" />

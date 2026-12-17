@@ -1,19 +1,19 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, BASE } from '../../api'
 import { rememberCase } from '../../lib/route'
 import { focusRing, reducedMotion } from '../../lib/ui'
 import { usePlaybackLoop } from '../../lib/usePlaybackLoop'
 import {
-  clampSplit, MODE_LABEL, modesFor, nearImpact, readingAt, samplePath,
+  MEASUREMENT_DEMO, MODE_LABEL, modesFor, speedFromScene, nearImpact, readingAt, samplePath,
   type Readings, type SampleInfo, type TruthOverlay, type ViewerMode,
 } from '../../lib/viewer'
-import { SPEEDS, useReplay, type CameraMode } from '../../store'
+import { createReplayStore, ReplayContext, SPEEDS, useReplay, useReplayApi, type CameraMode } from '../../store'
 import type { Scene } from '../../types'
 import { Segmented, Skeleton } from '../ui'
+import { SplitFrame } from './SplitFrame'
 
 const ViewerReplay = lazy(() => import('./ViewerReplay'))
 
-const MPH = 2.236936
 /** Each mode's camera: Compare looks from A's seat, like the dashcam; Truth from above, where the paths read best. */
 const CAMERA: Record<ViewerMode, CameraMode> = { footage: 'driverA', reconstruction: 'chase', compare: 'driverA', truth: 'top' }
 export const REAL_NOTE = 'Real-footage samples are available when you run CrashLens locally.'
@@ -28,18 +28,7 @@ async function getJson<T>(url: string): Promise<T> {
   return (await r.json()) as T
 }
 
-/** Speeds from the reconstruction where there are no per-frame readings (real samples): measured samples only. */
-function speedFromScene(scene: Scene, id: 'A' | 'B', t: number): number | null {
-  const tr = scene.vehicles.find((v) => v.id === id)?.track ?? []
-  if (tr.length === 0) return null
-  let best = tr[0]
-  for (const p of tr) if (Math.abs(p.t - t) < Math.abs(best.t - t)) best = p
-  if (Math.abs(best.t - t) > 0.06 || (best.kind && best.kind !== 'measured' && best.kind !== 'interpolated')) return null
-  return Math.round(best.speed * MPH * 10) / 10
-}
-
-function useNarrow(): boolean {
-  const q = '(max-width: 639px)'
+function useMedia(q: string): boolean {
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(q).matches)
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
@@ -47,12 +36,12 @@ function useNarrow(): boolean {
     const on = () => setNarrow(m.matches)
     m.addEventListener?.('change', on)
     return () => m.removeEventListener?.('change', on)
-  }, [])
+  }, [q])
   return narrow
 }
 
 /** The footage, kept in step with the replay clock (video time = t + the clip's offset). */
-function SyncedVideo({ src, poster, offset, onAspect }: { src: string; poster?: string; offset: number; onAspect: (a: number) => void }) {
+export function SyncedVideo({ src, poster, offset, onAspect }: { src: string; poster?: string; offset: number; onAspect: (a: number) => void }) {
   const ref = useRef<HTMLVideoElement | null>(null)
   const t = useReplay((s) => s.t)
   const playing = useReplay((s) => s.playing)
@@ -76,7 +65,7 @@ function SyncedVideo({ src, poster, offset, onAspect }: { src: string; poster?: 
   )
 }
 
-function Chip({ children, tone = 'dark' }: { children: ReactNode; tone?: 'dark' | 'impact' }) {
+export function Chip({ children, tone = 'dark' }: { children: ReactNode; tone?: 'dark' | 'impact' }) {
   return (
     <span className={`rounded-full px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] backdrop-blur ${
       tone === 'impact' ? 'bg-driverB text-white' : 'bg-graphite/80 text-white'}`}>{children}</span>
@@ -84,7 +73,7 @@ function Chip({ children, tone = 'dark' }: { children: ReactNode; tone?: 'dark' 
 }
 
 /** Speed chips and the impact marker, drawn the same way over either half. */
-function Readouts({ a, b, impact, side }: { a: number | null; b: number | null; impact: boolean; side: 'left' | 'right' }) {
+export function Readouts({ a, b, impact, side }: { a: number | null; b: number | null; impact: boolean; side: 'left' | 'right' }) {
   const fmt = (v: number | null) => (v === null ? '–' : `${Math.round(v)} mph`)
   const at = side === 'left' ? 'left-3' : 'right-3'
   return (
@@ -110,6 +99,26 @@ function BoxOverlay({ box }: { box: [number, number, number, number] | null }) {
   )
 }
 
+/** Portrait Footage mode: what was measured at this moment, under the footage. */
+function ReadingsPane({ a, b, t, impactT, caption }: { a: number | null; b: number | null; t: number; impactT: number; caption?: string }) {
+  const fmt = (v: number | null) => (v === null ? '–' : `${Math.round(v)}`)
+  const dt = t - impactT
+  return (
+    <div role="group" aria-label="Readings at this moment" className="absolute inset-0 flex flex-col justify-center gap-6 bg-graphite px-6 text-white">
+      <div className="grid grid-cols-3 gap-4">
+        {[['A', fmt(a), 'mph'], ['B', fmt(b), 'mph'], ['Impact', `${dt <= 0 ? '−' : '+'}${Math.abs(dt).toFixed(1)}`, 's']].map(([k, v, u]) => (
+          <div key={k}>
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-graphite-muted">{k}</p>
+            <p className="mt-1 text-4xl font-light tracking-[-0.03em]">{v}<span className="ml-1 text-sm text-graphite-muted">{u}</span></p>
+          </div>
+        ))}
+      </div>
+      {caption && <p className="font-mono text-xs text-graphite-muted">{caption}</p>}
+      <p className="text-xs text-graphite-muted">“–”: not measured at this moment. Speeds come only from frames where the vehicle was seen.</p>
+    </div>
+  )
+}
+
 /** The poster and a skeleton while the 3D part loads. */
 function ReplayFallback({ poster }: { poster?: string }) {
   return (
@@ -120,8 +129,8 @@ function ReplayFallback({ poster }: { poster?: string }) {
   )
 }
 
-function pickerChip(active: boolean): string {
-  return `h-8 rounded-full border px-3 text-sm ${focusRing} disabled:cursor-not-allowed disabled:opacity-50 ${
+function pickerChip(active: boolean, small = false): string {
+  return `${small ? 'h-7 px-2.5 text-[13px]' : 'h-8 px-3 text-sm'} rounded-full border ${focusRing} disabled:cursor-not-allowed disabled:opacity-50 ${
     active ? 'border-graphite bg-graphite text-white' : 'border-slate-800 text-slate-300 hover:border-slate-600'}`
 }
 
@@ -130,7 +139,24 @@ function pickerChip(active: boolean): string {
  * phones) and, for the rendered samples, the true path of B drawn over the reconstruction (Truth). One clock drives
  * every mode. Synthetic samples are static files (public/samples/); real samples are local-only cases from the API.
  */
-export function SampleViewer({ initial, initialMode = 'compare' }: { initial?: string; initialMode?: ViewerMode }) {
+interface ViewerProps {
+  initial?: string
+  initialMode?: ViewerMode
+  /** portrait: taller than wide on desktop (the landing hero): Compare and Footage stack two 16:9 panes */
+  layout?: 'landscape' | 'portrait'
+  /** only these samples (the landing's rule panel shows one at a time); default: all */
+  only?: string
+  /** no picker, controls or caption: just the media (the landing's rule panel) */
+  bare?: boolean
+}
+
+export function SampleViewer(props: ViewerProps) {
+  const [store] = useState(createReplayStore) // its own clock: two viewers on a page never drive each other
+  return <ReplayContext.Provider value={store}><Viewer {...props} /></ReplayContext.Provider>
+}
+
+function Viewer({ initial, initialMode = 'compare', layout = 'landscape', only, bare = false }: ViewerProps) {
+  const replay = useReplayApi()
   const [synthetic, setSynthetic] = useState<SampleInfo[] | null>(null)
   const [local, setLocal] = useState<{ configured: boolean; samples: SampleInfo[] }>({ configured: false, samples: [] })
   const [slug, setSlug] = useState<string | null>(null)
@@ -141,8 +167,9 @@ export function SampleViewer({ initial, initialMode = 'compare' }: { initial?: s
   const [measure, setMeasure] = useState(true)
   const [aspect, setAspect] = useState(16 / 9)
   const [listed, setListed] = useState<Set<string>>(new Set()) // cases this app can open (bundled samples, your own)
-  const frame = useRef<HTMLDivElement | null>(null)
-  const narrow = useNarrow()
+  const narrow = useMedia('(max-width: 639px)')
+  const wide = useMedia('(min-width: 1024px)')
+  const portrait = layout === 'portrait' && wide
   usePlaybackLoop()
   const t = useReplay((s) => s.t)
   const duration = useReplay((s) => s.duration)
@@ -152,20 +179,30 @@ export function SampleViewer({ initial, initialMode = 'compare' }: { initial?: s
   useEffect(() => {
     let alive = true
     getJson<{ samples: SampleInfo[] }>('/samples/index.json')
-      .then((d) => { if (!alive) return; setSynthetic(d.samples); setSlug((s) => s ?? initial ?? d.samples[0]?.slug ?? null) })
+      .then((d) => { if (!alive) return; setSynthetic(d.samples); setSlug((s) => s ?? only ?? initial ?? d.samples[0]?.slug ?? null) })
       .catch(() => alive && setSynthetic([]))
-    if (HAS_API) {
+    if (HAS_API && !bare) {
       getJson<{ configured: boolean; samples: SampleInfo[] }>(`${BASE}/local-samples`)
         .then((d) => alive && setLocal({ configured: !!d.configured, samples: (d.samples ?? []).map((s) => ({ ...s, kind: 'real' as const })) }))
         .catch(() => undefined) // no local samples: the Real group shows its note
       api.listCases().then((cs) => alive && setListed(new Set(cs.map((c) => c.case_id)))).catch(() => undefined)
     }
     return () => { alive = false }
-  }, [initial])
+  }, [initial]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (only) setSlug(only) }, [only]) // the rule panel follows the active row
+
+  useEffect(() => { // the rule panel loops (never under reduced motion)
+    if (!bare || reducedMotion()) return
+    return replay.subscribe((st, prev) => { if (prev.playing && !st.playing && st.t >= st.duration) st.play() })
+  }, [bare, replay])
 
   const all = useMemo(() => [...local.samples, ...(synthetic ?? [])], [local, synthetic])
   const sample = all.find((s) => s.slug === slug) ?? null
-  const modes = sample ? modesFor(sample.kind) : modesFor('synthetic')
+  const modes = sample ? modesFor(sample.kind, sample.footage !== false) : modesFor('synthetic')
+  const staticReal = (synthetic ?? []).filter((x) => x.kind === 'real') // public real-footage demos (derived data only)
+  const syntheticOnly = (synthetic ?? []).filter((x) => x.kind !== 'real')
+  const realChoices = [...local.samples, ...staticReal]
   const shown: ViewerMode = modes.includes(mode) ? mode : 'compare'
 
   useEffect(() => { // load the chosen sample's data
@@ -173,7 +210,7 @@ export function SampleViewer({ initial, initialMode = 'compare' }: { initial?: s
     let alive = true
     setData(null)
     setLoadError(null)
-    const load = sample.kind === 'synthetic'
+    const load = sample.ready === undefined // from public/samples/ (static); local samples come from the API
       ? Promise.all([
         getJson<Scene>(samplePath(sample.slug, 'scene.json')),
         getJson<Readings>(samplePath(sample.slug, 'readings.json')).catch(() => null),
@@ -183,13 +220,13 @@ export function SampleViewer({ initial, initialMode = 'compare' }: { initial?: s
     load.then(([scene, readings, truth]) => {
       if (!alive) return
       setData({ slug: sample.slug, scene, readings, truth })
-      useReplay.getState().setDuration(scene.duration_s)
-      if (!reducedMotion()) useReplay.getState().play() // reduced motion: nothing plays by itself
+      replay.getState().setDuration(scene.duration_s)
+      if (!reducedMotion()) replay.getState().play() // reduced motion: nothing plays by itself
     }).catch(() => alive && setLoadError('This sample could not be loaded.'))
     return () => { alive = false }
   }, [sample?.slug, sample?.kind, sample?.case_id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { useReplay.getState().setCamera(CAMERA[shown]) }, [shown])
+  useEffect(() => { replay.getState().setCamera(CAMERA[shown]) }, [shown, replay])
 
   const caseOpen = !!sample?.case_id && listed.has(sample.case_id) // the full case opens only where it's installed
   const scene = data && sample && data.slug === sample.slug ? data.scene : null
@@ -202,50 +239,35 @@ export function SampleViewer({ initial, initialMode = 'compare' }: { initial?: s
   const footageSrc = sample?.kind === 'real' ? `${BASE}/cases/${sample.case_id}/video` : sample ? samplePath(sample.slug, 'footage.mp4') : ''
   const poster = sample?.kind === 'synthetic' ? samplePath(sample.slug, 'poster.jpg') : undefined
 
-  const dragTo = useCallback((clientX: number) => {
-    const r = frame.current?.getBoundingClientRect()
-    if (r && r.width > 0) setSplit(clampSplit(((clientX - r.left) / r.width) * 100))
-  }, [])
-  const onDividerKey = (e: KeyboardEvent) => {
-    const step = e.shiftKey ? 10 : 2
-    const next = { ArrowLeft: -step, ArrowRight: step } as Record<string, number>
-    if (e.key in next) { e.preventDefault(); setSplit((s) => clampSplit(s + next[e.key])) }
-    if (e.key === 'Home') { e.preventDefault(); setSplit(5) }
-    if (e.key === 'End') { e.preventDefault(); setSplit(95) }
-  }
-  const onDividerDown = (e: PointerEvent<HTMLDivElement>) => {
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-    dragTo(e.clientX)
-  }
-
   const footage = sample && (
     <div className="absolute inset-0">
       <SyncedVideo key={footageSrc} src={footageSrc} poster={poster} offset={offset} onAspect={setAspect} />
       {measure && <BoxOverlay box={reading?.b ?? null} />}
     </div>
   )
-  const replay = scene ? (
+  const replay3d = scene ? (
     <Suspense fallback={<ReplayFallback poster={poster} />}>
       <ViewerReplay scene={scene} mode={shown} truth={data?.truth ?? null} />
     </Suspense>
   ) : !loadError ? <ReplayFallback poster={poster} /> : null
 
-  const stacked = shown === 'compare' && narrow
+  const stacked = (shown === 'compare' && (narrow || portrait)) || (shown === 'footage' && portrait)
   const frameStyle = { aspectRatio: String(aspect) }
+  const singleStyle = { aspectRatio: String(portrait ? aspect / 2 : aspect) } // portrait: the height of two panes
   const truthErr = data?.truth?.error ?? sample?.error ?? null
   const before = truthErr ? (Math.round((impactT - truthErr.t) * 10) / 10).toFixed(1) : ''
 
   return (
-    <section aria-label="Sample viewer" className="space-y-4">
+    <section aria-label="Sample viewer" data-layout={layout} data-only={only ?? ''} className={bare ? '' : 'space-y-4'}>
       {/* sample picker: Real · Synthetic */}
-      <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
+      {!bare && <div className={`flex flex-wrap items-start ${portrait ? 'gap-x-6 gap-y-2' : 'gap-x-8 gap-y-3'}`}>
         <div role="radiogroup" aria-label="Real footage" className="flex flex-wrap items-center gap-2">
           <span className="mr-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">Real</span>
-          {local.configured
-            ? local.samples.map((s) => (
-              <button key={s.slug} type="button" role="radio" aria-checked={slug === s.slug} disabled={!s.ready}
-                      aria-label={s.ready ? s.title : `${s.title} (${s.reason ?? 'not ready'})`} title={s.ready ? undefined : s.reason ?? undefined}
-                      onClick={() => setSlug(s.slug)} className={pickerChip(slug === s.slug)}>
+          {realChoices.length > 0
+            ? realChoices.map((s) => (
+              <button key={s.slug} type="button" role="radio" aria-checked={slug === s.slug} disabled={s.ready === false}
+                      aria-label={s.ready !== false ? s.title : `${s.title} (${s.reason ?? 'not ready'})`} title={s.ready !== false ? undefined : s.reason ?? undefined}
+                      onClick={() => setSlug(s.slug)} className={pickerChip(slug === s.slug, portrait)}>
                 {s.title}
               </button>
             ))
@@ -255,14 +277,14 @@ export function SampleViewer({ initial, initialMode = 'compare' }: { initial?: s
           <span className="mr-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">Synthetic</span>
           {synthetic === null
             ? <Skeleton label="Loading the samples" className="h-8 w-64" />
-            : synthetic.map((s) => (
+            : syntheticOnly.map((s) => (
               <button key={s.slug} type="button" role="radio" aria-checked={slug === s.slug} aria-label={s.title}
-                      onClick={() => setSlug(s.slug)} className={pickerChip(slug === s.slug)}>
+                      onClick={() => setSlug(s.slug)} className={pickerChip(slug === s.slug, portrait)}>
                 {s.title}
               </button>
             ))}
         </div>
-      </div>
+      </div>}
 
       {/* the media panel */}
       <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-graphite">
@@ -274,19 +296,20 @@ export function SampleViewer({ initial, initialMode = 'compare' }: { initial?: s
               <span className="absolute left-3 top-3"><Chip>Footage</Chip></span>
             </div>
             <div className="relative" style={frameStyle}>
-              {replay}
-              {measure && <Readouts a={aMph} b={bMph} impact={atImpact} side="right" />}
-              <span className="absolute left-3 top-3"><Chip>Reconstruction</Chip></span>
+              {shown === 'footage'
+                ? <ReadingsPane a={aMph} b={bMph} t={t} impactT={impactT} caption={sample?.caption} />
+                : <>
+                  {replay3d}
+                  {measure && <Readouts a={aMph} b={bMph} impact={atImpact} side="right" />}
+                  <span className="absolute left-3 top-3"><Chip>Reconstruction</Chip></span>
+                </>}
             </div>
           </div>
         ) : (
-          <div ref={frame} className="relative" style={frameStyle}>
-            {(shown === 'footage' || shown === 'compare') && footage}
-            {shown !== 'footage' && (
-              <div className="absolute inset-0" style={shown === 'compare' ? { clipPath: `inset(0 0 0 ${split}%)` } : undefined}>
-                {replay}
-              </div>
-            )}
+          <div className={portrait ? 'pt-14' : ''}><div className="relative" style={singleStyle}>
+            {shown === 'compare'
+              ? <SplitFrame split={split} onSplit={setSplit} left={footage} right={replay3d} />
+              : shown === 'footage' ? footage : <div className="absolute inset-0">{replay3d}</div>}
             {measure && shown === 'compare' && (
               <>
                 <Readouts a={aMph} b={bMph} impact={atImpact} side="left" />
@@ -294,42 +317,31 @@ export function SampleViewer({ initial, initialMode = 'compare' }: { initial?: s
               </>
             )}
             {measure && shown !== 'compare' && <Readouts a={aMph} b={bMph} impact={atImpact} side={shown === 'footage' ? 'left' : 'right'} />}
-            {shown === 'compare' && (
-              <div role="slider" tabIndex={0} aria-label="Split between the footage and the reconstruction" aria-orientation="horizontal"
-                   aria-valuemin={5} aria-valuemax={95} aria-valuenow={Math.round(split)} aria-valuetext={`${Math.round(split)}% footage`}
-                   onKeyDown={onDividerKey} onPointerDown={onDividerDown}
-                   onPointerMove={(e) => { if (e.buttons === 1) dragTo(e.clientX) }}
-                   className={`absolute inset-y-0 z-10 -ml-4 flex w-8 cursor-ew-resize touch-none items-center justify-center ${focusRing}`}
-                   style={{ left: `${split}%` }}>
-                <span className="h-full w-0.5 bg-white/90 shadow" aria-hidden="true" />
-                <span className="absolute flex h-9 w-9 items-center justify-center rounded-full border border-white/70 bg-white/80 text-graphite shadow backdrop-blur" aria-hidden="true">⇆</span>
-              </div>
-            )}
             {shown === 'truth' && measure && (
               <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col items-start gap-2">
                 <Chip>{truthErr ? `B position error ${truthErr.b_rel_m.toFixed(1)} m, ${before} s before impact` : 'B position error: not measured'}</Chip>
                 <span className="rounded-full bg-graphite/80 px-2.5 py-1 text-[11px] text-white backdrop-blur">- - - B&apos;s true path, from the render</span>
               </div>
             )}
-          </div>
+          </div></div>
         )}
         {loadError && <p role="alert" className="absolute inset-x-0 top-1/2 text-center text-sm text-white">{loadError}</p>}
         {/* frosted segmented control (the same one as the replay's camera tabs) */}
-        <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-3">
+        {!bare && <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-3">
           <Segmented label="View" className="pointer-events-auto" compact={narrow} value={shown} onChange={setMode}
                      options={modes.map((m) => ({ id: m, label: MODE_LABEL[m] }))} />
-        </div>
+        </div>}
       </div>
 
       {/* one clock for every mode */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <button type="button" onClick={() => useReplay.getState().toggle()} aria-label={playing ? 'Pause' : 'Play'}
+      {!bare && <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <button type="button" onClick={() => replay.getState().toggle()} aria-label={playing ? 'Pause' : 'Play'}
                 className={`flex h-10 w-10 items-center justify-center rounded-full bg-graphite text-white ${focusRing}`}>
           <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
         </button>
         <div role="radiogroup" aria-label="Playback speed" className="flex rounded-full border border-slate-800 p-0.5">
           {SPEEDS.map((s) => (
-            <button key={s} type="button" role="radio" aria-checked={speed === s} onClick={() => useReplay.getState().setSpeed(s)}
+            <button key={s} type="button" role="radio" aria-checked={speed === s} onClick={() => replay.getState().setSpeed(s)}
                     className={`h-8 rounded-full px-2.5 font-mono text-xs ${focusRing} ${speed === s ? 'bg-slate-800 text-slate-100' : 'text-slate-400'}`}>
               {s}×
             </button>
@@ -337,28 +349,36 @@ export function SampleViewer({ initial, initialMode = 'compare' }: { initial?: s
         </div>
         <div className="relative min-w-[160px] flex-1">
           <input type="range" min={0} max={duration || 1} step={0.01} value={t} aria-label="Time" aria-valuetext={`${t.toFixed(2)} s`}
-                 onChange={(e) => useReplay.getState().jumpTo(Number(e.target.value))} className="w-full" />
+                 onChange={(e) => replay.getState().jumpTo(Number(e.target.value))} className="w-full" />
           {duration > 0 && (
             <span aria-hidden="true" className="pointer-events-none absolute -top-1 h-2 w-0.5 bg-driverB" style={{ left: `${(impactT / duration) * 100}%` }} />
           )}
         </div>
         <span className="w-14 font-mono text-xs text-slate-400">{t.toFixed(1)} s</span>
-        <button type="button" onClick={() => useReplay.getState().jumpTo(impactT)} disabled={!scene}
+        <button type="button" onClick={() => replay.getState().jumpTo(impactT)} disabled={!scene}
                 className={`h-8 rounded-full border border-slate-800 px-3 text-sm text-slate-100 disabled:opacity-50 ${focusRing}`}>Jump to impact</button>
         <button type="button" aria-pressed={measure} onClick={() => setMeasure((m) => !m)}
                 className={`h-8 rounded-full border px-3 text-sm ${focusRing} ${measure ? 'border-accent bg-accent-soft text-accent' : 'border-slate-800 text-slate-400'}`}>
           Measurements
         </button>
-      </div>
+      </div>}
 
       {/* one line per sample: what the verdict is, and where the full case is */}
-      {sample && (
+      {sample && !bare && (
         <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
           <span className="font-medium text-slate-100">{sample.title}</span>
           <span className="font-mono text-xs uppercase tracking-[0.1em] text-slate-500">
-            {sample.kind === 'real' ? 'Real footage · local only' : `Rendered · simulated clicks ±${sample.run?.click_noise_px ?? 1.5} px`}
+            {sample.kind === 'synthetic' ? `Rendered · simulated clicks ±${sample.run?.click_noise_px ?? 1.5} px`
+              : sample.footage === false ? 'Real footage · reconstruction only' : 'Real footage · local only'}
           </span>
-          <span className="font-mono text-slate-300">{sample.caption ?? ''}</span>
+          <span className={sample.demo ? 'text-slate-300' : 'font-mono text-slate-300'}>{sample.demo === 'measurement' ? MEASUREMENT_DEMO : sample.caption ?? ''}</span>
+          {sample.credit && (
+            <span className="text-slate-500">
+              Video by <a href={sample.credit.creator_url} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-4 ${focusRing}`}>{sample.credit.creator}</a>
+              {' '}on Pexels ·{' '}
+              <a href={sample.credit.url} target="_blank" rel="noopener noreferrer" className={`text-accent underline-offset-4 hover:underline ${focusRing}`}>Watch the original on Pexels ↗</a>
+            </span>
+          )}
           <a href="?page=how-it-works" className={`text-slate-500 underline-offset-4 hover:underline ${focusRing}`}>Reconstruction, not a recording</a>
           {caseOpen && sample.case_id && (
             <a href={`?case=${sample.case_id}`} onClick={() => rememberCase(sample.case_id!)} className={`text-accent underline-offset-4 hover:underline ${focusRing}`}>

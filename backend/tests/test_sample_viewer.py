@@ -93,3 +93,21 @@ def test_the_leak_check_catches_a_clip_copied_into_a_build(tmp_path):
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     problems = sv.find_local_clip_leaks(tmp_path)
     assert any("renamed.mp4" in p for p in problems)
+
+
+def test_frames_derived_from_a_local_clip_are_caught_too(tmp_path):
+    """A Pexels clip may be used for derived data (scene, measurements: JSON) in the public build, never as video or
+    frames. Anything else whose path names a configured local sample is a leak, in git or in a build."""
+    import json
+
+    local = tmp_path / "backend" / "data" / "local-samples"
+    local.mkdir(parents=True)
+    (local / "samples.json").write_text(json.dumps({"samples": [{"slug": "pexels-31901299", "file": "drive.mp4"}]}))
+    pub = tmp_path / "frontend" / "public" / "samples" / "pexels-31901299"
+    pub.mkdir(parents=True)
+    (pub / "scene.json").write_text("{}")  # derived data: allowed
+    (pub / "poster.jpg").write_bytes(b"jpeg")  # a frame from the clip: not allowed
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    problems = sv.find_local_clip_leaks(tmp_path)
+    assert any("poster.jpg" in p for p in problems)
+    assert not any("scene.json" in p for p in problems)

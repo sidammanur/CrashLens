@@ -5,7 +5,7 @@ import { MathUtils, type PerspectiveCamera, Vector3 } from 'three'
 import { topFraming } from '../lib/framing'
 import { poseAt, toThree } from '../lib/track'
 import { smoothedHeading } from '../lib/replay3d'
-import { useReplay } from '../store'
+import { useReplay, useReplayApi } from '../store'
 import type { Vehicle } from '../types'
 
 const target = new Vector3()
@@ -13,6 +13,7 @@ const look = new Vector3()
 
 /** Drives the camera for the three fixed modes; hands control to OrbitControls in Orbit mode. */
 export function CameraRig({ vehicles }: { vehicles: Vehicle[] }) {
+  const replay = useReplayApi()
   const mode = useReplay((s) => s.camera)
   const camera = useThree((s) => s.camera)
   const size = useThree((s) => s.size)
@@ -27,7 +28,7 @@ export function CameraRig({ vehicles }: { vehicles: Vehicle[] }) {
 
   useFrame((_, dt) => {
     if (mode === 'orbit') return
-    const t = useReplay.getState().t
+    const t = replay.getState().t
     if (mode === 'top') {
       const boxes = vehicles.map((v) => { const p = poseAt(v.track, t); return { x: p.x, y: p.y, r: v.size[0] / 2 } })
       const fov = 'fov' in camera ? (camera as PerspectiveCamera).fov : 50
