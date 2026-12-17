@@ -16,7 +16,7 @@ export function LanesField({ value, suggestion, onChange }: { value: number; sug
       {suggestion && (
         <span className={`block text-xs ${suggestion.certain ? 'text-slate-500' : 'text-amber-200'}`}>{suggestion.reason}</span>
       )}
-      <span className="block text-xs text-slate-500">Sets the road's width and where its centre line is in the replay.</span>
+      <span className="block text-xs text-slate-500">Sets the road's width and where its center line is in the replay.</span>
     </label>
   )
 }
@@ -35,7 +35,7 @@ export function LanesPanel({ current, busy, onRerun }: { current: number; busy: 
         </select>
       </label>
       <p className="mt-2 text-xs text-slate-500">
-        Sets the road's width and where its centre line is. Changing it re-runs the reconstruction, facts and verdict from
+        Sets the road's width and where its center line is. Changing it re-runs the reconstruction, facts and verdict from
         the saved detections and calibration (no re-detection), and is recorded with the verdict before and after.
       </p>
       <button type="button" className={`${btn('primary')} mt-4`} disabled={busy || value === current} onClick={() => onRerun(value)}>

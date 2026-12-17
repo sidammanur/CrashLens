@@ -385,7 +385,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
               <fieldset className="space-y-1">
                 <legend className="text-slate-300">The left line of your lane (corners 1 and 4) is</legend>
                 <label className="flex items-center gap-2"><input type="radio" name="left_line" checked={leftLine === 'centre'} onChange={() => setLeftLine('centre')} />
-                  the centre line: traffic beyond it comes the other way</label>
+                  the center line: traffic beyond it comes the other way</label>
                 <label className="flex items-center gap-2"><input type="radio" name="left_line" checked={leftLine === 'lane'} onChange={() => setLeftLine('lane')} />
                   a lane line: traffic beyond it goes my way</label>
                 <label className="flex items-center gap-2"><input type="radio" name="left_line" checked={leftLine === 'unknown'} onChange={() => setLeftLine('unknown')} />

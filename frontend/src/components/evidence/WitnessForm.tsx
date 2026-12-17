@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { btn } from '../../lib/ui'
 
 const ACTIONS = [['turned_left', 'turned left'], ['ran_red_light', 'ran a red light'], ['ran_stop_sign', 'ran a stop sign'],
-  ['speeding', 'was speeding'], ['changed_lanes', 'changed lanes'], ['crossed_centre_line', 'crossed the centre line'],
+  ['speeding', 'was speeding'], ['changed_lanes', 'changed lanes'], ['crossed_centre_line', 'crossed the center line'],
   ['followed_too_closely', 'followed too closely'], ['had_green', 'had a green light'], ['had_red', 'had a red light'], ['other', 'other']] as const
 type Obs = { vehicle: 'A' | 'B'; action: (typeof ACTIONS)[number][0]; detail: string }
 const field = 'w-full rounded-sm border border-slate-700 bg-slate-950 px-2 py-1 text-xs'

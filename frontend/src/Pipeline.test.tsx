@@ -140,7 +140,7 @@ describe('screen selection by status', () => {
     fireEvent.click(screen.getByRole('button', { name: /Vehicle track 7 \(car\)/ }))
     expect(screen.getByText('Tapped on frame 0.')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Lane width'), { target: { value: '3.35' } })
-    fireEvent.click(screen.getByLabelText(/the centre line: traffic beyond it comes the other way/))
+    fireEvent.click(screen.getByLabelText(/the center line: traffic beyond it comes the other way/))
     fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
     // the optional evidence step comes next, while the analysis runs; skipping it shows the progress
     expect(await screen.findByRole('heading', { name: 'Add evidence before the verdict' })).toBeInTheDocument()

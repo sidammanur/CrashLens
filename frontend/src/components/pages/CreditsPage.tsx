@@ -12,7 +12,7 @@ const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
 
 const STATUTES: [string, string, string][] = [
   ['Tex. Transp. Code § 544.007', 'Traffic-control signals (running a red light)', 'https://statutes.capitol.texas.gov/Docs/TN/htm/TN.544.htm#544.007'],
-  ['Tex. Transp. Code § 545.051', 'Driving on the right side of the road (left of the centre line)', 'https://statutes.capitol.texas.gov/Docs/TN/htm/TN.545.htm#545.051'],
+  ['Tex. Transp. Code § 545.051', 'Driving on the right side of the road (left of the center line)', 'https://statutes.capitol.texas.gov/Docs/TN/htm/TN.545.htm#545.051'],
   ['Tex. Transp. Code § 545.060', 'Driving on a road with lanes (unsafe lane change)', 'https://statutes.capitol.texas.gov/Docs/TN/htm/TN.545.htm#545.060'],
   ['Tex. Transp. Code § 545.062', 'Following distance (following too closely)', 'https://statutes.capitol.texas.gov/Docs/TN/htm/TN.545.htm#545.062'],
   ['Tex. Transp. Code § 545.152', 'Yielding when turning left', 'https://statutes.capitol.texas.gov/Docs/TN/htm/TN.545.htm#545.152'],
