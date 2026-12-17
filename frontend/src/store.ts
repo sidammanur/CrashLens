@@ -61,8 +61,11 @@ export const ReplayContext = createContext<StoreApi<ReplayState>>(globalStore)
 /** The current clock's store, for imperative reads and actions (getState) inside a viewer. */
 export const useReplayApi = (): StoreApi<ReplayState> => useContext(ReplayContext)
 
-export function useReplay<T>(selector: (s: ReplayState) => T): T {
-  return useStore(useContext(ReplayContext), selector)
+export function useReplay(): ReplayState
+export function useReplay<T>(selector: (s: ReplayState) => T): T
+export function useReplay<T>(selector?: (s: ReplayState) => T): T | ReplayState {
+  const store = useContext(ReplayContext)
+  return useStore(store, (selector ?? ((s: ReplayState) => s)) as (s: ReplayState) => T | ReplayState)
 }
 /** The global clock, for code outside React and the existing tests. */
 useReplay.getState = globalStore.getState
