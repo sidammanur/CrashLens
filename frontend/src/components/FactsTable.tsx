@@ -3,6 +3,7 @@ import { btn } from '../lib/ui'
 import { FACT_LABEL, factSentence, plainText } from '../lib/plain'
 import type { Fact } from '../types'
 import { ConfidenceBar } from './ConfidenceBar'
+import { SampleBadges } from './SampleBadges'
 import { StatusBadge } from './StatusBadge'
 
 /** Facts from the video (or a user's correction of one); the rest come from outside evidence. */
@@ -37,6 +38,7 @@ export function FactsTable({ facts, onJump, onDispute }: Props) {
                 <td className="px-4 py-2 text-slate-200 md:table-cell">
                   {factSentence(f)}
                   {plainWindow(f.evidence) && <div className="mt-1 text-xs text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
+                  <SampleBadges evidence={f.evidence} />
                   {!fromVideo(f) && (
                     <div className="mt-1 text-xs text-warn-ink">
                       {plainText(String(f.evidence.label ?? 'based on outside evidence, not measured from video'))}

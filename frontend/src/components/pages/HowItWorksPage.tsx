@@ -1,5 +1,6 @@
 import validation from '../../credits/validation.json'
 import { usePageMeta } from '../../lib/pageMeta'
+import { SectionMarker } from '../system'
 
 type Entry = { label: string; value: string; source: string }
 const v = validation as unknown as { status: string; entries: Entry[] }
@@ -31,14 +32,17 @@ function Pipeline() {
   )
 }
 
+/** A section title ("7. Outside evidence"): the numbered mono marker (// 07 · OUTSIDE EVIDENCE), then the serif title. */
 const H = ({ children }: { children: React.ReactNode }) => {
   const text = String(children)
   const m = text.match(/^(\d+)\. (.*)$/)
+  const n = m ? Number(m[1]) : 0
+  const title = m ? m[2] : text
   return (
-    <h2 className="flex items-baseline gap-4 border-t border-slate-800 pt-8 font-serif text-3xl font-normal text-slate-100">
-      {m && <span className="font-mono text-sm text-accent">{m[1].padStart(2, '0')}</span>}
-      {m ? m[2] : text}
-    </h2>
+    <div className="pt-8">
+      <SectionMarker n={n} label={title} />
+      <h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">{title}</h2>
+    </div>
   )
 }
 const P = ({ children }: { children: React.ReactNode }) => <p className="text-sm leading-relaxed text-slate-300">{children}</p>
@@ -131,7 +135,7 @@ export function HowItWorksPage() {
       </section>
 
       <section aria-label="Validation" className="space-y-2">
-        <H>Validation</H>
+        <H>8. Validation</H>
         <P>
           No public dataset pairs crash video with fault outcomes, so the two halves are tested separately: measurement accuracy on real
           driving data with ground truth, and the fault logic on synthetic crashes, also with the real-world measurement error injected.
