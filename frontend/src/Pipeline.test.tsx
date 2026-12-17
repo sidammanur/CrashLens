@@ -73,20 +73,20 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers() })
 
 describe('opening the site', () => {
-  it('a fresh visit asks for an upload even if the address still names an old case', async () => {
+  it('a fresh visit shows the landing (never an old case) even if the address still names one', async () => {
     window.sessionStorage.clear() // a new tab: this visit hasn't opened any case
     window.history.replaceState({}, '', '/?case=abc123')
     render(<App />)
-    expect(screen.getByRole('form', { name: 'Upload dashcam video' })).toBeInTheDocument()
-    expect(screen.getByText('Drop your dashcam video here')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dashcam footage, measured.')
+    expect(screen.getAllByRole('link', { name: /Analyze a video/ })[0]).toHaveAttribute('href', '?page=analyze')
     expect(window.location.search).toBe('')
     expect(calls.some((c) => c.url.includes('/cases/abc123'))).toBe(false)
   })
 })
 
 describe('screen selection by status', () => {
-  it('no ?case shows the upload screen and recent cases, never the demo', async () => {
-    window.history.replaceState({}, '', '/')
+  it('?page=analyze shows the upload screen and recent cases, never the demo', async () => {
+    window.history.replaceState({}, '', '/?page=analyze')
     render(<App />)
     expect(screen.getByRole('form', { name: 'Upload dashcam video' })).toBeInTheDocument()
     expect(await screen.findByText('old1')).toBeInTheDocument()

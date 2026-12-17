@@ -46,9 +46,14 @@ export function VehicleLabelOverlay({ vehicles, impactT, els }: {
         return (
           <div key={veh.id} ref={(el) => { if (els.current) els.current[veh.id] = el }}
                className="absolute left-0 top-0" style={{ display: 'none' }}>
-            <div className="whitespace-nowrap rounded-full px-2 py-1 font-mono text-xs font-semibold text-white shadow-hair"
+            {/* a measurement chip: the vehicle's letter, then its reading in a white box */}
+            <div className="flex items-center gap-2 whitespace-nowrap rounded-sm py-1 pl-2 pr-1 font-mono text-xs text-white"
                  style={{ background: DRIVER_COLOR[veh.id] }}>
-              <span title={label.title}>{label.text}</span>
+              <span title={label.title} className="sr-only">{label.text}</span>
+              <span aria-hidden="true" className="font-medium">{veh.id}</span>
+              <span aria-hidden="true" className="rounded-sm bg-white px-2 py-0.5 text-slate-100">
+                {label.text.replace(/^[AB]\s*·\s*/, '')}
+              </span>
             </div>
           </div>
         )

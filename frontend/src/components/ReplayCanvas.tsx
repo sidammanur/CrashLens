@@ -32,9 +32,9 @@ function SignalHud({ scene, inferred }: { scene: Scene; inferred: string[] }) {
       {rows.map((r) => (
         <p key={r.id} className="flex items-center gap-2" data-testid={`hud-${r.faces}`}>
           <span className="inline-block h-3 w-3 rounded-full" style={{ background: STATE_COLOR[r.state] }} aria-hidden="true" />
-          <span className="text-slate-300">{r.faces}&apos;s light</span>
+          <span className="text-graphite-ink">{r.faces}&apos;s light</span>
           <span className="font-mono font-semibold" style={{ color: STATE_COLOR[r.state] }}>{STATE_LABEL[r.state]}</span>
-          {r.inferred && <span className="text-slate-500">(inferred)</span>}
+          {r.inferred && <span className="text-graphite-muted">(inferred)</span>}
         </p>
       ))}
     </div>
@@ -75,18 +75,14 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
   const gap = useMemo(() => impactGap(scene.vehicles, scene.impact.t), [scene])
   const heights = Object.fromEntries(scene.vehicles.map((v) => [v.id, types.find((x) => x.id === normalizeType(v.type))?.height_m ?? 1.5]))
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-800 bg-slate-900 shadow-hair">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2">
-        <CameraTabs />
-        <SignalHud scene={scene} inferred={inferred} />
-      </div>
+    <div className="overflow-hidden rounded-2xl bg-graphite text-graphite-ink">
       {gap && (
-        <p role="note" data-testid="impact-gap" className="border-b border-slate-800 bg-warn-soft px-3 py-2 text-xs text-warn-ink">
+        <p role="note" data-testid="impact-gap" className="bg-warn-soft px-4 py-2 text-xs text-warn-ink">
           At the impact the two footprints are still <span className="font-mono">{gap.distance.toFixed(1)} m</span> apart (dashed line):
           the measured positions disagree by about that much.
         </p>
       )}
-      <div className="relative h-[400px] w-full lg:h-[480px]">
+      <div className="relative h-[460px] w-full lg:h-[540px]">
         <Canvas
           shadows
           dpr={high ? [1, 2] : 1}
@@ -141,12 +137,18 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
           )}
         </Canvas>
         <VehicleLabelOverlay vehicles={scene.vehicles} impactT={scene.impact.t} els={labelEls} />
-        <a href="?page=how-it-works" className="absolute right-2 top-2 rounded-md px-2 py-1 text-xs shadow-hair hover:underline"
-           style={{ background: 'rgba(255,255,255,0.92)', color: '#3d4652' }}>
+        <div className="pointer-events-none absolute inset-x-4 top-4 flex justify-center">
+          <CameraTabs className="pointer-events-auto" />
+        </div>
+        <a href="?page=how-it-works"
+           className="absolute bottom-4 left-4 rounded-full bg-graphite/80 px-3 py-1 text-xs text-white backdrop-blur hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
           Reconstruction, not a recording · How it works
         </a>
       </div>
-      {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend />}
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-graphite-700 px-4 py-3">
+        <SignalHud scene={scene} inferred={inferred} />
+        {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend />}
+      </div>
     </div>
   )
 }

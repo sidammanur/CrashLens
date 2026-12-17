@@ -20,19 +20,19 @@ export function RuleCards({ rules, facts, onJump, onDispute }: Props) {
   }, [rules])
 
   return (
-    <section aria-label="Rules that fired" className="grid gap-4 md:grid-cols-2">
+    <section aria-label="Rules that fired" className="border-t border-slate-800">
       {rules.length === 0 && (
-        <p className="rounded-lg border border-dashed border-slate-700 p-4 text-sm text-slate-400 md:col-span-2">
+        <p className="border-b border-slate-800 py-6 text-slate-500">
           Nothing in the evidence triggered a Texas rule. That is not the same as "nobody was at fault".
         </p>
       )}
       {dropped.length > 0 && (
-        <p role="status" className="rounded-md border border-emerald-700/50 bg-emerald-950/30 p-2 text-xs text-emerald-200">
+        <p role="status" className="mt-4 rounded-lg border border-emerald-700 bg-emerald-950 p-3 text-sm text-emerald-200">
           No longer firing after your dispute: {dropped.map((d) => `${d.title} (${d.charges})`).join(', ')}
         </p>
       )}
-      {rules.map((r) => (
-        <RuleCard key={`${r.rule_id}-${r.charges}`} rule={r} facts={facts} onJump={onJump} onDispute={onDispute} />
+      {rules.map((r, k) => (
+        <RuleCard key={`${r.rule_id}-${r.charges}`} index={k + 1} rule={r} facts={facts} onJump={onJump} onDispute={onDispute} />
       ))}
     </section>
   )

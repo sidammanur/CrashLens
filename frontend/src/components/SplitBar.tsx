@@ -1,6 +1,7 @@
 import { confidenceReason } from '../lib/plain'
 import { pct } from '../lib/format'
 import { useTween } from '../lib/useTween'
+import { Badge } from './ui'
 import type { Recovery, Split, SplitRange } from '../types'
 
 interface Props {
@@ -16,9 +17,12 @@ export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
   if (!split) {
     return (
       <section aria-label="Fault split" className="bg-warn-soft p-6 lg:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-warn-ink">Fault split</p>
-        <h2 className="mt-2 text-2xl text-warn-ink">Insufficient evidence</h2>
-        <p className="mt-2 text-slate-200">
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="eyebrow">Fault split</p>
+          <Badge tone="warn">Insufficient evidence</Badge>
+        </div>
+        <h2 className="mt-4 font-serif text-4xl font-normal leading-tight text-slate-100">Not enough evidence</h2>
+        <p className="mt-3 text-slate-300">
           No rule fired for either driver, so CrashLens will not guess a split. Add evidence or dispute a fact
           below to continue.
         </p>
@@ -27,11 +31,18 @@ export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
   }
 
   const aPct = a * 100
+  const lead: 'A' | 'B' = split.B > split.A ? 'B' : 'A'
+  const low = !!lowConfidence && lowConfidence.length > 0
   return (
     <section aria-label="Fault split" className="p-6 lg:p-8">
-      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Fault split</p>
-      <h2 className="mb-4 mt-2 text-2xl">
-        {split.A === split.B ? 'Shared equally' : `${split.B > split.A ? 'B' : 'A'} is likely primarily responsible`}
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="eyebrow">Fault split</p>
+        <Badge tone={low ? 'warn' : 'ok'}>{low ? 'Low confidence' : 'Normal confidence'}</Badge>
+      </div>
+      <h2 className="mb-6 mt-4 font-serif text-4xl font-normal leading-tight text-slate-100 lg:text-5xl">
+        {split.A === split.B
+          ? <>Shared equally: <span className="italic text-accent">50%</span> each</>
+          : <>Driver {lead}: <span className="accent-italic inline">{pct(split[lead])}%</span> responsible</>}
       </h2>
       {lowConfidence && lowConfidence.length > 0 && (
         <div role="note" className="mb-4 rounded border border-warn-line bg-warn-soft p-3 text-sm text-warn-ink">
@@ -42,10 +53,10 @@ export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
         </div>
       )}
       <div className="mb-3 flex items-baseline gap-6 font-mono tabular-nums">
-        <span className="text-[40px] leading-[48px] text-driverA" data-testid="pct-a">
+        <span className="text-2xl text-driverA" data-testid="pct-a">
           A {Math.round(aPct)}%
         </span>
-        <span className="text-[40px] leading-[48px] text-driverB" data-testid="pct-b">
+        <span className="text-2xl text-driverB" data-testid="pct-b">
           B {Math.round(100 - aPct)}%
         </span>
       </div>
@@ -68,7 +79,7 @@ export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
         <span className="absolute left-1/2 -translate-x-1/2">50% line</span>
       </div>
       {range && (
-        <p className="mt-2 text-sm text-slate-400">
+        <p className="mt-2 font-mono text-sm text-slate-400">
           Plausible range given evidence uncertainty: A {pct(range.A[0])}–{pct(range.A[1])}% · B {pct(range.B[0])}–
           {pct(range.B[1])}%
         </p>

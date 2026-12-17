@@ -9,10 +9,11 @@ import { ProcessingScreen } from './components/ProcessingScreen'
 import { ResultsScreen } from './components/ResultsScreen'
 import { TopBar } from './components/TopBar'
 import { Landing } from './components/Landing'
+import { AnalyzePage } from './components/AnalyzePage'
 import { SiteFooter } from './components/SiteFooter'
 import { CreditsPage } from './components/pages/CreditsPage'
 import { HowItWorksPage } from './components/pages/HowItWorksPage'
-import { caseIdFromUrl, initialCase, pushCase, pushHome } from './lib/route'
+import { caseIdFromUrl, initialCase, pushCase, pushHome, pushPage } from './lib/route'
 import { stepOf } from './lib/steps'
 import { useStatus } from './lib/useStatus'
 import type { Status } from './types'
@@ -100,7 +101,7 @@ export default function App() {
   }, [])
   const open = useCallback((id: string) => { pushCase(id); setPendingFile(null); setCaseId(id) }, [])
   const home = useCallback(() => { pushHome(); setPage(null); setCaseId(null) }, [])
-  const startUpload = useCallback((f: File) => { setPendingFile(f); pushHome(); setPage(null); setCaseId(null) }, [])
+  const startUpload = useCallback((f: File) => { setPendingFile(f); pushPage('analyze'); setPage('analyze'); setCaseId(null) }, [])
 
   // On a case page, dropping a video anywhere starts a new upload with that file.
   useEffect(() => {
@@ -146,7 +147,7 @@ export default function App() {
   return (
     <>
       <TopBar onHome={home} onPick={startUpload} />
-      <Landing initialFile={pendingFile} onUploaded={open} onOpen={open} />
+      {page === 'analyze' ? <AnalyzePage initialFile={pendingFile} onUploaded={open} onOpen={open} /> : <Landing />}
       <SiteFooter />
     </>
   )

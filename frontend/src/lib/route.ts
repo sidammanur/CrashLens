@@ -46,3 +46,7 @@ export function pushCase(id: string): void {
 export function pushHome(): void {
   window.history.pushState({}, '', window.location.pathname)
 }
+
+export function pushPage(page: string): void {
+  window.history.pushState({}, '', `?page=${encodeURIComponent(page)}`)
+}

@@ -29,7 +29,7 @@ export function Timeline({ impactT, signal }: { impactT: number; signal?: Signal
   const impactPct = duration > 0 ? (impactT / duration) * 100 : 0
 
   return (
-    <div className="flex items-center gap-4 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-8 rounded-lg border border-slate-800 bg-slate-900 px-4 pb-8 pt-4 sm:flex-nowrap sm:py-4">
       <button
         onClick={toggle}
         aria-label={playing ? 'Pause' : 'Play'}
@@ -47,7 +47,7 @@ export function Timeline({ impactT, signal }: { impactT: number; signal?: Signal
         )}
       </button>
 
-      <div className="relative flex-1">
+      <div className="relative order-last min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-1">
         {signal && <SignalStrip signal={signal} duration={duration} />}
         <input
           type="range"

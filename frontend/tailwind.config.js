@@ -1,41 +1,46 @@
 /** @type {import('tailwindcss').Config} */
-// Design B, "Instrument" (docs/ui-audit/redesign/mockups/README.md): cool neutral greys on white, one deep teal accent
-// for primary actions and the current step, a graphite top bar; Public Sans for all text, JetBrains Mono for measured
-// numbers; 6 px corners on controls, 8 px on cards, one hairline shadow.
+// CrashLens design language (docs/ui-audit/redesign/checklist.md): a calm editorial-technical look. Newsreader serif for
+// display headlines (with an italic accent line), Manrope for UI and body, IBM Plex Mono for eyebrows, numbers, indices
+// and measurements; white and off-white pages, white cards with a 1 px light border, a graphite for dark panels and the
+// footer, and one teal accent for links, primary actions and the italic accents. All three fonts are OFL and bundled.
 //
-// The `slate` scale is inverted (950 = canvas, 900 = card surface, 100 = ink) so every component themes in one place.
-// `amber` is split by meaning, as the components already use it: 300-600 are the teal accent (buttons, links, focus,
-// current step); 100/200 and the soft 700-950 tints are the warning brown (notes, caveats). `warn` names the warning
-// colours directly for new code. Every text colour here is at or above WCAG AA (4.5:1) on both canvas and surface.
+// The `slate` scale is inverted (950 = page, 900 = card, 100 = ink) so every component themes in one place. `amber`
+// keeps its split by meaning: 300-600 = the accent; 100/200 and the soft 700-950 tints = the warning brown.
+//
+// Radius scale (one, documented): sm 6 px chips and badges · DEFAULT/md 10 px buttons and fields · lg 12 px cards ·
+// xl 16 px large cards and media · 2xl 24 px hero panels and the dark CTA · full pills.
+// Spacing: Tailwind's 4 px base used on an 8-point rhythm (2, 4, 6, 8, 12, 16, 24, 32 units); landing sections 96-128 px.
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
-    borderRadius: { none: '0', sm: '4px', DEFAULT: '6px', md: '6px', lg: '8px', xl: '8px', full: '9999px' },
+    borderRadius: { none: '0', sm: '6px', DEFAULT: '10px', md: '10px', lg: '12px', xl: '16px', '2xl': '24px', full: '9999px' },
     fontFamily: {
-      sans: ['"Public Sans"', 'system-ui', 'sans-serif'],
-      // one family for all text in design B; `font-serif` stays as an alias so no heading falls back to a system serif
-      serif: ['"Public Sans"', 'system-ui', 'sans-serif'],
-      mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+      sans: ['Manrope', '"Avenir Next"', 'system-ui', 'sans-serif'],
+      serif: ['Newsreader', 'Georgia', 'serif'],
+      mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
     },
     extend: {
       boxShadow: {
-        hair: '0 1px 2px rgba(18,24,32,.06), 0 1px 1px rgba(18,24,32,.04)',
+        hair: '0 1px 2px rgba(16,24,40,.04)',
+        lift: '0 12px 32px -12px rgba(16,24,40,.18)',
       },
       colors: {
-        // Okabe-Ito blue and vermillion, darkened for AA text contrast; always shown with the letter A or B
-        driverA: '#0a64a4',
+        // two colourblind-safe vehicle colours (blue / vermillion), apart from the teal accent; always shown with A or B
+        driverA: '#2a52be',
         driverB: '#b34700',
-        topbar: { DEFAULT: '#121820', ink: '#f3f5f7' },
+        topbar: { DEFAULT: '#ffffff', ink: '#101828' },
+        graphite: { DEFAULT: '#111318', 800: '#1b1e25', 700: '#2a2e37', ink: '#f2f3f5', muted: '#a3a9b5' },
+        paper: '#fcfbf8',
         slate: {
-          50: '#0b0f14', 100: '#121820', 200: '#252c35', 300: '#3d4652', 400: '#4a535e', 500: '#5b6470',
-          600: '#a9b1bb', 700: '#c3cad3', 800: '#dde2e8', 900: '#ffffff', 950: '#f3f5f7',
+          50: '#0b111c', 100: '#101828', 200: '#1d2939', 300: '#3a4356', 400: '#4a5365', 500: '#5f687a',
+          600: '#98a2b3', 700: '#d0d5dd', 800: '#e4e7ec', 900: '#ffffff', 950: '#fcfbf8',
         },
         amber: {
           100: '#4f3400', 200: '#6e4800', 300: '#095853', 400: '#0b6560', 500: '#0b6560', 600: '#074944',
           700: '#e3c58a', 900: '#f3dfb5', 950: '#fbf1dd',
         },
         warn: { DEFAULT: '#8a5a00', ink: '#6e4800', soft: '#fbf1dd', line: '#e3c58a' },
-        accent: { DEFAULT: '#0b6560', hover: '#095853', soft: '#e2f1ef', line: '#9ccfca' },
+        accent: { DEFAULT: '#0b6560', hover: '#095853', soft: '#e8f3f1', line: '#9ccfca', bright: '#5fc4b8' },
         red: {
           200: '#7f1f16', 300: '#a3281d', 500: '#a3281d', 700: '#e3a59e', 800: '#efc6c1', 900: '#f6e3e1', 950: '#fbf0ef',
         },
