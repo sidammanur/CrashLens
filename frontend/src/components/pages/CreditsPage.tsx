@@ -95,11 +95,12 @@ export function CreditsPage() {
       <section aria-label="Fonts" className="space-y-2">
         <h2 className="flex items-baseline gap-4 border-t border-slate-800 pt-8 font-serif text-3xl font-normal text-slate-100"><span className="font-mono text-sm text-accent">04</span>Fonts</h2>
         <p className="text-sm text-slate-300">
-          Public Sans (U.S. Web Design System) and JetBrains Mono (JetBrains), under the{' '}
+          Newsreader (Production Type), Manrope (Mikhail Sharanda) and IBM Plex Mono (IBM), under the{' '}
           <A href="https://openfontlicense.org/">SIL Open Font License 1.1</A>. The font files are bundled with the app (from the
           Fontsource packages), so opening CrashLens loads nothing from another server. Licence texts:{' '}
-          <a href="/fonts/Public-Sans-OFL.txt" className="text-amber-300 underline">Public Sans</a>,{' '}
-          <a href="/fonts/JetBrains-Mono-OFL.txt" className="text-amber-300 underline">JetBrains Mono</a>.
+          <a href="/fonts/Newsreader-OFL.txt" className="text-accent underline">Newsreader</a>,{' '}
+          <a href="/fonts/Manrope-OFL.txt" className="text-accent underline">Manrope</a>,{' '}
+          <a href="/fonts/IBM-Plex-mono-OFL.txt" className="text-accent underline">IBM Plex Mono</a>.
         </p>
       </section>
 
