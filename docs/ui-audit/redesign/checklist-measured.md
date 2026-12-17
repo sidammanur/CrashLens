@@ -109,11 +109,16 @@ The method used for each check is in brackets.
 
 13. **Lighthouse, production build.** Pass.
 
-    | Score | Mobile | Desktop |
-    |---|---|---|
-    | Accessibility | 100 | 100 |
-    | Best practices | 100 | 100 |
-    | SEO | 100 | 92 before robots.txt was added; not rerun since |
+    | Score | Mobile | Desktop: landing | Desktop: results (sample case) |
+    |---|---|---|---|
+    | Performance | not scored | 100 | 100 |
+    | Accessibility | 100 | 100 | 100 |
+    | Best practices | 100 | 100 | 100 |
+    | SEO | 100 | 100 | 100 |
+
+    - Desktop rerun on 2026-12-17 (Lighthouse 12, desktop preset, `vite preview` of the production build). The results
+      page first scored Performance 88 and Accessibility 97: the case page started nearly empty, so the footer began on
+      screen and jumped (CLS 0.20), and the 3D canvas had a label without a role. Both are fixed (CLS 0, LCP 0.6 s).
 
     - Slow 4G with a 4× CPU slowdown at 390: LCP 1.6 s, CLS 0.03.
     - The one remaining failed audit is `llms.txt`, which is optional.
