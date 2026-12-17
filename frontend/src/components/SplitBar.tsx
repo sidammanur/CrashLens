@@ -35,15 +35,21 @@ export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
   const low = !!lowConfidence && lowConfidence.length > 0
   return (
     <section aria-label="Fault split" className="p-6 lg:p-8">
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="eyebrow">Fault split</p>
-        <Badge tone={low ? 'warn' : 'ok'}>{low ? 'Low confidence' : 'Normal confidence'}</Badge>
-      </div>
-      <h2 className="mb-6 mt-4 font-serif text-4xl font-normal leading-tight text-slate-100 lg:text-5xl">
-        {split.A === split.B
-          ? <>Shared equally: <span className="italic text-accent">50%</span> each</>
-          : <>Driver {lead}: <span className="accent-italic inline">{pct(split[lead])}%</span> responsible</>}
+      <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">Fault split · from the measured facts</p>
+      <h2 aria-label={split.A === split.B ? 'Shared equally: 50% each' : `Driver ${lead}: ${pct(split[lead])}% responsible`}
+          className="mt-4 flex items-baseline gap-2 text-slate-100">
+        <span className={`font-mono text-2xl ${split.A === split.B ? 'text-slate-500' : lead === 'A' ? 'text-driverA' : 'text-driverB'}`}>
+          {split.A === split.B ? 'A = B · ' : `${lead} · `}
+        </span>
+        <span data-numeral className="font-sans text-7xl font-extralight leading-none tracking-[-0.04em] lg:text-8xl">
+          {split.A === split.B ? '50' : pct(split[lead])}
+        </span>
+        <span className="font-mono text-lg text-slate-500">%</span>
       </h2>
+      <p className="mb-6 mt-3 font-mono text-sm text-slate-500">
+        <span className={`font-mono ${low ? 'text-warn-ink' : 'text-emerald-300'}`}>{low ? 'Low confidence' : 'Normal confidence'}</span>
+        {' · '}every fact moved by its own measurement error
+      </p>
       {lowConfidence && lowConfidence.length > 0 && (
         <div role="note" className="mb-4 rounded border border-warn-line bg-warn-soft p-3 text-sm text-warn-ink">
           <p className="font-semibold">

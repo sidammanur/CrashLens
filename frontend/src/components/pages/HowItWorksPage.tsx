@@ -120,6 +120,16 @@ export function HowItWorksPage() {
         </P>
       </section>
 
+      <section id="evidence" className="scroll-mt-24 space-y-2">
+        <H>7. Outside evidence</H>
+        <P>
+          A police crash report (Texas CR-3 fields), photos of damage, signs or the road, witness statements, a second video or other
+          documents can be added to a case. Each file is fingerprinted (SHA-256) when it arrives and stays on this computer. Annotated
+          evidence fills in what the video can&apos;t see, corroborates it, or is shown as a conflict with both values side by side; it
+          never silently overrides what the video measured, and every fact it supports says so.
+        </P>
+      </section>
+
       <section aria-label="Validation" className="space-y-2">
         <H>Validation</H>
         <P>

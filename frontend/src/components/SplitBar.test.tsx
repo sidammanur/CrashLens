@@ -22,11 +22,12 @@ describe('SplitBar', () => {
     expect(screen.getByRole('link', { name: /33\.001/ })).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
-  it('a serif headline names the driver and the share in the italic accent; says so plainly when even', () => {
+  it('a measured-number block: "B · 91 %" as a huge thin numeral, with the range and confidence in a mono footnote', () => {
     const { unmount } = render(<SplitBar split={{ A: 0.09, B: 0.91 }} range={{ A: [0.04, 0.16], B: [0.84, 0.96] }} recovery={null} />)
     const h = screen.getByRole('heading', { name: 'Driver B: 91% responsible' })
-    expect(h.querySelector('.accent-italic')).toHaveTextContent('91%')
-    expect(screen.getByText('Normal confidence')).toBeInTheDocument()
+    expect(h).toHaveTextContent('B · 91%')
+    expect(h.querySelector('[data-numeral]')).toHaveClass('font-extralight')
+    expect(screen.getByText('Normal confidence')).toHaveClass('font-mono')
     expect(screen.getByText(/A 4–16%/)).toHaveClass('font-mono')
     unmount()
     render(<SplitBar split={{ A: 0.5, B: 0.5 }} range={null} recovery={null} />)

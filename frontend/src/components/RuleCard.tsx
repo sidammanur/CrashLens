@@ -33,7 +33,7 @@ export function RuleCard({ index, rule, facts, onJump, onDispute }: Props) {
     <article
       aria-label={`${rule.title}, charged to driver ${rule.charges}`}
       data-flash={flash}
-      className={`grid grid-cols-[40px_1fr] gap-x-4 border-b py-6 sm:grid-cols-[48px_1fr_auto] ${flash ? 'border-accent' : 'border-slate-800'}`}
+      className={`grid grid-cols-[40px_minmax(0,1fr)] gap-x-4 border-b py-6 sm:grid-cols-[48px_minmax(0,1fr)_auto] ${flash ? 'border-accent' : 'border-slate-800'}`}
     >
       <span className="font-mono text-sm text-slate-500">{String(index).padStart(2, '0')}</span>
       <header className="min-w-0">
@@ -72,7 +72,7 @@ export function RuleCard({ index, rule, facts, onJump, onDispute }: Props) {
                 {factSentence({ ...f, value: f.alternative.value as Record<string, unknown> })}
               </div>
             )}
-            <div className="mt-2 flex items-center justify-between gap-2">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <ConfidenceBar value={f.confidence} label={`How sure: ${FACT_LABEL[f.type] ?? 'this fact'}`} />
               <div className="flex gap-2">
                 <button
