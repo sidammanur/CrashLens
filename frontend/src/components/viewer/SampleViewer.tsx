@@ -11,6 +11,7 @@ import { createReplayStore, ReplayContext, SPEEDS, useReplay, useReplayApi, type
 import type { Scene } from '../../types'
 import { Segmented, Skeleton } from '../ui'
 import { SplitFrame } from './SplitFrame'
+import { asset, STATIC } from '../../lib/asset'
 
 const ViewerReplay = lazy(() => import('./ViewerReplay'))
 
@@ -18,7 +19,7 @@ const ViewerReplay = lazy(() => import('./ViewerReplay'))
 const CAMERA: Record<ViewerMode, CameraMode> = { footage: 'driverA', reconstruction: 'chase', compare: 'driverA', truth: 'top' }
 export const REAL_NOTE = 'Real-footage samples are available when you run CrashLens locally.'
 /** A static (public) build has no API: no local samples, no full-case links, and no requests that would fail. */
-const HAS_API = import.meta.env.VITE_STATIC !== '1'
+const HAS_API = !STATIC
 
 interface Loaded { slug: string; scene: Scene; readings: Readings | null; truth: TruthOverlay | null }
 
@@ -188,7 +189,7 @@ function Viewer({ initial: initialProp, initialMode: modeProp = 'compare', layou
 
   useEffect(() => {
     let alive = true
-    getJson<{ samples: SampleInfo[] }>('/samples/index.json')
+    getJson<{ samples: SampleInfo[] }>(asset('/samples/index.json'))
       .then((d) => { if (!alive) return; setSynthetic(d.samples); setSlug((s) => s ?? only ?? initial ?? d.samples[0]?.slug ?? null) })
       .catch(() => alive && setSynthetic([]))
     if (HAS_API && !bare) {

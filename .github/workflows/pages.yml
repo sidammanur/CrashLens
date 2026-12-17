@@ -32,9 +32,9 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Build (public demo)
+      - name: Build (static demo)
         env:
-          VITE_PUBLIC_DEMO: "true"
+          VITE_STATIC: "1"
         run: npx vite build --base=/CrashLens/
 
       - name: SPA fallback
@@ -43,17 +43,19 @@ jobs:
       - name: Leak gate
         run: |
           set -e
-          if find dist -type f \( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.webm' -o -iname '*.avi' -o -iname '*.mkv' \) | grep -q .; then
-            echo "Video file in dist/"; exit 1
-          fi
+          # only the four synthetic (Blender-rendered) sample videos may ship; real crash footage never does
+          ALLOWED='^dist/samples/(red-light|left-turn|lane-change|rear-end)/footage\.mp4$'
+          BAD=$(find dist -type f \( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.webm' -o -iname '*.avi' -o -iname '*.mkv' \) | grep -Ev "$ALLOWED" || true)
+          if [ -n "$BAD" ]; then echo "Unexpected video in dist/:"; echo "$BAD"; exit 1; fi
           if find dist -type f -size +5M | grep -q .; then
             echo "File over 5 MB in dist/"; find dist -type f -size +5M; exit 1
           fi
           if grep -rIl -e 'carcrash1' -e 'dashcam-rear-end' dist; then
             echo "Real clip name in dist/"; exit 1
           fi
-          if grep -rIl 'localhost:' dist; then
-            echo "localhost URL in dist/"; exit 1
+          # the local API's address (the "run it locally" page may mention localhost:5173, the dev site)
+          if grep -rIlE '(localhost|127\.0\.0\.1):8000' dist; then
+            echo "Local API URL in dist/"; exit 1
           fi
 
       - uses: actions/configure-pages@v5
