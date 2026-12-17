@@ -181,6 +181,10 @@ def build(case_dir: Path, meta: dict, verdict: dict, include_personal: bool) -> 
                 old, new = (LOCATION_LABEL.get(c[k], c[k]) for k in ("old", "new"))
                 before = _verdict_line(c.get("before"))
                 md.append(f"- Location type: {old} → {new} ({c.get('at')}); verdict before: {before}")
+            elif c.get("kind") == "lanes_per_dir":
+                before = _verdict_line(c.get("before"))
+                change = f"{c.get('old')} → {c.get('new')}"
+                md.append(f"- Lanes each way: {change} ({c.get('at')}); verdict before: {before}")
     md += ["", f"_{v.get('disclaimer') or ''}_", ""]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:

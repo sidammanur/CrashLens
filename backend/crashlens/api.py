@@ -30,6 +30,7 @@ from .schemas import (
     FramesManifest,
     ImpactConfirm,
     ImpactInfo,
+    LanesRequest,
     LocationRequest,
     ReconReport,
     Scene,
@@ -449,7 +450,13 @@ def check_calibration(case_id: str, body: CalibrationRequest) -> dict:
     img = cv2.imread(str(d / fr.dir / fr.frames[k].file), cv2.IMREAD_COLOR)  # colour: yellow paint
     if img is None:
         raise HTTPException(status_code=404, detail="Frame not found")
-    return {"corners": corner_report(img, body.points), "problems": quad_problems(body.points)}
+    from .pipeline.lanecount import suggest as suggest_lanes
+
+    return {
+        "corners": corner_report(img, body.points),
+        "problems": quad_problems(body.points),
+        "lanes": suggest_lanes(img, body.points, body.left_line),  # a suggestion: the user confirms the count
+    }
 
 
 @app.post("/cases/{case_id}/calibration", response_model=Status)
@@ -607,6 +614,44 @@ def post_location(case_id: str, body: LocationRequest, background: BackgroundTas
 from .evidence.export import LOCATION_LABEL  # noqa: E402 - one wording for the app and the report
 
 
+@app.post("/cases/{case_id}/lanes", response_model=Status)
+def post_lanes(case_id: str, body: LanesRequest, background: BackgroundTasks) -> Status:
+    """Correct the lanes per direction (it sets the road's width and where its centre line is) and re-run only what
+    depends on it: reconstruction, facts, verdict, from the saved detections and calibration. Recorded in
+    corrections.json with the verdict before, like the location type."""
+    from .pipeline.reconstruct import default_lanes
+
+    d = _dir(case_id)
+    with _case_lock(case_id):
+        st = read_status(d)
+        if st is None or st.stage not in ("done", "failed") or not (d / "calibration.json").is_file():
+            raise HTTPException(status_code=409, detail="The lanes can be corrected once the case has been analysed")
+        meta = store.load_case(case_id)
+        calib = Calibration.model_validate(_json_file(d, "calibration.json", "calibration"))
+        old = calib.lanes_per_dir or default_lanes(meta.location_type)
+        if body.lanes_per_dir == old:
+            raise HTTPException(status_code=400, detail="That is already the road's number of lanes")
+        log = _corrections(d)
+        log.append({
+            "kind": "lanes_per_dir", "old": old, "new": body.lanes_per_dir, "at": now_iso(),
+            "before": _verdict_summary(case_id) if st.stage == "done" else None,
+        })
+        write_json_atomic(d / "corrections.json", log)
+        calib = calib.model_copy(update={"lanes_per_dir": body.lanes_per_dir})
+        write_json_atomic(d / "calibration.json", calib.model_dump())
+        pipeline_run.clear_derived(d, keep_detections=True)
+        new = write_status(d, "reconstructing", 0, "Re-running the reconstruction for the corrected lanes")
+    background.add_task(jobs.run, pipeline_run.reconstruct_and_judge, d)
+    return new
+
+
+def _correction_label(c: dict) -> str:
+    if c.get("kind") == "lanes_per_dir":
+        return f"Lanes each way: {c['old']} → {c['new']}"
+    old, new = (LOCATION_LABEL.get(c[k], c[k]) for k in ("old", "new"))
+    return f"Location type: {old} → {new}"
+
+
 def _corrections(d: Path) -> list[dict]:
     f = d / "corrections.json"
     return json.loads(f.read_text()) if f.is_file() else []
@@ -623,8 +668,7 @@ def get_corrections(case_id: str) -> dict:
     now = _verdict_summary(case_id) if stage == "done" else None
     for k, c in enumerate(log):
         c["after"] = log[k + 1].get("before") if k + 1 < len(log) else now
-        old, new = (LOCATION_LABEL.get(c[k], c[k]) for k in ("old", "new"))
-        c["label"] = f"Location type: {old} → {new}"
+        c["label"] = _correction_label(c)
     return {"corrections": log, "stage": stage}
 
 

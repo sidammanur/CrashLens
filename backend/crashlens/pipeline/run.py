@@ -175,6 +175,7 @@ def reconstruct_and_judge(case_dir: Path) -> None:
                 src_fps=manifest.source_fps,
                 crop=crop,
                 left_line=calib.left_line,
+                lanes_per_dir=calib.lanes_per_dir,
                 corners_source=calib.corners_source,
                 confirmed=calib.confirmed,
                 vehicle_type=meta.vehicle_type,

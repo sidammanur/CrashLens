@@ -4,9 +4,9 @@ import { btn, input } from '../lib/ui'
 
 interface VerdictSummary { status: string; split: { A: number; B: number } | null }
 export interface Correction {
-  kind: 'location_type'
-  old: string
-  new: string
+  kind: 'location_type' | 'lanes_per_dir'
+  old: string | number
+  new: string | number
   at: string
   label: string
   before: VerdictSummary | null
