@@ -52,6 +52,7 @@ MPH = 2.236936
 SCORED = {"measured", "interpolated"}
 SKIP_BEFORE_IMPACT_S = 0.3
 TITLES = {
+    "lane-change": "Unsafe lane change",
     "left-turn": "Left turn across oncoming traffic",
     "red-light": "Cross traffic runs a red light",
     "rear-end": "Following too closely",
@@ -237,6 +238,15 @@ def export(slug: str, case_id: str, data: Path, noise: float, seed: int) -> dict
     return item
 
 
+def add_to_index(index: Path, item: dict) -> None:
+    """Append one sample to an existing index.json (refuses a slug that is already there)."""
+    data = json.loads(index.read_text())
+    if any(s["slug"] == item["slug"] for s in data["samples"]):
+        sys.exit(f"{item['slug']} is already in {index}")
+    data["samples"].append(item)
+    index.write_text(json.dumps(data, indent=1))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("pairs", nargs="*", help="slug=case_id")
@@ -244,6 +254,7 @@ def main() -> None:
     ap.add_argument("--noise", type=float)
     ap.add_argument("--seed", type=int)
     ap.add_argument("--check-leaks", action="store_true", help="exit 1 if a local-only clip is in git or a build")
+    ap.add_argument("--add", action="store_true", help="add these samples to the existing index.json")
     a = ap.parse_args()
     if a.check_leaks:
         problems = find_local_clip_leaks(ROOT)
@@ -254,10 +265,14 @@ def main() -> None:
     if not (a.pairs and a.data and a.noise is not None and a.seed is not None):
         ap.error("give slug=case_id pairs with --from, --noise and --seed (or --check-leaks)")
     index = PUBLIC / "index.json"
-    if index.exists():
-        sys.exit(f"refusing to overwrite {index}")
+    if index.exists() and not a.add:
+        sys.exit(f"refusing to overwrite {index} (use --add to add samples to it)")
     items = [export(*p.split("=", 1), a.data, a.noise, a.seed) for p in a.pairs]
-    index.write_text(json.dumps({"samples": items}, indent=1))
+    if a.add:
+        for it in items:
+            add_to_index(index, it)
+    else:
+        index.write_text(json.dumps({"samples": items}, indent=1))
 
 
 if __name__ == "__main__":

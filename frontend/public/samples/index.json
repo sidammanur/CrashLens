@@ -50,6 +50,23 @@
     "click_noise_px": 1.5,
     "seed": 1
    }
+  },
+  {
+   "slug": "lane-change",
+   "kind": "synthetic",
+   "title": "Unsafe lane change",
+   "caption": "B 100 % \u00b7 Unsafe lane change (\u00a7 545.060)",
+   "case_id": "sample-lane-change",
+   "impact_t": 4.97,
+   "duration_s": 6.9,
+   "error": {
+    "b_rel_m": 1.451,
+    "t": 4.7
+   },
+   "run": {
+    "click_noise_px": 1.5,
+    "seed": 1
+   }
   }
  ]
 }

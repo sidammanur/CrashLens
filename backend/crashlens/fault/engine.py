@@ -271,7 +271,7 @@ FACT_SOURCE = {
     "could_avoid": "when the other vehicle was visible early enough to compute stopping distance (reconstruction)",
     "lane_change": "when a vehicle moved across a lane line before impact (reconstruction)",
     "speed_over_limit": "only when a posted limit is known (entered by the user or read from the dashcam overlay)",
-    "left_of_center": "only when the user marked the left line of their lane as the centre line (calibration)",
+    "left_of_center": "only when the user marked the left line of their lane as the center line (calibration)",
     "impact": "from the impact time and both footprints (reconstruction)",
     "braking_onset": "from the deceleration before impact (reconstruction)",
 }
@@ -425,7 +425,7 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
             causation=h.rule.causation,
             contribution=h.contribution(),
             explanation=h.explanation,
-            fact_ids=[f.id for f in h.facts],
+            fact_ids=list(dict.fromkeys(f.id for f in h.facts)),  # each fact once, even if two conditions test it
             basis=h.basis,
             basis_note=basis_note(h),
         )

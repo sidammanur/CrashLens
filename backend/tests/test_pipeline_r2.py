@@ -990,6 +990,15 @@ def test_a_cut_in_still_entered_when_its_position_overshoots_past_the_lane_near_
     assert ("unsafe_lane_change", "B") in {(r.rule_id, r.charges) for r in res.fired_rules}
 
 
+def test_a_rule_lists_each_fact_once_even_when_two_conditions_test_the_same_fact(well_calibrated):
+    """unsafe_lane_change tests lane_change twice (the move, and the entry margin): the fired rule names the fact once
+    (the results page keys its list by fact id)."""
+    scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
+    res = evaluate(_facts(scene, meta), load_rules(), "A")
+    lc = next(r for r in res.fired_rules if r.rule_id == "unsafe_lane_change")
+    assert len(lc.fact_ids) == len(set(lc.fact_ids)) >= 1
+
+
 def test_a_car_that_dips_into_the_lane_and_goes_back_did_not_enter_it(well_calibrated):
     """B moves into A's lane and back to its own side before the impact: no entry, so no lane-change charge."""
     scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
