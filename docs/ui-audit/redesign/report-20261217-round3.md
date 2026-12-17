@@ -123,7 +123,7 @@ reason under the reverted rule.
 - The 37 cases are removed. Kept: `630ff1d776d7`, `7aea6d3700ba`, `7f7b78ccebb1`.
 
 **Checks at `55e2b7f`:**
-- `make test`: exit 0, 431 backend, 270 frontend.
+- `make test`: exit 0, 426 backend passed, 10 skipped (4 are the sample checks, which run under `make check-samples`), 270 frontend.
 - e2e: 4/4.
 - `make check-samples`: 4/4.
 - Sweep at `60e2f9e`: 0 wrong driver in 24 verdicts. The eval code is unchanged since.
