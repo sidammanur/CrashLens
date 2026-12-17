@@ -14,7 +14,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise eval-real-plots av2-download licenses licenses-check eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay e2e
+.PHONY: setup demo dev build check-local-clips test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise eval-real-plots av2-download licenses licenses-check eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay e2e
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -34,6 +34,14 @@ dev:
 # dead buttons and missing loading states. Needs `npx playwright install chromium` once.
 e2e:
 	cd frontend && npx playwright test
+
+# The production build, then the check that no local-only real clip (backend/data/local-samples/) is in it or in git
+build:
+	cd frontend && npm run build
+	$(BIN)/python backend/scripts/sample_viewer.py --check-leaks
+
+check-local-clips:
+	$(BIN)/python backend/scripts/sample_viewer.py --check-leaks
 
 test:
 	cd backend && .venv/bin/python -m pytest -q

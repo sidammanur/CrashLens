@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Landing } from './Landing'
 
@@ -13,47 +13,58 @@ const serve = (installed: string[]) =>
 
 afterEach(() => vi.restoreAllMocks())
 
-describe('Landing ("Measured")', () => {
-  it('hero: serif headline with its italic accent line, the three beats in mono, and the two actions', async () => {
-    serve(['demo-left-turn'])
+vi.mock('./viewer/SampleViewer', () => ({ SampleViewer: () => <div role="region" aria-label="Sample viewer">viewer</div> }))
+
+describe('Landing', () => {
+  it('hero: proof pill, the serif headline with its italic accent, the subline and the two actions', () => {
+    serve([])
     render(<Landing />)
+    expect(screen.getByText('Validated on KITTI · Argoverse 2')).toBeInTheDocument()
     const h1 = screen.getByRole('heading', { level: 1 })
-    expect(h1).toHaveTextContent('Dashcam footage, measured.')
-    expect(h1.querySelector('.accent-italic')).toHaveTextContent('measured.')
-    expect(screen.getByText('DETECT · RECONSTRUCT · EXPLAIN')).toHaveClass('font-mono')
+    expect(h1).toHaveTextContent('Dashcam footage, quantified.')
+    expect(h1.querySelector('.accent-italic')).toHaveTextContent('quantified.')
+    expect(screen.getByText(/Rebuilds the crash in 3D, measures speeds and gaps, and shows which Texas traffic laws apply, with every number traced to a frame\./)).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /Analyze a video/ })[0]).toHaveAttribute('href', '?page=analyze')
-    expect(await screen.findByRole('link', { name: 'VIEW A SAMPLE CASE' })).toHaveAttribute('href', '?case=demo-left-turn')
-    expect(screen.getByRole('img', { name: /Top-down trace of the synthetic left-turn sample/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /See it on a sample/ })).toHaveAttribute('href', '#samples')
   })
 
-  it('sections start with a numbered mono marker', () => {
+  it('the hero media is the sample viewer, with the four promises under it', () => {
     serve([])
     render(<Landing />)
-    for (const m of ['// 01 · THESIS', '// 02 · SYSTEM', '// 03 · DEMOS', '// 04 · VALIDATION', '// 05 · WHAT IT CHECKS', '// 06 · LIMITS', '// 07 · FAQ'])
-      expect(screen.getByText(m)).toBeInTheDocument()
+    const hero = screen.getByRole('region', { name: 'CrashLens' })
+    expect(within(hero).getByRole('region', { name: 'Sample viewer' })).toBeInTheDocument()
+    const chips = within(hero).getByRole('list', { name: 'Promises' })
+    expect(within(chips).getAllByRole('listitem').map((li) => li.textContent?.replace('●', ''))).toEqual(
+      ['Runs on your computer', 'Videos never uploaded', 'Open source', 'Not legal advice'])
   })
 
-  it('thesis: the honest story in short plain sentences', () => {
+  it('no thesis block, no dashed // 0X section rules, no demo windows that duplicate the viewer', () => {
     serve([])
     render(<Landing />)
-    const thesis = screen.getByRole('region', { name: 'Thesis' })
-    expect(thesis).toHaveTextContent('A dashcam records what happened; it doesn’t measure it.')
-    expect(thesis).toHaveTextContent('CrashLens measures it, and shows its work.')
+    expect(screen.queryByRole('region', { name: 'Thesis' })).toBeNull()
+    expect(screen.queryByText(/^\/\/ 0\d/)).toBeNull()
+    expect(screen.queryByText('Show me what happened.')).toBeNull()
   })
 
-  it('three demo windows, each a plain request above a window titled like the app', async () => {
+  it('validation: four stat cards of real numbers, worse cases beside best, each with a blunt footnote', () => {
     serve([])
     render(<Landing />)
-    expect(screen.getByText('Show me what happened.')).toBeInTheDocument()
-    expect(screen.getByRole('figure', { name: 'crashlens · sample case · left turn · replay' })).toBeInTheDocument()
-    expect(screen.getByText(/^Why is B/)).toBeInTheDocument()
-    expect(screen.getByText('What if the light was yellow?')).toBeInTheDocument()
+    const band = screen.getByRole('region', { name: 'Validation' })
+    expect(within(band).getByRole('heading', { level: 2 })).toHaveTextContent('Measured, not guessed.')
+    const cards = within(band).getAllByRole('group')
+    expect(cards).toHaveLength(4)
+    for (const c of cards) expect(c.querySelector('[data-footnote]')?.textContent?.length).toBeGreaterThan(40)
+    expect(band).toHaveTextContent('13 %')
+    expect(band).toHaveTextContent('20–36 %') // automatic corners beside the true calibration
+    expect(band).toHaveTextContent('0.28 %')
+    expect(band).toHaveTextContent('1.5 %') // before the rule audit
+    expect(band).toHaveTextContent('3,200')
+    expect(within(band).getByRole('link', { name: /Full results/ })).toHaveAttribute('href', expect.stringContaining('README.md#'))
   })
 
-  it('system, what it checks, limits, FAQ and the closing panel', () => {
+  it('what it checks, limits, FAQ and the closing panel (rebuilt after the checkpoint)', () => {
     serve([])
     render(<Landing />)
-    expect(screen.getByRole('region', { name: 'System' })).toHaveTextContent('Rules engine')
     const checks = screen.getByRole('region', { name: 'What it checks' })
     expect(within(checks).getByText('§ 545.152')).toHaveClass('font-mono')
     const limits = screen.getByRole('region', { name: 'Limits' })
@@ -62,40 +73,5 @@ describe('Landing ("Measured")', () => {
     expect(screen.getByRole('region', { name: 'Next step' })).toHaveTextContent('Less guessing. More evidence.')
   })
 
-  it('validation: every number is a measured row with a blunt footnote and its source; never rounded our way', () => {
-    serve([])
-    render(<Landing />)
-    const band = screen.getByRole('region', { name: 'Validation' })
-    const rows = within(band).getAllByRole('group')
-    expect(rows.length).toBeGreaterThanOrEqual(6)
-    for (const r of rows) {
-      expect(within(r).getByText(/MEASURED|CITED/)).toBeInTheDocument()
-      expect(within(r).getByRole('link', { name: /Source/ })).toHaveAttribute('href', expect.stringContaining('README.md#'))
-    }
-    // the automatic-calibration error is shown beside the best case, and the wrong-driver rate with its worse variants
-    expect(band).toHaveTextContent('20.4')
-    expect(band).toHaveTextContent('36.4')
-    expect(band).toHaveTextContent('1.4 %')
-    expect(band).toHaveTextContent('Every number on this page is measured, never estimated.')
-  })
 
-  it('never offers a sample that is not installed, and never requests one', async () => {
-    const fetch = serve([])
-    render(<Landing />)
-    await new Promise((r) => setTimeout(r, 0))
-    expect(screen.queryByRole('link', { name: 'VIEW A SAMPLE CASE' })).toBeNull()
-    expect(fetch.mock.calls.some(([u]) => String(u).includes('/cases/demo-'))).toBe(false)
-  })
-})
-
-describe('sample links', () => {
-  it('remember the sample when clicked, so a fresh visit opens it instead of falling back to the landing', async () => {
-    window.sessionStorage.clear()
-    serve(['demo-left-turn'])
-    render(<Landing />)
-    const link = await screen.findByRole('link', { name: 'VIEW A SAMPLE CASE' })
-    link.addEventListener('click', (e) => e.preventDefault()) // jsdom: no real navigation
-    fireEvent.click(link)
-    expect(JSON.parse(window.sessionStorage.getItem('crashlens.openedCases') ?? '[]')).toContain('demo-left-turn')
-  })
 })

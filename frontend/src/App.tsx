@@ -14,6 +14,7 @@ import { AnalyzePage } from './components/AnalyzePage'
 import { SiteFooter } from './components/SiteFooter'
 import { CreditsPage } from './components/pages/CreditsPage'
 import { HowItWorksPage } from './components/pages/HowItWorksPage'
+import { SamplesPage } from './components/pages/SamplesPage'
 import { caseIdFromUrl, initialCase, pushCase, pushHome, pushPage } from './lib/route'
 import { stepOf } from './lib/steps'
 import { useStatus } from './lib/useStatus'
@@ -133,11 +134,11 @@ export default function App() {
     }
   }, [caseId, startUpload])
 
-  if (page === 'credits' || page === 'how-it-works')
+  if (page === 'credits' || page === 'how-it-works' || page === 'samples')
     return (
       <>
         <TopBar onHome={home} onPick={startUpload} />
-        {page === 'credits' ? <CreditsPage /> : <HowItWorksPage />}
+        {page === 'credits' ? <CreditsPage /> : page === 'samples' ? <SamplesPage /> : <HowItWorksPage />}
         <SiteFooter />
       </>
     )

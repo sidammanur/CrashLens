@@ -5,11 +5,10 @@ import { REPO_URL } from './SiteFooter'
 
 
 const LINKS = [
-  { label: 'How it works', href: '?page=how-it-works' },
+  { label: 'How it works', href: '/#how-it-works' },
+  { label: 'Samples', href: '?page=samples' },
   { label: 'Validation', href: '/#validation' },
-  { label: 'Samples', href: '/#samples' },
-  { label: 'Evidence', href: '?page=how-it-works#evidence' },
-  { label: 'Credits', href: '?page=credits' },
+  { label: 'FAQ', href: '/#faq' },
   { label: 'GitHub', href: REPO_URL, external: true },
 ] as const
 
@@ -23,7 +22,7 @@ export function TopBar({ onHome, onPick }: { onHome: () => void; onPick: (file: 
     </button>
   )
   const link = (l: (typeof LINKS)[number], extra = '') => (
-    <a key={l.label} href={l.href} className={`font-mono text-xs uppercase tracking-[0.14em] text-slate-400 hover:text-slate-100 ${focusRing} ${extra}`}
+    <a key={l.label} href={l.href} className={`rounded text-sm font-medium text-slate-400 hover:text-slate-100 ${focusRing} ${extra}`}
        {...('external' in l ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
       {l.label}
     </a>
@@ -31,11 +30,11 @@ export function TopBar({ onHome, onPick }: { onHome: () => void; onPick: (file: 
   return (
     <div className="relative">
       <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-6 px-4 lg:px-8">
+        <div className="relative mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-6 px-4 lg:px-8">
           <button type="button" onClick={onHome} className={`rounded font-serif text-2xl tracking-[-0.02em] text-slate-100 ${focusRing}`}>
             CrashLens
           </button>
-          <nav aria-label="Site" className="hidden items-center gap-7 lg:flex">{LINKS.map((l) => link(l))}</nav>
+          <nav aria-label="Site" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 lg:flex">{LINKS.map((l) => link(l))}</nav>
           <div className="flex items-center gap-2">
             <input ref={picker} type="file" accept={ACCEPT} className="sr-only" aria-label="Choose a video to upload" tabIndex={-1}
                    onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); e.target.value = '' }} />

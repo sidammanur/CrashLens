@@ -614,6 +614,14 @@ def post_location(case_id: str, body: LocationRequest, background: BackgroundTas
 from .evidence.export import LOCATION_LABEL  # noqa: E402 - one wording for the app and the report
 
 
+@app.get("/local-samples")
+def get_local_samples() -> dict:
+    """Real-footage samples for the viewer, from the gitignored local config (none in a public build)."""
+    from .samples import local_samples
+
+    return local_samples()
+
+
 @app.post("/cases/{case_id}/lanes", response_model=Status)
 def post_lanes(case_id: str, body: LanesRequest, background: BackgroundTasks) -> Status:
     """Correct the lanes per direction (it sets the road's width and where its centre line is) and re-run only what

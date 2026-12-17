@@ -86,8 +86,10 @@ export function MeasureChip({ label, value, tone = 'dark', className = '' }: { l
 
 /** A frosted segmented control over media (sample switching, camera views): a radio group, one tab stop, arrow keys
  * move the choice and the focus, wrapping at the ends. */
-export function Segmented<T extends string>({ label, options, value, onChange, className = '' }: {
+export function Segmented<T extends string>({ label, options, value, onChange, className = '', compact = false }: {
   label: string; options: readonly { id: T; label: string }[]; value: T; onChange: (v: T) => void; className?: string
+  /** smaller buttons, so four options fit across a phone */
+  compact?: boolean
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const onKey = (e: KeyboardEvent, k: number) => {
@@ -104,7 +106,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
       {options.map((o, k) => (
         <button key={o.id} ref={(el) => { refs.current[k] = el }} type="button" role="radio" aria-checked={value === o.id}
                 tabIndex={value === o.id ? 0 : -1} onClick={() => onChange(o.id)} onKeyDown={(e) => onKey(e, k)}
-                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 ${focusRing} ${value === o.id ? 'bg-white/25' : 'text-white/80 hover:text-white'}`}>
+                className={`shrink-0 whitespace-nowrap rounded-full ${compact ? 'px-2.5 py-1.5 text-[13px]' : 'px-4 py-2'} ${focusRing} ${value === o.id ? 'bg-white/25' : 'text-white/80 hover:text-white'}`}>
           {o.label}
         </button>
       ))}

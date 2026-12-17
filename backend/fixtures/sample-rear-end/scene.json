@@ -1,0 +1,4215 @@
+{
+ "case_id": "sample-rear-end",
+ "evidence_sha256": "2f50486a62984174f06576fc1bccd1a2f9b752ec66dc1985bbb5a0005f3bdcf5",
+ "fps": 30,
+ "duration_s": 6.9,
+ "clip_offset_s": 0.0,
+ "road": {
+  "template": "straight_multilane",
+  "lanes_per_dir": 2,
+  "centre_line_x": null,
+  "lane_width_m": 3.66,
+  "stop_line_offset_m": 7.5
+ },
+ "signals": [],
+ "vehicles": [
+  {
+   "id": "A",
+   "type": "compact_sedan",
+   "size": [
+    4.5,
+    1.8
+   ],
+   "color": "#3b82f6",
+   "track": [
+    {
+     "t": 0.0,
+     "x": 1.658,
+     "y": -0.828,
+     "heading": 1.5676,
+     "speed": 21.294,
+     "sigma": 0.068,
+     "kind": "measured",
+     "lane": 0.51
+    },
+    {
+     "t": 0.0333,
+     "x": 1.66,
+     "y": -0.118,
+     "heading": 1.5677,
+     "speed": 21.283,
+     "sigma": 0.063,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 0.0667,
+     "x": 1.663,
+     "y": 0.591,
+     "heading": 1.5678,
+     "speed": 21.272,
+     "sigma": 0.058,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 0.1,
+     "x": 1.665,
+     "y": 1.299,
+     "heading": 1.5679,
+     "speed": 21.261,
+     "sigma": 0.053,
+     "kind": "measured",
+     "lane": 0.51
+    },
+    {
+     "t": 0.1333,
+     "x": 1.667,
+     "y": 2.007,
+     "heading": 1.5682,
+     "speed": 21.228,
+     "sigma": 0.051,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 0.1667,
+     "x": 1.668,
+     "y": 2.715,
+     "heading": 1.5684,
+     "speed": 21.195,
+     "sigma": 0.05,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 0.2,
+     "x": 1.67,
+     "y": 3.421,
+     "heading": 1.5687,
+     "speed": 21.163,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.51
+    },
+    {
+     "t": 0.2333,
+     "x": 1.671,
+     "y": 4.125,
+     "heading": 1.5691,
+     "speed": 21.11,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 0.2667,
+     "x": 1.672,
+     "y": 4.828,
+     "heading": 1.5696,
+     "speed": 21.057,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 0.3,
+     "x": 1.673,
+     "y": 5.529,
+     "heading": 1.57,
+     "speed": 21.004,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.51
+    },
+    {
+     "t": 0.3333,
+     "x": 1.673,
+     "y": 6.228,
+     "heading": 1.5705,
+     "speed": 20.939,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 0.3667,
+     "x": 1.673,
+     "y": 6.925,
+     "heading": 1.5711,
+     "speed": 20.873,
+     "sigma": 0.049,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 0.4,
+     "x": 1.673,
+     "y": 7.62,
+     "heading": 1.5716,
+     "speed": 20.808,
+     "sigma": 0.049,
+     "kind": "measured",
+     "lane": 0.51
+    },
+    {
+     "t": 0.4333,
+     "x": 1.672,
+     "y": 8.312,
+     "heading": 1.5719,
+     "speed": 20.743,
+     "sigma": 0.049,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 0.4667,
+     "x": 1.671,
+     "y": 9.002,
+     "heading": 1.5723,
+     "speed": 20.678,
+     "sigma": 0.049,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 0.5,
+     "x": 1.67,
+     "y": 9.691,
+     "heading": 1.5727,
+     "speed": 20.613,
+     "sigma": 0.049,
+     "kind": "measured",
+     "lane": 0.51
+    },
+    {
+     "t": 0.5333,
+     "x": 1.669,
+     "y": 10.377,
+     "heading": 1.5727,
+     "speed": 20.56,
+     "sigma": 0.049,
+     "kind": "interpolated",
+     "lane": 0.509
+    },
+    {
+     "t": 0.5667,
+     "x": 1.668,
+     "y": 11.061,
+     "heading": 1.5727,
+     "speed": 20.508,
+     "sigma": 0.049,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 0.6,
+     "x": 1.666,
+     "y": 11.744,
+     "heading": 1.5727,
+     "speed": 20.456,
+     "sigma": 0.049,
+     "kind": "measured",
+     "lane": 0.508
+    },
+    {
+     "t": 0.6333,
+     "x": 1.665,
+     "y": 12.425,
+     "heading": 1.5726,
+     "speed": 20.424,
+     "sigma": 0.049,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 0.6667,
+     "x": 1.664,
+     "y": 13.105,
+     "heading": 1.5724,
+     "speed": 20.392,
+     "sigma": 0.049,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 0.7,
+     "x": 1.663,
+     "y": 13.785,
+     "heading": 1.5723,
+     "speed": 20.361,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.508
+    },
+    {
+     "t": 0.7333,
+     "x": 1.662,
+     "y": 14.463,
+     "heading": 1.5722,
+     "speed": 20.352,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 0.7667,
+     "x": 1.661,
+     "y": 15.141,
+     "heading": 1.5721,
+     "speed": 20.343,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 0.8,
+     "x": 1.66,
+     "y": 15.819,
+     "heading": 1.5721,
+     "speed": 20.334,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.508
+    },
+    {
+     "t": 0.8333,
+     "x": 1.659,
+     "y": 16.498,
+     "heading": 1.5722,
+     "speed": 20.343,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 0.8667,
+     "x": 1.658,
+     "y": 17.176,
+     "heading": 1.5723,
+     "speed": 20.352,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 0.9,
+     "x": 1.657,
+     "y": 17.854,
+     "heading": 1.5724,
+     "speed": 20.361,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.508
+    },
+    {
+     "t": 0.9333,
+     "x": 1.656,
+     "y": 18.533,
+     "heading": 1.5727,
+     "speed": 20.376,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 0.9667,
+     "x": 1.655,
+     "y": 19.213,
+     "heading": 1.5729,
+     "speed": 20.392,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 1.0,
+     "x": 1.653,
+     "y": 19.893,
+     "heading": 1.5731,
+     "speed": 20.407,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.508
+    },
+    {
+     "t": 1.0333,
+     "x": 1.651,
+     "y": 20.573,
+     "heading": 1.5733,
+     "speed": 20.415,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 1.0667,
+     "x": 1.65,
+     "y": 21.254,
+     "heading": 1.5735,
+     "speed": 20.424,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 1.1,
+     "x": 1.648,
+     "y": 21.935,
+     "heading": 1.5737,
+     "speed": 20.432,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.508
+    },
+    {
+     "t": 1.1333,
+     "x": 1.646,
+     "y": 22.615,
+     "heading": 1.5738,
+     "speed": 20.429,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 1.1667,
+     "x": 1.644,
+     "y": 23.296,
+     "heading": 1.5738,
+     "speed": 20.425,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 1.2,
+     "x": 1.642,
+     "y": 23.977,
+     "heading": 1.5738,
+     "speed": 20.422,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.506
+    },
+    {
+     "t": 1.2333,
+     "x": 1.64,
+     "y": 24.658,
+     "heading": 1.5738,
+     "speed": 20.41,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 1.2667,
+     "x": 1.638,
+     "y": 25.338,
+     "heading": 1.5737,
+     "speed": 20.399,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 1.3,
+     "x": 1.636,
+     "y": 26.018,
+     "heading": 1.5736,
+     "speed": 20.388,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.506
+    },
+    {
+     "t": 1.3333,
+     "x": 1.634,
+     "y": 26.697,
+     "heading": 1.5736,
+     "speed": 20.378,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 1.3667,
+     "x": 1.632,
+     "y": 27.376,
+     "heading": 1.5735,
+     "speed": 20.368,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 1.4,
+     "x": 1.63,
+     "y": 28.055,
+     "heading": 1.5735,
+     "speed": 20.358,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.506
+    },
+    {
+     "t": 1.4333,
+     "x": 1.628,
+     "y": 28.734,
+     "heading": 1.5733,
+     "speed": 20.355,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 1.4667,
+     "x": 1.626,
+     "y": 29.412,
+     "heading": 1.5731,
+     "speed": 20.353,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 1.5,
+     "x": 1.625,
+     "y": 30.09,
+     "heading": 1.5729,
+     "speed": 20.35,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.506
+    },
+    {
+     "t": 1.5333,
+     "x": 1.624,
+     "y": 30.769,
+     "heading": 1.5725,
+     "speed": 20.354,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 1.5667,
+     "x": 1.623,
+     "y": 31.447,
+     "heading": 1.572,
+     "speed": 20.359,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 1.6,
+     "x": 1.622,
+     "y": 32.126,
+     "heading": 1.5716,
+     "speed": 20.363,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.506
+    },
+    {
+     "t": 1.6333,
+     "x": 1.622,
+     "y": 32.805,
+     "heading": 1.5708,
+     "speed": 20.37,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 1.6667,
+     "x": 1.622,
+     "y": 33.484,
+     "heading": 1.5701,
+     "speed": 20.377,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 1.7,
+     "x": 1.623,
+     "y": 34.163,
+     "heading": 1.5693,
+     "speed": 20.384,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.506
+    },
+    {
+     "t": 1.7333,
+     "x": 1.624,
+     "y": 34.843,
+     "heading": 1.5684,
+     "speed": 20.388,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 1.7667,
+     "x": 1.626,
+     "y": 35.523,
+     "heading": 1.5675,
+     "speed": 20.393,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 1.8,
+     "x": 1.629,
+     "y": 36.202,
+     "heading": 1.5666,
+     "speed": 20.398,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.512
+    },
+    {
+     "t": 1.8333,
+     "x": 1.632,
+     "y": 36.882,
+     "heading": 1.5656,
+     "speed": 20.399,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 1.8667,
+     "x": 1.636,
+     "y": 37.562,
+     "heading": 1.5646,
+     "speed": 20.4,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 1.9,
+     "x": 1.64,
+     "y": 38.242,
+     "heading": 1.5636,
+     "speed": 20.401,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.512
+    },
+    {
+     "t": 1.9333,
+     "x": 1.645,
+     "y": 38.922,
+     "heading": 1.5628,
+     "speed": 20.399,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 1.9667,
+     "x": 1.651,
+     "y": 39.602,
+     "heading": 1.5619,
+     "speed": 20.396,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 2.0,
+     "x": 1.657,
+     "y": 40.282,
+     "heading": 1.561,
+     "speed": 20.394,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.512
+    },
+    {
+     "t": 2.0333,
+     "x": 1.664,
+     "y": 40.962,
+     "heading": 1.5603,
+     "speed": 20.388,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 2.0667,
+     "x": 1.672,
+     "y": 41.641,
+     "heading": 1.5596,
+     "speed": 20.382,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 2.1,
+     "x": 1.679,
+     "y": 42.32,
+     "heading": 1.5589,
+     "speed": 20.376,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.512
+    },
+    {
+     "t": 2.1333,
+     "x": 1.688,
+     "y": 42.999,
+     "heading": 1.5584,
+     "speed": 20.368,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 2.1667,
+     "x": 1.696,
+     "y": 43.678,
+     "heading": 1.5579,
+     "speed": 20.36,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 2.2,
+     "x": 1.705,
+     "y": 44.357,
+     "heading": 1.5573,
+     "speed": 20.352,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.512
+    },
+    {
+     "t": 2.2333,
+     "x": 1.715,
+     "y": 45.035,
+     "heading": 1.557,
+     "speed": 20.344,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 2.2667,
+     "x": 1.724,
+     "y": 45.713,
+     "heading": 1.5566,
+     "speed": 20.335,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 2.3,
+     "x": 1.734,
+     "y": 46.39,
+     "heading": 1.5563,
+     "speed": 20.327,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.512
+    },
+    {
+     "t": 2.3333,
+     "x": 1.744,
+     "y": 47.068,
+     "heading": 1.5561,
+     "speed": 20.322,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 2.3667,
+     "x": 1.754,
+     "y": 47.745,
+     "heading": 1.5559,
+     "speed": 20.317,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 2.4,
+     "x": 1.764,
+     "y": 48.422,
+     "heading": 1.5557,
+     "speed": 20.312,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.512
+    },
+    {
+     "t": 2.4333,
+     "x": 1.774,
+     "y": 49.099,
+     "heading": 1.5558,
+     "speed": 20.314,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 2.4667,
+     "x": 1.784,
+     "y": 49.776,
+     "heading": 1.5558,
+     "speed": 20.315,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.509
+    },
+    {
+     "t": 2.5,
+     "x": 1.794,
+     "y": 50.453,
+     "heading": 1.5559,
+     "speed": 20.317,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.507
+    },
+    {
+     "t": 2.5333,
+     "x": 1.804,
+     "y": 51.131,
+     "heading": 1.5561,
+     "speed": 20.324,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 2.5667,
+     "x": 1.814,
+     "y": 51.808,
+     "heading": 1.5563,
+     "speed": 20.332,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 2.6,
+     "x": 1.824,
+     "y": 52.486,
+     "heading": 1.5566,
+     "speed": 20.34,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.507
+    },
+    {
+     "t": 2.6333,
+     "x": 1.833,
+     "y": 53.164,
+     "heading": 1.5569,
+     "speed": 20.347,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 2.6667,
+     "x": 1.843,
+     "y": 53.842,
+     "heading": 1.5572,
+     "speed": 20.354,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 2.7,
+     "x": 1.852,
+     "y": 54.521,
+     "heading": 1.5576,
+     "speed": 20.361,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.507
+    },
+    {
+     "t": 2.7333,
+     "x": 1.861,
+     "y": 55.199,
+     "heading": 1.558,
+     "speed": 20.359,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 2.7667,
+     "x": 1.869,
+     "y": 55.878,
+     "heading": 1.5583,
+     "speed": 20.356,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 2.8,
+     "x": 1.878,
+     "y": 56.556,
+     "heading": 1.5587,
+     "speed": 20.354,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.507
+    },
+    {
+     "t": 2.8333,
+     "x": 1.886,
+     "y": 57.234,
+     "heading": 1.5592,
+     "speed": 20.336,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 2.8667,
+     "x": 1.893,
+     "y": 57.912,
+     "heading": 1.5596,
+     "speed": 20.319,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 2.9,
+     "x": 1.901,
+     "y": 58.589,
+     "heading": 1.5601,
+     "speed": 20.301,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.507
+    },
+    {
+     "t": 2.9333,
+     "x": 1.908,
+     "y": 59.265,
+     "heading": 1.5606,
+     "speed": 20.268,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 2.9667,
+     "x": 1.915,
+     "y": 59.94,
+     "heading": 1.5612,
+     "speed": 20.235,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 3.0,
+     "x": 1.921,
+     "y": 60.614,
+     "heading": 1.5617,
+     "speed": 20.202,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.507
+    },
+    {
+     "t": 3.0333,
+     "x": 1.927,
+     "y": 61.287,
+     "heading": 1.5623,
+     "speed": 20.161,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 3.0667,
+     "x": 1.932,
+     "y": 61.958,
+     "heading": 1.5628,
+     "speed": 20.12,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.509
+    },
+    {
+     "t": 3.1,
+     "x": 1.938,
+     "y": 62.628,
+     "heading": 1.5634,
+     "speed": 20.078,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.51
+    },
+    {
+     "t": 3.1333,
+     "x": 1.942,
+     "y": 63.297,
+     "heading": 1.5638,
+     "speed": 20.04,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 3.1667,
+     "x": 1.947,
+     "y": 63.964,
+     "heading": 1.5643,
+     "speed": 20.002,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 3.2,
+     "x": 1.951,
+     "y": 64.63,
+     "heading": 1.5647,
+     "speed": 19.963,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.51
+    },
+    {
+     "t": 3.2333,
+     "x": 1.955,
+     "y": 65.295,
+     "heading": 1.565,
+     "speed": 19.932,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 3.2667,
+     "x": 1.959,
+     "y": 65.959,
+     "heading": 1.5653,
+     "speed": 19.901,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 3.3,
+     "x": 1.962,
+     "y": 66.622,
+     "heading": 1.5655,
+     "speed": 19.87,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.51
+    },
+    {
+     "t": 3.3333,
+     "x": 1.966,
+     "y": 67.284,
+     "heading": 1.5656,
+     "speed": 19.838,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 3.3667,
+     "x": 1.969,
+     "y": 67.944,
+     "heading": 1.5657,
+     "speed": 19.806,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 3.4,
+     "x": 1.972,
+     "y": 68.604,
+     "heading": 1.5658,
+     "speed": 19.775,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.51
+    },
+    {
+     "t": 3.4333,
+     "x": 1.976,
+     "y": 69.262,
+     "heading": 1.5657,
+     "speed": 19.725,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 3.4667,
+     "x": 1.979,
+     "y": 69.919,
+     "heading": 1.5656,
+     "speed": 19.675,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 3.5,
+     "x": 1.983,
+     "y": 70.574,
+     "heading": 1.5654,
+     "speed": 19.625,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.51
+    },
+    {
+     "t": 3.5333,
+     "x": 1.986,
+     "y": 71.227,
+     "heading": 1.565,
+     "speed": 19.545,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 3.5667,
+     "x": 1.99,
+     "y": 71.877,
+     "heading": 1.5646,
+     "speed": 19.466,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 3.6,
+     "x": 1.994,
+     "y": 72.524,
+     "heading": 1.5642,
+     "speed": 19.386,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.51
+    },
+    {
+     "t": 3.6333,
+     "x": 1.999,
+     "y": 73.169,
+     "heading": 1.5636,
+     "speed": 19.278,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.509
+    },
+    {
+     "t": 3.6667,
+     "x": 2.004,
+     "y": 73.81,
+     "heading": 1.563,
+     "speed": 19.17,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 3.7,
+     "x": 2.009,
+     "y": 74.447,
+     "heading": 1.5624,
+     "speed": 19.062,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.506
+    },
+    {
+     "t": 3.7333,
+     "x": 2.014,
+     "y": 75.08,
+     "heading": 1.5616,
+     "speed": 18.936,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 3.7667,
+     "x": 2.02,
+     "y": 75.709,
+     "heading": 1.5609,
+     "speed": 18.811,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 3.8,
+     "x": 2.027,
+     "y": 76.334,
+     "heading": 1.5601,
+     "speed": 18.686,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.506
+    },
+    {
+     "t": 3.8333,
+     "x": 2.034,
+     "y": 76.955,
+     "heading": 1.5594,
+     "speed": 18.554,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 3.8667,
+     "x": 2.041,
+     "y": 77.571,
+     "heading": 1.5586,
+     "speed": 18.422,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 3.9,
+     "x": 2.048,
+     "y": 78.183,
+     "heading": 1.5579,
+     "speed": 18.291,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.506
+    },
+    {
+     "t": 3.9333,
+     "x": 2.056,
+     "y": 78.79,
+     "heading": 1.5573,
+     "speed": 18.16,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 3.9667,
+     "x": 2.065,
+     "y": 79.393,
+     "heading": 1.5566,
+     "speed": 18.029,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 4.0,
+     "x": 2.074,
+     "y": 79.992,
+     "heading": 1.556,
+     "speed": 17.898,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.508
+    },
+    {
+     "t": 4.0333,
+     "x": 2.082,
+     "y": 80.586,
+     "heading": 1.5555,
+     "speed": 17.769,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 4.0667,
+     "x": 2.092,
+     "y": 81.176,
+     "heading": 1.555,
+     "speed": 17.64,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 4.1,
+     "x": 2.101,
+     "y": 81.762,
+     "heading": 1.5545,
+     "speed": 17.512,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.508
+    },
+    {
+     "t": 4.1333,
+     "x": 2.11,
+     "y": 82.344,
+     "heading": 1.5544,
+     "speed": 17.382,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 4.1667,
+     "x": 2.12,
+     "y": 82.921,
+     "heading": 1.5542,
+     "speed": 17.253,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 4.2,
+     "x": 2.13,
+     "y": 83.494,
+     "heading": 1.554,
+     "speed": 17.123,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.508
+    },
+    {
+     "t": 4.2333,
+     "x": 2.139,
+     "y": 84.062,
+     "heading": 1.5544,
+     "speed": 16.988,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 4.2667,
+     "x": 2.148,
+     "y": 84.626,
+     "heading": 1.5548,
+     "speed": 16.853,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.505
+    },
+    {
+     "t": 4.3,
+     "x": 2.157,
+     "y": 85.186,
+     "heading": 1.5552,
+     "speed": 16.718,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.504
+    },
+    {
+     "t": 4.3333,
+     "x": 2.165,
+     "y": 85.74,
+     "heading": 1.5563,
+     "speed": 16.58,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.504
+    },
+    {
+     "t": 4.3667,
+     "x": 2.173,
+     "y": 86.291,
+     "heading": 1.5574,
+     "speed": 16.442,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.504
+    },
+    {
+     "t": 4.4,
+     "x": 2.18,
+     "y": 86.836,
+     "heading": 1.5586,
+     "speed": 16.303,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.504
+    },
+    {
+     "t": 4.4333,
+     "x": 2.186,
+     "y": 87.378,
+     "heading": 1.5602,
+     "speed": 16.168,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.504
+    },
+    {
+     "t": 4.4667,
+     "x": 2.192,
+     "y": 87.914,
+     "heading": 1.5618,
+     "speed": 16.034,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.504
+    },
+    {
+     "t": 4.5,
+     "x": 2.196,
+     "y": 88.447,
+     "heading": 1.5634,
+     "speed": 15.899,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.504
+    },
+    {
+     "t": 4.5333,
+     "x": 2.2,
+     "y": 88.974,
+     "heading": 1.565,
+     "speed": 15.775,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.511
+    },
+    {
+     "t": 4.5667,
+     "x": 2.202,
+     "y": 89.498,
+     "heading": 1.5667,
+     "speed": 15.651,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.518
+    },
+    {
+     "t": 4.6,
+     "x": 2.204,
+     "y": 90.018,
+     "heading": 1.5684,
+     "speed": 15.526,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.526
+    },
+    {
+     "t": 4.6333,
+     "x": 2.204,
+     "y": 90.534,
+     "heading": 1.5698,
+     "speed": 15.417,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.519
+    },
+    {
+     "t": 4.6667,
+     "x": 2.204,
+     "y": 91.046,
+     "heading": 1.5713,
+     "speed": 15.308,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 4.7,
+     "x": 2.204,
+     "y": 91.554,
+     "heading": 1.5728,
+     "speed": 15.199,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.505
+    },
+    {
+     "t": 4.7333,
+     "x": 2.203,
+     "y": 92.059,
+     "heading": 1.5739,
+     "speed": 15.101,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.505
+    },
+    {
+     "t": 4.7667,
+     "x": 2.201,
+     "y": 92.561,
+     "heading": 1.5751,
+     "speed": 15.003,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.504
+    },
+    {
+     "t": 4.8,
+     "x": 2.199,
+     "y": 93.059,
+     "heading": 1.5762,
+     "speed": 14.905,
+     "sigma": 0.048,
+     "kind": "measured",
+     "lane": 0.503
+    },
+    {
+     "t": 4.8333,
+     "x": 2.196,
+     "y": 93.554,
+     "heading": 1.577,
+     "speed": 14.8,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.503
+    },
+    {
+     "t": 4.8667,
+     "x": 2.193,
+     "y": 94.046,
+     "heading": 1.5777,
+     "speed": 14.695,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.503
+    },
+    {
+     "t": 4.9,
+     "x": 2.189,
+     "y": 94.534,
+     "heading": 1.5784,
+     "speed": 14.59,
+     "sigma": 0.048,
+     "kind": "interpolated",
+     "lane": 0.503
+    },
+    {
+     "t": 4.9333,
+     "x": 2.185,
+     "y": 95.018,
+     "heading": 1.5788,
+     "speed": 14.449,
+     "sigma": 0.048,
+     "kind": "assumed",
+     "lane": 0.503
+    },
+    {
+     "t": 4.9667,
+     "x": 2.181,
+     "y": 95.498,
+     "heading": 1.5791,
+     "speed": 14.307,
+     "sigma": 0.048,
+     "kind": "assumed",
+     "lane": 0.503
+    },
+    {
+     "t": 5.0,
+     "x": 2.177,
+     "y": 95.972,
+     "heading": 1.5794,
+     "speed": 14.166,
+     "sigma": 0.048,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.0333,
+     "x": 2.173,
+     "y": 96.466,
+     "heading": 1.5794,
+     "speed": 13.95,
+     "sigma": 0.048,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.0667,
+     "x": 2.169,
+     "y": 96.954,
+     "heading": 1.5793,
+     "speed": 13.735,
+     "sigma": 0.048,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.1,
+     "x": 2.165,
+     "y": 97.356,
+     "heading": 1.5792,
+     "speed": 13.52,
+     "sigma": 0.048,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.1333,
+     "x": 2.164,
+     "y": 97.649,
+     "heading": 1.5792,
+     "speed": 11.494,
+     "sigma": 0.199,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.1667,
+     "x": 2.162,
+     "y": 97.893,
+     "heading": 1.5792,
+     "speed": 9.469,
+     "sigma": 0.349,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.2,
+     "x": 2.161,
+     "y": 98.13,
+     "heading": 1.5792,
+     "speed": 7.444,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.2333,
+     "x": 2.159,
+     "y": 98.375,
+     "heading": 1.5792,
+     "speed": 7.244,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.2667,
+     "x": 2.158,
+     "y": 98.613,
+     "heading": 1.5792,
+     "speed": 7.044,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.3,
+     "x": 2.156,
+     "y": 98.845,
+     "heading": 1.5792,
+     "speed": 6.844,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.3333,
+     "x": 2.155,
+     "y": 99.069,
+     "heading": 1.5792,
+     "speed": 6.644,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.3667,
+     "x": 2.153,
+     "y": 99.288,
+     "heading": 1.5792,
+     "speed": 6.444,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.4,
+     "x": 2.152,
+     "y": 99.499,
+     "heading": 1.5792,
+     "speed": 6.244,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.4333,
+     "x": 2.151,
+     "y": 99.704,
+     "heading": 1.5792,
+     "speed": 6.044,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.4667,
+     "x": 2.15,
+     "y": 99.902,
+     "heading": 1.5792,
+     "speed": 5.844,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.5,
+     "x": 2.148,
+     "y": 100.093,
+     "heading": 1.5792,
+     "speed": 5.644,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.5333,
+     "x": 2.147,
+     "y": 100.278,
+     "heading": 1.5792,
+     "speed": 5.444,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.5667,
+     "x": 2.146,
+     "y": 100.457,
+     "heading": 1.5792,
+     "speed": 5.244,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.6,
+     "x": 2.145,
+     "y": 100.628,
+     "heading": 1.5792,
+     "speed": 5.044,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.6333,
+     "x": 2.144,
+     "y": 100.793,
+     "heading": 1.5792,
+     "speed": 4.844,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.6667,
+     "x": 2.143,
+     "y": 100.951,
+     "heading": 1.5792,
+     "speed": 4.644,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.7,
+     "x": 2.142,
+     "y": 101.102,
+     "heading": 1.5792,
+     "speed": 4.444,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.7333,
+     "x": 2.141,
+     "y": 101.247,
+     "heading": 1.5792,
+     "speed": 4.244,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.7667,
+     "x": 2.14,
+     "y": 101.385,
+     "heading": 1.5792,
+     "speed": 4.044,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.8,
+     "x": 2.14,
+     "y": 101.517,
+     "heading": 1.5792,
+     "speed": 3.844,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.8333,
+     "x": 2.139,
+     "y": 101.641,
+     "heading": 1.5792,
+     "speed": 3.644,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.8667,
+     "x": 2.138,
+     "y": 101.76,
+     "heading": 1.5792,
+     "speed": 3.444,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.9,
+     "x": 2.137,
+     "y": 101.871,
+     "heading": 1.5792,
+     "speed": 3.244,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.9333,
+     "x": 2.137,
+     "y": 101.976,
+     "heading": 1.5792,
+     "speed": 3.044,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.9667,
+     "x": 2.136,
+     "y": 102.074,
+     "heading": 1.5792,
+     "speed": 2.844,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.0,
+     "x": 2.135,
+     "y": 102.166,
+     "heading": 1.5792,
+     "speed": 2.644,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.0333,
+     "x": 2.135,
+     "y": 102.25,
+     "heading": 1.5792,
+     "speed": 2.444,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.0667,
+     "x": 2.134,
+     "y": 102.329,
+     "heading": 1.5792,
+     "speed": 2.244,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.1,
+     "x": 2.134,
+     "y": 102.4,
+     "heading": 1.5792,
+     "speed": 2.044,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.1333,
+     "x": 2.134,
+     "y": 102.465,
+     "heading": 1.5792,
+     "speed": 1.844,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.1667,
+     "x": 2.133,
+     "y": 102.523,
+     "heading": 1.5792,
+     "speed": 1.644,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.2,
+     "x": 2.133,
+     "y": 102.574,
+     "heading": 1.5792,
+     "speed": 1.444,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.2333,
+     "x": 2.133,
+     "y": 102.619,
+     "heading": 1.5792,
+     "speed": 1.244,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.2667,
+     "x": 2.132,
+     "y": 102.658,
+     "heading": 1.5792,
+     "speed": 1.044,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.3,
+     "x": 2.132,
+     "y": 102.689,
+     "heading": 1.5792,
+     "speed": 0.844,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.3333,
+     "x": 2.132,
+     "y": 102.713,
+     "heading": 1.5792,
+     "speed": 0.644,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.3667,
+     "x": 2.132,
+     "y": 102.733,
+     "heading": 1.5792,
+     "speed": 0.444,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.4,
+     "x": 2.132,
+     "y": 102.743,
+     "heading": 1.5792,
+     "speed": 0.244,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.4333,
+     "x": 2.132,
+     "y": 102.746,
+     "heading": 1.5792,
+     "speed": 0.163,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.4667,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.081,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.5,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.0,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.5333,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.0,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.5667,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.0,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.6,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.0,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.6333,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.0,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.6667,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.0,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.7,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.0,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.7333,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.0,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.7667,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.0,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.8,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.0,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.8333,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.0,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.8667,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.0,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.9,
+     "x": 2.132,
+     "y": 102.748,
+     "heading": 1.5792,
+     "speed": 0.0,
+     "sigma": 0.5,
+     "kind": "assumed",
+     "lane": null
+    }
+   ],
+   "paint": null
+  },
+  {
+   "id": "B",
+   "type": "suv",
+   "size": [
+    4.8,
+    1.9
+   ],
+   "color": "#ef4444",
+   "track": [
+    {
+     "t": 0.0,
+     "x": 1.896,
+     "y": 25.411,
+     "heading": 1.5696,
+     "speed": 20.853,
+     "sigma": 0.595,
+     "kind": "measured",
+     "lane": 0.501
+    },
+    {
+     "t": 0.0333,
+     "x": 1.897,
+     "y": 26.106,
+     "heading": 1.5697,
+     "speed": 20.848,
+     "sigma": 0.57,
+     "kind": "interpolated",
+     "lane": 0.502
+    },
+    {
+     "t": 0.0667,
+     "x": 1.898,
+     "y": 26.801,
+     "heading": 1.5698,
+     "speed": 20.842,
+     "sigma": 0.546,
+     "kind": "interpolated",
+     "lane": 0.504
+    },
+    {
+     "t": 0.1,
+     "x": 1.899,
+     "y": 27.495,
+     "heading": 1.57,
+     "speed": 20.837,
+     "sigma": 0.521,
+     "kind": "measured",
+     "lane": 0.505
+    },
+    {
+     "t": 0.1333,
+     "x": 1.899,
+     "y": 28.19,
+     "heading": 1.5701,
+     "speed": 20.83,
+     "sigma": 0.502,
+     "kind": "interpolated",
+     "lane": 0.505
+    },
+    {
+     "t": 0.1667,
+     "x": 1.9,
+     "y": 28.884,
+     "heading": 1.5702,
+     "speed": 20.823,
+     "sigma": 0.484,
+     "kind": "interpolated",
+     "lane": 0.505
+    },
+    {
+     "t": 0.2,
+     "x": 1.9,
+     "y": 29.578,
+     "heading": 1.5703,
+     "speed": 20.816,
+     "sigma": 0.465,
+     "kind": "measured",
+     "lane": 0.506
+    },
+    {
+     "t": 0.2333,
+     "x": 1.9,
+     "y": 30.272,
+     "heading": 1.5705,
+     "speed": 20.808,
+     "sigma": 0.451,
+     "kind": "interpolated",
+     "lane": 0.505
+    },
+    {
+     "t": 0.2667,
+     "x": 1.9,
+     "y": 30.965,
+     "heading": 1.5706,
+     "speed": 20.799,
+     "sigma": 0.438,
+     "kind": "interpolated",
+     "lane": 0.505
+    },
+    {
+     "t": 0.3,
+     "x": 1.9,
+     "y": 31.658,
+     "heading": 1.5707,
+     "speed": 20.791,
+     "sigma": 0.425,
+     "kind": "measured",
+     "lane": 0.504
+    },
+    {
+     "t": 0.3333,
+     "x": 1.9,
+     "y": 32.351,
+     "heading": 1.5709,
+     "speed": 20.781,
+     "sigma": 0.416,
+     "kind": "interpolated",
+     "lane": 0.503
+    },
+    {
+     "t": 0.3667,
+     "x": 1.9,
+     "y": 33.044,
+     "heading": 1.571,
+     "speed": 20.772,
+     "sigma": 0.407,
+     "kind": "interpolated",
+     "lane": 0.502
+    },
+    {
+     "t": 0.4,
+     "x": 1.9,
+     "y": 33.736,
+     "heading": 1.5711,
+     "speed": 20.763,
+     "sigma": 0.399,
+     "kind": "measured",
+     "lane": 0.501
+    },
+    {
+     "t": 0.4333,
+     "x": 1.9,
+     "y": 34.428,
+     "heading": 1.5712,
+     "speed": 20.753,
+     "sigma": 0.394,
+     "kind": "interpolated",
+     "lane": 0.502
+    },
+    {
+     "t": 0.4667,
+     "x": 1.9,
+     "y": 35.119,
+     "heading": 1.5713,
+     "speed": 20.744,
+     "sigma": 0.389,
+     "kind": "interpolated",
+     "lane": 0.503
+    },
+    {
+     "t": 0.5,
+     "x": 1.899,
+     "y": 35.811,
+     "heading": 1.5714,
+     "speed": 20.735,
+     "sigma": 0.384,
+     "kind": "measured",
+     "lane": 0.504
+    },
+    {
+     "t": 0.5333,
+     "x": 1.899,
+     "y": 36.502,
+     "heading": 1.5715,
+     "speed": 20.727,
+     "sigma": 0.381,
+     "kind": "interpolated",
+     "lane": 0.505
+    },
+    {
+     "t": 0.5667,
+     "x": 1.898,
+     "y": 37.193,
+     "heading": 1.5716,
+     "speed": 20.72,
+     "sigma": 0.379,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 0.6,
+     "x": 1.898,
+     "y": 37.883,
+     "heading": 1.5717,
+     "speed": 20.712,
+     "sigma": 0.376,
+     "kind": "measured",
+     "lane": 0.508
+    },
+    {
+     "t": 0.6333,
+     "x": 1.897,
+     "y": 38.573,
+     "heading": 1.5717,
+     "speed": 20.708,
+     "sigma": 0.375,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 0.6667,
+     "x": 1.896,
+     "y": 39.264,
+     "heading": 1.5717,
+     "speed": 20.703,
+     "sigma": 0.374,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 0.7,
+     "x": 1.896,
+     "y": 39.954,
+     "heading": 1.5718,
+     "speed": 20.698,
+     "sigma": 0.373,
+     "kind": "measured",
+     "lane": 0.508
+    },
+    {
+     "t": 0.7333,
+     "x": 1.895,
+     "y": 40.644,
+     "heading": 1.5718,
+     "speed": 20.696,
+     "sigma": 0.373,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 0.7667,
+     "x": 1.894,
+     "y": 41.333,
+     "heading": 1.5718,
+     "speed": 20.694,
+     "sigma": 0.372,
+     "kind": "interpolated",
+     "lane": 0.507
+    },
+    {
+     "t": 0.8,
+     "x": 1.894,
+     "y": 42.023,
+     "heading": 1.5718,
+     "speed": 20.692,
+     "sigma": 0.372,
+     "kind": "measured",
+     "lane": 0.506
+    },
+    {
+     "t": 0.8333,
+     "x": 1.893,
+     "y": 42.713,
+     "heading": 1.5718,
+     "speed": 20.693,
+     "sigma": 0.372,
+     "kind": "interpolated",
+     "lane": 0.505
+    },
+    {
+     "t": 0.8667,
+     "x": 1.892,
+     "y": 43.403,
+     "heading": 1.5718,
+     "speed": 20.693,
+     "sigma": 0.372,
+     "kind": "interpolated",
+     "lane": 0.505
+    },
+    {
+     "t": 0.9,
+     "x": 1.892,
+     "y": 44.092,
+     "heading": 1.5718,
+     "speed": 20.693,
+     "sigma": 0.372,
+     "kind": "measured",
+     "lane": 0.504
+    },
+    {
+     "t": 0.9333,
+     "x": 1.891,
+     "y": 44.782,
+     "heading": 1.5717,
+     "speed": 20.696,
+     "sigma": 0.373,
+     "kind": "interpolated",
+     "lane": 0.503
+    },
+    {
+     "t": 0.9667,
+     "x": 1.89,
+     "y": 45.472,
+     "heading": 1.5717,
+     "speed": 20.698,
+     "sigma": 0.373,
+     "kind": "interpolated",
+     "lane": 0.502
+    },
+    {
+     "t": 1.0,
+     "x": 1.89,
+     "y": 46.162,
+     "heading": 1.5716,
+     "speed": 20.7,
+     "sigma": 0.373,
+     "kind": "measured",
+     "lane": 0.5
+    },
+    {
+     "t": 1.0333,
+     "x": 1.889,
+     "y": 46.852,
+     "heading": 1.5715,
+     "speed": 20.704,
+     "sigma": 0.373,
+     "kind": "interpolated",
+     "lane": 0.5
+    },
+    {
+     "t": 1.0667,
+     "x": 1.889,
+     "y": 47.542,
+     "heading": 1.5714,
+     "speed": 20.707,
+     "sigma": 0.373,
+     "kind": "interpolated",
+     "lane": 0.5
+    },
+    {
+     "t": 1.1,
+     "x": 1.888,
+     "y": 48.233,
+     "heading": 1.5713,
+     "speed": 20.711,
+     "sigma": 0.373,
+     "kind": "measured",
+     "lane": 0.5
+    },
+    {
+     "t": 1.1333,
+     "x": 1.888,
+     "y": 48.923,
+     "heading": 1.5712,
+     "speed": 20.715,
+     "sigma": 0.373,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 1.1667,
+     "x": 1.888,
+     "y": 49.614,
+     "heading": 1.571,
+     "speed": 20.719,
+     "sigma": 0.373,
+     "kind": "interpolated",
+     "lane": 0.516
+    },
+    {
+     "t": 1.2,
+     "x": 1.888,
+     "y": 50.304,
+     "heading": 1.5709,
+     "speed": 20.724,
+     "sigma": 0.373,
+     "kind": "measured",
+     "lane": 0.524
+    },
+    {
+     "t": 1.2333,
+     "x": 1.888,
+     "y": 50.995,
+     "heading": 1.5707,
+     "speed": 20.728,
+     "sigma": 0.373,
+     "kind": "interpolated",
+     "lane": 0.524
+    },
+    {
+     "t": 1.2667,
+     "x": 1.888,
+     "y": 51.686,
+     "heading": 1.5705,
+     "speed": 20.732,
+     "sigma": 0.372,
+     "kind": "interpolated",
+     "lane": 0.524
+    },
+    {
+     "t": 1.3,
+     "x": 1.888,
+     "y": 52.377,
+     "heading": 1.5703,
+     "speed": 20.736,
+     "sigma": 0.372,
+     "kind": "measured",
+     "lane": 0.524
+    },
+    {
+     "t": 1.3333,
+     "x": 1.889,
+     "y": 53.069,
+     "heading": 1.5701,
+     "speed": 20.74,
+     "sigma": 0.372,
+     "kind": "interpolated",
+     "lane": 0.525
+    },
+    {
+     "t": 1.3667,
+     "x": 1.889,
+     "y": 53.76,
+     "heading": 1.5699,
+     "speed": 20.744,
+     "sigma": 0.372,
+     "kind": "interpolated",
+     "lane": 0.525
+    },
+    {
+     "t": 1.4,
+     "x": 1.89,
+     "y": 54.452,
+     "heading": 1.5697,
+     "speed": 20.747,
+     "sigma": 0.372,
+     "kind": "measured",
+     "lane": 0.525
+    },
+    {
+     "t": 1.4333,
+     "x": 1.891,
+     "y": 55.143,
+     "heading": 1.5694,
+     "speed": 20.749,
+     "sigma": 0.371,
+     "kind": "interpolated",
+     "lane": 0.524
+    },
+    {
+     "t": 1.4667,
+     "x": 1.892,
+     "y": 55.835,
+     "heading": 1.5691,
+     "speed": 20.752,
+     "sigma": 0.371,
+     "kind": "interpolated",
+     "lane": 0.524
+    },
+    {
+     "t": 1.5,
+     "x": 1.893,
+     "y": 56.527,
+     "heading": 1.5689,
+     "speed": 20.754,
+     "sigma": 0.371,
+     "kind": "measured",
+     "lane": 0.524
+    },
+    {
+     "t": 1.5333,
+     "x": 1.895,
+     "y": 57.218,
+     "heading": 1.5686,
+     "speed": 20.753,
+     "sigma": 0.371,
+     "kind": "interpolated",
+     "lane": 0.523
+    },
+    {
+     "t": 1.5667,
+     "x": 1.896,
+     "y": 57.91,
+     "heading": 1.5683,
+     "speed": 20.752,
+     "sigma": 0.37,
+     "kind": "interpolated",
+     "lane": 0.523
+    },
+    {
+     "t": 1.6,
+     "x": 1.898,
+     "y": 58.602,
+     "heading": 1.568,
+     "speed": 20.751,
+     "sigma": 0.37,
+     "kind": "measured",
+     "lane": 0.522
+    },
+    {
+     "t": 1.6333,
+     "x": 1.9,
+     "y": 59.293,
+     "heading": 1.5677,
+     "speed": 20.745,
+     "sigma": 0.37,
+     "kind": "interpolated",
+     "lane": 0.521
+    },
+    {
+     "t": 1.6667,
+     "x": 1.902,
+     "y": 59.985,
+     "heading": 1.5674,
+     "speed": 20.739,
+     "sigma": 0.37,
+     "kind": "interpolated",
+     "lane": 0.52
+    },
+    {
+     "t": 1.7,
+     "x": 1.905,
+     "y": 60.676,
+     "heading": 1.5671,
+     "speed": 20.733,
+     "sigma": 0.369,
+     "kind": "measured",
+     "lane": 0.519
+    },
+    {
+     "t": 1.7333,
+     "x": 1.907,
+     "y": 61.367,
+     "heading": 1.5667,
+     "speed": 20.719,
+     "sigma": 0.369,
+     "kind": "interpolated",
+     "lane": 0.501
+    },
+    {
+     "t": 1.7667,
+     "x": 1.91,
+     "y": 62.057,
+     "heading": 1.5664,
+     "speed": 20.706,
+     "sigma": 0.369,
+     "kind": "interpolated",
+     "lane": 0.483
+    },
+    {
+     "t": 1.8,
+     "x": 1.914,
+     "y": 62.747,
+     "heading": 1.5661,
+     "speed": 20.692,
+     "sigma": 0.369,
+     "kind": "measured",
+     "lane": 0.465
+    },
+    {
+     "t": 1.8333,
+     "x": 1.917,
+     "y": 63.437,
+     "heading": 1.5658,
+     "speed": 20.668,
+     "sigma": 0.369,
+     "kind": "interpolated",
+     "lane": 0.466
+    },
+    {
+     "t": 1.8667,
+     "x": 1.921,
+     "y": 64.125,
+     "heading": 1.5654,
+     "speed": 20.645,
+     "sigma": 0.368,
+     "kind": "interpolated",
+     "lane": 0.467
+    },
+    {
+     "t": 1.9,
+     "x": 1.924,
+     "y": 64.813,
+     "heading": 1.5651,
+     "speed": 20.621,
+     "sigma": 0.368,
+     "kind": "measured",
+     "lane": 0.468
+    },
+    {
+     "t": 1.9333,
+     "x": 1.928,
+     "y": 65.5,
+     "heading": 1.5649,
+     "speed": 20.585,
+     "sigma": 0.368,
+     "kind": "interpolated",
+     "lane": 0.468
+    },
+    {
+     "t": 1.9667,
+     "x": 1.932,
+     "y": 66.185,
+     "heading": 1.5646,
+     "speed": 20.549,
+     "sigma": 0.368,
+     "kind": "interpolated",
+     "lane": 0.468
+    },
+    {
+     "t": 2.0,
+     "x": 1.937,
+     "y": 66.87,
+     "heading": 1.5643,
+     "speed": 20.513,
+     "sigma": 0.368,
+     "kind": "measured",
+     "lane": 0.468
+    },
+    {
+     "t": 2.0333,
+     "x": 1.941,
+     "y": 67.552,
+     "heading": 1.5641,
+     "speed": 20.462,
+     "sigma": 0.367,
+     "kind": "interpolated",
+     "lane": 0.468
+    },
+    {
+     "t": 2.0667,
+     "x": 1.946,
+     "y": 68.234,
+     "heading": 1.5638,
+     "speed": 20.411,
+     "sigma": 0.367,
+     "kind": "interpolated",
+     "lane": 0.468
+    },
+    {
+     "t": 2.1,
+     "x": 1.951,
+     "y": 68.913,
+     "heading": 1.5636,
+     "speed": 20.361,
+     "sigma": 0.367,
+     "kind": "measured",
+     "lane": 0.468
+    },
+    {
+     "t": 2.1333,
+     "x": 1.956,
+     "y": 69.591,
+     "heading": 1.5634,
+     "speed": 20.293,
+     "sigma": 0.367,
+     "kind": "interpolated",
+     "lane": 0.468
+    },
+    {
+     "t": 2.1667,
+     "x": 1.961,
+     "y": 70.266,
+     "heading": 1.5632,
+     "speed": 20.225,
+     "sigma": 0.366,
+     "kind": "interpolated",
+     "lane": 0.467
+    },
+    {
+     "t": 2.2,
+     "x": 1.966,
+     "y": 70.939,
+     "heading": 1.563,
+     "speed": 20.158,
+     "sigma": 0.366,
+     "kind": "measured",
+     "lane": 0.467
+    },
+    {
+     "t": 2.2333,
+     "x": 1.971,
+     "y": 71.61,
+     "heading": 1.5629,
+     "speed": 20.071,
+     "sigma": 0.366,
+     "kind": "interpolated",
+     "lane": 0.466
+    },
+    {
+     "t": 2.2667,
+     "x": 1.977,
+     "y": 72.277,
+     "heading": 1.5628,
+     "speed": 19.985,
+     "sigma": 0.365,
+     "kind": "interpolated",
+     "lane": 0.466
+    },
+    {
+     "t": 2.3,
+     "x": 1.982,
+     "y": 72.942,
+     "heading": 1.5626,
+     "speed": 19.899,
+     "sigma": 0.365,
+     "kind": "measured",
+     "lane": 0.465
+    },
+    {
+     "t": 2.3333,
+     "x": 1.987,
+     "y": 73.603,
+     "heading": 1.5626,
+     "speed": 19.792,
+     "sigma": 0.365,
+     "kind": "interpolated",
+     "lane": 0.466
+    },
+    {
+     "t": 2.3667,
+     "x": 1.993,
+     "y": 74.261,
+     "heading": 1.5625,
+     "speed": 19.685,
+     "sigma": 0.364,
+     "kind": "interpolated",
+     "lane": 0.467
+    },
+    {
+     "t": 2.4,
+     "x": 1.998,
+     "y": 74.916,
+     "heading": 1.5624,
+     "speed": 19.579,
+     "sigma": 0.364,
+     "kind": "measured",
+     "lane": 0.467
+    },
+    {
+     "t": 2.4333,
+     "x": 2.004,
+     "y": 75.566,
+     "heading": 1.5624,
+     "speed": 19.45,
+     "sigma": 0.363,
+     "kind": "interpolated",
+     "lane": 0.483
+    },
+    {
+     "t": 2.4667,
+     "x": 2.009,
+     "y": 76.212,
+     "heading": 1.5624,
+     "speed": 19.321,
+     "sigma": 0.362,
+     "kind": "interpolated",
+     "lane": 0.498
+    },
+    {
+     "t": 2.5,
+     "x": 2.014,
+     "y": 76.854,
+     "heading": 1.5624,
+     "speed": 19.192,
+     "sigma": 0.361,
+     "kind": "measured",
+     "lane": 0.514
+    },
+    {
+     "t": 2.5333,
+     "x": 2.02,
+     "y": 77.491,
+     "heading": 1.5625,
+     "speed": 19.038,
+     "sigma": 0.361,
+     "kind": "interpolated",
+     "lane": 0.514
+    },
+    {
+     "t": 2.5667,
+     "x": 2.025,
+     "y": 78.124,
+     "heading": 1.5625,
+     "speed": 18.885,
+     "sigma": 0.36,
+     "kind": "interpolated",
+     "lane": 0.515
+    },
+    {
+     "t": 2.6,
+     "x": 2.03,
+     "y": 78.75,
+     "heading": 1.5626,
+     "speed": 18.731,
+     "sigma": 0.359,
+     "kind": "measured",
+     "lane": 0.515
+    },
+    {
+     "t": 2.6333,
+     "x": 2.035,
+     "y": 79.371,
+     "heading": 1.5627,
+     "speed": 18.552,
+     "sigma": 0.358,
+     "kind": "interpolated",
+     "lane": 0.515
+    },
+    {
+     "t": 2.6667,
+     "x": 2.04,
+     "y": 79.987,
+     "heading": 1.5628,
+     "speed": 18.372,
+     "sigma": 0.356,
+     "kind": "interpolated",
+     "lane": 0.515
+    },
+    {
+     "t": 2.7,
+     "x": 2.045,
+     "y": 80.596,
+     "heading": 1.5629,
+     "speed": 18.192,
+     "sigma": 0.355,
+     "kind": "measured",
+     "lane": 0.514
+    },
+    {
+     "t": 2.7333,
+     "x": 2.05,
+     "y": 81.199,
+     "heading": 1.563,
+     "speed": 17.985,
+     "sigma": 0.354,
+     "kind": "interpolated",
+     "lane": 0.513
+    },
+    {
+     "t": 2.7667,
+     "x": 2.054,
+     "y": 81.796,
+     "heading": 1.5631,
+     "speed": 17.778,
+     "sigma": 0.352,
+     "kind": "interpolated",
+     "lane": 0.512
+    },
+    {
+     "t": 2.8,
+     "x": 2.059,
+     "y": 82.384,
+     "heading": 1.5632,
+     "speed": 17.57,
+     "sigma": 0.35,
+     "kind": "measured",
+     "lane": 0.511
+    },
+    {
+     "t": 2.8333,
+     "x": 2.063,
+     "y": 82.966,
+     "heading": 1.5634,
+     "speed": 17.336,
+     "sigma": 0.349,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 2.8667,
+     "x": 2.067,
+     "y": 83.54,
+     "heading": 1.5635,
+     "speed": 17.102,
+     "sigma": 0.347,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 2.9,
+     "x": 2.072,
+     "y": 84.106,
+     "heading": 1.5637,
+     "speed": 16.868,
+     "sigma": 0.345,
+     "kind": "measured",
+     "lane": 0.509
+    },
+    {
+     "t": 2.9333,
+     "x": 2.075,
+     "y": 84.664,
+     "heading": 1.5638,
+     "speed": 16.609,
+     "sigma": 0.342,
+     "kind": "interpolated",
+     "lane": 0.509
+    },
+    {
+     "t": 2.9667,
+     "x": 2.079,
+     "y": 85.214,
+     "heading": 1.564,
+     "speed": 16.351,
+     "sigma": 0.34,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 3.0,
+     "x": 2.083,
+     "y": 85.754,
+     "heading": 1.5641,
+     "speed": 16.092,
+     "sigma": 0.337,
+     "kind": "measured",
+     "lane": 0.51
+    },
+    {
+     "t": 3.0333,
+     "x": 2.086,
+     "y": 86.286,
+     "heading": 1.5643,
+     "speed": 15.812,
+     "sigma": 0.334,
+     "kind": "interpolated",
+     "lane": 0.492
+    },
+    {
+     "t": 3.0667,
+     "x": 2.09,
+     "y": 86.809,
+     "heading": 1.5644,
+     "speed": 15.533,
+     "sigma": 0.331,
+     "kind": "interpolated",
+     "lane": 0.473
+    },
+    {
+     "t": 3.1,
+     "x": 2.093,
+     "y": 87.321,
+     "heading": 1.5646,
+     "speed": 15.253,
+     "sigma": 0.328,
+     "kind": "measured",
+     "lane": 0.455
+    },
+    {
+     "t": 3.1333,
+     "x": 2.096,
+     "y": 87.825,
+     "heading": 1.5647,
+     "speed": 14.958,
+     "sigma": 0.325,
+     "kind": "interpolated",
+     "lane": 0.455
+    },
+    {
+     "t": 3.1667,
+     "x": 2.099,
+     "y": 88.319,
+     "heading": 1.5649,
+     "speed": 14.662,
+     "sigma": 0.322,
+     "kind": "interpolated",
+     "lane": 0.454
+    },
+    {
+     "t": 3.2,
+     "x": 2.102,
+     "y": 88.802,
+     "heading": 1.5651,
+     "speed": 14.367,
+     "sigma": 0.318,
+     "kind": "measured",
+     "lane": 0.453
+    },
+    {
+     "t": 3.2333,
+     "x": 2.105,
+     "y": 89.276,
+     "heading": 1.5653,
+     "speed": 14.06,
+     "sigma": 0.314,
+     "kind": "interpolated",
+     "lane": 0.457
+    },
+    {
+     "t": 3.2667,
+     "x": 2.107,
+     "y": 89.74,
+     "heading": 1.5654,
+     "speed": 13.753,
+     "sigma": 0.31,
+     "kind": "interpolated",
+     "lane": 0.461
+    },
+    {
+     "t": 3.3,
+     "x": 2.109,
+     "y": 90.193,
+     "heading": 1.5656,
+     "speed": 13.447,
+     "sigma": 0.306,
+     "kind": "measured",
+     "lane": 0.465
+    },
+    {
+     "t": 3.3333,
+     "x": 2.112,
+     "y": 90.636,
+     "heading": 1.5658,
+     "speed": 13.132,
+     "sigma": 0.302,
+     "kind": "interpolated",
+     "lane": 0.465
+    },
+    {
+     "t": 3.3667,
+     "x": 2.114,
+     "y": 91.069,
+     "heading": 1.566,
+     "speed": 12.817,
+     "sigma": 0.298,
+     "kind": "interpolated",
+     "lane": 0.465
+    },
+    {
+     "t": 3.4,
+     "x": 2.116,
+     "y": 91.491,
+     "heading": 1.5662,
+     "speed": 12.503,
+     "sigma": 0.293,
+     "kind": "measured",
+     "lane": 0.465
+    },
+    {
+     "t": 3.4333,
+     "x": 2.118,
+     "y": 91.902,
+     "heading": 1.5664,
+     "speed": 12.181,
+     "sigma": 0.289,
+     "kind": "interpolated",
+     "lane": 0.465
+    },
+    {
+     "t": 3.4667,
+     "x": 2.119,
+     "y": 92.303,
+     "heading": 1.5666,
+     "speed": 11.86,
+     "sigma": 0.284,
+     "kind": "interpolated",
+     "lane": 0.464
+    },
+    {
+     "t": 3.5,
+     "x": 2.121,
+     "y": 92.693,
+     "heading": 1.5668,
+     "speed": 11.539,
+     "sigma": 0.279,
+     "kind": "measured",
+     "lane": 0.463
+    },
+    {
+     "t": 3.5333,
+     "x": 2.122,
+     "y": 93.072,
+     "heading": 1.567,
+     "speed": 11.213,
+     "sigma": 0.274,
+     "kind": "interpolated",
+     "lane": 0.465
+    },
+    {
+     "t": 3.5667,
+     "x": 2.124,
+     "y": 93.44,
+     "heading": 1.5672,
+     "speed": 10.887,
+     "sigma": 0.269,
+     "kind": "interpolated",
+     "lane": 0.467
+    },
+    {
+     "t": 3.6,
+     "x": 2.125,
+     "y": 93.798,
+     "heading": 1.5674,
+     "speed": 10.562,
+     "sigma": 0.264,
+     "kind": "measured",
+     "lane": 0.469
+    },
+    {
+     "t": 3.6333,
+     "x": 2.126,
+     "y": 94.144,
+     "heading": 1.5676,
+     "speed": 10.234,
+     "sigma": 0.259,
+     "kind": "interpolated",
+     "lane": 0.48
+    },
+    {
+     "t": 3.6667,
+     "x": 2.127,
+     "y": 94.48,
+     "heading": 1.5678,
+     "speed": 9.906,
+     "sigma": 0.254,
+     "kind": "interpolated",
+     "lane": 0.491
+    },
+    {
+     "t": 3.7,
+     "x": 2.128,
+     "y": 94.805,
+     "heading": 1.568,
+     "speed": 9.578,
+     "sigma": 0.249,
+     "kind": "measured",
+     "lane": 0.502
+    },
+    {
+     "t": 3.7333,
+     "x": 2.129,
+     "y": 95.118,
+     "heading": 1.5682,
+     "speed": 9.253,
+     "sigma": 0.243,
+     "kind": "interpolated",
+     "lane": 0.501
+    },
+    {
+     "t": 3.7667,
+     "x": 2.13,
+     "y": 95.422,
+     "heading": 1.5685,
+     "speed": 8.928,
+     "sigma": 0.238,
+     "kind": "interpolated",
+     "lane": 0.501
+    },
+    {
+     "t": 3.8,
+     "x": 2.13,
+     "y": 95.714,
+     "heading": 1.5687,
+     "speed": 8.604,
+     "sigma": 0.233,
+     "kind": "measured",
+     "lane": 0.501
+    },
+    {
+     "t": 3.8333,
+     "x": 2.131,
+     "y": 95.995,
+     "heading": 1.5689,
+     "speed": 8.289,
+     "sigma": 0.227,
+     "kind": "interpolated",
+     "lane": 0.5
+    },
+    {
+     "t": 3.8667,
+     "x": 2.132,
+     "y": 96.266,
+     "heading": 1.5692,
+     "speed": 7.974,
+     "sigma": 0.222,
+     "kind": "interpolated",
+     "lane": 0.499
+    },
+    {
+     "t": 3.9,
+     "x": 2.132,
+     "y": 96.527,
+     "heading": 1.5695,
+     "speed": 7.66,
+     "sigma": 0.216,
+     "kind": "measured",
+     "lane": 0.498
+    },
+    {
+     "t": 3.9333,
+     "x": 2.132,
+     "y": 96.777,
+     "heading": 1.5698,
+     "speed": 7.362,
+     "sigma": 0.211,
+     "kind": "interpolated",
+     "lane": 0.485
+    },
+    {
+     "t": 3.9667,
+     "x": 2.132,
+     "y": 97.018,
+     "heading": 1.5702,
+     "speed": 7.064,
+     "sigma": 0.205,
+     "kind": "interpolated",
+     "lane": 0.472
+    },
+    {
+     "t": 4.0,
+     "x": 2.132,
+     "y": 97.248,
+     "heading": 1.5705,
+     "speed": 6.766,
+     "sigma": 0.2,
+     "kind": "measured",
+     "lane": 0.459
+    },
+    {
+     "t": 4.0333,
+     "x": 2.132,
+     "y": 97.469,
+     "heading": 1.571,
+     "speed": 6.492,
+     "sigma": 0.194,
+     "kind": "interpolated",
+     "lane": 0.461
+    },
+    {
+     "t": 4.0667,
+     "x": 2.132,
+     "y": 97.681,
+     "heading": 1.5715,
+     "speed": 6.217,
+     "sigma": 0.189,
+     "kind": "interpolated",
+     "lane": 0.463
+    },
+    {
+     "t": 4.1,
+     "x": 2.132,
+     "y": 97.884,
+     "heading": 1.572,
+     "speed": 5.942,
+     "sigma": 0.183,
+     "kind": "measured",
+     "lane": 0.465
+    },
+    {
+     "t": 4.1333,
+     "x": 2.132,
+     "y": 98.077,
+     "heading": 1.5726,
+     "speed": 5.696,
+     "sigma": 0.178,
+     "kind": "interpolated",
+     "lane": 0.468
+    },
+    {
+     "t": 4.1667,
+     "x": 2.132,
+     "y": 98.263,
+     "heading": 1.5732,
+     "speed": 5.449,
+     "sigma": 0.173,
+     "kind": "interpolated",
+     "lane": 0.472
+    },
+    {
+     "t": 4.2,
+     "x": 2.131,
+     "y": 98.441,
+     "heading": 1.5738,
+     "speed": 5.203,
+     "sigma": 0.168,
+     "kind": "measured",
+     "lane": 0.475
+    },
+    {
+     "t": 4.2333,
+     "x": 2.131,
+     "y": 98.611,
+     "heading": 1.5745,
+     "speed": 4.99,
+     "sigma": 0.163,
+     "kind": "interpolated",
+     "lane": 0.487
+    },
+    {
+     "t": 4.2667,
+     "x": 2.13,
+     "y": 98.773,
+     "heading": 1.5751,
+     "speed": 4.777,
+     "sigma": 0.158,
+     "kind": "interpolated",
+     "lane": 0.498
+    },
+    {
+     "t": 4.3,
+     "x": 2.129,
+     "y": 98.929,
+     "heading": 1.5757,
+     "speed": 4.564,
+     "sigma": 0.153,
+     "kind": "measured",
+     "lane": 0.509
+    },
+    {
+     "t": 4.3333,
+     "x": 2.128,
+     "y": 99.078,
+     "heading": 1.5759,
+     "speed": 4.39,
+     "sigma": 0.148,
+     "kind": "interpolated",
+     "lane": 0.508
+    },
+    {
+     "t": 4.3667,
+     "x": 2.128,
+     "y": 99.222,
+     "heading": 1.5761,
+     "speed": 4.217,
+     "sigma": 0.143,
+     "kind": "interpolated",
+     "lane": 0.506
+    },
+    {
+     "t": 4.4,
+     "x": 2.127,
+     "y": 99.36,
+     "heading": 1.5763,
+     "speed": 4.043,
+     "sigma": 0.138,
+     "kind": "measured",
+     "lane": 0.505
+    },
+    {
+     "t": 4.4333,
+     "x": 2.126,
+     "y": 99.492,
+     "heading": 1.576,
+     "speed": 3.913,
+     "sigma": 0.133,
+     "kind": "interpolated",
+     "lane": 0.505
+    },
+    {
+     "t": 4.4667,
+     "x": 2.126,
+     "y": 99.62,
+     "heading": 1.5756,
+     "speed": 3.783,
+     "sigma": 0.128,
+     "kind": "interpolated",
+     "lane": 0.504
+    },
+    {
+     "t": 4.5,
+     "x": 2.125,
+     "y": 99.744,
+     "heading": 1.5753,
+     "speed": 3.653,
+     "sigma": 0.124,
+     "kind": "measured",
+     "lane": 0.503
+    },
+    {
+     "t": 4.5333,
+     "x": 2.125,
+     "y": 99.865,
+     "heading": 1.5747,
+     "speed": 3.565,
+     "sigma": 0.12,
+     "kind": "interpolated",
+     "lane": 0.51
+    },
+    {
+     "t": 4.5667,
+     "x": 2.124,
+     "y": 99.982,
+     "heading": 1.574,
+     "speed": 3.477,
+     "sigma": 0.116,
+     "kind": "interpolated",
+     "lane": 0.518
+    },
+    {
+     "t": 4.6,
+     "x": 2.124,
+     "y": 100.096,
+     "heading": 1.5734,
+     "speed": 3.39,
+     "sigma": 0.112,
+     "kind": "measured",
+     "lane": 0.525
+    },
+    {
+     "t": 4.6333,
+     "x": 2.123,
+     "y": 100.209,
+     "heading": 1.5727,
+     "speed": 3.341,
+     "sigma": 0.111,
+     "kind": "interpolated",
+     "lane": 0.518
+    },
+    {
+     "t": 4.6667,
+     "x": 2.123,
+     "y": 100.319,
+     "heading": 1.5719,
+     "speed": 3.291,
+     "sigma": 0.11,
+     "kind": "interpolated",
+     "lane": 0.511
+    },
+    {
+     "t": 4.7,
+     "x": 2.123,
+     "y": 100.428,
+     "heading": 1.5712,
+     "speed": 3.242,
+     "sigma": 0.11,
+     "kind": "measured",
+     "lane": 0.505
+    },
+    {
+     "t": 4.7333,
+     "x": 2.123,
+     "y": 100.536,
+     "heading": 1.5706,
+     "speed": 3.225,
+     "sigma": 0.117,
+     "kind": "interpolated",
+     "lane": 0.503
+    },
+    {
+     "t": 4.7667,
+     "x": 2.123,
+     "y": 100.643,
+     "heading": 1.57,
+     "speed": 3.207,
+     "sigma": 0.125,
+     "kind": "interpolated",
+     "lane": 0.502
+    },
+    {
+     "t": 4.8,
+     "x": 2.123,
+     "y": 100.75,
+     "heading": 1.5694,
+     "speed": 3.189,
+     "sigma": 0.132,
+     "kind": "measured",
+     "lane": 0.5
+    },
+    {
+     "t": 4.8333,
+     "x": 2.124,
+     "y": 100.856,
+     "heading": 1.5692,
+     "speed": 3.187,
+     "sigma": 0.151,
+     "kind": "interpolated",
+     "lane": 0.5
+    },
+    {
+     "t": 4.8667,
+     "x": 2.124,
+     "y": 100.962,
+     "heading": 1.569,
+     "speed": 3.184,
+     "sigma": 0.169,
+     "kind": "interpolated",
+     "lane": 0.5
+    },
+    {
+     "t": 4.9,
+     "x": 2.124,
+     "y": 101.068,
+     "heading": 1.5687,
+     "speed": 3.181,
+     "sigma": 0.187,
+     "kind": "measured",
+     "lane": null
+    },
+    {
+     "t": 4.9333,
+     "x": 2.124,
+     "y": 101.174,
+     "heading": 1.5687,
+     "speed": 3.181,
+     "sigma": 0.215,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 4.9667,
+     "x": 2.124,
+     "y": 101.28,
+     "heading": 1.5687,
+     "speed": 3.181,
+     "sigma": 0.242,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.0,
+     "x": 2.125,
+     "y": 101.386,
+     "heading": 1.5687,
+     "speed": 3.181,
+     "sigma": 0.27,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.0333,
+     "x": 2.125,
+     "y": 101.483,
+     "heading": 1.5687,
+     "speed": 3.181,
+     "sigma": 0.303,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.0667,
+     "x": 2.125,
+     "y": 101.579,
+     "heading": 1.5687,
+     "speed": 3.181,
+     "sigma": 0.337,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.1,
+     "x": 2.125,
+     "y": 101.704,
+     "heading": 1.5687,
+     "speed": 3.181,
+     "sigma": 0.371,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.1333,
+     "x": 2.124,
+     "y": 101.917,
+     "heading": 1.5687,
+     "speed": 4.602,
+     "sigma": 0.514,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.1667,
+     "x": 2.122,
+     "y": 102.201,
+     "heading": 1.5687,
+     "speed": 6.023,
+     "sigma": 0.657,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.2,
+     "x": 2.12,
+     "y": 102.479,
+     "heading": 1.5687,
+     "speed": 7.444,
+     "sigma": 0.8,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.2333,
+     "x": 2.119,
+     "y": 102.724,
+     "heading": 1.5687,
+     "speed": 7.244,
+     "sigma": 0.8,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.2667,
+     "x": 2.117,
+     "y": 102.962,
+     "heading": 1.5687,
+     "speed": 7.044,
+     "sigma": 0.8,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.3,
+     "x": 2.116,
+     "y": 103.193,
+     "heading": 1.5687,
+     "speed": 6.844,
+     "sigma": 0.8,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.3333,
+     "x": 2.115,
+     "y": 103.418,
+     "heading": 1.5687,
+     "speed": 6.644,
+     "sigma": 0.8,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.3667,
+     "x": 2.113,
+     "y": 103.636,
+     "heading": 1.5687,
+     "speed": 6.444,
+     "sigma": 0.8,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.4,
+     "x": 2.112,
+     "y": 103.848,
+     "heading": 1.5687,
+     "speed": 6.244,
+     "sigma": 0.8,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.4333,
+     "x": 2.111,
+     "y": 104.052,
+     "heading": 1.5687,
+     "speed": 6.044,
+     "sigma": 0.834,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.4667,
+     "x": 2.109,
+     "y": 104.251,
+     "heading": 1.5687,
+     "speed": 5.844,
+     "sigma": 0.869,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.5,
+     "x": 2.108,
+     "y": 104.442,
+     "heading": 1.5687,
+     "speed": 5.644,
+     "sigma": 0.903,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.5333,
+     "x": 2.107,
+     "y": 104.627,
+     "heading": 1.5687,
+     "speed": 5.444,
+     "sigma": 0.956,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.5667,
+     "x": 2.106,
+     "y": 104.805,
+     "heading": 1.5687,
+     "speed": 5.244,
+     "sigma": 1.008,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.6,
+     "x": 2.105,
+     "y": 104.976,
+     "heading": 1.5687,
+     "speed": 5.044,
+     "sigma": 1.061,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.6333,
+     "x": 2.104,
+     "y": 105.141,
+     "heading": 1.5687,
+     "speed": 4.844,
+     "sigma": 1.117,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.6667,
+     "x": 2.103,
+     "y": 105.3,
+     "heading": 1.5687,
+     "speed": 4.644,
+     "sigma": 1.172,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.7,
+     "x": 2.102,
+     "y": 105.451,
+     "heading": 1.5687,
+     "speed": 4.444,
+     "sigma": 1.227,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.7333,
+     "x": 2.101,
+     "y": 105.596,
+     "heading": 1.5687,
+     "speed": 4.244,
+     "sigma": 1.286,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.7667,
+     "x": 2.1,
+     "y": 105.734,
+     "heading": 1.5687,
+     "speed": 4.044,
+     "sigma": 1.344,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.8,
+     "x": 2.099,
+     "y": 105.865,
+     "heading": 1.5687,
+     "speed": 3.844,
+     "sigma": 1.402,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.8333,
+     "x": 2.099,
+     "y": 105.99,
+     "heading": 1.5687,
+     "speed": 3.644,
+     "sigma": 1.463,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.8667,
+     "x": 2.098,
+     "y": 106.108,
+     "heading": 1.5687,
+     "speed": 3.444,
+     "sigma": 1.523,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.9,
+     "x": 2.097,
+     "y": 106.22,
+     "heading": 1.5687,
+     "speed": 3.244,
+     "sigma": 1.584,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.9333,
+     "x": 2.096,
+     "y": 106.324,
+     "heading": 1.5687,
+     "speed": 3.044,
+     "sigma": 1.647,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 5.9667,
+     "x": 2.096,
+     "y": 106.423,
+     "heading": 1.5687,
+     "speed": 2.844,
+     "sigma": 1.71,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.0,
+     "x": 2.095,
+     "y": 106.514,
+     "heading": 1.5687,
+     "speed": 2.644,
+     "sigma": 1.773,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.0333,
+     "x": 2.095,
+     "y": 106.599,
+     "heading": 1.5687,
+     "speed": 2.444,
+     "sigma": 1.839,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.0667,
+     "x": 2.094,
+     "y": 106.677,
+     "heading": 1.5687,
+     "speed": 2.244,
+     "sigma": 1.904,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.1,
+     "x": 2.094,
+     "y": 106.749,
+     "heading": 1.5687,
+     "speed": 2.044,
+     "sigma": 1.97,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.1333,
+     "x": 2.093,
+     "y": 106.813,
+     "heading": 1.5687,
+     "speed": 1.844,
+     "sigma": 2.037,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.1667,
+     "x": 2.093,
+     "y": 106.872,
+     "heading": 1.5687,
+     "speed": 1.644,
+     "sigma": 2.105,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.2,
+     "x": 2.093,
+     "y": 106.923,
+     "heading": 1.5687,
+     "speed": 1.444,
+     "sigma": 2.173,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.2333,
+     "x": 2.092,
+     "y": 106.968,
+     "heading": 1.5687,
+     "speed": 1.244,
+     "sigma": 2.243,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.2667,
+     "x": 2.092,
+     "y": 107.007,
+     "heading": 1.5687,
+     "speed": 1.044,
+     "sigma": 2.313,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.3,
+     "x": 2.092,
+     "y": 107.037,
+     "heading": 1.5687,
+     "speed": 0.844,
+     "sigma": 2.383,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.3333,
+     "x": 2.092,
+     "y": 107.062,
+     "heading": 1.5687,
+     "speed": 0.644,
+     "sigma": 2.455,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.3667,
+     "x": 2.092,
+     "y": 107.082,
+     "heading": 1.5687,
+     "speed": 0.444,
+     "sigma": 2.527,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.4,
+     "x": 2.092,
+     "y": 107.092,
+     "heading": 1.5687,
+     "speed": 0.244,
+     "sigma": 2.599,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.4333,
+     "x": 2.092,
+     "y": 107.094,
+     "heading": 1.5687,
+     "speed": 0.163,
+     "sigma": 2.673,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.4667,
+     "x": 2.092,
+     "y": 107.096,
+     "heading": 1.5687,
+     "speed": 0.081,
+     "sigma": 2.747,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.5,
+     "x": 2.092,
+     "y": 107.097,
+     "heading": 1.5687,
+     "speed": 0.0,
+     "sigma": 2.821,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.5333,
+     "x": 2.092,
+     "y": 107.097,
+     "heading": 1.5687,
+     "speed": 0.0,
+     "sigma": 2.897,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.5667,
+     "x": 2.092,
+     "y": 107.097,
+     "heading": 1.5687,
+     "speed": 0.0,
+     "sigma": 2.973,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.6,
+     "x": 2.092,
+     "y": 107.097,
+     "heading": 1.5687,
+     "speed": 0.0,
+     "sigma": 3.049,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.6333,
+     "x": 2.092,
+     "y": 107.097,
+     "heading": 1.5687,
+     "speed": 0.0,
+     "sigma": 3.128,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.6667,
+     "x": 2.092,
+     "y": 107.097,
+     "heading": 1.5687,
+     "speed": 0.0,
+     "sigma": 3.206,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.7,
+     "x": 2.092,
+     "y": 107.097,
+     "heading": 1.5687,
+     "speed": 0.0,
+     "sigma": 3.284,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.7333,
+     "x": 2.092,
+     "y": 107.097,
+     "heading": 1.5687,
+     "speed": 0.0,
+     "sigma": 3.364,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.7667,
+     "x": 2.092,
+     "y": 107.097,
+     "heading": 1.5687,
+     "speed": 0.0,
+     "sigma": 3.444,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.8,
+     "x": 2.092,
+     "y": 107.097,
+     "heading": 1.5687,
+     "speed": 0.0,
+     "sigma": 3.524,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.8333,
+     "x": 2.092,
+     "y": 107.097,
+     "heading": 1.5687,
+     "speed": 0.0,
+     "sigma": 3.605,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.8667,
+     "x": 2.092,
+     "y": 107.097,
+     "heading": 1.5687,
+     "speed": 0.0,
+     "sigma": 3.687,
+     "kind": "assumed",
+     "lane": null
+    },
+    {
+     "t": 6.9,
+     "x": 2.092,
+     "y": 107.097,
+     "heading": 1.5687,
+     "speed": 0.0,
+     "sigma": 3.769,
+     "kind": "assumed",
+     "lane": null
+    }
+   ],
+   "paint": "#6c8fb3"
+  }
+ ],
+ "impact": {
+  "t": 5.08,
+  "pos": [
+   2.146,
+   99.606
+  ],
+  "type": "rear_end",
+  "closing_speed": 10.98,
+  "contact": {
+   "A": "front",
+   "B": "rear"
+  }
+ },
+ "others": []
+}
