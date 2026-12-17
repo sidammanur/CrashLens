@@ -66,6 +66,7 @@ beforeEach(() => {
     if (url.endsWith('/detections')) return hasDetections ? json(detections) : json({ detail: 'x' }, 404)
     if (url.endsWith('/calibration') && init?.method === 'POST') { stage = st('reconstructing', 0, 'Measuring the road'); return json(stage) }
     if (url.endsWith('/calibration')) return json({ detail: 'none' }, 404)
+    if (url.endsWith('/evidence')) return json({ crash_time: null, items: [] })
     if (url.endsWith('/cases/abc123')) return json({ case_id: 'abc123', evidence_sha256: SHA })
     return json({ detail: 'nope' }, 404)
   })
@@ -140,6 +141,10 @@ describe('screen selection by status', () => {
     fireEvent.change(screen.getByLabelText('Lane width'), { target: { value: '3.35' } })
     fireEvent.click(screen.getByLabelText(/the centre line: traffic beyond it comes the other way/))
     fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
+    // the optional evidence step comes next, while the analysis runs; skipping it shows the progress
+    expect(await screen.findByRole('heading', { name: 'Add evidence before the verdict' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Measuring the road')
+    fireEvent.click(screen.getByRole('button', { name: 'Skip this step' }))
     expect(await screen.findByText('Measuring the road…')).toBeInTheDocument()
     const post = calls.find((c) => c.method === 'POST' && c.url.endsWith('/calibration'))!
     const body = JSON.parse(post.body!)

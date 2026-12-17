@@ -79,7 +79,7 @@ test('a case of your own: add evidence, then export the report', async ({ page }
   done()
 })
 
-test('your own video: landing, the three upload steps, the impact, then calibration', async ({ page }) => {
+test('your own video: landing, the three upload steps, the impact, calibration, the optional evidence step, results', async ({ page }) => {
   const done = guard(page)
   await page.goto('/')
   await page.getByRole('link', { name: /Analyze a video/ }).first().click()
@@ -98,9 +98,36 @@ test('your own video: landing, the three upload steps, the impact, then calibrat
   const useDetected = page.getByRole('button', { name: /Use detected impact|Set impact to current time/ }).first()
   await expect(useDetected).toBeVisible({ timeout: 180_000 })
   await slow(page, '**/api/cases/*/impact')
+  if (!/Use detected impact/.test(await useDetected.innerText())) {
+    // nothing detected: seek to the sample's true impact (truth.json, t = 5.0 s) rather than mark the clip's first frame
+    await page.locator('video').first().evaluate((v: HTMLVideoElement) => { v.currentTime = 5.0 })
+    await expect(useDetected).toContainText('5.0')
+  }
   await useDetected.click()
   await expect(page.getByRole('button', { name: 'Confirming…' }).first()).toBeVisible()
   await expect(page.getByRole('slider', { name: 'near-left corner' })).toBeVisible({ timeout: 180_000 })
   await expect(page.getByRole('navigation', { name: 'Steps' })).toContainText('Calibrate')
+
+  // submit the calibration (picking the other vehicle if a tap is required)
+  const reconstruct = page.getByRole('button', { name: 'Reconstruct the crash' })
+  if (await reconstruct.isDisabled()) { // no vehicle is clearly approaching: tap one on the impact frame, as a user would
+    await page.getByRole('button', { name: 'Impact', exact: true }).click()
+    await page.getByRole('button', { name: /mark as the other vehicle/ }).first().click()
+  }
+  await reconstruct.click()
+
+  // the optional evidence step, shown while the analysis runs: evidence added here is part of the first verdict
+  await expect(page.getByRole('heading', { name: 'Add evidence before the verdict' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('navigation', { name: 'Steps' }).locator('[aria-current="step"]')).toContainText('Evidence (optional)')
+  await page.getByLabel('Evidence type').selectOption('witness')
+  await page.getByLabel(/statement/i).first().fill('Added before the verdict.')
+  await page.getByRole('button', { name: 'Add evidence' }).click()
+  await expect(page.getByText('Added before the verdict.').first()).toBeVisible()
+  // skippable while it runs; once done it offers the results
+  await page.getByRole('button', { name: /Skip this step|See the results/ }).click()
+  await expect(page.getByRole('heading', { name: 'Add evidence before the verdict' })).toBeHidden()
+  // the evidence added before the verdict is on the results page (it may still be analysing; give it time)
+  await expect(page.getByRole('heading', { name: /Add evidence and export/ })).toBeVisible({ timeout: 300_000 })
+  await expect(page.getByRole('listitem', { name: /^Evidence / }).filter({ hasText: 'Witness statement' })).toHaveCount(1)
   done()
 })
