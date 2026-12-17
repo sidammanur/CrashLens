@@ -80,9 +80,10 @@ export function Readouts({ a, b, impact, side }: { a: number | null; b: number |
     <>
       {/* on the right, below the replay's signal box */}
       {impact && <div className={`pointer-events-none absolute ${side === 'left' ? 'top-16' : 'top-32'} ${at}`}><Chip tone="impact">Impact</Chip></div>}
+      {/* a chip appears only once there is a measured value: no "A –" before playback or while a car is unseen */}
       <div className={`pointer-events-none absolute bottom-3 flex gap-2 ${at}`}>
-        <Chip>A {fmt(a)}</Chip>
-        <Chip>B {fmt(b)}</Chip>
+        {a !== null && <Chip>A {fmt(a)}</Chip>}
+        {b !== null && <Chip>B {fmt(b)}</Chip>}
       </div>
     </>
   )
@@ -148,17 +149,26 @@ interface ViewerProps {
   only?: string
   /** no picker, controls or caption: just the media (the landing's rule panel) */
   bare?: boolean
+  /** ?sample=<slug> (and &mode=) picks the sample and mode; choosing another sample updates the address */
+  deepLink?: boolean
 }
+
+const urlParam = (k: string): string | null =>
+  typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get(k)
 
 export function SampleViewer(props: ViewerProps) {
   const [store] = useState(createReplayStore) // its own clock: two viewers on a page never drive each other
   return <ReplayContext.Provider value={store}><Viewer {...props} /></ReplayContext.Provider>
 }
 
-function Viewer({ initial, initialMode = 'compare', layout = 'landscape', only, bare = false }: ViewerProps) {
+function Viewer({ initial: initialProp, initialMode: modeProp = 'compare', layout = 'landscape', only, bare = false, deepLink = false }: ViewerProps) {
+  const initial = (deepLink && urlParam('sample')) || initialProp
+  const urlMode = deepLink ? urlParam('mode') : null
+  const initialMode: ViewerMode = urlMode && urlMode in MODE_LABEL ? (urlMode as ViewerMode) : modeProp
   const replay = useReplayApi()
   const [synthetic, setSynthetic] = useState<SampleInfo[] | null>(null)
   const [local, setLocal] = useState<{ configured: boolean; samples: SampleInfo[] }>({ configured: false, samples: [] })
+  const [localDone, setLocalDone] = useState(!HAS_API || bare) // the local (real) list has answered, or never will
   const [slug, setSlug] = useState<string | null>(null)
   const [mode, setMode] = useState<ViewerMode>(initialMode)
   const [data, setData] = useState<Loaded | null>(null)
@@ -185,6 +195,7 @@ function Viewer({ initial, initialMode = 'compare', layout = 'landscape', only, 
       getJson<{ configured: boolean; samples: SampleInfo[] }>(`${BASE}/local-samples`)
         .then((d) => alive && setLocal({ configured: !!d.configured, samples: (d.samples ?? []).map((s) => ({ ...s, kind: 'real' as const })) }))
         .catch(() => undefined) // no local samples: the Real group shows its note
+        .finally(() => alive && setLocalDone(true))
       api.listCases().then((cs) => alive && setListed(new Set(cs.map((c) => c.case_id)))).catch(() => undefined)
     }
     return () => { alive = false }
@@ -198,6 +209,16 @@ function Viewer({ initial, initialMode = 'compare', layout = 'landscape', only, 
   }, [bare, replay])
 
   const all = useMemo(() => [...local.samples, ...(synthetic ?? [])], [local, synthetic])
+  useEffect(() => { // a deep link to a sample that isn't here: the first one instead
+    if (synthetic && localDone && slug && !all.some((x) => x.slug === slug)) setSlug(only ?? synthetic[0]?.slug ?? null)
+  }, [synthetic, localDone, slug, all, only])
+  const choose = (next: string) => { // a picked sample; with deepLink the address follows, so it can be shared
+    setSlug(next)
+    if (!deepLink) return
+    const q = new URLSearchParams(window.location.search)
+    q.set('sample', next)
+    window.history.replaceState({}, '', `${window.location.pathname}?${q.toString()}${window.location.hash}`)
+  }
   const sample = all.find((s) => s.slug === slug) ?? null
   const modes = sample ? modesFor(sample.kind, sample.footage !== false) : modesFor('synthetic')
   const staticReal = (synthetic ?? []).filter((x) => x.kind === 'real') // public real-footage demos (derived data only)
@@ -267,7 +288,7 @@ function Viewer({ initial, initialMode = 'compare', layout = 'landscape', only, 
             ? realChoices.map((s) => (
               <button key={s.slug} type="button" role="radio" aria-checked={slug === s.slug} disabled={s.ready === false}
                       aria-label={s.ready !== false ? s.title : `${s.title} (${s.reason ?? 'not ready'})`} title={s.ready !== false ? undefined : s.reason ?? undefined}
-                      onClick={() => setSlug(s.slug)} className={pickerChip(slug === s.slug, portrait)}>
+                      onClick={() => choose(s.slug)} className={pickerChip(slug === s.slug, portrait)}>
                 {s.title}
               </button>
             ))
@@ -279,7 +300,7 @@ function Viewer({ initial, initialMode = 'compare', layout = 'landscape', only, 
             ? <Skeleton label="Loading the samples" className="h-8 w-64" />
             : syntheticOnly.map((s) => (
               <button key={s.slug} type="button" role="radio" aria-checked={slug === s.slug} aria-label={s.title}
-                      onClick={() => setSlug(s.slug)} className={pickerChip(slug === s.slug, portrait)}>
+                      onClick={() => choose(s.slug)} className={pickerChip(slug === s.slug, portrait)}>
                 {s.title}
               </button>
             ))}

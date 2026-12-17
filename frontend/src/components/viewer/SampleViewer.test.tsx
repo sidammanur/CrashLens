@@ -150,6 +150,35 @@ describe('SampleViewer', () => {
     expect(screen.queryByText(/Insufficient|B ·|%/)).toBeNull()
   })
 
+  it('?sample= opens that sample, and switching samples updates the address', async () => {
+    mockFetch(null)
+    window.history.replaceState({}, '', '/?sample=left-turn#samples')
+    render(<SampleViewer initial="red-light" deepLink />)
+    expect(await screen.findByText('Insufficient evidence')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Cross traffic runs a red light' }))
+    expect(new URLSearchParams(window.location.search).get('sample')).toBe('red-light')
+    expect(window.location.hash).toBe('#samples')
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('an unknown ?sample= falls back to the first sample', async () => {
+    mockFetch(null)
+    window.history.replaceState({}, '', '/?sample=nope')
+    render(<SampleViewer deepLink />)
+    expect(await screen.findByText('B · 50–100 % · Ran a red light (§ 544.007)')).toBeInTheDocument()
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('the speed chips appear only once there is a measured value (no "A –" before playback)', async () => {
+    mockFetch(null)
+    render(<SampleViewer />)
+    await screen.findByText('B · 50–100 % · Ran a red light (§ 544.007)')
+    expect(screen.queryByText(/^A –$/)).toBeNull()
+    expect(screen.queryByText(/^B –$/)).toBeNull()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Jump to impact' })) })
+    expect(screen.getAllByText('A 31 mph').length).toBeGreaterThan(0)
+  })
+
   it('reduced motion: nothing plays by itself', async () => {
     mockFetch(null)
     render(<SampleViewer />)

@@ -57,20 +57,23 @@ test('sample case: replay controls, then a dispute that recomputes and resets', 
   done()
 })
 
-test('sample viewer: the hero, modes, the Compare drag, switching samples, the Real note, the full case', async ({ page }) => {
+test('sample viewer: one live viewer under the hero, modes, the Compare drag, switching, the deep link, the full case', async ({ page }) => {
   const done = guard(page)
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Dashcam footage')
-  const hero = page.getByRole('region', { name: 'Sample viewer' }).first()
+  const hero = page.getByRole('region', { name: 'CrashLens' })
+  await expect(hero.getByRole('img', { name: /reconstruction of the rendered red-light sample/i })).toBeVisible()
+  await expect(hero.locator('canvas')).toHaveCount(0) // the hero is a still: no live 3D there
+  await hero.getByRole('link', { name: /See it on a sample/ }).click()
+  const viewer = page.getByRole('region', { name: 'Samples' }).getByRole('region', { name: 'Sample viewer' })
+  await expect(viewer).toBeInViewport()
+  await expect(page.locator('canvas')).toHaveCount(1, { timeout: 30_000 }) // exactly one live 3D canvas on the landing
   // no local real clips in this data folder: the note a public build shows
-  await expect(hero.getByText('Real-footage samples are available when you run CrashLens locally.')).toBeVisible()
-  await expect(hero.getByRole('radio', { name: 'Compare' })).toHaveAttribute('aria-checked', 'true')
-  await expect(hero.getByText('Footage', { exact: true }).last()).toBeVisible() // portrait: footage above the reconstruction
-  await expect(hero.locator('canvas')).toBeVisible({ timeout: 30_000 })
+  await expect(viewer.getByText('Real-footage samples are available when you run CrashLens locally.')).toBeVisible()
+  await expect(viewer.getByRole('radio', { name: 'Compare' })).toHaveAttribute('aria-checked', 'true')
+  await expect(viewer.getByText(/^[AB] –$/)).toHaveCount(0) // no empty speed chips
 
-  // the samples page: the side-by-side split, dragged with the mouse
-  await page.goto('/?page=samples')
-  const viewer = page.getByRole('region', { name: 'Sample viewer' })
+  // the side-by-side split, dragged with the mouse
   const split = viewer.getByRole('slider', { name: /Split between the footage and the reconstruction/ })
   await expect(split).toHaveAttribute('aria-valuenow', '50')
   const box = (await viewer.locator('[style*="aspect-ratio"]').first().boundingBox())!
@@ -80,22 +83,31 @@ test('sample viewer: the hero, modes, the Compare drag, switching samples, the R
   await page.mouse.up()
   await expect.poll(async () => Number(await split.getAttribute('aria-valuenow'))).toBeLessThan(35)
 
-  // modes
+  // modes, speed and the clock
   await viewer.getByRole('radio', { name: 'Truth' }).click()
   await expect(viewer.getByText(/B position error \d+\.\d m, 0\.3 s before impact/)).toBeVisible()
   await viewer.getByRole('radio', { name: 'Footage' }).click()
   await expect(viewer.getByRole('slider', { name: /Split/ })).toBeHidden()
   await viewer.getByRole('radio', { name: 'Reconstruction' }).click()
   await expect(viewer.locator('canvas')).toBeVisible()
+  await viewer.getByRole('radio', { name: '0.5×' }).click()
+  await expect(viewer.getByRole('radio', { name: '0.5×' })).toHaveAttribute('aria-checked', 'true')
 
-  // switching samples, the clock, and the full case
-  await viewer.getByRole('radio', { name: 'Left turn across oncoming traffic' }).click()
-  await expect(viewer.getByText('Insufficient evidence')).toBeVisible()
+  // switching samples updates the address; the lane-change sample cites § 545.060
+  await viewer.getByRole('radio', { name: 'Unsafe lane change' }).click()
+  await expect(page).toHaveURL(/sample=lane-change/)
+  await expect(viewer.getByText(/Unsafe lane change \(§ 545\.060\)/)).toBeVisible()
   await viewer.getByRole('button', { name: 'Jump to impact' }).click()
-  await expect(viewer.getByText('5.0 s')).toBeVisible()
-  await viewer.getByRole('link', { name: 'Open the full case →' }).click()
-  await expect(page).toHaveURL(/case=sample-left-turn/)
-  await expect(page.getByRole('radiogroup', { name: 'View' })).toBeVisible() // the results page: same control, Compare
+  await expect(viewer.getByText(/^5\.\d s$/)).toBeVisible()
+
+  // the deep link opens that sample; the samples page has the same viewer; the full case opens from it
+  await page.goto('/?sample=left-turn#samples')
+  await expect(page.getByRole('region', { name: 'Sample viewer' }).getByText('Insufficient evidence')).toBeVisible()
+  await page.goto('/?page=samples&sample=lane-change')
+  const onPage = page.getByRole('region', { name: 'Sample viewer' })
+  await expect(onPage.getByText(/Unsafe lane change \(§ 545\.060\)/)).toBeVisible()
+  await onPage.getByRole('link', { name: 'Open the full case →' }).click()
+  await expect(page).toHaveURL(/case=sample-lane-change/)
   await expect(page.getByRole('radio', { name: 'Compare' })).toHaveAttribute('aria-checked', 'true')
   done()
 })

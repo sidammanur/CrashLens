@@ -34,13 +34,17 @@ describe('Landing', () => {
     expect(proof).toHaveClass('font-mono')
   })
 
-  it('the hero media is the sample viewer (portrait on desktop), with one quiet line of text under it', () => {
+  it('the hero has a still of a reconstruction, no live viewer; the one viewer is in the Samples section under it', () => {
     serve([])
     render(<Landing />)
     const hero = screen.getByRole('region', { name: 'CrashLens' })
-    expect(within(hero).getByRole('region', { name: 'Sample viewer' })).toHaveAttribute('data-layout', 'portrait')
-    expect(within(hero).queryByRole('list', { name: 'Promises' })).toBeNull()
-    expect(within(hero).getByText('Runs on your computer. Videos are never uploaded. Open source. Not legal advice.')).toBeInTheDocument()
+    expect(within(hero).queryByRole('region', { name: 'Sample viewer' })).toBeNull()
+    expect(within(hero).getByRole('img', { name: /reconstruction of the rendered red-light sample/i })).toHaveAttribute('src', '/landing/hero-reconstruction.jpg')
+    const samples = screen.getByRole('region', { name: 'Samples' })
+    expect(samples).toHaveAttribute('id', 'samples')
+    expect(within(samples).getByRole('region', { name: 'Sample viewer' })).toHaveAttribute('data-layout', 'landscape')
+    expect(screen.getAllByRole('region', { name: 'Sample viewer' })).toHaveLength(1) // one live 3D viewer on the page
+    expect(within(samples).getByText('Runs on your computer. Videos are never uploaded. Open source. Not legal advice.')).toBeInTheDocument()
   })
 
   it('no thesis block, no dashed // 0X section rules, no demo windows that duplicate the viewer', () => {
@@ -71,7 +75,7 @@ describe('Landing', () => {
     serve([])
     render(<Landing />)
     const names = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label')).filter((n) => n !== 'Sample viewer')
-    expect(names).toEqual(['CrashLens', 'How it works', 'Validation', 'What it checks', 'Why CrashLens', 'Limits and FAQ', 'Next step'])
+    expect(names).toEqual(['CrashLens', 'Samples', 'How it works', 'Validation', 'What it checks', 'Why CrashLens', 'Limits and FAQ', 'Next step'])
   })
 
   it('how it works: inputs, the reconstruction with its rules engine and uncertainty, then the outputs', () => {
@@ -83,19 +87,28 @@ describe('Landing', () => {
     for (const t of ['Inputs', 'Reconstruction', 'Rules engine', 'Uncertainty', 'Outputs']) expect(within(how).getByText(t)).toBeInTheDocument()
   })
 
-  it('what it checks: four numbered rules with statutes; the panel shows the active rule’s sample in Reconstruction', () => {
+  it('what it checks: four numbered rules with statutes; each shows a still of its sample and opens it in the viewer', () => {
     serve([])
     render(<Landing />)
     const checks = screen.getByRole('region', { name: 'What it checks' })
     expect(within(checks).getByText('§ 545.152')).toHaveClass('font-mono')
     const rows = within(checks).getAllByRole('button')
     expect(rows).toHaveLength(4)
-    const panel = within(checks).getByRole('region', { name: 'Sample viewer' })
-    expect(panel).toHaveAttribute('data-only', 'red-light')
-    fireEvent.click(rows[1])
-    expect(within(checks).getByRole('region', { name: 'Sample viewer' })).toHaveAttribute('data-only', 'left-turn')
-    fireEvent.click(rows[3]) // no reconstructed lane-change sample yet: a labelled still instead
-    expect(within(checks).getByRole('img', { name: /lane-change sample/ })).toBeInTheDocument()
+    const slugs = ['red-light', 'left-turn', 'rear-end', 'lane-change']
+    for (const [k, slug] of slugs.entries()) {
+      fireEvent.click(rows[k])
+      expect(within(checks).getByRole('img', { name: /reconstruction of the rendered/i })).toHaveAttribute('src', `/landing/rules/${slug}.jpg`)
+      expect(within(checks).getByRole('link', { name: 'See it in the viewer →' })).toHaveAttribute('href', `?sample=${slug}#samples`)
+    }
+    expect(checks).not.toHaveTextContent(/no reconstructed sample yet/i)
+    expect(within(checks).queryByRole('region', { name: 'Sample viewer' })).toBeNull()
+  })
+
+  it('UI copy says center, not centre (a Texas product)', () => {
+    serve([])
+    const { container } = render(<Landing />)
+    expect(container.textContent).not.toMatch(/centre/i)
+    expect(container).toHaveTextContent('Unsafe lane change · left of center')
   })
 
   it('why CrashLens: four numbered cards', () => {
