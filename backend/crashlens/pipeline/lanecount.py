@@ -106,9 +106,9 @@ def suggest(img: np.ndarray, points: Sequence[Sequence[float]], left_line: str =
     certain = left_sure and right_sure
     plural = "s" if n > 1 else ""
     if certain:
-        reason = f"Found the centre line and the far edge: {n} lane{plural} in your direction."
+        reason = f"Found the center line and the far edge: {n} lane{plural} in your direction."
     elif not left_sure:
-        reason = f"No centre line (yellow paint) found to the left: at least {n} lane{plural}. Please check."
+        reason = f"No center line (yellow paint) found to the left: at least {n} lane{plural}. Please check."
     else:
         reason = f"The right side of the road is out of the picture: at least {n} lane{plural}. Please check."
     return {"suggested": n, "certain": certain, "reason": reason, "lines": {str(j): s for j, s in lines.items()}}

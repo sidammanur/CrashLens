@@ -79,7 +79,7 @@ export function HowItWorksPage() {
           by colour and stripe shape; a corner you keep where you clicked counts half as much as one on the paint), and with the lane
           width (and either a dash cycle or an assumed lens angle) computes a homography: the mapping from image pixels to metres on a flat
           road. From it the camera&apos;s focal length, height and tilt are recovered, and checked against what is plausible for your
-          vehicle type. A vehicle&apos;s position is the point where the bottom of its box meets the road, pushed back to its centre by half
+          vehicle type. A vehicle&apos;s position is the point where the bottom of its box meets the road, pushed back to its center by half
           its length.
         </P>
       </section>
@@ -107,7 +107,7 @@ export function HowItWorksPage() {
         <H>5. The rules engine</H>
         <P>
           From the paths CrashLens extracts facts (speed over the limit, the light on entry, a left turn and how far away the oncoming
-          vehicle was, following distance, lane changes, the centre line, whether a driver could have stopped). A declarative rule file maps
+          vehicle was, following distance, lane changes, the center line, whether a driver could have stopped). A declarative rule file maps
           facts to Texas Transportation Code sections; each rule that holds adds a weighted contribution against a driver, and the split
           follows Texas proportionate responsibility (Civ. Prac. &amp; Rem. Code § 33.001). Every fact can be disputed, and the verdict
           recomputes immediately without overwriting what the video measured.

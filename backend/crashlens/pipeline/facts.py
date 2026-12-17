@@ -439,7 +439,7 @@ def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: fl
             "left before the impact"
             if turned_left
             else "excluded: no left turn",
-            "three marked lanes or one-way roadway (§ 545.051(a)(3)-(4))": "excluded: the user marked a centre line "
+            "three marked lanes or one-way roadway (§ 545.051(a)(3)-(4))": "excluded: the user marked a center line "
             "between opposing traffic",
         }
         ts = [i for i in np.nonzero(win)[0][:: max(1, int(round(0.5 / dt)))]]
@@ -468,7 +468,7 @@ def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: fl
                 ),
                 evidence={
                     **tr.span(float(t[win][0]), float(t[k])),
-                    "method": f"footprint's lateral reach past the user-confirmed centre line; measured or short-gap "
+                    "method": f"footprint's lateral reach past the user-confirmed center line; measured or short-gap "
                     f"samples only, the last at {t[k]:.2f} s ({t_imp - t[k]:.2f} s before the impact)",
                     "window_s": [round(float(t[win][0]), 2), round(float(t[k]), 2)],
                     "samples": used_kinds(veh["track"], win),

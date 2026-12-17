@@ -20,7 +20,7 @@ describe('groupDiagnostics ("Not applicable here")', () => {
       ['stop_sign', 'not a stop-sign intersection'],
       ['following', 'the crash was not a rear-end impact'],
       ['left_turn', 'no left turn was measured'],
-      ['centre', 'no centre line was marked'],
+      ['centre', 'no center line was marked'],
     ])
     expect(g.checked.map((x) => x.rule_id)).toEqual(['red_light', 'speed'])
   })

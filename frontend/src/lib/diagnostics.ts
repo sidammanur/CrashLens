@@ -14,7 +14,7 @@ function situationAbsent(reason: string, location: string): string | null {
   if (fact === 'signal_state_at_entry' && location !== 'intersection_signal') return 'not a signalised intersection'
   if (fact === 'turning_left' || fact === 'oncoming_ttc_s') return 'no left turn was measured'
   if (fact === 'lane_change') return 'no lane change was measured'
-  if (fact === 'left_of_center') return 'no centre line was marked'
+  if (fact === 'left_of_center') return 'no center line was marked'
   if (fact === 'following_time_gap') return 'the crash was not a rear-end impact'
   const m = reason.match(/^false: impact\.type = (\w+) for [AB] \(needs eq (\w+)\)/)
   if (m && m[2] === 'rear_end') return 'the crash was not a rear-end impact'
