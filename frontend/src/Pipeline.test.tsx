@@ -78,7 +78,7 @@ describe('opening the site', () => {
     window.sessionStorage.clear() // a new tab: this visit hasn't opened any case
     window.history.replaceState({}, '', '/?case=abc123')
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dashcam footage, measured.')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dashcam footage, quantified.')
     expect(screen.getAllByRole('link', { name: /Analyze a video/ })[0]).toHaveAttribute('href', '?page=analyze')
     expect(window.location.search).toBe('')
     expect(calls.some((c) => c.url.includes('/cases/abc123'))).toBe(false)

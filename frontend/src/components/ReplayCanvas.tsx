@@ -1,7 +1,7 @@
 import { Environment, PerformanceMonitor, SoftShadows } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { EffectComposer, N8AO, SMAA } from '@react-three/postprocessing'
-import { Suspense, useMemo, useRef, useState } from 'react'
+import { Suspense, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ACESFilmicToneMapping } from 'three'
 import { useReplay } from '../store'
 import type { Scene, SignalState } from '../types'
@@ -64,8 +64,10 @@ type Quality = 'high' | 'low'
 const initialQuality = (): Quality =>
   typeof navigator !== 'undefined' && (navigator.hardwareConcurrency ?? 8) <= 4 ? 'low' : 'high'
 
-export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
-  scene: Scene; inferred?: string[]; brakeOnset?: Partial<Record<'A' | 'B', number>>
+/** `compact`: fills its parent (the sample viewer's frame) without the camera tabs, the gap note and the legend row;
+ * the signal states stay on screen as an overlay. `extras`: more 3D content (the viewer's ground-truth ghost path). */
+export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = false, extras }: {
+  scene: Scene; inferred?: string[]; brakeOnset?: Partial<Record<'A' | 'B', number>>; compact?: boolean; extras?: ReactNode
 }) {
   const types = useVehicleTypes()
   const [quality, setQuality] = useState<Quality>(initialQuality)
@@ -75,14 +77,14 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
   const gap = useMemo(() => impactGap(scene.vehicles, scene.impact.t), [scene])
   const heights = Object.fromEntries(scene.vehicles.map((v) => [v.id, types.find((x) => x.id === normalizeType(v.type))?.height_m ?? 1.5]))
   return (
-    <div className="overflow-hidden bg-graphite text-graphite-ink">
-      {gap && (
+    <div className={`overflow-hidden bg-graphite text-graphite-ink ${compact ? 'h-full' : ''}`}>
+      {gap && !compact && (
         <p role="note" data-testid="impact-gap" className="bg-warn-soft px-4 py-2 text-xs text-warn-ink">
           At the impact the two footprints are still <span className="font-mono">{gap.distance.toFixed(1)} m</span> apart (dashed line):
           the measured positions disagree by about that much.
         </p>
       )}
-      <div className="relative h-[460px] w-full lg:h-[540px]">
+      <div className={`relative w-full ${compact ? 'h-full' : 'h-[460px] lg:h-[540px]'}`}>
         <Canvas
           shadows
           dpr={high ? [1, 2] : 1}
@@ -128,6 +130,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
           {a && scene.others && scene.others.length > 0 && <Others others={scene.others} a={a} types={types} />}
           <ImpactMarker impact={scene.impact} />
           {gap && <GapMarker gap={gap} impactT={scene.impact.t} />}
+          {extras}
           <CameraRig vehicles={scene.vehicles} />
           <LabelProjector vehicles={scene.vehicles} heights={heights} els={labelEls} />
           {high && (
@@ -138,18 +141,27 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
           )}
         </Canvas>
         <VehicleLabelOverlay vehicles={scene.vehicles} impactT={scene.impact.t} els={labelEls} />
-        <div className="pointer-events-none absolute inset-x-4 top-4 flex justify-center">
-          <CameraTabs className="pointer-events-auto min-w-0" />
-        </div>
-        <a href="?page=how-it-works"
+        {!compact && (
+          <div className="pointer-events-none absolute inset-x-4 top-4 flex justify-center">
+            <CameraTabs className="pointer-events-auto min-w-0" />
+          </div>
+        )}
+        {compact && scene.signals.length > 0 && (
+          <div className="pointer-events-none absolute right-3 top-16 rounded-md bg-graphite/80 px-3 py-2 backdrop-blur">
+            <SignalHud scene={scene} inferred={inferred} />
+          </div>
+        )}
+        {!compact && <a href="?page=how-it-works"
            className="absolute bottom-4 left-4 rounded-full bg-graphite/80 px-3 py-1 text-xs text-white backdrop-blur hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
           Reconstruction, not a recording · How it works
-        </a>
+        </a>}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-graphite-700 px-4 py-3">
-        <SignalHud scene={scene} inferred={inferred} />
-        {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend />}
-      </div>
+      {!compact && (
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-graphite-700 px-4 py-3">
+          <SignalHud scene={scene} inferred={inferred} />
+          {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend />}
+        </div>
+      )}
     </div>
   )
 }

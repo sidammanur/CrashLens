@@ -4,21 +4,17 @@ import { api } from '../api'
 import { rememberCase } from '../lib/route'
 import { focusRing } from '../lib/ui'
 import { REPO_URL } from './SiteFooter'
-import { MeasuredRow, ProductWindow, SectionMarker, SystemLink } from './system'
-import { Accordion, ButtonLink, DarkPanel, Eyebrow, NumberedRow, Reveal } from './ui'
-import { DemoDispute } from './landing/DemoDispute'
-import { DemoReplay } from './landing/DemoReplay'
-import { DemoRules } from './landing/DemoRules'
-import { HeroTrace } from './landing/HeroTrace'
+import { Accordion, ButtonLink, DarkPanel, Eyebrow, NumberedRow, Reveal, SectionHeading } from './ui'
+import { SampleViewer } from './viewer/SampleViewer'
 
-/** The bundled sample cases (backend/fixtures/; served by `make demo` and in the static demo). */
-export const SAMPLE_CASE = 'demo-left-turn'
 const README = `${REPO_URL}/blob/main/README.md`
+const HAS_API = import.meta.env.VITE_STATIC !== '1'
 
 /** Which bundled samples are installed: the landing never links to (or requests) one that isn't there. */
 function useInstalledSamples(): Set<string> {
   const [ids, setIds] = useState<Set<string>>(new Set())
   useEffect(() => {
+    if (!HAS_API) return
     let alive = true
     api.listCases().then((cs) => alive && setIds(new Set(cs.filter((c) => c.sample).map((c) => c.case_id)))).catch(() => undefined)
     return () => { alive = false }
@@ -26,65 +22,47 @@ function useInstalledSamples(): Set<string> {
   return ids
 }
 
-/** A landing section: the numbered mono marker, then its content; generous rhythm (96-128 px). */
-function Section({ n, label, id, children, className = '' }: { n: number; label: string; id?: string; children: ReactNode; className?: string }) {
+/** The glyph-trace motif as a small divider: ● measured ○ filled in · assumed (the replay's own trail legend). */
+function GlyphRule() {
+  return (
+    <div aria-hidden="true" className="mx-auto flex max-w-[1200px] items-center gap-4 px-4 lg:px-8">
+      <span className="h-px flex-1 bg-slate-800" />
+      <span className="font-mono text-xs tracking-[0.5em] text-slate-500">● ○ ·</span>
+      <span className="h-px flex-1 bg-slate-800" />
+    </div>
+  )
+}
+
+/** A landing section: a small mono eyebrow, then its content; generous rhythm (96-128 px). */
+function Section({ label, id, children, className = '' }: { label: string; id?: string; children: ReactNode; className?: string }) {
   return (
     <section aria-label={label} id={id} className={`scroll-mt-24 py-24 lg:py-32 ${className}`}>
       <Reveal className="mx-auto max-w-[1200px] px-4 lg:px-8">
-        <SectionMarker n={n} label={label} />
-        <div className="mt-12">{children}</div>
+        <Eyebrow>{label}</Eyebrow>
+        <div className="mt-8">{children}</div>
       </Reveal>
     </section>
   )
 }
 
-/** One demo: the product window on one side, a text column on the other (alternating). */
-function Demo({ flip = false, eyebrow, title, body, window, link }: {
-  flip?: boolean; eyebrow: string; title: string; body: string; window: ReactNode; link?: ReactNode
-}) {
-  return (
-    <div className="grid items-center gap-12 lg:grid-cols-[1.4fr_1fr]">
-      <div className={flip ? 'lg:order-2' : ''}>{window}</div>
-      <div className={flip ? 'lg:order-1' : ''}>
-        <Eyebrow>{eyebrow}</Eyebrow>
-        <h2 className="mt-4 text-3xl font-medium tracking-[-0.03em] text-slate-100 lg:text-4xl">{title}</h2>
-        <p className="mt-4 text-slate-500">{body}</p>
-        {link}
-      </div>
-    </div>
-  )
-}
+const PROMISES = ['Runs on your computer', 'Videos never uploaded', 'Open source', 'Not legal advice'] as const
 
-const THESIS = [
-  'After a crash, whoever sets the fault percentage decides who gets paid.',
-  'Most drivers have nothing but their word.',
-  'A dashcam records what happened; it doesn’t measure it.',
-  'CrashLens measures it, and shows its work.',
+/** Validation cards: every number from docs/resume-numbers.md (rows marked quotable), the worse case beside the best,
+ * and a footnote that says what the number is not. */
+const STATS: { label: string; values: { v: string; sub?: string }[]; footnote: string }[] = [
+  { label: 'Own speed · median error',
+    values: [{ v: '13 %', sub: 'true calibration' }, { v: '20–36 %', sub: 'automatic corners' }],
+    footnote: 'KITTI-TEST 12.9 % and Argoverse 2 13.0 % with the true camera calibration: a best case you won’t have. With automatic corners, 20.4 % and 36.4 % (only 11 of 25 Argoverse logs had paint it could use).' },
+  { label: 'Own speed · your clicks',
+    values: [{ v: '16 %', sub: 'simulated clicks' }],
+    footnote: 'Clicks on painted lines simulated from the Argoverse 2 HD map (±3 px): 16.2 %, and positions 10–20 m away off by 1.75 m. Real users’ clicks have not been measured yet.' },
+  { label: 'Wrong driver named',
+    values: [{ v: '1.5 %', sub: 'before' }, { v: '0.28 %', sub: 'after the rule audit' }],
+    footnote: '0.28 % is 9 of 3,200 trials with clicked calibration. Automatic corners 1.0 %; harsh stress tests 0.84 % and 1.4 %. The 1.5 % was an earlier, smaller harness. Most trials abstain: 2,587 of 3,200.' },
+  { label: 'Trials per noise source',
+    values: [{ v: '3,200' }],
+    footnote: '16 rendered crash scenarios × 200, with real measured calibration error injected. Rendered, not real: no public dataset pairs crash video with who was at fault.' },
 ]
-
-/** System facts: what the code is, not measurements. */
-const SYSTEM = [
-  { label: 'Stages', value: '6', unit: 'from video to verdict', footnote: 'Detect, track, calibrate, measure, smooth, judge. Each stage’s output is kept, so a correction re-runs only what depends on it.', anchor: 'how-it-works' },
-  { label: 'Statutes encoded', value: '7', unit: 'Texas statutes', footnote: 'Plus a general duty of care: 8 rules in one readable file (rules.yaml). No rule, no fault: it abstains instead.', anchor: 'what-it-does' },
-  { label: 'Uploads', value: '0', unit: 'bytes leave your computer', footnote: 'The analysis runs locally; fonts and 3D models are bundled. The video and your evidence stay on this machine.', anchor: 'run-it' },
-] as const
-
-/** Validation rows: every number from docs/resume-numbers.md (rows marked quotable), never rounded in our favour, each
- * with what it is and isn't, and the README section it comes from. */
-const VALIDATION = [
-  { label: 'Speed · known geometry', value: '13', unit: '% median error', anchor: 'real-world-measurement-accuracy-held-out',
-    footnote: 'Your own speed, with the true camera calibration: KITTI-TEST 12.9 %, Argoverse 2 13.0 %. A best case: you won’t have the true calibration.' },
-  { label: 'Speed · automatic corners', value: '20–36', unit: '% median error', anchor: 'real-world-measurement-accuracy-held-out',
-    footnote: 'With the lane corners placed automatically: KITTI-TEST 20.4 %, Argoverse 2 36.4 % (painted lines, 11 of 25 logs). Calibration is the main error source.' },
-  { label: 'Speed · your clicks', value: '16', unit: '% median error', anchor: 'real-world-measurement-accuracy-held-out',
-    footnote: 'From clicks on painted lines, simulated from the Argoverse 2 HD map (±3 px): 16.2 %. Real users’ clicks have not been measured yet.' },
-  { label: 'Position · 10–20 m', value: '1.75', unit: 'm median error', anchor: 'real-world-measurement-accuracy-held-out',
-    footnote: 'Along the road, same simulated clicks. With automatic corners: 2.24 m (Argoverse 2) to 2.91 m (KITTI-TEST).' },
-  { label: 'Noise harness', value: '3,200', unit: 'trials per source', anchor: 'fault-layer',
-    footnote: '16 rendered crash scenarios × 200, with real measured calibration error injected. Rendered, not real: no public dataset pairs crash video with fault.' },
-  { label: 'Wrong driver', value: '0.28', unit: '% of trials', anchor: 'fault-layer',
-    footnote: 'Clicked calibration, smooth noise: 9 of 3,200. Automatic corners 1.0 %; harsh stress tests 0.84 % and 1.4 %. Was 1.5 % before the rule audit. Most trials abstain.' },
-] as const
 
 const CHECKS = [
   { category: 'Red lights & stop signs', title: 'Ran a red light · failed to stop', statutes: ['§ 544.007', '§ 545.153'], render: 'red-light', sample: 'demo-red-light',
@@ -146,7 +124,6 @@ const FAQ = [
 
 export function Landing() {
   const installed = useInstalledSamples()
-  const hasSample = installed.has(SAMPLE_CASE)
   usePageMeta('CrashLens', 'Rebuilds a crash in 3D from one dashcam clip, measures speeds and gaps, and shows which Texas traffic laws apply, with every number traced to a frame.')
   useEffect(() => {
     const id = window.location.hash.slice(1)
@@ -155,106 +132,73 @@ export function Landing() {
 
   return (
     <main>
-      {/* hero: the claim on the left, our own measured trace on the right, over a faint grid */}
-      <section aria-label="CrashLens" className="relative overflow-hidden border-b border-slate-800">
-        <div aria-hidden="true" className="hero-grid pointer-events-none absolute inset-0" />
-        <div className="relative mx-auto grid max-w-[1200px] items-center gap-12 px-4 py-16 lg:grid-cols-[1.25fr_1fr] lg:px-8 lg:py-24">
-          <div>
-            <h1 className="display">Dashcam&nbsp;footage, <span className="accent-italic">measured.</span></h1>
-            <p className="mt-6 max-w-xl text-lg text-slate-500 lg:text-xl">
+      {/* hero: centred over a faint grid, then the sample viewer at full container width */}
+      <section aria-label="CrashLens" className="relative overflow-hidden">
+        <div aria-hidden="true" className="hero-grid pointer-events-none absolute inset-x-0 top-0 h-[560px]" />
+        <div className="relative mx-auto max-w-[1200px] px-4 pb-16 pt-16 lg:px-8 lg:pb-24 lg:pt-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="inline-block rounded-full border border-slate-800 bg-slate-900 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
+              Validated on KITTI · Argoverse 2
+            </p>
+            <h1 className="display mt-8">Dashcam footage, <span className="accent-italic">quantified.</span></h1>
+            <p className="mx-auto mt-6 max-w-2xl text-lg text-slate-500 lg:text-xl">
               Rebuilds the crash in 3D, measures speeds and gaps, and shows which Texas traffic laws apply, with every
               number traced to a frame.
             </p>
-            <p className="mt-6 font-mono text-xs tracking-[0.2em] text-slate-300">DETECT · RECONSTRUCT · EXPLAIN</p>
-            <div className="mt-8 flex flex-wrap gap-4">
+            <div className="mt-10 flex flex-wrap justify-center gap-4">
               <ButtonLink href="?page=analyze" size="lg" arrow>Analyze a video</ButtonLink>
-              {hasSample && <SystemLink href={`?case=${SAMPLE_CASE}`} onClick={() => rememberCase(SAMPLE_CASE)}>VIEW A SAMPLE CASE</SystemLink>}
+              <ButtonLink href="#samples" variant="secondary" size="lg" className="pr-6">See it on a sample <span aria-hidden="true">↓</span></ButtonLink>
             </div>
           </div>
-          <HeroTrace />
+          <div id="samples" className="mt-16 scroll-mt-24">
+            <SampleViewer initial="red-light" />
+          </div>
+          <ul aria-label="Promises" className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm text-slate-400">
+            {PROMISES.map((p) => (
+              <li key={p} className="flex items-center gap-2"><span aria-hidden="true" className="text-accent">●</span>{p}</li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      <Section n={1} label="Thesis">
-        <div className="max-w-3xl space-y-4 font-mono text-lg leading-relaxed text-slate-300 lg:text-xl">
-          {THESIS.map((line, k) => (
-            <p key={line} className={k === THESIS.length - 1 ? 'text-slate-100' : ''}>{line}</p>
-          ))}
-        </div>
-      </Section>
+      <GlyphRule />
 
-      <Section n={2} label="System" className="bg-paper">
-        <div className="grid items-start gap-12 lg:grid-cols-[1fr_1fr]">
-          <ol className="grid gap-3">
-            {[
-              ['Inputs', 'Dashcam video · four calibration clicks · optional evidence', 'border-dashed bg-white'],
-              ['01 · Reconstruction', 'Both vehicles found in every frame, the road calibrated from your clicks, paths and speeds rebuilt in metres', 'border-accent-line bg-gradient-to-br from-white to-accent-soft'],
-              ['02 · Rules engine', 'Texas statutes, applied to the measured facts', 'bg-white'],
-              ['03 · Uncertainty', 'Every fact carries its error; a close call abstains', 'bg-white'],
-              ['Outputs', '3D replay · fault split with statute citations · evidence report · dispute log', 'border-graphite bg-graphite text-graphite-ink'],
-            ].map(([t, body, cls], k, all) => (
-              <li key={t} className="relative">
-                <div className={`rounded-xl border border-slate-800 p-5 ${cls}`}>
-                  <p className={`font-mono text-xs uppercase tracking-[0.14em] ${k === all.length - 1 ? 'text-graphite-muted' : 'text-slate-500'}`}>{t}</p>
-                  <p className={`mt-1 ${k === all.length - 1 ? 'text-white' : 'text-slate-300'}`}>{body}</p>
+      {/* validation: a pale teal band of four stat cards */}
+      <section aria-label="Validation" id="validation" className="scroll-mt-24 px-4 py-24 lg:px-8 lg:py-32">
+        <Reveal className="mx-auto max-w-[1200px] rounded-3xl bg-accent-soft px-6 py-16 lg:px-12 lg:py-20">
+          <SectionHeading eyebrow="Validation" title="Measured," accent="not guessed." />
+          <div className="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {STATS.map((s) => (
+              <div key={s.label} role="group" aria-label={s.label} className="flex flex-col rounded-2xl border border-accent-line/60 bg-white p-6">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">{s.label}</p>
+                <div className="mt-6 flex flex-wrap items-end gap-x-5 gap-y-2">
+                  {s.values.map((x, k) => (
+                    <span key={x.v} className="flex items-end gap-5">
+                      {k > 0 && <span className="pb-6 text-sm text-slate-500">{s.label.startsWith('Wrong') ? '→' : 'vs'}</span>}
+                      <span>
+                        <span className="block text-5xl font-light tracking-[-0.04em] text-slate-100">{x.v}</span>
+                        {x.sub && <span className="mt-1 block text-xs text-slate-500">{x.sub}</span>}
+                      </span>
+                    </span>
+                  ))}
                 </div>
-                {k < all.length - 1 && <span aria-hidden="true" className="connector-pulse ml-8 block h-3 w-px bg-accent" />}
-              </li>
-            ))}
-          </ol>
-          <div className="border-t border-dashed border-slate-700">
-            {SYSTEM.map((v) => (
-              <MeasuredRow key={v.label} label={v.label} value={v.value} unit={v.unit} footnote={v.footnote} kind="design" href={`${README}#${v.anchor}`} />
+                <p data-footnote className="mt-6 border-t border-slate-800 pt-4 text-sm leading-relaxed text-slate-500">{s.footnote}</p>
+              </div>
             ))}
           </div>
-        </div>
-      </Section>
+          <a href={`${README}#real-world-measurement-accuracy-held-out`} target="_blank" rel="noopener noreferrer"
+             className={`mt-10 inline-flex items-center gap-2 rounded text-sm font-semibold text-accent hover:underline ${focusRing}`}>
+            Full results, with how each number was measured <span aria-hidden="true">↗</span>
+          </a>
+        </Reveal>
+      </section>
 
-      <Section n={3} label="Demos" id="samples">
-        <div className="space-y-24">
-          <Demo eyebrow="Replay" title="Both vehicles, rebuilt in 3D from one clip."
-                body="Paths and speeds measured from the video, labelled measured, filled in or assumed, with the uncertainty drawn around each car. It is a reconstruction, not a recording."
-                window={(
-                  <ProductWindow request="Show me what happened." title="crashlens · sample case · left turn · replay" backdrop="/landing/renders/left-turn.jpg">
-                    <DemoReplay caseId={hasSample ? SAMPLE_CASE : null} still="/landing/renders/left-turn.jpg"
-                                stillAlt="3D replay of the synthetic left-turn sample: an oncoming car turns across the camera car’s path" />
-                  </ProductWindow>
-                )}
-                link={hasSample && <SystemLink href={`?case=${SAMPLE_CASE}`} onClick={() => rememberCase(SAMPLE_CASE)} className="mt-8">OPEN THIS CASE →</SystemLink>} />
-          <Demo flip eyebrow="Rules" title="Every percentage traces to a statute and a measured fact."
-                body="The rules that applied, each with its statute and the facts behind it. Every fact jumps to its moment in the video."
-                window={(
-                  <ProductWindow request="Why is B responsible, and how sure is it?" title="crashlens · sample case · left turn · verdict" backdrop="/landing/renders/left-turn.jpg">
-                    <DemoRules caseId={hasSample ? SAMPLE_CASE : null} />
-                  </ProductWindow>
-                )} />
-          <Demo eyebrow="Disputes" title="Disagree with a fact; the verdict recomputes."
-                body="Your word alone marks a fact disputed. Stronger evidence, such as a second video, corrects it and the split is worked out again. Nothing the video measured is ever silently overwritten."
-                window={(
-                  <ProductWindow request="What if the light was yellow?" title="crashlens · sample case · red light · dispute" backdrop="/landing/renders/red-light.jpg">
-                    <DemoDispute />
-                  </ProductWindow>
-                )} />
-        </div>
-      </Section>
-
-      <Section n={4} label="Validation" id="validation" className="bg-paper">
-        <div className="border-t border-dashed border-slate-700">
-          {VALIDATION.map((v) => (
-            <MeasuredRow key={v.label} label={v.label} value={v.value} unit={v.unit} footnote={v.footnote} kind="measured" href={`${README}#${v.anchor}`} />
-          ))}
-        </div>
-        <p className="mt-16 text-center font-serif text-3xl text-slate-100 lg:text-4xl">Every number on this page is measured, never estimated.</p>
-        <p className="mt-6 text-center font-mono text-xs uppercase leading-loose tracking-[0.14em] text-slate-500">
-          KITTI tracking · test split, 11 sequences · Argoverse 2 · val, 25 logs · 17 rendered crash scenarios · 393 backend tests · 215+ frontend tests
-        </p>
-      </Section>
-
-      <Section n={5} label="What it checks">
+      {/* rebuilt after the checkpoint: what it checks, limits, FAQ, closing */}
+      <Section label="What it checks">
         <Checks installed={installed} />
       </Section>
 
-      <Section n={6} label="Limits" className="bg-paper">
+      <Section label="Limits" className="bg-paper">
         <dl className="border border-slate-700">
           {LIMITS.map(([k, v], i) => (
             <div key={k} className={`grid gap-2 p-6 md:grid-cols-[200px_1fr] ${i ? 'border-t border-slate-700' : ''}`}>
@@ -265,7 +209,7 @@ export function Landing() {
         </dl>
       </Section>
 
-      <Section n={7} label="FAQ">
+      <Section label="FAQ" id="faq">
         <div className="grid gap-12 lg:grid-cols-[1fr_2fr]">
           <h2 className="h-section">Accuracy, privacy, <span className="accent-italic">limits.</span></h2>
           <Accordion items={FAQ} />
@@ -274,12 +218,11 @@ export function Landing() {
 
       <section aria-label="Next step" className="px-4 pb-8 lg:px-8">
         <DarkPanel className="mx-auto max-w-[1200px] px-6 py-20 text-center lg:py-28">
-          <p className="font-mono text-xs uppercase tracking-[0.14em] text-graphite-muted">Next step</p>
-          <h2 className="display mt-4 text-white">Less guessing. <span className="accent-italic text-accent-bright">More evidence.</span></h2>
+          <h2 className="display text-white">Less guessing. <span className="accent-italic text-accent-bright">More evidence.</span></h2>
           <p className="mt-6 text-lg text-graphite-muted">Bring one dashcam clip.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <ButtonLink href="?page=analyze" variant="light" size="lg" arrow>Analyze a video</ButtonLink>
-            {hasSample && <ButtonLink href={`?case=${SAMPLE_CASE}`} onClick={() => rememberCase(SAMPLE_CASE)} variant="outlineLight" size="lg" arrow>Explore a sample case</ButtonLink>}
+            <ButtonLink href="?page=samples" variant="outlineLight" size="lg" arrow>See the samples</ButtonLink>
           </div>
         </DarkPanel>
       </section>

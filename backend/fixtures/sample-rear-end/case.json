@@ -1,0 +1,14 @@
+{
+ "case_id": "sample-rear-end",
+ "evidence_sha256": "2f50486a62984174f06576fc1bccd1a2f9b752ec66dc1985bbb5a0005f3bdcf5",
+ "received_at": "2026-12-17T16:52:03Z",
+ "location_type": "multilane_road",
+ "user_vehicle": "A",
+ "description": "Synthetic sample: Following too closely (reconstructed from the rendered video, simulated calibration clicks \u00b11.5 px)",
+ "posted_limit_mph": 45.0,
+ "weather": null,
+ "surface": null,
+ "sample": true,
+ "vehicle_type": "compact_sedan",
+ "camera_type": "dashcam"
+}

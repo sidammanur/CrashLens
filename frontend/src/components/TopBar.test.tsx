@@ -5,18 +5,21 @@ import { TopBar } from './TopBar'
 beforeEach(() => window.localStorage.clear())
 
 describe('TopBar (announcement + header)', () => {
-  it('links to the method, validation, samples, credits and the source, and offers the main action', () => {
+  it('links, in order: How it works · Samples · Validation · FAQ · GitHub, and offers the main action', () => {
     render(<TopBar onHome={() => {}} onPick={() => {}} />)
     const nav = screen.getByRole('navigation', { name: 'Site' })
-    for (const [name, href] of [['How it works', '?page=how-it-works'], ['Validation', '/#validation'], ['Samples', '/#samples'], ['Evidence', '?page=how-it-works#evidence'], ['Credits', '?page=credits']])
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['How it works', 'Samples', 'Validation', 'FAQ', 'GitHub'])
+    for (const [name, href] of [['How it works', '/#how-it-works'], ['Samples', '?page=samples'], ['Validation', '/#validation'], ['FAQ', '/#faq']])
       expect(within(nav).getByRole('link', { name })).toHaveAttribute('href', href)
     expect(within(nav).getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/sidammanur/CrashLens')
     expect(screen.getAllByRole('button', { name: /Analyze a video/ }).length).toBeGreaterThan(0)
   })
 
-  it('the nav is the mono system layer, on a solid header with a hairline', () => {
+  it('the nav is in the UI face (Manrope), not mono caps, on a solid header with a hairline', () => {
     render(<TopBar onHome={() => {}} onPick={() => {}} />)
-    expect(within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Validation' })).toHaveClass('font-mono', 'uppercase')
+    const link = within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Validation' })
+    expect(link).not.toHaveClass('font-mono')
+    expect(link).not.toHaveClass('uppercase')
     expect(screen.getByRole('banner')).toHaveClass('border-b', 'bg-slate-900')
   })
 
