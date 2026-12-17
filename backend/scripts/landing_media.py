@@ -104,7 +104,64 @@ def export_trace(slug: str, case_id: str) -> None:
     print(f"{slug}: trace {out.stat().st_size // 1024} KB")
 
 
+def _dispute_once(fixture: str, fact_id: str, new_value: str, evidence: str) -> tuple[dict, dict, dict]:
+    """Dispute one fact of a copy of a bundled sample in a temporary data folder, through the real API."""
+    import os
+    import shutil
+    import tempfile
+
+    from fastapi.testclient import TestClient
+
+    from crashlens.api import app
+
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ["CRASHLENS_DATA_DIR"] = tmp
+        store.DATA_DIR = Path(tmp)
+        case = Path(tmp) / "cases" / fixture
+        shutil.copytree(store.FIXTURES_DIR / fixture, case)
+        meta = json.loads((case / "case.json").read_text())
+        (case / "case.json").write_text(json.dumps({**meta, "sample": False}))
+        c = TestClient(app)
+        before = c.get(f"/cases/{fixture}/verdict").json()
+        fact = next(f for f in before["facts"] if f["id"] == fact_id)
+        key = next(iter(fact["value"]))
+        body = {"fact_id": fact_id, "new_value": {**fact["value"], key: new_value}, "evidence_type": evidence}
+        r = c.post(f"/cases/{fixture}/disputes", json=body)
+        r.raise_for_status()
+        return fact, before, r.json()
+
+
+def export_disputes(slug: str, fixture: str, fact_id: str, new_value: str) -> None:
+    """<slug>.disputes.json: a recorded "what if" for the landing's dispute demo, in two steps on fresh copies of the
+    bundled sample: the user's word alone (weakest evidence), then a second video. Each records the engine's outcome
+    (flipped or contested) and the verdict before and after. The bundled fixture itself is never changed."""
+
+    def keep(v: dict) -> dict:
+        return {"status": v["status"], "split": v["split"], "split_range": v["split_range"],
+                "confidence_level": v.get("confidence_level"), "confidence_reasons": v.get("confidence_reasons") or [],
+                "fired": [{"title": x["title"], "charges": x["charges"], "statute": x["statute"]}
+                          for x in v["fired_rules"]]}
+
+    steps = []
+    for evidence in ("user_word", "second_video"):
+        fact, before, res = _dispute_once(fixture, fact_id, new_value, evidence)
+        steps.append({"evidence": evidence, "outcome": res["dispute"]["outcome"], "before": keep(before),
+                      "after": keep(res["verdict"])})
+    key = next(iter(fact["value"]))
+    out = OUT / f"{slug}.disputes.json"
+    if out.exists():
+        sys.exit(f"refusing to overwrite {out}")
+    out.write_text(json.dumps({"case_id": fixture, "fact": {"id": fact_id, "type": fact["type"], "actor": fact["actor"],
+                                                             "old": fact["value"][key], "new": new_value},
+                               "steps": steps}, indent=1))
+    for st in steps:
+        print(f"{slug}: {st['evidence']}: {st['outcome']}; split {st['before']['split']} -> {st['after']['split']}")
+
+
 if __name__ == "__main__":
+    if "--disputes" in sys.argv:  # --disputes <slug> <fixture> <fact_id> <new value>
+        export_disputes(*sys.argv[sys.argv.index("--disputes") + 1:][:4])
+        sys.exit(0)
     trace = "--trace" in sys.argv
     for arg in (a for a in sys.argv[1:] if a != "--trace"):
         slug, case_id = arg.split("=", 1)
