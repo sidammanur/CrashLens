@@ -99,3 +99,5 @@ rendered clip.
 - Whether to delete `landing_media.py` and `SourceVideo.tsx`.
 - The real samples' pick chips show your clips' titles locally ("Rear-end on a multi-lane road", "Left turn at a
   signal"). These never reach a build, because the titles come from the gitignored config.
+
+Deleted in 67e81c6.
