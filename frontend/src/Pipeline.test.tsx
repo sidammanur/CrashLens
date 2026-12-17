@@ -191,8 +191,9 @@ describe('screen selection by status', () => {
     await screen.findByRole('heading', { name: /Mark your lane/ })
     for (const name of ['Lane lines', 'Road setup', 'Other vehicle (B)']) expect(screen.getByRole('group', { name })).toBeInTheDocument()
     const steps = screen.getByRole('navigation', { name: 'Steps' })
-    expect(steps).toHaveTextContent(/Upload.*Impact.*Mark the lane.*Results/)
-    expect(screen.getByText('Mark the lane').closest('[aria-current="step"]')).not.toBeNull()
+    expect(steps).toHaveTextContent(/Video.*About the crash.*Impact.*Calibrate.*Other vehicle.*Results & evidence/)
+    expect(screen.getByText('Calibrate').closest('[aria-current="step"]')).not.toBeNull()
+    expect(screen.getByText('Other vehicle').closest('[aria-current="step"]')).not.toBeNull() // one screen, two steps
   })
 
   it('with several plausible other vehicles, a tap is required and the suggestions are listed', async () => {

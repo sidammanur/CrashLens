@@ -254,7 +254,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                   <g key={CORNERS[k]}>
                     <circle
                       cx={p[0]} cy={p[1]} r={dets.height / 55}
-                      fill="#fbbf24" stroke={MARK[st].stroke} strokeWidth={MARK[st].width} vectorEffect="non-scaling-stroke"
+                      fill="rgba(11,101,96,0.28)" stroke={MARK[st].stroke} strokeWidth={MARK[st].width} vectorEffect="non-scaling-stroke"
                       className="cursor-grab focus:outline-none"
                       tabIndex={0}
                       role="slider"
@@ -264,8 +264,14 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                       onPointerDown={(e) => { drag.current = k; (e.target as Element).setPointerCapture?.(e.pointerId) }}
                       onKeyDown={onKey(k)}
                     />
-                    <text x={p[0] + dets.height / 40} y={p[1] - dets.height / 50} fill="#fde68a" fontSize={dets.height / 40}
-                          className="pointer-events-none font-mono">{k + 1}</text>
+                    {/* a precise reticle: crosshair ticks through the exact point */}
+                    {[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => (
+                      <line key={`${dx}${dy}`} className="pointer-events-none" stroke="#ffffff" strokeWidth={1.5} vectorEffect="non-scaling-stroke"
+                            x1={p[0] + dx * dets.height / 90} y1={p[1] + dy * dets.height / 90}
+                            x2={p[0] + dx * dets.height / 36} y2={p[1] + dy * dets.height / 36} />
+                    ))}
+                    <text x={p[0] + dets.height / 34} y={p[1] - dets.height / 40} fill="#ffffff" stroke="#111318" strokeWidth={3}
+                          paintOrder="stroke" fontSize={dets.height / 38} className="pointer-events-none font-mono">{`0${k + 1}`}</text>
                   </g>
                 )
               })}
