@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Skeleton } from './ui'
 import { api } from '../api'
-import { mph } from '../lib/format'
+import { groupDiagnostics } from '../lib/diagnostics'
+import { speedSummary } from '../lib/speedSummary'
 import { diagnosticReason, plainError } from '../lib/plain'
 import { TechnicalDetails } from './TechnicalDetails'
-import { preImpactReading } from '../lib/track'
 import { CaseHeader } from './CaseHeader'
 import { DisputeDialog } from './DisputeDialog'
 import { DisputeLog } from './DisputeLog'
 import { FactsTable } from './FactsTable'
-import { ReplayCanvas } from './ReplayCanvas'
 import { ReconPanel } from './ReconPanel'
 import { RenderPanel } from './RenderPanel'
 import { RuleCards } from './RuleCards'
@@ -21,6 +21,9 @@ import type { CaseMeta, DisputeRequest, EvidenceType, Fact, ReconReport, Scene, 
 import { TypeChangeSummary, VehicleTypesPanel, type TypeChangeBody } from './VehicleTypesPanel'
 import { EvidenceNotes } from './evidence/EvidenceNotes'
 import { EvidencePanel } from './evidence/EvidencePanel'
+
+/** The 3D replay (three.js, models, post-processing) is its own bundle, loaded only on a results page. */
+const ReplayCanvas = lazy(() => import('./ReplayCanvas').then((m) => ({ default: m.ReplayCanvas })))
 
 /** A numbered section of the results page (design B: mono number, then the title). */
 function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
@@ -141,6 +144,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
 
   const brakeOnset = Object.fromEntries(verdict.facts.filter((f) => f.type === 'braking_onset').map((f) => [f.actor, f.t]))
   const dispute = (f: Fact) => { setDisputeWith(undefined); setDisputing(f) }
+  const diag = groupDiagnostics(verdict.diagnostics ?? [], meta.location_type)
   return (
     <main className="mx-auto max-w-[1200px] px-4 pb-8 lg:px-8">
       <CaseHeader meta={meta} />
@@ -150,18 +154,16 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
                   lowConfidence={verdict.confidence_level === 'low' ? verdict.confidence_reasons ?? [] : []} />
         <div className="space-y-4 border-t border-slate-800 p-6 lg:border-l lg:border-t-0 lg:p-8">
           {scene.vehicles.length > 0 && (
-            <p className="text-sm text-slate-200" aria-label="Speeds just before impact">
-              Speeds just before impact:{' '}
-              {scene.vehicles.map((v) => {
-                const r = preImpactReading(v.track, scene.impact.t)
-                if (!r) return `${v.id} not measured in the last second (${v.id === 'A' ? 'own motion lost' : 'not visible'})`
-                return `${v.id} ${mph(r.speed)} mph` + (r.kind ? ` (${r.kind === 'interpolated' ? 'filled in over a short gap' : r.kind}, at ${r.t.toFixed(1)} s)` : '')
-              }).join(', ')}
-              <span className="mt-2 block text-xs text-slate-500">
-                The last measured (or filled-in, short-gap) speed at least 0.3 s before contact; an assumed speed is never shown here.
-                The motion after contact is a modelled slide to rest, not measured.
-              </span>
-            </p>
+            <div className="text-sm text-slate-200" aria-label="Speeds just before impact">
+              <p className="font-semibold">Speeds just before impact</p>
+              <ul className="mt-1 font-mono">
+                {speedSummary(scene.vehicles, scene.impact.t).map((line) => <li key={line}>{line}</li>)}
+              </ul>
+              <p className="mt-2 text-xs text-slate-500">
+                Each is the last speed seen at least 0.3 s before contact. A speed CrashLens had to assume is never shown here.
+                After contact, the cars&apos; slide to rest is modelled, not measured.
+              </p>
+            </div>
           )}
           <p className="text-xs text-slate-500">{verdict.disclaimer}</p>
         </div>
@@ -169,7 +171,9 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
 
       <Section n={2} title="Replay and the original video">
         <div className={recon ? 'grid items-start gap-6 xl:grid-cols-2' : ''}>
-          <ReplayCanvas scene={scene} inferred={recon?.signals_inferred ?? []} brakeOnset={brakeOnset} />
+          <Suspense fallback={<Skeleton label="Loading the 3D replay" className="h-[460px] lg:h-[540px]" />}>
+            <ReplayCanvas scene={scene} inferred={recon?.signals_inferred ?? []} brakeOnset={brakeOnset} />
+          </Suspense>
           {recon && <SourceVideo caseId={caseId} offset={scene.clip_offset_s} />}
         </div>
         <div className="mt-4">
@@ -187,7 +191,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
                 {verdict.status === 'insufficient_evidence' ? 'Why no rule applied' : 'How every rule was checked'}
               </summary>
               <ul className="mt-4 grid gap-x-8 gap-y-4 md:grid-cols-2">
-                {verdict.diagnostics.map((d) => (
+                {diag.checked.map((d) => (
                   <li key={`${d.rule_id}-${d.driver}`}>
                     <p className={d.fired ? 'font-semibold text-amber-200' : 'text-slate-200'}>
                       {d.title} ({d.driver === 'A' ? 'Vehicle A' : 'Vehicle B'}): {d.fired ? 'applies' : 'does not apply'}
@@ -198,6 +202,18 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
                   </li>
                 ))}
               </ul>
+              {diag.notApplicable.length > 0 && (
+                <details className="mt-6 border-t border-slate-800 pt-4">
+                  <summary className="cursor-pointer font-semibold text-slate-200">Not applicable here ({diag.notApplicable.length})</summary>
+                  <ul className="mt-2 space-y-1 text-slate-400">
+                    {diag.notApplicable.map(({ d, why }) => (
+                      <li key={`${d.rule_id}-${d.driver}`}>
+                        {d.title} ({d.driver === 'A' ? 'Vehicle A' : 'Vehicle B'}): {why}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </details>
           )}
         </div>
