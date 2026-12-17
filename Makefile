@@ -14,7 +14,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev build check-local-clips test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise eval-real-plots av2-download licenses licenses-check eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay e2e
+.PHONY: setup demo dev build check-samples check-local-clips test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise eval-real-plots av2-download licenses licenses-check eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay e2e
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -39,6 +39,10 @@ e2e:
 build:
 	cd frontend && npm run build
 	$(BIN)/python backend/scripts/sample_viewer.py --check-leaks
+
+# The samples the site ships match a fresh pipeline run (caption, abstention, verdict, reconstruction, error): slow
+check-samples:
+	cd backend && CRASHLENS_SAMPLE_CHECK=1 .venv/bin/python -m pytest -q tests/test_samples_match_pipeline.py
 
 check-local-clips:
 	$(BIN)/python backend/scripts/sample_viewer.py --check-leaks

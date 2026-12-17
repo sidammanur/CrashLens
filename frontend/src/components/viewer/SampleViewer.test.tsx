@@ -15,7 +15,8 @@ const INDEX = { samples: [
   { slug: 'red-light', kind: 'synthetic', title: 'Cross traffic runs a red light', caption: 'B · 50–100 % · Ran a red light (§ 544.007)',
     case_id: 'sample-red-light', impact_t: 5.04, duration_s: 6.9, error: { b_rel_m: 1.609, t: 4.7 }, run: { click_noise_px: 1.5, seed: 1 } },
   { slug: 'left-turn', kind: 'synthetic', title: 'Left turn across oncoming traffic', caption: 'Insufficient evidence',
-    case_id: 'sample-left-turn', impact_t: 5.04, duration_s: 6.9, error: { b_rel_m: 0.86, t: 4.7 }, run: { click_noise_px: 1.5, seed: 1 } },
+    case_id: 'sample-left-turn', impact_t: 5.04, duration_s: 6.9, error: { b_rel_m: 0.86, t: 4.7 }, run: { click_noise_px: 1.5, seed: 1 },
+    abstain_note: 'Abstains: no rule had enough measured evidence to apply.' },
 ] }
 const READINGS = { fps: 10, frames: [{ t: 5.0, b: [0.4, 0.4, 0.5, 0.5], aMph: 31.2, bMph: 18.4 }] }
 
@@ -71,6 +72,12 @@ describe('SampleViewer', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Left turn across oncoming traffic' }))
     await screen.findByText('Insufficient evidence')
     expect(screen.queryByRole('link', { name: 'Open the full case →' })).toBeNull()
+  })
+
+  it('an abstaining sample says why, from the index', async () => {
+    mockFetch(null)
+    render(<SampleViewer initial="left-turn" />)
+    expect(await screen.findByText('Abstains: no rule had enough measured evidence to apply.')).toBeInTheDocument()
   })
 
   it('switches samples from the picker', async () => {

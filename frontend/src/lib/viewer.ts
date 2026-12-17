@@ -21,6 +21,8 @@ export interface SampleInfo {
   reason?: string | null
   /** false: the video isn't shipped (public real-footage demos): reconstruction and measurements only */
   footage?: boolean
+  /** why the verdict abstained, derived from its facts by the export (backend/crashlens/samples.py) */
+  abstain_note?: string
   /** a real clip without a crash: measurements only, never a verdict */
   demo?: 'measurement'
   /** where the original lives, and who made it (Pexels) */

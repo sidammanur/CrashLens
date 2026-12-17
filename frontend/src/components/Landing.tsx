@@ -56,8 +56,23 @@ const CHECKS = [
     alt: 'CrashLens’s reconstruction of the rendered lane-change sample: a car cuts in from the next lane just ahead of the camera car', caption: 'A move across a lane line, or over the center line you marked.' },
 ] as const
 
+/** What the code concluded on each sample (public/samples/index.json): the verdict, or why it abstained. */
+function useOutcomes(): Record<string, string> {
+  const [out, setOut] = useState<Record<string, string>>({})
+  useEffect(() => {
+    let alive = true
+    fetch('/samples/index.json').then((r) => (r.ok ? r.json() : null))
+      .then((d: { samples: { slug: string; caption?: string; abstain_note?: string }[] } | null) => {
+        if (alive && d) setOut(Object.fromEntries(d.samples.map((s) => [s.slug, s.abstain_note ?? s.caption ?? ''])))
+      }).catch(() => undefined)
+    return () => { alive = false }
+  }, [])
+  return out
+}
+
 function Checks() {
   const [active, setActive] = useState(0)
+  const outcomes = useOutcomes()
   const c = CHECKS[active]
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-12">
@@ -73,6 +88,7 @@ function Checks() {
           <span>
             <span className="block font-mono text-xs uppercase tracking-[0.14em] text-graphite-muted">{c.category} · reconstruction of the rendered sample</span>
             <span className="mt-1 block font-serif text-2xl text-white">{c.caption}</span>
+            {outcomes[c.sample] && <span className="mt-2 block font-mono text-xs text-graphite-muted">On this sample: {outcomes[c.sample]}</span>}
           </span>
           <a href={`?sample=${c.sample}#samples`} className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-100 ${focusRing}`}>
             See it in the viewer →

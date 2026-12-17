@@ -105,7 +105,7 @@ def truth_overlay(scene: dict, truth: dict) -> dict:
 
 
 # ------------------------------------------------------------------ the one-line caption (shared with the API)
-from crashlens.samples import caption  # noqa: E402
+from crashlens.samples import abstain_note, caption  # noqa: E402
 
 
 # ------------------------------------------------------------------ readings for the chips and the box overlay
@@ -232,10 +232,37 @@ def export(slug: str, case_id: str, data: Path, noise: float, seed: int) -> dict
     (fixture / "scene.json").write_text(json.dumps({**scene, "case_id": fid}, indent=1))
     shutil.copy(case / "facts.json", fixture / "facts.json")
     item = {"slug": slug, "kind": "synthetic", "title": TITLES.get(slug, slug), "caption": caption(verdict),
+            **({"abstain_note": note} if (note := abstain_note(verdict)) else {}),
             "case_id": fid, "impact_t": scene["impact"]["t"], "duration_s": scene["duration_s"],
             "error": overlay["error"], "run": {"click_noise_px": noise, "seed": seed}}
     print(f"{slug}: {item['caption']} · error {item['error']}")
     return item
+
+
+def refresh_notes() -> None:
+    """Each index entry's abstention note, from that sample's committed verdict (make check-samples confirms the
+    verdict matches a fresh run)."""
+    index = PUBLIC / "index.json"
+    data = json.loads(index.read_text())
+    for it in data["samples"]:
+        note = abstain_note(json.loads((PUBLIC / it["slug"] / "verdict.json").read_text()))
+        it.pop("abstain_note", None)
+        if note:
+            it["abstain_note"] = note
+    index.write_text(json.dumps(data, indent=1))
+
+
+def set_aside(slug: str, backup: Path) -> None:
+    """Before re-exporting a sample: move its public files and fixture into `backup` (never deleted) and drop its
+    index entry."""
+    backup.mkdir(parents=True, exist_ok=True)
+    for src in (PUBLIC / slug, FIXTURES / f"sample-{slug}"):
+        if src.exists():
+            shutil.move(str(src), str(backup / src.name))
+    index = PUBLIC / "index.json"
+    data = json.loads(index.read_text())
+    data["samples"] = [s for s in data["samples"] if s["slug"] != slug]
+    index.write_text(json.dumps(data, indent=1))
 
 
 def add_to_index(index: Path, item: dict) -> None:
@@ -255,6 +282,9 @@ def main() -> None:
     ap.add_argument("--seed", type=int)
     ap.add_argument("--check-leaks", action="store_true", help="exit 1 if a local-only clip is in git or a build")
     ap.add_argument("--add", action="store_true", help="add these samples to the existing index.json")
+    ap.add_argument("--replace", action="store_true",
+                    help="re-export these samples: their old files go to ~/CrashLens-backups/replaced-samples/")
+    ap.add_argument("--notes", action="store_true", help="refresh each entry's abstention note from its verdict")
     a = ap.parse_args()
     if a.check_leaks:
         problems = find_local_clip_leaks(ROOT)
@@ -262,9 +292,19 @@ def main() -> None:
             print(p)
         print("local-only clips: none in git or the build" if not problems else f"{len(problems)} leak(s)")
         sys.exit(1 if problems else 0)
+    if a.notes:
+        refresh_notes()
+        return
     if not (a.pairs and a.data and a.noise is not None and a.seed is not None):
         ap.error("give slug=case_id pairs with --from, --noise and --seed (or --check-leaks)")
     index = PUBLIC / "index.json"
+    if a.replace:
+        from datetime import datetime, timezone
+
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        for p in a.pairs:
+            set_aside(p.split("=", 1)[0], Path.home() / "CrashLens-backups" / "replaced-samples" / stamp)
+        a.add = True
     if index.exists() and not a.add:
         sys.exit(f"refusing to overwrite {index} (use --add to add samples to it)")
     items = [export(*p.split("=", 1), a.data, a.noise, a.seed) for p in a.pairs]

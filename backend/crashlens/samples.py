@@ -38,6 +38,25 @@ def caption(verdict: dict) -> str:
     return f"{who} {_pct(split[who])} %{why}"
 
 
+# Why a sample abstains, from the facts the code produced (the lane-change fact's causation note), in plain words.
+_ENTRY_NOTES = {
+    "already in the lane when first measured": "B already looked inside A's lane when first seen",
+    "never fully inside the other car's lane": "B was never measured fully inside A's lane",
+}
+
+
+def abstain_note(verdict: dict) -> str | None:
+    """One plain line saying why a verdict abstained, derived from its facts; None when it didn't abstain."""
+    if verdict.get("status") == "ok" and verdict.get("split"):
+        return None
+    for f in verdict.get("facts", []):
+        note = (f.get("value") or {}).get("entry_note") if f.get("type") == "lane_change" else None
+        for key, text in _ENTRY_NOTES.items():
+            if note and note.startswith(key):
+                return f"Abstains: {text}, so the cut-in couldn't be established."
+    return "Abstains: no rule had enough measured evidence to apply."
+
+
 def _sha(p: Path) -> str:
     h = hashlib.sha256()
     with p.open("rb") as f:
