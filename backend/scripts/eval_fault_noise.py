@@ -39,13 +39,17 @@ from crashlens.fault import error_model as em  # noqa: E402
 from crashlens.evaluation import noise, provenance  # noqa: E402
 
 _SAMPLES_DIR = BACKEND.parent / "samples"
-_TOP = tuple(sorted(p.name for p in _SAMPLES_DIR.iterdir() if (p / "truth.json").is_file()))  # make eval's samples
-_TOP_TRUTHS = {(_SAMPLES_DIR / n / "truth.json").read_text() for n in _TOP}
-SAMPLES = _TOP + tuple(
-    f"expanded/{n}" for n in sorted(p.name for p in (_SAMPLES_DIR / "expanded").glob("*") if p.is_dir())
-    if (_SAMPLES_DIR / "expanded" / n / "truth.json").read_text() not in _TOP_TRUTHS
-)  # the README samples + the expanded set (scripts/scenarios.py), each scenario once: an expanded scenario promoted
-#    to a README sample (expanded/cut-in -> lane-change) runs under its README name
+_FIRST = ("left-turn", "red-light", "rear-end")  # the README samples, first (the order fixes each scenario's draws)
+_TOP = {(_SAMPLES_DIR / n / "truth.json").read_text(): n for n in sorted(p.name for p in _SAMPLES_DIR.iterdir()
+                                                                          if (p / "truth.json").is_file())}
+_EXPANDED = tuple(
+    # a promoted scenario runs under its README name
+    _TOP.get((_SAMPLES_DIR / "expanded" / n / "truth.json").read_text(), f"expanded/{n}")
+    for n in sorted(p.name for p in (_SAMPLES_DIR / "expanded").glob("*") if p.is_dir())
+)
+SAMPLES = _FIRST + _EXPANDED + tuple(n for n in _TOP.values() if n not in _FIRST and n not in _EXPANDED)
+# Each rendered scenario once, in the order of the published runs: an expanded scenario promoted to a README sample
+# (expanded/cut-in -> lane-change) keeps its place, so every other scenario gets the same random draws as before.
 MODELS = ("clean/realistic", "clean/realistic_lowconf", "clean/oracle")  # painted / low-confidence corners / oracle
 EXAMPLES = {"wrong_driver": 10, "right_driver_wrong_rule": 5, "correct": 2, "abstained": 2}  # kept per scenario+level
 OUTCOMES = ("correct", "abstained", "wrong_driver", "right_driver_wrong_rule")

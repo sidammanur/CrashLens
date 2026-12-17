@@ -182,13 +182,17 @@ def lane_entry_margin(tr: "Tracks", scene: dict, meta, changer: Actor, other_: A
     if abs(offs[0]) <= half:
         return {"entry_note": "already in the lane when first measured: established, not a cut-in within view"}
     side0 = math.copysign(1.0, offs[0])  # the side the changer came from
-    # where each measured sample is: still on its own side, or past the near edge (inside the lane, or beyond its far
-    # edge: close to the camera the reconstruction can overshoot sideways, and crossing the whole lane is entering it)
+    # each measured sample: still on its own side, fully inside the other car's lane, or beyond its far edge
     out = [abs(o) > half and math.copysign(1.0, o) == side0 for o in offs]
-    entries = [idx[j] for j in range(1, len(idx)) if not out[j] and out[j - 1]]
-    if not entries or out[-1]:
-        return {"entry_note": "never entered the other car's lane on measured samples (or went back to its own side)"}
-    i_e = entries[-1]
+    ins = [abs(o) <= half for o in offs]
+    # An entry is a measured sample fully inside, straight after one on the changer's own side. After it, being past
+    # the far edge doesn't undo it (close to the camera the reconstruction can overshoot sideways), but going back to
+    # its own side does, and a jump from its own side straight past the far edge (never measured inside) is no entry:
+    # under noise that charged the car ahead in rear-ends.
+    entries = [j for j in range(1, len(idx)) if ins[j] and out[j - 1]]
+    if not entries or any(out[j] for j in range(entries[-1], len(idx))):
+        return {"entry_note": "never measured fully inside the other car's lane (or went back to its own side)"}
+    i_e = idx[entries[-1]]
     t_e = float(t[i_e])
     r = max(5.0, _range(tr, changer, t_e))
     lat_sig = (em.lane_sigma(r) or 0.0) * lw if np.isfinite(lv_c[i_e]) and em.lane_sigma(r) else em.lat_sigma(r)

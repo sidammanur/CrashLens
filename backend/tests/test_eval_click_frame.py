@@ -39,3 +39,6 @@ def test_the_noise_harness_runs_each_rendered_scenario_once_including_lane_chang
     truths = [(ROOT / "samples" / n / "truth.json").read_text() for n in fn.SAMPLES]
     assert "lane-change" in fn.SAMPLES and "expanded/cut-in" not in fn.SAMPLES
     assert len(truths) == len(set(truths)) == 17  # 17 scenarios (stop-sign has no frame with B in view: 16 run)
+    # the published order, the promoted scenario in its old place (same random draws for every other scenario)
+    assert fn.SAMPLES[:3] == ("left-turn", "red-light", "rear-end")
+    assert fn.SAMPLES[3:5] == ("expanded/centre-line-barely", "lane-change")

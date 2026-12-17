@@ -999,6 +999,21 @@ def test_a_rule_lists_each_fact_once_even_when_two_conditions_test_the_same_fact
     assert len(lc.fact_ids) == len(set(lc.fact_ids)) >= 1
 
 
+def test_a_jump_from_one_side_straight_past_the_other_is_not_an_entry(well_calibrated):
+    """Noise can make the car ahead look like it went from outside A's lane on one side to beyond it on the other
+    without ever being measured inside: that is not an entry (it charged the lead car in rear-ends under the noise
+    harness). An entry needs a measured sample fully inside the lane."""
+    scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
+    track = scene["vehicles"][1]["track"]
+    x_start = track[0]["x"]
+    for p in track:  # in its own lane (left of A) until 4.0 s, then 1.8 m right of A's lane centre: never inside
+        p["x"] = x_start if p["t"] < 4.0 else 5.49 + 1.8
+        p.pop("lane", None)
+    for f in _facts(scene, meta):
+        if f.type == "lane_change" and f.actor == "B":
+            assert not f.value.get("entry_margin_s", -1) > 0, f.value
+
+
 def test_a_car_that_dips_into_the_lane_and_goes_back_did_not_enter_it(well_calibrated):
     """B moves into A's lane and back to its own side before the impact: no entry, so no lane-change charge."""
     scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
