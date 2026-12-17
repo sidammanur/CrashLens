@@ -11,6 +11,7 @@ export function RenderPanel({ caseId }: { caseId: string }) {
   const [info, setInfo] = useState<RenderInfo | null>(null)
   const [view, setView] = useState<'chase' | 'aerial'>('chase')
   const [error, setError] = useState<string | null>(null)
+  const [starting, setStarting] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -30,10 +31,13 @@ export function RenderPanel({ caseId }: { caseId: string }) {
 
   const start = useCallback(async () => {
     setError(null)
+    setStarting(true)
     try {
       setInfo(await api.postRender(caseId, view))
     } catch (e) {
       setError(plainError(e))
+    } finally {
+      setStarting(false)
     }
   }, [caseId, view])
 
@@ -50,8 +54,8 @@ export function RenderPanel({ caseId }: { caseId: string }) {
               <option value="chase">Chase camera</option>
               <option value="aerial">Aerial camera</option>
             </select>
-            <button type="button" onClick={() => void start()} className={btn('secondary', 'sm')}>
-              {info.state === 'done' ? 'Render again' : 'Render'}
+            <button type="button" onClick={() => void start()} disabled={starting} className={btn('secondary', 'sm')}>
+              {starting ? 'Starting…' : info.state === 'done' ? 'Render again' : 'Render'}
             </button>
           </div>
         )}

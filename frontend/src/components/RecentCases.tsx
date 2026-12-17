@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Skeleton } from './ui'
 import { api } from '../api'
 import { formatReceived, humanize } from '../lib/format'
 import type { CaseMeta } from '../types'
@@ -18,7 +19,7 @@ export function RecentCases({ onOpen }: { onOpen: (id: string) => void }) {
     <details aria-label="Recent cases" className="border-t border-slate-800 pt-3 text-sm">
       <summary className="cursor-pointer text-slate-400">Earlier cases{cases ? ` (${cases.length})` : ''}</summary>
       {error && <p className="mt-2 text-red-300">Could not load cases: {error}</p>}
-      {!error && cases === null && <p className="mt-2 text-slate-500">Loading…</p>}
+      {!error && cases === null && <Skeleton label="Loading earlier cases" className="mt-2 h-16" />}
       {cases?.length === 0 && <p className="mt-2 text-slate-500">None yet.</p>}
       <ul className="mt-2 divide-y divide-slate-800">
         {cases?.map((c) => (

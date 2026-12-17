@@ -28,6 +28,7 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   const [recalibrating, setRecalibrating] = useState(false) // back to the calibration tool from results/failure
   const [retry, setRetry] = useState<Retry | null>(null)
   const [retryError, setRetryError] = useState<string | null>(null)
+  const [retrying, setRetrying] = useState(false)
   const failed = status?.stage === 'failed'
 
   // What a failed case can retry: calibration if detections exist, the impact pick if analysis exists, else ingest.
@@ -51,7 +52,8 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   const confirmed = (s: Status) => { setAdjusting(false); setRecalibrating(false); apply(s) }
   const reingest = () => {
     setRetryError(null)
-    api.reingest(caseId).then(apply).catch((e: unknown) => setRetryError(plainError(e)))
+    setRetrying(true)
+    api.reingest(caseId).then(apply).catch((e: unknown) => setRetryError(plainError(e))).finally(() => setRetrying(false))
   }
 
   // Cases without a pipeline status are bundled results-only cases (it has its own header).
@@ -68,7 +70,7 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   else if (failed && !recalibrating)
     body = (
       <FailedPanel
-        message={status.message} onHome={onHome} retryError={retryError} retry={retry}
+        message={status.message} onHome={onHome} retryError={retryError} retry={retry} busy={retrying}
         onRetry={retry === 'calibrate' ? () => setRecalibrating(true) : retry === 'impact' ? () => setAdjusting(true) : reingest}
       />
     )

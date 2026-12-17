@@ -37,6 +37,7 @@ export function PoliceReportForm({ caseId, itemId, initial, onSave, onCancel }: 
   const [form, setForm] = useState<PoliceReport>(initial ?? EMPTY)
   const [codes, setCodes] = useState<Cr3Codes | null>(null)
   const [prefill, setPrefill] = useState<PrefillResult | null>(null)
+  const [reading, setReading] = useState(false)
   const [used, setUsed] = useState<Set<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
   useEffect(() => { api.cr3Codes().then(setCodes).catch(() => setCodes(null)) }, [])
@@ -61,9 +62,9 @@ export function PoliceReportForm({ caseId, itemId, initial, onSave, onCancel }: 
         Fields of the Texas Peace Officer&apos;s Crash Report (CR-3). Codes from the {codes?.source ?? 'CR-3 code sheet'}.
         Map each unit to vehicle A or B yourself.
       </p>
-      <button type="button" className={`${btn('secondary', 'sm')}`}
-              onClick={() => api.prefillEvidence(caseId, itemId).then(setPrefill).catch((e: unknown) => setError(String(e)))}>
-        Pre-fill from the report
+      <button type="button" className={`${btn('secondary', 'sm')}`} disabled={reading}
+              onClick={() => { setReading(true); api.prefillEvidence(caseId, itemId).then(setPrefill).catch((e: unknown) => setError(String(e))).finally(() => setReading(false)) }}>
+        {reading ? 'Reading the report…' : 'Pre-fill from the report'}
       </button>
       {prefill && (
         <div className="rounded bg-slate-950/60 p-2">

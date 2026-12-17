@@ -82,7 +82,7 @@ export function EvidencePanel({ caseId, onChanged }: { caseId: string; onChanged
         </label>
       </div>
       <button type="button" disabled={busy || (!file && !(kind === 'witness' && text.trim()))} onClick={() => void add()}
-              className={btn('primary')}>Add evidence</button>
+              className={btn('primary')}>{busy ? 'Adding…' : 'Add evidence'}</button>
       {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
 
       <label className="block text-xs">Crash date and time (to compare photo times with)
