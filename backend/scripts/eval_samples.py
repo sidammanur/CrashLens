@@ -82,6 +82,24 @@ def interp_pose(track: list[dict], t: float) -> dict:
     return {k: float(np.interp(t, ts, [p[k] for p in track])) for k in ("x", "y", "heading", "speed")}
 
 
+def dash_ahead_m(truth: dict, t: float) -> float:
+    """How far ahead of the camera the nearest dash start the simulated user would click lies (at least 3 m out)."""
+    a = interp_pose(truth["vehicles"][0]["track"], t)
+    cam_y = a["y"] + MOUNT[0] * math.sin(a["heading"])
+    y0 = -EXTENT + DASH_CYCLE * math.ceil((cam_y + 3.0 + EXTENT) / DASH_CYCLE)
+    return y0 - cam_y
+
+
+def calibration_frame(truth: dict, clip_start_s: float, fps: float) -> int:
+    """The frame the simulated user calibrates on: the first frame if a dash start is within 3-10 m (the calibration
+    screen asks for lines as close to you as the road is visible), else the first frame in the next second that has
+    one. Frame 0 for the three original samples, so their clicks are unchanged."""
+    for k in range(int(fps) + 1):
+        if dash_ahead_m(truth, clip_start_s + k / fps) <= 10.0:
+            return k
+    return 0
+
+
 def clicks(truth: dict, t0: float, rng: np.random.Generator, noise: float) -> tuple[list[list[float]], float, float]:
     """The lane rectangle a user would click on the first extracted frame: A's lane lines from the start of the
     nearest dash to the start of the next one (one 12.19 m cycle)."""
@@ -312,8 +330,10 @@ def evaluate(name: str, noise: float, seed: int) -> dict:
     frames = client.get(f"/cases/{case}/frames-info").json()
     dets = client.get(f"/cases/{case}/detections").json()
     rng = np.random.default_rng(seed)
-    pts, w, length = clicks(truth, frames["clip_start_s"], rng, noise)
+    k_cal = calibration_frame(truth, frames["clip_start_s"], frames["fps"])
+    pts, w, length = clicks(truth, frames["clip_start_s"] + k_cal / frames["fps"], rng, noise)
     body = {
+        "frame": k_cal,
         "points": pts,
         "width_m": w,
         "length_m": length,

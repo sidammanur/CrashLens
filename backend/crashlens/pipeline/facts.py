@@ -170,18 +170,24 @@ def lane_entry_margin(tr: "Tracks", scene: dict, meta, changer: Actor, other_: A
     if not idx:
         return {"entry_note": "no measured samples of the lane changer"}
 
-    def inside(i: int) -> bool:
+    def offset(i: int) -> float:
+        """The changer's centre across the other car's lane, from that lane's centre (m, positive to the right: the
+        paint's lane coordinate grows rightward; `lat` is positive to the left, hence its minus)."""
         if np.isfinite(lv_c[i]) and np.isfinite(lv_f[i]) and em.lane_sigma(5.0) is not None:
-            base_ = math.floor(lv_f[i])
-            return base_ + w_c / 2 / lw < lv_c[i] < base_ + 1 - w_c / 2 / lw
-        return abs(float(lat[i])) <= (lw - w_c) / 2
+            return float((lv_c[i] - (math.floor(lv_f[i]) + 0.5)) * lw)
+        return -float(lat[i])
 
-    ins = [inside(i) for i in idx]
-    if ins[0]:
+    half = (lw - w_c) / 2  # fully inside: the whole footprint between the lane's lines
+    offs = [offset(i) for i in idx]
+    if abs(offs[0]) <= half:
         return {"entry_note": "already in the lane when first measured: established, not a cut-in within view"}
-    entries = [idx[j] for j in range(1, len(idx)) if ins[j] and not ins[j - 1]]
-    if not entries or not ins[-1]:
-        return {"entry_note": "never fully inside the other car's lane on measured samples"}
+    side0 = math.copysign(1.0, offs[0])  # the side the changer came from
+    # where each measured sample is: still on its own side, or past the near edge (inside the lane, or beyond its far
+    # edge: close to the camera the reconstruction can overshoot sideways, and crossing the whole lane is entering it)
+    out = [abs(o) > half and math.copysign(1.0, o) == side0 for o in offs]
+    entries = [idx[j] for j in range(1, len(idx)) if not out[j] and out[j - 1]]
+    if not entries or out[-1]:
+        return {"entry_note": "never entered the other car's lane on measured samples (or went back to its own side)"}
     i_e = entries[-1]
     t_e = float(t[i_e])
     r = max(5.0, _range(tr, changer, t_e))

@@ -38,9 +38,14 @@ import eval_samples as es  # noqa: E402
 from crashlens.fault import error_model as em  # noqa: E402
 from crashlens.evaluation import noise, provenance  # noqa: E402
 
-SAMPLES = ("left-turn", "red-light", "rear-end") + tuple(
-    f"expanded/{n}" for n in sorted(p.name for p in (BACKEND.parent / "samples" / "expanded").glob("*") if p.is_dir())
-)  # the three README samples + the expanded set (scripts/scenarios.py; renders regenerated from truth.json)
+_SAMPLES_DIR = BACKEND.parent / "samples"
+_TOP = tuple(sorted(p.name for p in _SAMPLES_DIR.iterdir() if (p / "truth.json").is_file()))  # make eval's samples
+_TOP_TRUTHS = {(_SAMPLES_DIR / n / "truth.json").read_text() for n in _TOP}
+SAMPLES = _TOP + tuple(
+    f"expanded/{n}" for n in sorted(p.name for p in (_SAMPLES_DIR / "expanded").glob("*") if p.is_dir())
+    if (_SAMPLES_DIR / "expanded" / n / "truth.json").read_text() not in _TOP_TRUTHS
+)  # the README samples + the expanded set (scripts/scenarios.py), each scenario once: an expanded scenario promoted
+#    to a README sample (expanded/cut-in -> lane-change) runs under its README name
 MODELS = ("clean/realistic", "clean/realistic_lowconf", "clean/oracle")  # painted / low-confidence corners / oracle
 EXAMPLES = {"wrong_driver": 10, "right_driver_wrong_rule": 5, "correct": 2, "abstained": 2}  # kept per scenario+level
 OUTCOMES = ("correct", "abstained", "wrong_driver", "right_driver_wrong_rule")

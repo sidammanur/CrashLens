@@ -975,6 +975,35 @@ def test_a_cut_in_is_causal_when_the_lead_entered_inside_the_followers_avoidance
     assert ("unsafe_lane_change", "B") in {(r.rule_id, r.charges) for r in res.fired_rules}
 
 
+def test_a_cut_in_still_entered_when_its_position_overshoots_past_the_lane_near_the_camera(well_calibrated):
+    """Close to the camera the reconstruction can overshoot B's sideways position past A's lane (seen on the rendered
+    lane-change sample: 1.6 m beyond A's lane centre at 4.5 m). B crossing A's whole lane still entered it: only a
+    return to the side it came from undoes an entry."""
+    scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
+    for p in scene["vehicles"][1]["track"]:
+        if p["t"] >= 4.3:  # B's world position slides on past A's lane centre (to A's right), like the reconstruction
+            p["x"] += 1.8 * min(1.0, (p["t"] - 4.3) / 0.4)
+            p.pop("lane", None)
+    lc = next(f for f in _facts(scene, meta) if f.type == "lane_change" and f.actor == "B")
+    assert lc.value.get("entry_margin_s", -1) > 0, lc.value
+    res = evaluate(_facts(scene, meta), load_rules(), "A")
+    assert ("unsafe_lane_change", "B") in {(r.rule_id, r.charges) for r in res.fired_rules}
+
+
+def test_a_car_that_dips_into_the_lane_and_goes_back_did_not_enter_it(well_calibrated):
+    """B moves into A's lane and back to its own side before the impact: no entry, so no lane-change charge."""
+    scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
+    track = scene["vehicles"][1]["track"]
+    x_start = track[0]["x"]
+    for p in track:
+        if p["t"] >= 4.5:
+            p["x"] = x_start  # back in its own lane for the last half second
+            p.pop("lane", None)
+    for f in _facts(scene, meta):
+        if f.type == "lane_change" and f.actor == "B":
+            assert not f.value.get("entry_margin_s", -1) > 0, f.value
+
+
 def test_a_lead_car_established_in_the_lane_is_not_charged_for_a_lane_change(well_calibrated, monkeypatch):
     """A spurious sideways move (world coordinates, no paint: the fallback path) of a car that was in A's lane from
     the start of the clip: it never entered A's lane within A's avoidance time, so no lane-change charge."""
