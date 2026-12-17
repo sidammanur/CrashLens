@@ -19,7 +19,7 @@ export function SectionMarker({ n, label, light = false }: { n: number; label: s
 /** A measured-number row: mono label column, a big thin numeral and its unit, one blunt footnote saying exactly what the
  * number is and isn't, MEASURED (ours) or CITED (someone else's), and the source. */
 export function MeasuredRow({ label, value, unit, footnote, kind, href }: {
-  label: string; value: string; unit?: string; footnote: ReactNode; kind: 'measured' | 'cited'; href: string
+  label: string; value: string; unit?: string; footnote: ReactNode; kind: 'measured' | 'cited' | 'design'; href: string
 }) {
   return (
     <div role="group" aria-label={`${label}: ${value}${unit ? ` ${unit}` : ''}`}
@@ -34,7 +34,7 @@ export function MeasuredRow({ label, value, unit, footnote, kind, href }: {
       </div>
       <div className="flex items-start gap-3 md:flex-col md:items-end">
         <span className={`border px-2 py-1 font-mono text-xs tracking-[0.14em] ${kind === 'measured' ? 'border-accent text-accent' : 'border-slate-700 text-slate-500'}`}>
-          {kind === 'measured' ? 'MEASURED' : 'CITED'}
+          {kind === 'measured' ? 'MEASURED' : kind === 'cited' ? 'CITED' : 'BY DESIGN'}
         </span>
         <a href={href} target="_blank" rel="noopener noreferrer"
            className={`font-mono text-xs uppercase tracking-[0.14em] text-slate-500 underline-offset-4 hover:text-slate-100 hover:underline ${focusRing}`}>

@@ -29,7 +29,8 @@ describe('Landing ("Measured")', () => {
   it('sections start with a numbered mono marker', () => {
     serve([])
     render(<Landing />)
-    for (const m of ['// 01 · THESIS', '// 02 · DEMOS', '// 03 · VALIDATION']) expect(screen.getByText(m)).toBeInTheDocument()
+    for (const m of ['// 01 · THESIS', '// 02 · SYSTEM', '// 03 · DEMOS', '// 04 · VALIDATION', '// 05 · WHAT IT CHECKS', '// 06 · LIMITS', '// 07 · FAQ'])
+      expect(screen.getByText(m)).toBeInTheDocument()
   })
 
   it('thesis: the honest story in short plain sentences', () => {
@@ -40,11 +41,25 @@ describe('Landing ("Measured")', () => {
     expect(thesis).toHaveTextContent('CrashLens measures it, and shows its work.')
   })
 
-  it('demo window: a plain request above a window titled like the app', () => {
+  it('three demo windows, each a plain request above a window titled like the app', async () => {
     serve([])
     render(<Landing />)
     expect(screen.getByText('Show me what happened.')).toBeInTheDocument()
-    expect(screen.getByRole('figure', { name: /crashlens · sample case · left turn/ })).toBeInTheDocument()
+    expect(screen.getByRole('figure', { name: 'crashlens · sample case · left turn · replay' })).toBeInTheDocument()
+    expect(screen.getByText(/^Why is B/)).toBeInTheDocument()
+    expect(screen.getByText('What if the light was yellow?')).toBeInTheDocument()
+  })
+
+  it('system, what it checks, limits, FAQ and the closing panel', () => {
+    serve([])
+    render(<Landing />)
+    expect(screen.getByRole('region', { name: 'System' })).toHaveTextContent('Rules engine')
+    const checks = screen.getByRole('region', { name: 'What it checks' })
+    expect(within(checks).getByText('§ 545.152')).toHaveClass('font-mono')
+    const limits = screen.getByRole('region', { name: 'Limits' })
+    for (const l of ['Texas', 'two vehicles', 'forward-facing', 'calibration', 'not legal advice']) expect(limits).toHaveTextContent(new RegExp(l, 'i'))
+    expect(within(screen.getByRole('region', { name: 'FAQ' })).getAllByRole('button')).toHaveLength(6)
+    expect(screen.getByRole('region', { name: 'Next step' })).toHaveTextContent('Less guessing. More evidence.')
   })
 
   it('validation: every number is a measured row with a blunt footnote and its source; never rounded our way', () => {
