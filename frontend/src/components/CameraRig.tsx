@@ -1,7 +1,8 @@
 import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect } from 'react'
-import { MathUtils, Vector3 } from 'three'
+import { MathUtils, type PerspectiveCamera, Vector3 } from 'three'
+import { topFraming } from '../lib/framing'
 import { poseAt, toThree } from '../lib/track'
 import { smoothedHeading } from '../lib/replay3d'
 import { useReplay } from '../store'
@@ -14,6 +15,7 @@ const look = new Vector3()
 export function CameraRig({ vehicles }: { vehicles: Vehicle[] }) {
   const mode = useReplay((s) => s.camera)
   const camera = useThree((s) => s.camera)
+  const size = useThree((s) => s.size)
 
   useEffect(() => {
     if (mode === 'orbit') {
@@ -27,11 +29,9 @@ export function CameraRig({ vehicles }: { vehicles: Vehicle[] }) {
     if (mode === 'orbit') return
     const t = useReplay.getState().t
     if (mode === 'top') {
-      const poses = vehicles.map((v) => poseAt(v.track, t))
-      const cx = poses.reduce((a, p) => a + p.x, 0) / poses.length
-      const cy = poses.reduce((a, p) => a + p.y, 0) / poses.length
-      const spread = Math.max(...poses.map((p) => Math.hypot(p.x - cx, p.y - cy)))
-      const height = Math.max(42, spread * 2.4 + 20)
+      const boxes = vehicles.map((v) => { const p = poseAt(v.track, t); return { x: p.x, y: p.y, r: v.size[0] / 2 } })
+      const fov = 'fov' in camera ? (camera as PerspectiveCamera).fov : 50
+      const { cx, cy, height } = topFraming(boxes, fov, size.width / Math.max(1, size.height))
       target.set(...toThree(cx, cy, height))
       const k = 1 - Math.exp(-dt * 5)
       camera.up.set(0, 0, -1) // north is up the screen

@@ -1,17 +1,17 @@
 import { Environment, PerformanceMonitor, SoftShadows } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { EffectComposer, N8AO, SMAA } from '@react-three/postprocessing'
-import { Suspense, useRef, useState } from 'react'
+import { Suspense, useMemo, useRef, useState } from 'react'
 import { ACESFilmicToneMapping } from 'three'
 import { useReplay } from '../store'
 import type { Scene, SignalState } from '../types'
 import { CameraRig } from './CameraRig'
 import { Car } from './Car'
-import { ImpactMarker } from './ImpactMarker'
+import { GapMarker, ImpactMarker } from './ImpactMarker'
+import { impactGap } from '../lib/impactGap'
 import { Road } from './Road'
 import { Signal, StopSign } from './Signal'
-import { STATE_COLOR } from '../lib/signals'
-import { signalStateAt } from '../lib/track'
+import { hudSignals, STATE_COLOR } from '../lib/signals'
 import { Trail, TrailLegend } from './Trails'
 import { Others } from './Others'
 import { CameraTabs } from './CameraTabs'
@@ -25,20 +25,18 @@ const STATE_LABEL: Record<SignalState, string> = {
 /** Who had which light right now, in words: legible in every camera view, including inside a car. */
 function SignalHud({ scene, inferred }: { scene: Scene; inferred: string[] }) {
   const t = useReplay((s) => s.t)
-  if (scene.signals.length === 0) return null
+  const rows = hudSignals(scene.signals, inferred, t)
+  if (rows.length === 0) return null
   return (
     <div aria-label="Traffic signals" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-      {scene.signals.map((sig) => {
-        const st = signalStateAt(sig.states, t)
-        return (
-          <p key={sig.id} className="flex items-center gap-2" data-testid={`hud-${sig.faces}`}>
-            <span className="inline-block h-3 w-3 rounded-full" style={{ background: STATE_COLOR[st] }} aria-hidden="true" />
-            <span className="text-slate-300">{sig.faces}&apos;s light</span>
-            <span className="font-mono font-semibold" style={{ color: STATE_COLOR[st] }}>{STATE_LABEL[st]}</span>
-            {inferred.includes(sig.id) && <span className="text-slate-500">(inferred)</span>}
-          </p>
-        )
-      })}
+      {rows.map((r) => (
+        <p key={r.id} className="flex items-center gap-2" data-testid={`hud-${r.faces}`}>
+          <span className="inline-block h-3 w-3 rounded-full" style={{ background: STATE_COLOR[r.state] }} aria-hidden="true" />
+          <span className="text-slate-300">{r.faces}&apos;s light</span>
+          <span className="font-mono font-semibold" style={{ color: STATE_COLOR[r.state] }}>{STATE_LABEL[r.state]}</span>
+          {r.inferred && <span className="text-slate-500">(inferred)</span>}
+        </p>
+      ))}
     </div>
   )
 }
@@ -74,6 +72,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
   const high = quality === 'high'
   const a = scene.vehicles.find((v) => v.id === 'A')
   const labelEls = useRef<LabelEls>({})
+  const gap = useMemo(() => impactGap(scene.vehicles, scene.impact.t), [scene])
   const heights = Object.fromEntries(scene.vehicles.map((v) => [v.id, types.find((x) => x.id === normalizeType(v.type))?.height_m ?? 1.5]))
   return (
     <div className="overflow-hidden rounded-lg border border-slate-800 bg-slate-900 shadow-hair">
@@ -81,6 +80,12 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
         <CameraTabs />
         <SignalHud scene={scene} inferred={inferred} />
       </div>
+      {gap && (
+        <p role="note" data-testid="impact-gap" className="border-b border-slate-800 bg-warn-soft px-3 py-2 text-xs text-warn-ink">
+          At the impact the two footprints are still <span className="font-mono">{gap.distance.toFixed(1)} m</span> apart (dashed line):
+          the measured positions disagree by about that much.
+        </p>
+      )}
       <div className="relative h-[400px] w-full lg:h-[480px]">
         <Canvas
           shadows
@@ -125,6 +130,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
           ))}
           {a && scene.others && scene.others.length > 0 && <Others others={scene.others} a={a} types={types} />}
           <ImpactMarker impact={scene.impact} />
+          {gap && <GapMarker gap={gap} impactT={scene.impact.t} />}
           <CameraRig vehicles={scene.vehicles} />
           <LabelProjector vehicles={scene.vehicles} heights={heights} els={labelEls} />
           {high && (
