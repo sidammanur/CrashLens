@@ -93,13 +93,16 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
         try {
           const prev = await api.getCalibration(caseId) // re-calibrating: start from the last clicks
           if (!alive) return
-          setPoints(prev.points as Pt[])
-          setWidth(prev.width_m)
-          setLength(prev.length_m)
-          setPick(prev.other)
-          if (prev.other_type) setOtherType({ type: prev.other_type, source: prev.other_type_source ?? 'suggested' })
-          if (prev.left_line) setLeftLine(prev.left_line)
-          if (prev.confirmed?.length === 4) setKept(prev.confirmed)
+          if (!prev) setPoints(initialPoints(d.width, d.height)) // first calibration: default corners
+          else {
+            setPoints(prev.points as Pt[])
+            setWidth(prev.width_m)
+            setLength(prev.length_m)
+            setPick(prev.other)
+            if (prev.other_type) setOtherType({ type: prev.other_type, source: prev.other_type_source ?? 'suggested' })
+            if (prev.left_line) setLeftLine(prev.left_line)
+            if (prev.confirmed?.length === 4) setKept(prev.confirmed)
+          }
         } catch {
           if (alive) setPoints(initialPoints(d.width, d.height))
         }

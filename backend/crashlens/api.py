@@ -417,14 +417,22 @@ def get_detections(case_id: str) -> Detections:
     return Detections.model_validate(_json_file(_dir(case_id), "detections.json", "detections"))
 
 
-@app.get("/cases/{case_id}/calibration", response_model=Calibration)
-def get_calibration(case_id: str) -> Calibration:
-    return Calibration.model_validate(_json_file(_dir(case_id), "calibration.json", "calibration"))
+@app.get("/cases/{case_id}/calibration", response_model=Calibration | None)
+def get_calibration(case_id: str) -> Calibration | None:
+    """The case's calibration, or null while there is none yet (an unknown case is still a 404)."""
+    d = _dir(case_id)
+    if not (d / "calibration.json").is_file():
+        return None
+    return Calibration.model_validate(_json_file(d, "calibration.json", "calibration"))
 
 
-@app.get("/cases/{case_id}/recon", response_model=ReconReport)
-def get_recon(case_id: str) -> ReconReport:
-    return ReconReport.model_validate(_json_file(_dir(case_id), "recon.json", "reconstruction report"))
+@app.get("/cases/{case_id}/recon", response_model=ReconReport | None)
+def get_recon(case_id: str) -> ReconReport | None:
+    """The reconstruction report, or null when the case has none (results-only samples, or not reconstructed yet)."""
+    d = _dir(case_id)
+    if not (d / "recon.json").is_file():
+        return None
+    return ReconReport.model_validate(_json_file(d, "recon.json", "reconstruction report"))
 
 
 @app.post("/cases/{case_id}/calibration/check")
@@ -626,7 +634,7 @@ def get_type_change(case_id: str) -> dict:
     d = _dir(case_id)
     f = d / "type_change.json"
     if not f.is_file():
-        raise HTTPException(status_code=404, detail="No vehicle-type change on this case")
+        return {"changed": False}  # no change made: a normal answer, not an error
     tc = json.loads(f.read_text())
     st = read_status(d)
     stage = st.stage if st else None

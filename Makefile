@@ -14,7 +14,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise eval-real-plots av2-download licenses licenses-check eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay
+.PHONY: setup demo dev test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise eval-real-plots av2-download licenses licenses-check eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay e2e
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -29,6 +29,11 @@ demo:
 dev:
 	$(BIN)/uvicorn crashlens.api:app --app-dir backend --reload --port 8000 & \
 	cd frontend && npx vite --port 5173; kill %1
+
+# End-to-end: the real app and API on a temporary data folder (frontend/e2e/serve-backend.sh); fails on console errors,
+# dead buttons and missing loading states. Needs `npx playwright install chromium` once.
+e2e:
+	cd frontend && npx playwright test
 
 test:
 	cd backend && .venv/bin/python -m pytest -q

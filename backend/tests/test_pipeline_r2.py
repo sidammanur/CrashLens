@@ -163,7 +163,7 @@ def test_reconfirming_impact_clears_derived_outputs(clip):
     client.post(f"/cases/{case}/calibration", json=GOOD)
     assert client.get(f"/cases/{case}/calibration").status_code == 200
     assert client.post(f"/cases/{case}/impact", json={"t": 4.0}).status_code == 200
-    assert client.get(f"/cases/{case}/calibration").status_code == 404
+    assert client.get(f"/cases/{case}/calibration").json() is None  # cleared: none yet (a normal answer)
     assert client.get(f"/cases/{case}/detections").status_code == 200  # re-detected on the new frames
 
 
@@ -461,7 +461,7 @@ def test_calibration_check_reports_each_corner_and_shape_problems_without_saving
     assert all("snapped" in c and "reason" in c for c in body["corners"]) and body["problems"] == []
     flipped = {**GOOD, "points": [[200, 150], [120, 150], [60, 230], [260, 230]]}
     assert client.post(f"/cases/{case}/calibration/check", json=flipped).json()["problems"]
-    assert client.get(f"/cases/{case}/calibration").status_code == 404  # nothing saved
+    assert client.get(f"/cases/{case}/calibration").json() is None  # nothing saved
 
 
 def test_no_posted_limit_means_no_speeding_fact_is_invented():
@@ -828,7 +828,7 @@ def test_changing_vehicle_types_rejects_unknown_types_and_busy_cases(clip):
         == 200
     )
     assert client.post(f"/cases/{case}/vehicle-types", json={"vehicle_type": "tank"}).status_code == 422
-    assert client.get(f"/cases/{case}/type-change").status_code == 404  # no change made
+    assert client.get(f"/cases/{case}/type-change").json() == {"changed": False}  # no change made (not an error)
 
 
 @pytest.mark.parametrize("name", ["left-turn", "rear-end", "red-light"])
@@ -1014,3 +1014,11 @@ def test_calibration_check_sees_yellow_paint(clip):
     pts = [[w // 2 + 2, int(0.8 * h)], [w - 60, int(0.8 * h)], [w - 90, int(0.5 * h)], [w // 2 + 30, int(0.5 * h)]]
     r = client.post(f"/cases/{case}/calibration/check", json={**GOOD, "points": pts})
     assert r.json()["corners"][0]["snapped"], r.json()["corners"][0]
+
+
+def test_a_case_without_a_reconstruction_report_answers_null_not_404():
+    from crashlens import store
+
+    assert client.get("/cases/demo-left-turn/recon").json() is None  # results-only sample: no report
+    assert client.get("/cases/no-such-case/recon").status_code == 404  # an unknown case is still a 404
+    assert store.FIXTURES_DIR.is_dir()

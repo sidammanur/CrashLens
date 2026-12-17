@@ -46,9 +46,9 @@ export function MeasuredRow({ label, value, unit, footnote, kind, href }: {
 }
 
 /** A square, mono, technical button/link ("VIEW A SAMPLE CASE"). */
-export function SystemLink({ href, children, dark = false, className = '' }: { href: string; children: ReactNode; dark?: boolean; className?: string }) {
+export function SystemLink({ href, children, dark = false, className = '', onClick }: { href: string; children: ReactNode; dark?: boolean; className?: string; onClick?: () => void }) {
   return (
-    <a href={href} className={`inline-flex h-12 items-center gap-3 border px-5 font-mono text-xs uppercase tracking-[0.14em] ${
+    <a href={href} onClick={onClick} className={`inline-flex h-12 items-center gap-3 border px-5 font-mono text-xs uppercase tracking-[0.14em] ${
       dark ? 'border-graphite bg-graphite text-white hover:bg-graphite-700' : 'border-slate-100 text-slate-100 hover:bg-slate-100 hover:text-white'} ${focusRing} ${className}`}>
       {children}
     </a>

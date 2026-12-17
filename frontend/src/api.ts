@@ -143,10 +143,10 @@ export const api = {
   resetDisputes: (id: string) => request<Verdict>('DELETE', `/cases/${enc(id)}/disputes`),
 
   getDetections: (id: string) => request<Detections>('GET', `/cases/${enc(id)}/detections`),
-  getCalibration: (id: string) => request<Calibration>('GET', `/cases/${enc(id)}/calibration`),
+  getCalibration: (id: string) => request<Calibration | null>('GET', `/cases/${enc(id)}/calibration`), // null: none yet
   postCalibration: (id: string, body: CalibrationRequest) =>
     request<Status>('POST', `/cases/${enc(id)}/calibration`, body),
-  getRecon: (id: string) => request<ReconReport>('GET', `/cases/${enc(id)}/recon`),
+  getRecon: (id: string) => request<ReconReport | null>('GET', `/cases/${enc(id)}/recon`), // null: no report
   checkCalibration: (id: string, body: CalibrationRequest) =>
     request<CalibrationCheck>('POST', `/cases/${enc(id)}/calibration/check`, body),
   getLights: (id: string) => request<LightReadings>('GET', `/cases/${enc(id)}/lights`),
