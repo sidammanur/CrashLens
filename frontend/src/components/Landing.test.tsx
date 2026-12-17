@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Landing } from './Landing'
 
@@ -13,29 +13,34 @@ const serve = (installed: string[]) =>
 
 afterEach(() => vi.restoreAllMocks())
 
-vi.mock('./viewer/SampleViewer', () => ({ SampleViewer: () => <div role="region" aria-label="Sample viewer">viewer</div> }))
+vi.mock('./viewer/SampleViewer', () => ({
+  SampleViewer: ({ layout, only }: { layout?: string; only?: string }) =>
+    <div role="region" aria-label="Sample viewer" data-layout={layout ?? 'landscape'} data-only={only ?? ''}>viewer</div>,
+}))
 
 describe('Landing', () => {
-  it('hero: proof pill, the serif headline with its italic accent, the subline and the two actions', () => {
+  it('hero: left-aligned headline, subline and actions, then a quiet mono line linking to the validation', () => {
     serve([])
     render(<Landing />)
-    expect(screen.getByText('Validated on KITTI · Argoverse 2')).toBeInTheDocument()
     const h1 = screen.getByRole('heading', { level: 1 })
     expect(h1).toHaveTextContent('Dashcam footage, quantified.')
     expect(h1.querySelector('.accent-italic')).toHaveTextContent('quantified.')
+    expect(h1).not.toHaveClass('text-center')
     expect(screen.getByText(/Rebuilds the crash in 3D, measures speeds and gaps, and shows which Texas traffic laws apply, with every number traced to a frame\./)).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /Analyze a video/ })[0]).toHaveAttribute('href', '?page=analyze')
     expect(screen.getByRole('link', { name: /See it on a sample/ })).toHaveAttribute('href', '#samples')
+    const proof = screen.getByRole('link', { name: /Validated on KITTI · Argoverse 2/ })
+    expect(proof).toHaveAttribute('href', '#validation')
+    expect(proof).toHaveClass('font-mono')
   })
 
-  it('the hero media is the sample viewer, with the four promises under it', () => {
+  it('the hero media is the sample viewer (portrait on desktop), with one quiet line of text under it', () => {
     serve([])
     render(<Landing />)
     const hero = screen.getByRole('region', { name: 'CrashLens' })
-    expect(within(hero).getByRole('region', { name: 'Sample viewer' })).toBeInTheDocument()
-    const chips = within(hero).getByRole('list', { name: 'Promises' })
-    expect(within(chips).getAllByRole('listitem').map((li) => li.textContent?.replace('●', ''))).toEqual(
-      ['Runs on your computer', 'Videos never uploaded', 'Open source', 'Not legal advice'])
+    expect(within(hero).getByRole('region', { name: 'Sample viewer' })).toHaveAttribute('data-layout', 'portrait')
+    expect(within(hero).queryByRole('list', { name: 'Promises' })).toBeNull()
+    expect(within(hero).getByText('Runs on your computer. Videos are never uploaded. Open source. Not legal advice.')).toBeInTheDocument()
   })
 
   it('no thesis block, no dashed // 0X section rules, no demo windows that duplicate the viewer', () => {
@@ -62,16 +67,53 @@ describe('Landing', () => {
     expect(within(band).getByRole('link', { name: /Full results/ })).toHaveAttribute('href', expect.stringContaining('README.md#'))
   })
 
-  it('what it checks, limits, FAQ and the closing panel (rebuilt after the checkpoint)', () => {
+  it('sections in order: hero, how it works, validation, what it checks, why, limits and FAQ, closing', () => {
+    serve([])
+    render(<Landing />)
+    const names = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label')).filter((n) => n !== 'Sample viewer')
+    expect(names).toEqual(['CrashLens', 'How it works', 'Validation', 'What it checks', 'Why CrashLens', 'Limits and FAQ', 'Next step'])
+  })
+
+  it('how it works: inputs, the reconstruction with its rules engine and uncertainty, then the outputs', () => {
+    serve([])
+    render(<Landing />)
+    const how = screen.getByRole('region', { name: 'How it works' })
+    expect(how).toHaveAttribute('id', 'how-it-works')
+    expect(within(how).getByRole('heading', { level: 2 })).toHaveTextContent('One video in. A cited answer out.')
+    for (const t of ['Inputs', 'Reconstruction', 'Rules engine', 'Uncertainty', 'Outputs']) expect(within(how).getByText(t)).toBeInTheDocument()
+  })
+
+  it('what it checks: four numbered rules with statutes; the panel shows the active rule’s sample in Reconstruction', () => {
     serve([])
     render(<Landing />)
     const checks = screen.getByRole('region', { name: 'What it checks' })
     expect(within(checks).getByText('§ 545.152')).toHaveClass('font-mono')
-    const limits = screen.getByRole('region', { name: 'Limits' })
-    for (const l of ['Texas', 'two vehicles', 'forward-facing', 'calibration', 'not legal advice']) expect(limits).toHaveTextContent(new RegExp(l, 'i'))
-    expect(within(screen.getByRole('region', { name: 'FAQ' })).getAllByRole('button')).toHaveLength(6)
-    expect(screen.getByRole('region', { name: 'Next step' })).toHaveTextContent('Less guessing. More evidence.')
+    const rows = within(checks).getAllByRole('button')
+    expect(rows).toHaveLength(4)
+    const panel = within(checks).getByRole('region', { name: 'Sample viewer' })
+    expect(panel).toHaveAttribute('data-only', 'red-light')
+    fireEvent.click(rows[1])
+    expect(within(checks).getByRole('region', { name: 'Sample viewer' })).toHaveAttribute('data-only', 'left-turn')
+    fireEvent.click(rows[3]) // no reconstructed lane-change sample yet: a labelled still instead
+    expect(within(checks).getByRole('img', { name: /lane-change sample/ })).toBeInTheDocument()
   })
 
+  it('why CrashLens: four numbered cards', () => {
+    serve([])
+    render(<Landing />)
+    const why = screen.getByRole('region', { name: 'Why CrashLens' })
+    for (const t of ['Rules you can read', 'Abstains instead of guessing', 'Runs on your machine', 'Every number has a frame'])
+      expect(within(why).getByRole('heading', { name: t })).toBeInTheDocument()
+  })
 
+  it('limits in one compact row, the FAQ (6), and the closing panel', () => {
+    serve([])
+    render(<Landing />)
+    const lf = screen.getByRole('region', { name: 'Limits and FAQ' })
+    expect(lf).toHaveAttribute('id', 'faq')
+    const limits = within(lf).getByRole('list', { name: 'Know the limits' })
+    for (const l of ['front camera', 'two vehicles', 'Texas', 'calibration', 'not legal advice']) expect(limits).toHaveTextContent(new RegExp(l, 'i'))
+    expect(within(lf).getAllByRole('button', { expanded: false })).toHaveLength(6)
+    expect(screen.getByRole('region', { name: 'Next step' })).toHaveTextContent('Less guessing. More evidence.')
+  })
 })

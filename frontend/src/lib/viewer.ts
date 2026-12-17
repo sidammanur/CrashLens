@@ -1,6 +1,8 @@
 /** The sample viewer's data and small helpers (components/viewer/). Synthetic samples are static files written by
  * backend/scripts/sample_viewer.py into public/samples/; real samples are local-only cases listed by the API. */
 
+import type { Scene } from '../types'
+
 export type SampleKind = 'synthetic' | 'real'
 export type ViewerMode = 'footage' | 'reconstruction' | 'compare' | 'truth'
 
@@ -15,9 +17,17 @@ export interface SampleInfo {
   clip_offset_s?: number
   error?: { b_rel_m: number; t: number } | null
   run?: { click_noise_px: number; seed: number }
-  ready?: boolean // real samples: analysed, and the case's video is that clip
+  ready?: boolean // local real samples (from the API): analysed, and the case's video is that clip
   reason?: string | null
+  /** false: the video isn't shipped (public real-footage demos): reconstruction and measurements only */
+  footage?: boolean
+  /** a real clip without a crash: measurements only, never a verdict */
+  demo?: 'measurement'
+  /** where the original lives, and who made it (Pexels) */
+  credit?: { creator: string; creator_url: string; url: string }
 }
+
+export const MEASUREMENT_DEMO = 'Measurement demo: no crash. Shows speeds, lanes and vehicles CrashLens measures from real footage.'
 
 export interface Frame { t: number; b: [number, number, number, number] | null; aMph: number | null; bMph: number | null }
 export interface Readings { fps: number; frames: Frame[] }
@@ -27,7 +37,8 @@ export const MODE_LABEL: Record<ViewerMode, string> = {
   footage: 'Footage', reconstruction: 'Reconstruction', compare: 'Compare', truth: 'Truth',
 }
 
-export function modesFor(kind: SampleKind): ViewerMode[] {
+export function modesFor(kind: SampleKind, footage = true): ViewerMode[] {
+  if (!footage) return ['reconstruction']
   return kind === 'synthetic' ? ['footage', 'reconstruction', 'compare', 'truth'] : ['footage', 'reconstruction', 'compare']
 }
 
@@ -44,3 +55,13 @@ export const nearImpact = (t: number, impactT: number): boolean => Math.abs(t - 
 export const clampSplit = (pct: number): number => Math.min(95, Math.max(5, pct))
 
 export const samplePath = (slug: string, file: string): string => `/samples/${slug}/${file}`
+
+/** A vehicle's speed (mph) from the reconstruction at t: measured (or briefly interpolated) samples only, else null. */
+export function speedFromScene(scene: Scene, id: 'A' | 'B', t: number): number | null {
+  const tr = scene.vehicles.find((v) => v.id === id)?.track ?? []
+  if (tr.length === 0) return null
+  let best = tr[0]
+  for (const p of tr) if (Math.abs(p.t - t) < Math.abs(best.t - t)) best = p
+  if (Math.abs(best.t - t) > 0.06 || (best.kind && best.kind !== 'measured' && best.kind !== 'interpolated')) return null
+  return Math.round(best.speed * 2.236936 * 10) / 10
+}

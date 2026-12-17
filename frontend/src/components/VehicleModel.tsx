@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo } from 'react'
 import { Box3, Color, type Material, Mesh, MeshStandardMaterial, type Object3D, Quaternion, Vector3 } from 'three'
 import { wheelAngle } from '../lib/replay3d'
-import { useReplay } from '../store'
+import { useReplayApi } from '../store'
 import type { TrackSample } from '../types'
 import { fitScale } from '../lib/vehicleModel'
 
@@ -67,6 +67,7 @@ export interface VehicleModelProps {
 
 /** A model fitted to a footprint (front along the scene's +X), tinted, with rolling wheels and brake lights. */
 export function VehicleModel({ url, length, width, height, paint, opacity = 1, brake = false, track, castShadow = true }: VehicleModelProps) {
+  const replay = useReplayApi()
   const f = useFitted(url)
   const [sx, sy, sz] = fitScale(f.size, length, width, height)
 
@@ -88,7 +89,7 @@ export function VehicleModel({ url, length, width, height, paint, opacity = 1, b
 
   useFrame(() => {
     if (!track || f.wheels.length === 0) return
-    const t = useReplay.getState().t
+    const t = replay.getState().t
     for (const w of f.wheels) {
       const angle = wheelAngle(track, t, w.radius * sy)
       w.node.quaternion.copy(spin.setFromAxisAngle(AXLE, angle)).multiply(w.q0)
