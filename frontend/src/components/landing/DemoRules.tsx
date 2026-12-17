@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api'
+import { rememberCase } from '../../lib/route'
 import type { Verdict } from '../../types'
 import { RuleCards } from '../RuleCards'
 import { SplitBar } from '../SplitBar'
@@ -24,7 +25,7 @@ export function DemoRules({ caseId }: { caseId: string | null }) {
                 lowConfidence={verdict.confidence_level === 'low' ? verdict.confidence_reasons ?? [] : []} />
       <div className="border-t border-slate-800 px-6 pb-6">
         <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={(t) => setJumped(t)}
-                   onDispute={() => { window.location.search = `?case=${caseId}` }} />
+                   onDispute={() => { rememberCase(caseId); window.location.search = `?case=${caseId}` }} />
         {jumped !== null && (
           <p role="status" className="mt-4 font-mono text-xs text-accent">→ In the case, the video and the replay jump to t = {jumped.toFixed(1)} s.</p>
         )}

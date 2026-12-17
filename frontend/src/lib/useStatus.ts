@@ -28,8 +28,16 @@ export function useStatus(caseId: string): StatusState {
     let alive = true
     let timer: ReturnType<typeof setTimeout> | undefined
     let failures = 0
+    let checkedSample = false
     const tick = async () => {
       try {
+        // a bundled sample is results-only: it has no pipeline progress to ask for
+        if (failures === 0 && !checkedSample) {
+          checkedSample = true
+          const meta = await api.getCase(caseId).catch(() => null)
+          if (!alive) return
+          if (meta?.sample) return setMissing(true)
+        }
         const s = await api.getStatus(caseId)
         if (!alive) return
         failures = 0

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { usePageMeta } from '../lib/pageMeta'
 import { api } from '../api'
+import { rememberCase } from '../lib/route'
 import { focusRing } from '../lib/ui'
 import { REPO_URL } from './SiteFooter'
 import { MeasuredRow, ProductWindow, SectionMarker, SystemLink } from './system'
@@ -116,7 +117,7 @@ function Checks({ installed }: { installed: Set<string> }) {
             <span className="mt-1 block font-serif text-2xl text-white">{c.caption}</span>
           </span>
           {c.sample && installed.has(c.sample) && (
-            <a href={`?case=${c.sample}`} className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-100 ${focusRing}`}>
+            <a href={`?case=${c.sample}`} onClick={() => rememberCase(c.sample)} className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-100 ${focusRing}`}>
               Explore <span aria-hidden="true">→</span>
             </a>
           )}
@@ -167,7 +168,7 @@ export function Landing() {
             <p className="mt-6 font-mono text-xs tracking-[0.2em] text-slate-300">DETECT · RECONSTRUCT · EXPLAIN</p>
             <div className="mt-8 flex flex-wrap gap-4">
               <ButtonLink href="?page=analyze" size="lg" arrow>Analyze a video</ButtonLink>
-              {hasSample && <SystemLink href={`?case=${SAMPLE_CASE}`}>VIEW A SAMPLE CASE</SystemLink>}
+              {hasSample && <SystemLink href={`?case=${SAMPLE_CASE}`} onClick={() => rememberCase(SAMPLE_CASE)}>VIEW A SAMPLE CASE</SystemLink>}
             </div>
           </div>
           <HeroTrace />
@@ -219,7 +220,7 @@ export function Landing() {
                                 stillAlt="3D replay of the synthetic left-turn sample: an oncoming car turns across the camera car’s path" />
                   </ProductWindow>
                 )}
-                link={hasSample && <SystemLink href={`?case=${SAMPLE_CASE}`} className="mt-8">OPEN THIS CASE →</SystemLink>} />
+                link={hasSample && <SystemLink href={`?case=${SAMPLE_CASE}`} onClick={() => rememberCase(SAMPLE_CASE)} className="mt-8">OPEN THIS CASE →</SystemLink>} />
           <Demo flip eyebrow="Rules" title="Every percentage traces to a statute and a measured fact."
                 body="The rules that applied, each with its statute and the facts behind it. Every fact jumps to its moment in the video."
                 window={(
@@ -278,7 +279,7 @@ export function Landing() {
           <p className="mt-6 text-lg text-graphite-muted">Bring one dashcam clip.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <ButtonLink href="?page=analyze" variant="light" size="lg" arrow>Analyze a video</ButtonLink>
-            {hasSample && <ButtonLink href={`?case=${SAMPLE_CASE}`} variant="outlineLight" size="lg" arrow>Explore a sample case</ButtonLink>}
+            {hasSample && <ButtonLink href={`?case=${SAMPLE_CASE}`} onClick={() => rememberCase(SAMPLE_CASE)} variant="outlineLight" size="lg" arrow>Explore a sample case</ButtonLink>}
           </div>
         </DarkPanel>
       </section>

@@ -75,8 +75,8 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
         setDuration(s.duration_s)
       })
       .catch((e: unknown) => alive && setError(plainError(e)))
-    // Reconstructed (real-video) cases carry a quality report; bundled sample cases don't.
-    api.getRecon(caseId).then((r) => alive && setRecon(r)).catch(() => alive && setRecon(null))
+    // Reconstructed (real-video) cases carry a quality report; bundled sample cases don't (so it isn't asked for).
+    api.getCase(caseId).then((m) => (m.sample ? null : api.getRecon(caseId))).then((r) => alive && setRecon(r ?? null)).catch(() => alive && setRecon(null))
     api.getTypeChange(caseId).then((c) => alive && setTypeChange(c?.changed ? c : null)).catch(() => alive && setTypeChange(null))
     api.getCorrections(caseId).then((c) => alive && setCorrections(Array.isArray(c?.corrections) ? c.corrections : [])).catch(() => alive && setCorrections([]))
     return () => {

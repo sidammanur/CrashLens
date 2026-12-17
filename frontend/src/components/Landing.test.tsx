@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Landing } from './Landing'
 
@@ -85,5 +85,17 @@ describe('Landing ("Measured")', () => {
     await new Promise((r) => setTimeout(r, 0))
     expect(screen.queryByRole('link', { name: 'VIEW A SAMPLE CASE' })).toBeNull()
     expect(fetch.mock.calls.some(([u]) => String(u).includes('/cases/demo-'))).toBe(false)
+  })
+})
+
+describe('sample links', () => {
+  it('remember the sample when clicked, so a fresh visit opens it instead of falling back to the landing', async () => {
+    window.sessionStorage.clear()
+    serve(['demo-left-turn'])
+    render(<Landing />)
+    const link = await screen.findByRole('link', { name: 'VIEW A SAMPLE CASE' })
+    link.addEventListener('click', (e) => e.preventDefault()) // jsdom: no real navigation
+    fireEvent.click(link)
+    expect(JSON.parse(window.sessionStorage.getItem('crashlens.openedCases') ?? '[]')).toContain('demo-left-turn')
   })
 })
