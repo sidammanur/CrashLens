@@ -1,6 +1,7 @@
 import { confidenceReason } from '../lib/plain'
 import { pct } from '../lib/format'
 import { useTween } from '../lib/useTween'
+import { verdictDisplay } from '../lib/verdictDisplay'
 import { Badge } from './ui'
 import type { Recovery, Split, SplitRange } from '../types'
 
@@ -31,31 +32,29 @@ export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
   }
 
   const aPct = a * 100
-  const lead: 'A' | 'B' = split.B > split.A ? 'B' : 'A'
   const low = !!lowConfidence && lowConfidence.length > 0
+  const view = verdictDisplay(split, range, (lowConfidence ?? []).map(confidenceReason))
   return (
     <section aria-label="Fault split" className="p-6 lg:p-8">
       <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">Fault split · from the measured facts</p>
-      <h2 aria-label={split.A === split.B ? 'Shared equally: 50% each' : `Driver ${lead}: ${pct(split[lead])}% responsible`}
-          className="mt-4 flex items-baseline gap-2 text-slate-100">
-        <span className={`font-mono text-2xl ${split.A === split.B ? 'text-slate-500' : lead === 'A' ? 'text-driverA' : 'text-driverB'}`}>
-          {split.A === split.B ? 'A = B · ' : `${lead} · `}
+      <h2 aria-label={view.aria} className="mt-4 flex flex-wrap items-baseline gap-2 text-slate-100">
+        <span className={`font-mono text-2xl ${view.lead === 'A' ? 'text-driverA' : view.lead === 'B' ? 'text-driverB' : 'text-slate-500'}`}>
+          {view.lead ? `${view.lead} · ` : 'A = B · '}
         </span>
-        <span data-numeral className="font-sans text-7xl font-extralight leading-none tracking-[-0.04em] lg:text-8xl">
-          {split.A === split.B ? '50' : pct(split[lead])}
+        <span data-numeral className={`font-sans font-extralight leading-none tracking-[-0.04em] ${view.kind === 'likely' ? 'text-5xl lg:text-6xl' : 'text-7xl lg:text-8xl'}`}>
+          {view.big}
         </span>
-        <span className="font-mono text-lg text-slate-500">%</span>
+        {view.unit && <span className="font-mono text-lg text-slate-500">{view.unit}</span>}
       </h2>
-      <p className="mb-6 mt-3 font-mono text-sm text-slate-500">
-        <span className={`font-mono ${low ? 'text-warn-ink' : 'text-emerald-300'}`}>{low ? 'Low confidence' : 'Normal confidence'}</span>
-        {' · '}every fact moved by its own measurement error
+      <p className={`mb-6 mt-3 font-mono text-sm ${low ? 'text-warn-ink' : view.kind === 'range' ? 'text-slate-300' : 'text-emerald-300'}`}>
+        {view.footnote}
       </p>
       {lowConfidence && lowConfidence.length > 0 && (
         <div role="note" className="mb-4 rounded border border-warn-line bg-warn-soft p-3 text-sm text-warn-ink">
           <p className="font-semibold">
             {split.B > split.A ? 'B' : 'A'} likely primarily responsible: low confidence
           </p>
-          <ul className="ml-4 mt-1 list-disc text-xs">{lowConfidence.map((r) => <li key={r}>{confidenceReason(r)}</li>)}</ul>
+          <ul className="ml-4 mt-1 list-disc text-xs">{lowConfidence.slice(1).map((r) => <li key={r}>{confidenceReason(r)}</li>)}</ul>
         </div>
       )}
       <div className="mb-3 flex items-baseline gap-6 font-mono tabular-nums">
