@@ -1,0 +1,14 @@
+{
+  "case_id": "demo-rear-end",
+  "evidence_sha256": "2f50486a62984174f06576fc1bccd1a2f9b752ec66dc1985bbb5a0005f3bdcf5",
+  "received_at": "2026-12-17T00:30:15Z",
+  "location_type": "multilane_road",
+  "user_vehicle": "A",
+  "description": "Synthetic sample: Following too closely on a multi-lane road.",
+  "posted_limit_mph": 45.0,
+  "weather": null,
+  "surface": null,
+  "sample": true,
+  "vehicle_type": "compact_sedan",
+  "camera_type": "dashcam"
+}
