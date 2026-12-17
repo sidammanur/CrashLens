@@ -86,7 +86,8 @@ describe('opening the site', () => {
 })
 
 describe('screen selection by status', () => {
-  it('?page=analyze shows the upload screen and recent cases, never the demo', async () => {
+  it('?page=analyze shows the upload screen and this browser’s earlier cases, never the demo', async () => {
+    window.localStorage.setItem('crashlens.myCases', JSON.stringify(['old1'])) // uploaded from this browser
     window.history.replaceState({}, '', '/?page=analyze')
     render(<App />)
     expect(screen.getByRole('form', { name: 'Upload dashcam video' })).toBeInTheDocument()

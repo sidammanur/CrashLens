@@ -4,6 +4,7 @@ import { ACCEPT, validateFile } from '../lib/upload'
 import { useVehicleTypes } from '../lib/vehicleTypes'
 import type { CaseMeta, UploadResponse } from '../types'
 import { RecentCases } from './RecentCases'
+import { rememberUpload } from '../lib/myCases'
 import { plainError } from '../lib/plain'
 import { LOCATION_LABEL } from '../lib/format'
 
@@ -74,6 +75,7 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
     try {
       const res = await uploadCase(file, fields, setProgress)
       setDone(res)
+      rememberUpload(res.case_id) // listed later under Earlier cases, in this browser only
       setTimeout(() => onUploaded(res.case_id), 1200) // let the user see the hash first
     } catch (err) {
       setError(plainError(err))

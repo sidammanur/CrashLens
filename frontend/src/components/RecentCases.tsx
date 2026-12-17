@@ -4,14 +4,19 @@ import { api } from '../api'
 import { formatReceived, humanize } from '../lib/format'
 import type { CaseMeta } from '../types'
 import { plainError } from '../lib/plain'
+import { myUploads } from '../lib/myCases'
 
+/** This browser's own uploads that are still in the data folder (lib/myCases.ts), newest first. */
 export function RecentCases({ onOpen }: { onOpen: (id: string) => void }) {
   const [cases, setCases] = useState<CaseMeta[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     let alive = true
+    const mine = myUploads()
+    if (mine.length === 0) { setCases([]); return } // nothing uploaded from this browser: nothing to ask for
     api.listCases()
-      .then((c) => alive && setCases(c))
+      .then((c) => alive && setCases(c.filter((x) => !x.sample && mine.includes(x.case_id))
+        .sort((a, b) => mine.indexOf(b.case_id) - mine.indexOf(a.case_id))))
       .catch((e: unknown) => alive && setError(plainError(e)))
     return () => { alive = false }
   }, [])
