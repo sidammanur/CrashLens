@@ -111,3 +111,14 @@ def test_frames_derived_from_a_local_clip_are_caught_too(tmp_path):
     problems = sv.find_local_clip_leaks(tmp_path)
     assert any("poster.jpg" in p for p in problems)
     assert not any("scene.json" in p for p in problems)
+
+
+def test_adding_a_sample_to_the_index_keeps_the_others_and_refuses_a_duplicate(tmp_path):
+    import json
+
+    index = tmp_path / "index.json"
+    index.write_text(json.dumps({"samples": [{"slug": "red-light"}, {"slug": "left-turn"}]}))
+    sv.add_to_index(index, {"slug": "lane-change", "title": "Unsafe lane change"})
+    assert [s["slug"] for s in json.loads(index.read_text())["samples"]] == ["red-light", "left-turn", "lane-change"]
+    with pytest.raises(SystemExit):
+        sv.add_to_index(index, {"slug": "lane-change"})
