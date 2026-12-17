@@ -1,0 +1,73 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build (public demo)
+        env:
+          VITE_PUBLIC_DEMO: "true"
+        run: npx vite build --base=/CrashLens/
+
+      - name: SPA fallback
+        run: cp dist/index.html dist/404.html
+
+      - name: Leak gate
+        run: |
+          set -e
+          if find dist -type f \( -iname '*.mp4' -o -iname '*.mov' -o -iname '*.webm' -o -iname '*.avi' -o -iname '*.mkv' \) | grep -q .; then
+            echo "Video file in dist/"; exit 1
+          fi
+          if find dist -type f -size +5M | grep -q .; then
+            echo "File over 5 MB in dist/"; find dist -type f -size +5M; exit 1
+          fi
+          if grep -rIl -e 'carcrash1' -e 'dashcam-rear-end' dist; then
+            echo "Real clip name in dist/"; exit 1
+          fi
+          if grep -rIl 'localhost:' dist; then
+            echo "localhost URL in dist/"; exit 1
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
