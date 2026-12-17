@@ -14,7 +14,7 @@ PY ?= python3.11
 VENV := backend/.venv
 BIN := $(VENV)/bin
 
-.PHONY: setup demo dev build check-samples check-local-clips test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise eval-real-plots av2-download licenses licenses-check eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay e2e
+.PHONY: setup demo dev build check-samples check-harness check-local-clips test lint eval eval-sweep bench profile coreml-export bench-ladder bench-rr eval-real eval-kitti eval-kitti-raw eval-av2 eval-fault-noise eval-real-plots av2-download licenses licenses-check eval-obd kitti-download diagnose-stall debug-case debug-sample test-local eval-overlay e2e
 
 setup:
 	test -d $(VENV) || $(PY) -m venv $(VENV)
@@ -43,6 +43,14 @@ build:
 # The samples the site ships match a fresh pipeline run (caption, abstention, verdict, reconstruction, error): slow
 check-samples:
 	cd backend && CRASHLENS_SAMPLE_CHECK=1 .venv/bin/python -m pytest -q tests/test_samples_match_pipeline.py
+
+# The noise harness against its committed 153-row snapshot (about 6 min; needs the local KITTI/AV2 pairs). A change
+# is published only by a deliberate `backend/scripts/harness_snapshot.py --update results/fault_noise_<sha>.json`.
+HARNESS_PAIRS ?= $(CURDIR)/backend/data/eval_real/kitti_test_1229a02/pairs.json
+HARNESS_CLICKED ?= $(CURDIR)/backend/data/eval_real/av2_ideal_jitter3_fbe51b7/pairs.json
+check-harness:
+	cd backend && .venv/bin/python scripts/eval_fault_noise.py --pairs $(HARNESS_PAIRS) --trials 200 --clicked-pairs $(HARNESS_CLICKED)
+	cd backend && .venv/bin/python scripts/harness_snapshot.py --check-head
 
 check-local-clips:
 	$(BIN)/python backend/scripts/sample_viewer.py --check-leaks
