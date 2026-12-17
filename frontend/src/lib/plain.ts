@@ -22,7 +22,7 @@ export const FACT_LABEL: Record<string, string> = {
   impact: 'the kind of impact',
   following_time_gap: 'the following distance',
   lane_change: 'a lane change',
-  left_of_center: 'crossing the centre line',
+  left_of_center: 'crossing the center line',
   stopped_at_stop_sign: 'stopping at the stop sign',
   braking_onset: 'when braking started',
   finding: 'a finding in outside evidence',
@@ -38,7 +38,7 @@ export const RULE_TITLE: Record<string, string> = {
   stop_sign: 'Failed to stop at a stop sign',
   left_turn_yield: 'Failed to yield on a left turn',
   follow_too_close: 'Followed too closely',
-  left_of_center: 'Drove left of the centre line',
+  left_of_center: 'Drove left of the center line',
   unsafe_lane_change: 'Unsafe lane change',
   unsafe_speed: 'Unsafe speed',
   failed_to_avoid: 'Failed to avoid the collision',
@@ -93,8 +93,8 @@ export function factSentence(f: Fact): string {
       return `${Cap(a)} changed lanes to the ${plainValue(v.direction)}, with a ${num(v.gap_s)} s gap to the vehicle in that lane.`
     case 'left_of_center':
       return v.over_at_impact
-        ? `${Cap(a)} was ${num(v.over_at_impact_m, 2)} m over the centre line at the impact.`
-        : `${Cap(a)} went up to ${num(v.max_over_m, 2)} m over the centre line before the impact.`
+        ? `${Cap(a)} was ${num(v.over_at_impact_m, 2)} m over the center line at the impact.`
+        : `${Cap(a)} went up to ${num(v.max_over_m, 2)} m over the center line before the impact.`
     case 'stopped_at_stop_sign':
       return v.stopped ? `${Cap(a)} stopped at the stop sign.` : `${Cap(a)} didn't stop at the stop sign (slowest ${num(v.min_speed_mph)} mph).`
     case 'braking_onset':
@@ -188,7 +188,7 @@ export function plainError(e: unknown): string {
 
 const FIELD: Record<string, string> = {
   signal_state: 'Light colour', could_avoid: 'Could have stopped in time', ttc_s: 'Time until the other vehicle arrived (s)',
-  crossed_stop_line: 'Reached the stop line', over_at_impact: 'Over the centre line at the impact', stopped: 'Stopped',
+  crossed_stop_line: 'Reached the stop line', over_at_impact: 'Over the center line at the impact', stopped: 'Stopped',
   impact_type: 'Kind of impact', other: 'Other driver', within_braking_uncertainty: 'Within the braking margin',
 }
 const UNIT: [RegExp, string][] = [[/_mph$/, ' (mph)'], [/_ms$/, ' (m/s)'], [/_deg$/, ' (°)'], [/_m$/, ' (m)'], [/_s$/, ' (s)'], [/_g$/, ' (g)']]

@@ -10,8 +10,8 @@ torch 2.15.0, OpenCV 4.11.0**. Date: **2026-11-23**. Power: noted where it matte
 
 | Number | Value | File | Command | Quote? |
 |---|---|---|---|---|
-| Synthetic verdicts, normal clicking (±1.5 px) | 5/9 correct, 4 abstained, 0 wrong driver (4/9 @ `430071b`; 9/9 @ `d0f7b0b`, before margins from measured error) | `results/eval_synthetic_noise1.5_seed{1,2,3}_42ace88.json` | `make eval-sweep` @ `42ace88`, 2026-12-13 | Yes, always say "on 3 synthetic rendered clips" |
-| Synthetic verdicts, sloppy clicking (±3 px) | 4/9 correct, 5 abstained, 0 wrong driver | `results/eval_synthetic_noise3_seed{1,2,3}_42ace88.json` | same | Yes, with "synthetic" |
+| Synthetic verdicts, normal clicking (±1.5 px) | 5/9 correct, 4 abstained, 0 wrong driver (4/9 @ `430071b`; 9/9 @ `d0f7b0b`, before margins from measured error) | `results/eval_synthetic_noise1.5_seed{1,2,3}_1c85db0.json` | `make eval-sweep` @ `1c85db0`, 2026-12-13 | Yes, always say "on 3 synthetic rendered clips" |
+| Synthetic verdicts, sloppy clicking (±3 px) | 3/9 correct, 6 abstained, 0 wrong driver (4/9 @ `42ace88`: one red-light run now abstains because B's track is physically implausible) | `results/eval_synthetic_noise3_seed{1,2,3}_1c85db0.json` | same | Yes, with "synthetic" |
 | Synthetic own-speed median error (±1.5 px) | 3.6 % (median of 9 runs; range 1.0–7.1 %; was 3.3 % @ `430071b`, 2.5 % @ `a9beb29`) | same as row 1 | same | Yes, with "synthetic" |
 | Synthetic own-speed MAE (±1.5 px) | 0.80–3.33 mph per run (was 0.34–2.71 @ `430071b`) | same as row 1 | same | Yes, with "synthetic" |
 | Synthetic other-car position error at 20–40 m (±1.5 px) | 0.82–2.60 m (median per run; was 0.68–2.50 m @ `430071b`) | same as row 1 | same | Yes, with "synthetic" |
@@ -41,27 +41,33 @@ helped KITTI but was worse on AV2: `results/real_av2_hybridfinder_91a7461-dirty.
 | Argoverse 2 · ideal clicks ±1.5 px, painted lines | 12 | 15.4 % (1,828) | 1.69 m (1,669) | `results/real_av2_ideal_jitter1.5_e710816-dirty.md` | same with `--click-jitter 1.5` | Yes, with the same wording |
 | KITTI tracking · TUNE · realistic, after | 9 | 23.7 % | 3.81 m, 24.6 % | `results/real_kitti_tune_6a33b5e.md` | `make eval-kitti ARGS="--split tune --variants clean"` | **No: tuned on it** |
 
-## Fault layer under real measured error (2026-12-12, Apple M5)
+## Fault layer under real measured error (2026-12-17, Apple M5)
 
 No public dataset pairs crash video with fault outcomes: the fault layer is validated on 17 rendered crash scenarios
 (16 ran; the stop-sign scenario has no frame where the other car is in view) with each calibration source's measured
-error injected, 200 trials per scenario and level. File: `results/fault_noise_fb8a29b.md` (same counts as `5ace1f5`); command `make
-eval-fault-noise PAIRS=backend/data/eval_real/kitti_test_1229a02/pairs.json ARGS="--trials 200 --clicked-pairs
-backend/data/eval_real/av2_ideal_jitter3_fbe51b7/pairs.json"` @ `fb8a29b`, 2026-12-13, 362 s.
+error injected, 200 trials per scenario and level. File: `results/fault_noise_45e2753.md`, pinned row for row by
+`backend/tests/snapshots/fault_noise_rows.json`; command `make check-harness` (or `make eval-fault-noise
+PAIRS=backend/data/eval_real/kitti_test_1229a02/pairs.json ARGS="--trials 200 --clicked-pairs
+$PWD/backend/data/eval_real/av2_ideal_jitter3_fbe51b7/pairs.json"`) @ `45e2753`, 2026-12-17. Identical on all 153 rows
+to `23d4ab2`; the change from the earlier `fb8a29b` figures came with `c400a87` (corner snapping by colour and shape),
+see `docs/harness-drift-20261217.md`.
 
 | Calibration source · noise | Correct | Abstained | Wrong driver | Quote? |
 |---|---|---|---|---|
-| User's clicks on paint · smooth 1× | 604 / 3,200 | 2,587 | 9 (0.28 %) | Yes, with "synthetic crashes, real measured error" |
-| User's clicks · harsh 1× | 579 | 2,594 | 27 (0.84 %) | Yes, as the stress test |
-| Automatic corners · smooth 1× | 482 | 2,686 | 32 (1.0 %) | Yes, with the same wording |
-| Automatic corners · harsh 1× | 465 | 2,691 | 44 (1.4 %) | Yes, as the stress test |
-| True calibration · 1× | 496 | 2,703 | 1 | Yes |
+| User's clicks on paint · smooth 1× | 733 / 3,200 | 2,461 | 6 (0.19 %) | Yes, with "synthetic crashes, real measured error" |
+| User's clicks · harsh 1× | 711 | 2,479 | 10 (0.31 %) | Yes, as the stress test |
+| Automatic corners · smooth 1× | 581 | 2,589 | 30 (0.94 %) | Yes, with the same wording |
+| Automatic corners · harsh 1× | 559 | 2,594 | 47 (1.47 %) | Yes, as the stress test |
+| True calibration · 1× | 604 | 2,595 | 1 | Yes |
 
 Known limitation (not fixed, documented in the README): the remaining wrong-driver trials are rear-ends where noise
 makes the car ahead look like it cut in (unsafe lane change charged to it) and, with automatic corners only, the
 camera-car left turn whose own turn isn't recovered (a red seen after the turn credited to the oncoming car).
 Labelled low confidence in the UI: all left-turn ones (27/27 auto smooth 1×; the inferred light is never firm on its
-own), none of the rear-end ones (0/9 clicked, 0/5 auto). Unlabelled wrong driver: 0.28 % clicked, 0.16 % auto.
+own), none of the rear-end ones (0/6 clicked, 0/3 auto). Unlabelled wrong driver: 0.19 % clicked, 0.09 % auto.
+Known limitation, quote it beside the rate: in rear-end scenarios the car ahead is sometimes wrongly charged with an
+unsafe lane change, up to 10 of 200 trials at 1× noise and up to 16 of 200 at 2× (P0 in `docs/tracking-after-main.md`).
+Previously published: `results/fault_noise_fb8a29b.md` (9 clicked wrong driver, 0.28 %), before `c400a87`.
 Superseded: `results/fault_noise_b4c0ee2.md` (3 samples, before the rule audit; 1.5 % wrong driver).
 
 ## Performance (Apple M5)

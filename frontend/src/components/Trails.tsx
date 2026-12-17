@@ -6,11 +6,13 @@ import type { TrackSample, Vehicle } from '../types'
 import { DRIVER_COLOR } from './Car'
 
 /** Trail styles by sample type (T-01): solid = measured, dashed with a widening band = interpolated across a short
- * gap, faint dashed = assumed (not visible: outside the measured span, a long gap, the post-impact model). */
+ * gap, faint dashed = assumed (not visible: outside the measured span, a long gap, the post-impact model), fainter
+ * dashed = unreliable (physically implausible for the vehicle type; never used in a finding). */
 export const TRAIL_STYLE = {
   measured: { dashed: false, opacity: 0.85, label: 'measured (seen in the video)' },
   interpolated: { dashed: true, opacity: 0.7, label: 'filled in (short gap, ≤ 0.3 s)' },
   assumed: { dashed: true, opacity: 0.25, label: 'assumed (not visible)' },
+  unreliable: { dashed: true, opacity: 0.15, label: 'unreliable (physically implausible, not used)' },
 } as const
 
 export function Trail({ vehicle }: { vehicle: Vehicle }) {
@@ -45,9 +47,10 @@ export function Trail({ vehicle }: { vehicle: Vehicle }) {
   )
 }
 
-export function TrailLegend() {
+/** `onLight`: on the page background (the results page's row under the replay) rather than on the dark panel. */
+export function TrailLegend({ onLight = false }: { onLight?: boolean }) {
   return (
-    <div aria-label="Trail legend" className="pointer-events-none absolute bottom-2 left-2 rounded bg-slate-950/80 px-2 py-1 text-[11px] text-slate-200">
+    <div aria-label="Trail legend" className={`flex flex-wrap gap-x-5 gap-y-1 text-xs ${onLight ? 'text-slate-400' : 'text-graphite-ink'}`}>
       {(Object.keys(TRAIL_STYLE) as (keyof typeof TRAIL_STYLE)[]).map((k) => (
         <div key={k} className="flex items-center gap-2">
           <svg width="28" height="6" aria-hidden="true">

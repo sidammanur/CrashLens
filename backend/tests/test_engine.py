@@ -175,7 +175,7 @@ def test_every_rule_and_driver_gets_a_specific_reason():
     spd = by[("unsafe_speed", "B")]
     assert any("missing" in r and "speed_over_limit" in r and "posted limit" in r for r in spd["reasons"])
     loc = by[("left_of_center", "B")]
-    assert any("left_of_center" in r and "centre line" in r for r in loc["reasons"])
+    assert any("left_of_center" in r and "center line" in r for r in loc["reasons"])
 
 
 def test_fired_rules_are_marked_and_skips_are_explained():

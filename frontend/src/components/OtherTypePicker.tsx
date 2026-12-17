@@ -1,4 +1,5 @@
 import type { OtherTypeSuggestion, VehicleTypeInfo } from '../types'
+import { btn } from '../lib/ui'
 
 export type TypeSource = 'suggested' | 'user'
 
@@ -32,7 +33,7 @@ export function OtherTypePicker({ types, suggestion, value, source, onChange }: 
             Suggested{suggestion ? `: ${suggestion.why}` : ''}. Check it: it sets B&apos;s size.
           </p>
           <button type="button" onClick={() => onChange(value, 'user')}
-                  className="rounded-sm border border-slate-600 px-2 py-0.5 text-slate-200 hover:bg-slate-800">
+                  className={`${btn('secondary', 'sm')}`}>
             Confirm type
           </button>
         </div>

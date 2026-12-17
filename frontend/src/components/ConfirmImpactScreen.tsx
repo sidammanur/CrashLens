@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { Skeleton } from './ui'
+import { btn } from '../lib/ui'
 import { api, BASE } from '../api'
 import type { Layout, RoadView, Status, VideoInfo } from '../types'
 import { clampView } from '../lib/roadView'
@@ -48,7 +50,7 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
   }, [caseId])
 
   if (loadError) return <p role="alert" className="text-red-300">Could not load the analysis: {loadError}</p>
-  if (!info) return <p role="status" className="text-slate-400">Loading analysis…</p>
+  if (!info) return <Skeleton label="Loading the analysis" className="aspect-video max-w-4xl" />
 
   const long = info.duration_s > LONG_S
   const fmt = (t: number) => fmtTime(t, long)
@@ -147,7 +149,7 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
               >
                 <img src={`${BASE}/cases/${caseId}/thumbs/${n}`} alt="" loading="lazy" className="h-14 w-auto" />
                 {auto !== null && auto >= t && auto < t + step && (
-                  <span data-testid="auto-marker" className="absolute inset-x-0 bottom-0 bg-driverB px-1 text-center text-[10px] font-semibold text-white">
+                  <span data-testid="auto-marker" className="absolute inset-x-0 bottom-0 bg-driverB px-1 text-center text-xs font-semibold text-white">
                     detected
                   </span>
                 )}
@@ -182,16 +184,16 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
         {auto !== null && (
           <button
             type="button" disabled={busy} onClick={() => void confirm(auto)}
-            className="rounded-sm bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-40"
+            className={btn('primary')}
           >
-            Use detected impact (t = {fmt(auto)})
+            {busy ? 'Confirming…' : <>Use detected impact (t = {fmt(auto)})</>}
           </button>
         )}
         <button
           type="button" disabled={busy} onClick={() => void confirm(video.current ? video.current.currentTime + offset : now)}
-          className={`rounded-sm px-4 py-2 text-sm font-semibold disabled:opacity-40 ${auto === null ? 'bg-amber-400 text-slate-950' : 'border border-slate-600 hover:bg-slate-800'}`}
+          className={btn(auto === null ? 'primary' : 'secondary')}
         >
-          Set impact to current time ({fmt(now)})
+          {busy ? 'Confirming…' : <>Set impact to current time ({fmt(now)})</>}
         </button>
         {auto !== null && (
           <button type="button" onClick={() => seek(auto)} className="text-sm text-amber-300 underline underline-offset-2">

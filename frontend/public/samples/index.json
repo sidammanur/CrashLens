@@ -1,0 +1,75 @@
+{
+ "samples": [
+  {
+   "slug": "red-light",
+   "kind": "synthetic",
+   "title": "Cross traffic runs a red light",
+   "caption": "B \u00b7 50\u2013100 % \u00b7 Ran a red light (\u00a7 544.007)",
+   "case_id": "sample-red-light",
+   "impact_t": 5.04,
+   "duration_s": 6.9,
+   "error": {
+    "b_rel_m": 1.609,
+    "t": 4.7
+   },
+   "run": {
+    "click_noise_px": 1.5,
+    "seed": 1
+   }
+  },
+  {
+   "slug": "left-turn",
+   "kind": "synthetic",
+   "title": "Left turn across oncoming traffic",
+   "caption": "Insufficient evidence",
+   "case_id": "sample-left-turn",
+   "impact_t": 5.04,
+   "duration_s": 6.9,
+   "error": {
+    "b_rel_m": 0.86,
+    "t": 4.7
+   },
+   "run": {
+    "click_noise_px": 1.5,
+    "seed": 1
+   },
+   "abstain_note": "Abstains: no rule had enough measured evidence to apply."
+  },
+  {
+   "slug": "rear-end",
+   "kind": "synthetic",
+   "title": "Following too closely",
+   "caption": "Insufficient evidence",
+   "case_id": "sample-rear-end",
+   "impact_t": 5.08,
+   "duration_s": 6.9,
+   "error": {
+    "b_rel_m": 1.188,
+    "t": 4.7
+   },
+   "run": {
+    "click_noise_px": 1.5,
+    "seed": 1
+   },
+   "abstain_note": "Abstains: no rule had enough measured evidence to apply."
+  },
+  {
+   "slug": "lane-change",
+   "kind": "synthetic",
+   "title": "Unsafe lane change",
+   "caption": "Insufficient evidence",
+   "case_id": "sample-lane-change",
+   "impact_t": 4.69,
+   "duration_s": 6.9,
+   "error": {
+    "b_rel_m": 4.343,
+    "t": 4.7
+   },
+   "run": {
+    "click_noise_px": 1.5,
+    "seed": 1
+   },
+   "abstain_note": "Abstains: B already looked inside A's lane when first seen, so the cut-in couldn't be established."
+  }
+ ]
+}

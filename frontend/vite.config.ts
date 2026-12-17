@@ -6,22 +6,22 @@ import react from '@vitejs/plugin-react'
 // prefix.
 export default defineConfig(({ mode }) => {
   const apiPort = loadEnv(mode, '.', 'CRASHLENS_').CRASHLENS_API_PORT || '8000'
+  const proxy = {
+    '/api': {
+      target: `http://127.0.0.1:${apiPort}`,
+      changeOrigin: true,
+      rewrite: (p: string) => p.replace(/^\/api/, ''),
+    },
+  }
   return {
   plugins: [react()],
-  server: {
-    port: 5173,
-    proxy: {
-      '/api': {
-        target: `http://127.0.0.1:${apiPort}`,
-        changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/api/, ''),
-      },
-    },
-  },
+  server: { port: 5173, proxy },
+  preview: { proxy }, // the production build served locally (Lighthouse) talks to the same API
   test: {
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test-setup.ts'],
+    exclude: ['e2e/**', 'node_modules/**', 'dist/**'],  // Playwright runs e2e/ (npx playwright test)
   },
 }
 })

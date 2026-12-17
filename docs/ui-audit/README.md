@@ -1,5 +1,9 @@
 # UI copy audit: before and after
 
+The later design B redesign (every screen at 1440 and 390, and the anti-vibe-coded checklist item by item) is in
+[`redesign/checklist.md`](redesign/checklist.md); the two design directions it was chosen from are in
+[`redesign/mockups/`](redesign/mockups/README.md).
+
 Screens with changed copy, captured 2026-12-11 on a side copy of the app (Vite on :5199 with `CRASHLENS_API_PORT=8011`,
 API on :8011 with a temporary data folder). "Before" is commit `0d32a01` (frontend and backend); "after" is this round's
 plain-language copy (`e5f031a` plus the two small fixes committed with these images). JPEG copies at 1400 px wide; the full-size PNGs are kept out of git.

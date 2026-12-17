@@ -57,10 +57,17 @@ PURPOSE = {
     "three": "Draws the 3D replay.",
     "@react-three/fiber": "Connects the 3D replay to the user interface.",
     "@react-three/drei": "Ready-made 3D helpers: camera controls, labels, model loading.",
+    "@react-three/postprocessing": "Image effects for the 3D replay: ambient occlusion and anti-aliasing.",
+    "postprocessing": "The effect pipeline underneath the 3D replay's ambient occlusion and anti-aliasing.",
     "zustand": "Keeps the replay's time and play/pause in step across the screen.",
     "@fontsource/ibm-plex-sans": "The IBM Plex Sans typeface, bundled so the app loads no outside fonts.",
     "@fontsource/ibm-plex-serif": "The IBM Plex Serif typeface (headings), bundled.",
     "@fontsource/ibm-plex-mono": "The IBM Plex Mono typeface (numbers and hashes), bundled.",
+    "@fontsource/newsreader": "The Newsreader serif typeface (display headings), bundled.",
+    "@fontsource/manrope": "The Manrope typeface (interface and body text), bundled.",
+    "@playwright/test": "Browser automation for the end-to-end test and the screenshot scripts (development only).",
+    "@fontsource/public-sans": "The Public Sans typeface (all text in the interface), bundled so the app loads no outside fonts.",
+    "@fontsource/jetbrains-mono": "The JetBrains Mono typeface (measured numbers and hashes), bundled.",
 }
 
 
@@ -101,8 +108,15 @@ def _py_license(dist: metadata.Distribution) -> str:
     return lic.splitlines()[0][:80] if lic and lic.upper() != "UNKNOWN" else "see project"
 
 
+# Homepages in a package's metadata that no longer answer (checked by following every Credits link): point at the source.
+URL_OVERRIDE = {"uvicorn": "https://github.com/encode/uvicorn"}  # www.uvicorn.org timed out, 2026-12-16
+
+
 def _py_url(dist: metadata.Distribution) -> str | None:
     md = dist.metadata
+    name = (md.get("Name") or "").lower()
+    if name in URL_OVERRIDE:
+        return URL_OVERRIDE[name]
     for u in md.get_all("Project-URL") or []:
         label, _, url = u.partition(",")
         if label.strip().lower() in ("homepage", "home", "source", "repository", "source code"):

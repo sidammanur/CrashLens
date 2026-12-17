@@ -1,19 +1,30 @@
-import { useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { useRef, useState, type DragEvent, type FormEvent, type ReactNode } from 'react'
 import { uploadCase, type UploadFields } from '../api'
 import { ACCEPT, validateFile } from '../lib/upload'
 import { useVehicleTypes } from '../lib/vehicleTypes'
 import type { CaseMeta, UploadResponse } from '../types'
 import { RecentCases } from './RecentCases'
+import { rememberUpload } from '../lib/myCases'
 import { plainError } from '../lib/plain'
+import { LOCATION_LABEL } from '../lib/format'
 
-const LOCATIONS: { value: CaseMeta['location_type']; label: string }[] = [
-  { value: 'intersection_signal', label: 'Intersection with traffic lights' },
-  { value: 'intersection_stop', label: 'Intersection with stop signs' },
-  { value: 'multilane_road', label: 'Multi-lane road' },
-  { value: 'parking_lot', label: 'Parking lot' },
-]
+const LOCATIONS = Object.entries(LOCATION_LABEL).map(([value, label]) => ({ value: value as CaseMeta['location_type'], label }))
 
-const field = 'w-full rounded-sm border border-slate-700 bg-slate-900 px-2 py-1.5 text-sm focus:border-amber-400 focus:outline-none'
+const field = 'h-10 w-full rounded border border-slate-700 bg-slate-900 px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft'
+const area = 'w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft'
+const card = 'space-y-4 rounded-lg border border-slate-800 bg-slate-900 p-6 shadow-hair'
+
+/** A numbered step of the upload form (a fieldset: screen readers announce "Step n of 3"). */
+function Step({ n, title, busy, children }: { n: number; title: string; busy: boolean; children: ReactNode }) {
+  return (
+    <fieldset disabled={busy} aria-label={`Step ${n} of 3: ${title}`} className={card}>
+      <legend className="float-left mb-6 w-full">
+        <span className="eyebrow block text-accent">0{n} · {title}</span>
+      </legend>
+      <div className="clear-both space-y-4">{children}</div>
+    </fieldset>
+  )
+}
 
 interface Props {
   onUploaded: (id: string) => void
@@ -64,6 +75,7 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
     try {
       const res = await uploadCase(file, fields, setProgress)
       setDone(res)
+      rememberUpload(res.case_id) // listed later under Earlier cases, in this browser only
       setTimeout(() => onUploaded(res.case_id), 1200) // let the user see the hash first
     } catch (err) {
       setError(plainError(err))
@@ -73,13 +85,14 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
 
   const busy = progress !== null
   return (
-    <div className="max-w-2xl space-y-8 pt-2">
-      <form onSubmit={submit} className="space-y-5" aria-label="Upload dashcam video">
+    <div className="space-y-8">
+      <form onSubmit={submit} className="space-y-6" aria-label="Upload dashcam video">
+        <Step n={1} title="Video" busy={busy}>
         <div
           onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
-          className={`border-2 border-dashed p-8 text-center ${dragging ? 'border-amber-400 bg-slate-900' : 'border-slate-700 bg-slate-950'}`}
+          className={`rounded-lg border-2 border-dashed p-8 text-center ${dragging ? 'border-accent bg-accent-soft' : 'border-slate-700 bg-slate-950'}`}
         >
           <input
             ref={picker} id="video-file" type="file" accept={ACCEPT} className="sr-only" disabled={busy}
@@ -89,26 +102,52 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
             <p className="text-sm"><span className="font-mono">{file.name}</span> · {(file.size / 1024 / 1024).toFixed(1)} MB</p>
           ) : (
             <>
-              <p className="font-serif text-lg">Drop your dashcam video here</p>
+              <p className="text-lg font-semibold">Drop your dashcam video here</p>
               <p className="mt-1 text-sm text-slate-400">.mp4 or .mov, up to 2 GB and 30 minutes. A long recording is cropped to the crash automatically.</p>
             </>
           )}
           <label
             htmlFor="video-file"
-            className="mt-4 inline-block cursor-pointer border border-slate-300 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-slate-200 focus-within:ring-2"
+            className="mt-4 inline-flex h-10 cursor-pointer items-center rounded border border-slate-700 bg-slate-900 px-4 text-sm font-semibold text-slate-100 shadow-hair hover:bg-slate-950 focus-within:ring-2 focus-within:ring-accent"
           >
             {file ? 'Choose a different file' : 'Choose a file'}
           </label>
           {fileError && <p role="alert" className="mt-3 text-sm text-red-300">{fileError}</p>}
         </div>
+        </Step>
 
-        <fieldset disabled={busy} className="space-y-4">
+        <Step n={2} title="About the crash" busy={busy}>
           <label className="block space-y-1">
             <span className="text-sm font-medium">Where did it happen?</span>
             <select className={field} value={location} onChange={(e) => setLocation(e.target.value as CaseMeta['location_type'])}>
               {LOCATIONS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
             </select>
           </label>
+          <label className="block space-y-1">
+            <span className="text-sm font-medium">What happened, in your words?</span>
+            <textarea className={area} rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </label>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="block space-y-1">
+              <span className="text-sm font-medium">Posted limit (mph) <span className="font-normal text-slate-500">optional</span></span>
+              <input className={field} type="number" min={5} max={85} value={limit} onChange={(e) => setLimit(e.target.value)} />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-sm font-medium">Weather <span className="font-normal text-slate-500">optional</span></span>
+              <input className={field} maxLength={40} value={weather} onChange={(e) => setWeather(e.target.value)} />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-sm font-medium">Road surface <span className="font-normal text-slate-500">optional</span></span>
+              <select className={field} value={surface} onChange={(e) => setSurface(e.target.value as 'dry' | 'wet' | '')}>
+                <option value="">Not sure</option>
+                <option value="dry">Dry</option>
+                <option value="wet">Wet</option>
+              </select>
+            </label>
+          </div>
+        </Step>
+
+        <Step n={3} title="The camera car" busy={busy}>
           <label className="block space-y-1">
             <span className="text-sm font-medium">Which vehicle is yours?</span>
             <select className={field} value={vehicle} onChange={(e) => setVehicle(e.target.value as 'A' | 'B')}>
@@ -148,37 +187,15 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
               <option value="no">No, it only filmed it (not supported yet)</option>
             </select>
           </label>
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">What happened, in your words?</span>
-            <textarea className={field} rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
-          </label>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <label className="block space-y-1">
-              <span className="text-sm font-medium">Posted limit (mph) <span className="text-slate-500">optional</span></span>
-              <input className={field} type="number" min={5} max={85} value={limit} onChange={(e) => setLimit(e.target.value)} />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium">Weather <span className="text-slate-500">optional</span></span>
-              <input className={field} maxLength={40} value={weather} onChange={(e) => setWeather(e.target.value)} />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium">Road surface <span className="text-slate-500">optional</span></span>
-              <select className={field} value={surface} onChange={(e) => setSurface(e.target.value as 'dry' | 'wet' | '')}>
-                <option value="">Not sure</option>
-                <option value="dry">Dry</option>
-                <option value="wet">Wet</option>
-              </select>
-            </label>
-          </div>
-        </fieldset>
+        </Step>
 
         {busy && (
           <div className="space-y-1">
             <div
               role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100}
-              aria-valuenow={Math.round(progress * 100)} className="h-2 overflow-hidden rounded-sm bg-slate-800"
+              aria-valuenow={Math.round(progress * 100)} className="h-2 overflow-hidden rounded-full bg-slate-800"
             >
-              <div className="h-full bg-amber-400" style={{ width: `${progress * 100}%` }} />
+              <div className="h-full bg-accent" style={{ width: `${progress * 100}%` }} />
             </div>
             <p className="text-xs text-slate-400">{done ? 'Uploaded.' : `Uploading… ${Math.round(progress * 100)}%`}</p>
           </div>
@@ -192,7 +209,7 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
 
         <button
           type="submit" disabled={!file || busy}
-          className="rounded-sm bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-12 rounded bg-accent px-6 text-base font-semibold text-white hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-300"
         >
           Upload and analyze
         </button>

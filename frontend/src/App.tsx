@@ -3,16 +3,19 @@ import { api } from './api'
 import { CalibrationScreen } from './components/CalibrationScreen'
 import { CaseStepper } from './components/CaseStepper'
 import { ConfirmImpactScreen } from './components/ConfirmImpactScreen'
+import { EvidenceStep } from './components/EvidenceStep'
 import { FailedPanel } from './components/FailedPanel'
 import { PipelineHeader } from './components/PipelineHeader'
 import { ProcessingScreen } from './components/ProcessingScreen'
 import { ResultsScreen } from './components/ResultsScreen'
 import { TopBar } from './components/TopBar'
-import { UploadScreen } from './components/UploadScreen'
+import { Landing } from './components/Landing'
+import { AnalyzePage } from './components/AnalyzePage'
 import { SiteFooter } from './components/SiteFooter'
 import { CreditsPage } from './components/pages/CreditsPage'
 import { HowItWorksPage } from './components/pages/HowItWorksPage'
-import { caseIdFromUrl, initialCase, pushCase, pushHome } from './lib/route'
+import { SamplesPage } from './components/pages/SamplesPage'
+import { caseIdFromUrl, initialCase, pushCase, pushHome, pushPage } from './lib/route'
 import { stepOf } from './lib/steps'
 import { useStatus } from './lib/useStatus'
 import type { Status } from './types'
@@ -27,6 +30,9 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   const [recalibrating, setRecalibrating] = useState(false) // back to the calibration tool from results/failure
   const [retry, setRetry] = useState<Retry | null>(null)
   const [retryError, setRetryError] = useState<string | null>(null)
+  const [retrying, setRetrying] = useState(false)
+  // The optional evidence step: offered once, after the first calibration, while the analysis runs.
+  const [offerEvidence, setOfferEvidence] = useState(false)
   const failed = status?.stage === 'failed'
 
   // What a failed case can retry: calibration if detections exist, the impact pick if analysis exists, else ingest.
@@ -50,12 +56,15 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   const confirmed = (s: Status) => { setAdjusting(false); setRecalibrating(false); apply(s) }
   const reingest = () => {
     setRetryError(null)
-    api.reingest(caseId).then(apply).catch((e: unknown) => setRetryError(plainError(e)))
+    setRetrying(true)
+    api.reingest(caseId).then(apply).catch((e: unknown) => setRetryError(plainError(e))).finally(() => setRetrying(false))
   }
 
   // Cases without a pipeline status are bundled results-only cases (it has its own header).
   if (missing) return <ResultsScreen caseId={caseId} />
-  if (status?.stage === 'done' && !recalibrating && !adjusting)
+  const calibrated = (s: Status) => { if (!recalibrating) setOfferEvidence(true); confirmed(s) }
+  const evidenceStep = offerEvidence && !failed && !error && !recalibrating && !adjusting
+  if (status?.stage === 'done' && !recalibrating && !adjusting && !evidenceStep)
     return <ResultsScreen caseId={caseId} onRecalibrate={() => setRecalibrating(true)} onRerun={apply} />
 
   const stage = status?.stage
@@ -67,18 +76,21 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   else if (failed && !recalibrating)
     body = (
       <FailedPanel
-        message={status.message} onHome={onHome} retryError={retryError} retry={retry}
+        message={status.message} onHome={onHome} retryError={retryError} retry={retry} busy={retrying}
         onRetry={retry === 'calibrate' ? () => setRecalibrating(true) : retry === 'impact' ? () => setAdjusting(true) : reingest}
       />
     )
   else if (stage === 'awaiting_impact') body = <ConfirmImpactScreen caseId={caseId} onConfirmed={confirmed} />
   else if (calibrationStage)
-    body = <CalibrationScreen caseId={caseId} sha={sha} onSubmitted={confirmed} onAdjustImpact={() => setAdjusting(true)} />
+    body = <CalibrationScreen caseId={caseId} sha={sha} onSubmitted={calibrated} onAdjustImpact={() => setAdjusting(true)} />
+  else if (evidenceStep) body = <EvidenceStep caseId={caseId} status={status} onNext={() => setOfferEvidence(false)} />
   else body = <ProcessingScreen status={status} />
 
   return (
-    <main className="mx-auto max-w-[1400px] space-y-4 px-4 pb-4 lg:px-6 lg:pb-6">
-      <CaseStepper current={stepOf(stage, { adjusting, calibrating: calibrationStage && !adjusting })} />
+    // At least a screen tall: before the case's status arrives this is nearly empty, and the footer must not start on
+    // screen and then jump (layout shift).
+    <main className="mx-auto min-h-screen max-w-[1200px] space-y-4 px-4 pb-4 lg:px-8 lg:pb-6">
+      <CaseStepper current={stepOf(stage, { adjusting, calibrating: calibrationStage && !adjusting, evidence: evidenceStep && !calibrationStage })} />
       {!(calibrationStage && !adjusting && !error && !(failed && !recalibrating)) && <PipelineHeader caseId={caseId} sha={sha} />}
       {body}
     </main>
@@ -100,7 +112,7 @@ export default function App() {
   }, [])
   const open = useCallback((id: string) => { pushCase(id); setPendingFile(null); setCaseId(id) }, [])
   const home = useCallback(() => { pushHome(); setPage(null); setCaseId(null) }, [])
-  const startUpload = useCallback((f: File) => { setPendingFile(f); pushHome(); setPage(null); setCaseId(null) }, [])
+  const startUpload = useCallback((f: File) => { setPendingFile(f); pushPage('analyze'); setPage('analyze'); setCaseId(null) }, [])
 
   // On a case page, dropping a video anywhere starts a new upload with that file.
   useEffect(() => {
@@ -122,11 +134,11 @@ export default function App() {
     }
   }, [caseId, startUpload])
 
-  if (page === 'credits' || page === 'how-it-works')
+  if (page === 'credits' || page === 'how-it-works' || page === 'samples')
     return (
       <>
         <TopBar onHome={home} onPick={startUpload} />
-        {page === 'credits' ? <CreditsPage /> : <HowItWorksPage />}
+        {page === 'credits' ? <CreditsPage /> : page === 'samples' ? <SamplesPage /> : <HowItWorksPage />}
         <SiteFooter />
       </>
     )
@@ -136,7 +148,7 @@ export default function App() {
         <TopBar onHome={home} onPick={startUpload} />
         <CaseRouter key={caseId} caseId={caseId} onHome={home} />
         {dropping && (
-          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center border-4 border-dashed border-amber-400 bg-slate-950/80 text-lg font-semibold text-amber-200">
+          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center border-4 border-dashed border-accent bg-slate-950/90 text-lg font-semibold text-accent">
             Drop the video to start a new case
           </div>
         )}
@@ -144,10 +156,10 @@ export default function App() {
       </>
     )
   return (
-    <main className="mx-auto max-w-[1200px] space-y-6 p-4 lg:p-6">
-      <PipelineHeader />
-      <UploadScreen key={pendingFile ? `${pendingFile.name}-${pendingFile.size}` : 'empty'} initialFile={pendingFile} onUploaded={open} onOpen={open} />
+    <>
+      <TopBar onHome={home} onPick={startUpload} />
+      {page === 'analyze' ? <AnalyzePage initialFile={pendingFile} onUploaded={open} onOpen={open} /> : <Landing />}
       <SiteFooter />
-    </main>
+    </>
   )
 }

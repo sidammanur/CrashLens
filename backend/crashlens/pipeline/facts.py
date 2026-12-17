@@ -52,13 +52,13 @@ class Tracks:
 
     def usable(self, actor: Actor) -> np.ndarray:
         """Samples a fact may use: measured, or interpolated across a short gap (scenes without sample types:
-        all of them)."""
+        all of them). Never assumed or physically implausible ("unreliable")."""
         return np.array([p.get("kind") in (None, "measured", "interpolated") for p in self.v[actor]["track"]])
 
     def kinds(self, actor: Actor, t0: float, t1: float) -> dict[str, int]:
         t = self.get(actor, "t")
         sel = [p.get("kind") or "measured" for p, tt in zip(self.v[actor]["track"], t) if t0 - 1e-9 <= tt <= t1 + 1e-9]
-        return {k: sel.count(k) for k in ("measured", "interpolated", "assumed")}
+        return {k: sel.count(k) for k in ("measured", "interpolated", "assumed", "unreliable")}
 
     def at(self, actor: Actor, key: str, t: float) -> float:
         return float(np.interp(t, self.get(actor, "t"), self.get(actor, key)))
@@ -310,10 +310,12 @@ def left_turn(tr: Tracks, actor: Actor, other: Actor, lane_w: float) -> tuple[fl
 
 def pre_impact_speed_mph(tr: "Tracks", actor: Actor) -> tuple[float, float, float | None]:
     """(t0, t1, mean speed in mph) over the 2 s before impact, excluding the last 0.3 s, on samples with sigma under
-    OBSERVED_SIGMA; None for the speed if fewer than 3 such samples."""
+    OBSERVED_SIGMA that are not physically implausible ("unreliable"); None for the speed if fewer than 3 such
+    samples."""
     t0, t1 = max(0.0, tr.t_imp - 2.0), max(0.0, tr.t_imp - 0.3)
     t, sp, sg = tr.get(actor, "t"), tr.get(actor, "speed"), tr.get(actor, "sigma")
-    m = (t >= t0) & (t <= t1) & (sg < OBSERVED_SIGMA)
+    reliable = np.array([p.get("kind") != "unreliable" for p in tr.v[actor]["track"]])
+    m = (t >= t0) & (t <= t1) & (sg < OBSERVED_SIGMA) & reliable
     return t0, t1, (float(np.mean(sp[m])) * MPH if m.sum() >= 3 else None)
 
 
@@ -384,7 +386,7 @@ EXC_LEFT_TURN_POSSIBLE = 0.5
 def used_kinds(track: list[dict], used: np.ndarray) -> dict[str, int]:
     """Sample types of exactly the samples a fact used."""
     sel = [p.get("kind") or "measured" for p, u in zip(track, used) if u]
-    return {k: sel.count(k) for k in ("measured", "interpolated", "assumed")}
+    return {k: sel.count(k) for k in ("measured", "interpolated", "assumed", "unreliable")}
 
 
 def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: float) -> list[Fact]:
@@ -431,7 +433,7 @@ def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: fl
             "left before the impact"
             if turned_left
             else "excluded: no left turn",
-            "three marked lanes or one-way roadway (§ 545.051(a)(3)-(4))": "excluded: the user marked a centre line "
+            "three marked lanes or one-way roadway (§ 545.051(a)(3)-(4))": "excluded: the user marked a center line "
             "between opposing traffic",
         }
         ts = [i for i in np.nonzero(win)[0][:: max(1, int(round(0.5 / dt)))]]
@@ -460,7 +462,7 @@ def left_of_center_facts(scene: dict, tr: "Tracks", nid, centre: float, base: fl
                 ),
                 evidence={
                     **tr.span(float(t[win][0]), float(t[k])),
-                    "method": f"footprint's lateral reach past the user-confirmed centre line; measured or short-gap "
+                    "method": f"footprint's lateral reach past the user-confirmed center line; measured or short-gap "
                     f"samples only, the last at {t[k]:.2f} s ({t_imp - t[k]:.2f} s before the impact)",
                     "window_s": [round(float(t[win][0]), 2), round(float(t[k]), 2)],
                     "samples": used_kinds(veh["track"], win),

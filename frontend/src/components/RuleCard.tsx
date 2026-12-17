@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { btn } from '../lib/ui'
 import { plainWindow } from '../lib/format'
 import { factSentence, FACT_LABEL, plainText } from '../lib/plain'
 import type { Fact, FiredRule } from '../types'
@@ -6,13 +7,14 @@ import { ConfidenceBar } from './ConfidenceBar'
 import { StatusBadge } from './StatusBadge'
 
 interface Props {
+  index: number
   rule: FiredRule
   facts: Fact[]
   onJump: (t: number) => void
   onDispute: (fact: Fact) => void
 }
 
-export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
+export function RuleCard({ index, rule, facts, onJump, onDispute }: Props) {
   const [flash, setFlash] = useState(false)
   const last = useRef(rule.contribution)
   useEffect(() => {
@@ -31,58 +33,58 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
     <article
       aria-label={`${rule.title}, charged to driver ${rule.charges}`}
       data-flash={flash}
-      className={`rounded-md border bg-slate-900 p-3 ${flash ? 'border-amber-400' : 'border-slate-800'}`}
+      className={`grid grid-cols-[40px_minmax(0,1fr)] gap-x-4 border-b py-6 sm:grid-cols-[48px_minmax(0,1fr)_auto] ${flash ? 'border-accent' : 'border-slate-800'}`}
     >
-      <header className="flex items-start justify-between gap-2">
-        <div>
-          <p className={`text-[11px] font-semibold uppercase tracking-wider ${text}`}>Charged to {rule.charges}</p>
-          <h3 className="font-semibold leading-snug">{rule.title}</h3>
-          <a
-            href={rule.statute_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs text-slate-300 underline underline-offset-2 hover:text-slate-100"
-          >
+      <span className="font-mono text-sm text-slate-500">{String(index).padStart(2, '0')}</span>
+      <header className="min-w-0">
+        <p className="flex flex-wrap items-center gap-3">
+          <span className={`rounded-sm px-2 py-0.5 font-mono text-xs text-white ${rule.charges === 'A' ? 'bg-driverA' : 'bg-driverB'}`}>
+            Charged to {rule.charges}
+          </span>
+          <a href={rule.statute_url} target="_blank" rel="noopener noreferrer"
+             className="font-mono text-xs text-slate-500 underline-offset-4 hover:text-slate-100 hover:underline">
             {rule.statute}
           </a>
-        </div>
-        <span className={`shrink-0 rounded-sm bg-slate-800 px-2 py-1 font-mono text-sm font-semibold tabular-nums ${text}`} data-color={color}>
-          +{rule.contribution.toFixed(2)} to {rule.charges}
-        </span>
+        </p>
+        <h3 className="mt-2 font-serif text-2xl font-normal leading-snug text-slate-100">{rule.title}</h3>
       </header>
+      <span className={`col-start-2 mt-2 font-mono text-sm tabular-nums sm:col-start-3 sm:mt-0 ${text}`} data-color={color}>
+        +{rule.contribution.toFixed(2)} to {rule.charges}
+      </span>
+      <div className="col-start-2 sm:col-span-2">
       <p className="mt-2 text-sm text-slate-300">{rule.explanation}</p>
       {rule.basis === 'evidence' && (
-        <p role="note" className="mt-1 rounded bg-amber-950/40 px-2 py-1 text-xs text-amber-200">
+        <p role="note" className="mt-1 rounded bg-warn-soft px-2 py-1 text-xs text-warn-ink">
           {rule.basis_note ? plainText(rule.basis_note) : 'based on outside evidence, not measured from video'}
         </p>
       )}
       <ul className="mt-3 space-y-2">
         {evidence.map((f) => (
-          <li key={f.id} className="rounded bg-slate-950/60 p-2 text-xs">
+          <li key={f.id} className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs">
             <div className="flex items-start justify-between gap-2">
               <p className="text-sm text-slate-200">{factSentence(f)}</p>
               <StatusBadge status={f.status} />
             </div>
-            {plainWindow(f.evidence) && <div className="mt-0.5 text-[11px] text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
+            {plainWindow(f.evidence) && <div className="mt-1 text-xs text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
             {f.alternative && (
-              <div className="mt-0.5 text-amber-300/90">
+              <div className="mt-1 text-warn-ink">
                 {f.status === 'corrected' ? 'Previously' : 'Alternative'}:{' '}
                 {factSentence({ ...f, value: f.alternative.value as Record<string, unknown> })}
               </div>
             )}
-            <div className="mt-1.5 flex items-center justify-between gap-2">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <ConfidenceBar value={f.confidence} label={`How sure: ${FACT_LABEL[f.type] ?? 'this fact'}`} />
-              <div className="flex gap-1.5">
+              <div className="flex gap-2">
                 <button
                   onClick={() => onJump(f.t)}
-                  className="rounded border border-slate-600 px-2 py-0.5 text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                  className={`${btn('secondary', 'sm')}`}
                 >
                   Jump to moment
                 </button>
                 <button
                   onClick={() => onDispute(f)}
                   aria-label={`Dispute ${FACT_LABEL[f.type] ?? 'this fact'} (driver ${f.actor})`}
-                  className="rounded border border-amber-600/70 px-2 py-0.5 text-amber-300 hover:bg-amber-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                  className={`${btn('secondary', 'sm')} border-accent-line text-accent hover:bg-accent-soft`}
                 >
                   Dispute
                 </button>
@@ -91,6 +93,7 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
           </li>
         ))}
       </ul>
+      </div>
     </article>
   )
 }

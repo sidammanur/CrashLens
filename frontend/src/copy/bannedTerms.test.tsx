@@ -14,7 +14,6 @@ import type { Status } from '../types'
 import cfg from './banned-terms.json'
 
 vi.mock('../components/ReplayCanvas', () => ({ ReplayCanvas: () => <div data-testid="replay" /> }))
-vi.mock('../components/SourceVideo', () => ({ SourceVideo: () => <div data-testid="video" /> }))
 
 const ALLOWED_FILES = ['TechnicalDetails.tsx', 'pages/CreditsPage.tsx', 'pages/HowItWorksPage.tsx']
 

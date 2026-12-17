@@ -13,7 +13,7 @@ export interface TrackSample {
   sigma: number // 1-sigma position uncertainty, m
   // measured (a detection), interpolated (gap <= 0.3 s) or assumed (outside the measured span, a longer gap, the
   // post-impact model); absent in scenes written before sample types existed
-  kind?: 'measured' | 'interpolated' | 'assumed' | null
+  kind?: 'measured' | 'interpolated' | 'assumed' | 'unreliable' | null // unreliable: physically implausible, never used
 }
 
 /** A vehicle type id from backend/crashlens/vehicle_types.yaml (GET /vehicle-types), or a legacy id
@@ -26,8 +26,7 @@ export interface VehicleTypeInfo {
   length_m: number
   width_m: number
   height_m: number
-  model: string // 3D model file in public/models/, or 'box'
-  articulated: boolean
+  articulated: boolean // how it's drawn: src/config/vehicleModels.ts
 }
 
 export interface Vehicle {
@@ -35,6 +34,18 @@ export interface Vehicle {
   type: VehicleTypeId
   size: [number, number] // length, width (m)
   color: string
+  track: TrackSample[]
+  /** the body colour sampled from the video (#rrggbb); null when uncertain or never in view (the camera car) */
+  paint?: string | null
+}
+
+/** Presentation only (3D replay): another tracked road user, where it was seen. Facts never use it. */
+export interface OtherRoadUser {
+  track_id: number
+  cls: string
+  type: string // a vehicle type id, or "pedestrian"
+  size: [number, number]
+  paint?: string | null
   track: TrackSample[]
 }
 
@@ -76,6 +87,7 @@ export interface Scene {
   signals: Signal[]
   vehicles: Vehicle[]
   impact: Impact
+  others?: OtherRoadUser[] // presentation only (3D replay)
 }
 
 // ---------------------------------------------------------------- facts
@@ -369,7 +381,8 @@ export interface Candidate {
 }
 
 export interface CornerStatus { corner: string; snapped: boolean; kept?: boolean; reason: string | null; contrast: number | null; at: [number, number] }
-export interface CalibrationCheck { corners: CornerStatus[]; problems: string[] }
+export interface LaneSuggestion { suggested: number; certain: boolean; reason: string }
+export interface CalibrationCheck { corners: CornerStatus[]; problems: string[]; lanes?: LaneSuggestion }
 
 export interface Candidates { impact_frame: number; candidates: Candidate[]; plausible: number[]; tap_required: boolean }
 
@@ -453,6 +466,7 @@ export interface CalibrationRequest {
   mode?: 'dashes' | 'width_only'
   hfov_deg?: number | null
   left_line?: 'lane' | 'centre' | 'unknown' // what the left line of the user's lane is
+  lanes_per_dir?: number | null // lanes in the user's direction, confirmed by the user (suggested from the paint)
   scale_from_overlay?: boolean // opt-in: distances rescaled from the dashcam's speed overlay
   confirmed?: boolean[] // per corner: the user kept a click that did not snap onto paint
   other_type?: VehicleTypeId | null // B's vehicle type

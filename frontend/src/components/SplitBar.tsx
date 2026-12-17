@@ -1,6 +1,8 @@
 import { confidenceReason } from '../lib/plain'
 import { pct } from '../lib/format'
 import { useTween } from '../lib/useTween'
+import { verdictDisplay } from '../lib/verdictDisplay'
+import { Badge } from './ui'
 import type { Recovery, Split, SplitRange } from '../types'
 
 interface Props {
@@ -15,9 +17,13 @@ export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
 
   if (!split) {
     return (
-      <section aria-label="Fault split" className="rounded-lg border border-amber-700/60 bg-amber-950/30 p-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-amber-300">Insufficient evidence</h2>
-        <p className="mt-1 text-sm text-slate-300">
+      <section aria-label="Fault split" className="bg-warn-soft p-6 lg:p-8">
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="eyebrow">Fault split</p>
+          <Badge tone="warn">Insufficient evidence</Badge>
+        </div>
+        <h2 className="mt-4 font-serif text-4xl font-normal leading-tight text-slate-100">Not enough evidence</h2>
+        <p className="mt-3 text-slate-300">
           No rule fired for either driver, so CrashLens will not guess a split. Add evidence or dispute a fact
           below to continue.
         </p>
@@ -26,29 +32,43 @@ export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
   }
 
   const aPct = a * 100
+  const low = !!lowConfidence && lowConfidence.length > 0
+  const view = verdictDisplay(split, range, (lowConfidence ?? []).map(confidenceReason))
   return (
-    <section aria-label="Fault split" className="rounded-lg border border-slate-800 bg-slate-900 p-4">
-      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Fault split</h2>
+    <section aria-label="Fault split" className="p-6 lg:p-8">
+      <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">Fault split · from the measured facts</p>
+      <h2 aria-label={view.aria} className="mt-4 flex flex-wrap items-baseline gap-2 text-slate-100">
+        <span className={`font-mono text-2xl ${view.lead === 'A' ? 'text-driverA' : view.lead === 'B' ? 'text-driverB' : 'text-slate-500'}`}>
+          {view.lead ? `${view.lead} · ` : 'A = B · '}
+        </span>
+        <span data-numeral className={`font-sans font-extralight leading-none tracking-[-0.04em] ${view.kind === 'likely' ? 'text-5xl lg:text-6xl' : 'text-7xl lg:text-8xl'}`}>
+          {view.big}
+        </span>
+        {view.unit && <span className="font-mono text-lg text-slate-500">{view.unit}</span>}
+      </h2>
+      <p className={`mb-6 mt-3 font-mono text-sm ${low ? 'text-warn-ink' : view.kind === 'range' ? 'text-slate-300' : 'text-emerald-300'}`}>
+        {view.footnote}
+      </p>
       {lowConfidence && lowConfidence.length > 0 && (
-        <div role="note" className="mb-3 rounded border border-amber-700/60 bg-amber-950/30 p-2 text-sm text-amber-200">
+        <div role="note" className="mb-4 rounded border border-warn-line bg-warn-soft p-3 text-sm text-warn-ink">
           <p className="font-semibold">
             {split.B > split.A ? 'B' : 'A'} likely primarily responsible: low confidence
           </p>
-          <ul className="ml-4 list-disc text-xs text-amber-100/80">{lowConfidence.map((r) => <li key={r}>{confidenceReason(r)}</li>)}</ul>
+          <ul className="ml-4 mt-1 list-disc text-xs">{lowConfidence.slice(1).map((r) => <li key={r}>{confidenceReason(r)}</li>)}</ul>
         </div>
       )}
-      <div className="mb-1 flex items-baseline justify-between font-mono tabular-nums">
-        <span className="text-2xl font-semibold text-driverA" data-testid="pct-a">
+      <div className="mb-3 flex items-baseline gap-6 font-mono tabular-nums">
+        <span className="text-2xl text-driverA" data-testid="pct-a">
           A {Math.round(aPct)}%
         </span>
-        <span className="text-2xl font-semibold text-driverB" data-testid="pct-b">
+        <span className="text-2xl text-driverB" data-testid="pct-b">
           B {Math.round(100 - aPct)}%
         </span>
       </div>
       <div
         role="img"
         aria-label={`Driver A ${pct(split.A)} percent, Driver B ${pct(split.B)} percent`}
-        className="relative h-6 overflow-hidden rounded-sm bg-driverB"
+        className="relative h-3 overflow-hidden rounded-full bg-driverB"
       >
         <div className="h-full bg-driverA" style={{ width: `${aPct}%` }} />
         {range && (
@@ -60,21 +80,21 @@ export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
         )}
         <div className="absolute inset-y-0 left-1/2 w-0.5 bg-white" data-testid="fifty-line" />
       </div>
-      <div className="relative mt-1 h-4 text-[10px] uppercase tracking-wide text-slate-400">
+      <div className="relative mt-1 h-4 text-xs uppercase tracking-wide text-slate-500">
         <span className="absolute left-1/2 -translate-x-1/2">50% line</span>
       </div>
       {range && (
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-2 font-mono text-sm text-slate-400">
           Plausible range given evidence uncertainty: A {pct(range.A[0])}–{pct(range.A[1])}% · B {pct(range.B[0])}–
           {pct(range.B[1])}%
         </p>
       )}
       {recovery && (
         <p
-          className={`mt-3 rounded-md border px-3 py-2 text-sm ${
+          className={`mt-4 rounded border px-3 py-2 text-sm ${
             recovery.barred
-              ? 'border-red-800 bg-red-950/40 text-red-200'
-              : 'border-emerald-800 bg-emerald-950/30 text-emerald-100'
+              ? 'border-red-800 bg-red-950 text-red-200'
+              : 'border-emerald-800 bg-emerald-950 text-emerald-100'
           }`}
         >
           <span className="font-semibold">Your recovery (Vehicle {recovery.user_vehicle}). </span>

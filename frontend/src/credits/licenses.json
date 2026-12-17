@@ -16,7 +16,7 @@
    "version": "0.34.2",
    "platform": null,
    "license": "BSD-3-Clause",
-   "url": "https://www.uvicorn.org/",
+   "url": "https://github.com/encode/uvicorn",
    "installed": "0.34.2",
    "purpose": "Serves the app on this computer."
   },
@@ -175,36 +175,52 @@
    "purpose": "The IBM Plex Mono typeface (numbers and hashes), bundled."
   },
   {
-   "name": "@fontsource/ibm-plex-sans",
-   "range": "5.3.1",
-   "version": "5.3.1",
+   "name": "@fontsource/manrope",
+   "range": "5.3.0",
+   "version": "5.3.0",
    "license": "OFL-1.1",
-   "url": "https://fontsource.org/fonts/ibm-plex-sans",
-   "purpose": "The IBM Plex Sans typeface, bundled so the app loads no outside fonts."
+   "url": "https://fontsource.org/fonts/manrope",
+   "purpose": "The Manrope typeface (interface and body text), bundled."
   },
   {
-   "name": "@fontsource/ibm-plex-serif",
-   "range": "5.3.1",
-   "version": "5.3.1",
+   "name": "@fontsource/newsreader",
+   "range": "5.3.0",
+   "version": "5.3.0",
    "license": "OFL-1.1",
-   "url": "https://fontsource.org/fonts/ibm-plex-serif",
-   "purpose": "The IBM Plex Serif typeface (headings), bundled."
+   "url": "https://fontsource.org/fonts/newsreader",
+   "purpose": "The Newsreader serif typeface (display headings), bundled."
   },
   {
    "name": "@react-three/drei",
-   "range": "^10.0.7",
-   "version": "10.0.7",
+   "range": "10.7.9",
+   "version": "10.7.9",
    "license": "MIT",
    "url": "https://github.com/pmndrs/drei",
    "purpose": "Ready-made 3D helpers: camera controls, labels, model loading."
   },
   {
    "name": "@react-three/fiber",
-   "range": "^9.1.2",
-   "version": "9.1.2",
+   "range": "9.8.2",
+   "version": "9.8.2",
    "license": "MIT",
    "url": "https://github.com/pmndrs/react-three-fiber#readme",
    "purpose": "Connects the 3D replay to the user interface."
+  },
+  {
+   "name": "@react-three/postprocessing",
+   "range": "3.2.2",
+   "version": "3.2.2",
+   "license": "MIT",
+   "url": "https://github.com/pmndrs/react-postprocessing#readme",
+   "purpose": "Image effects for the 3D replay: ambient occlusion and anti-aliasing."
+  },
+  {
+   "name": "postprocessing",
+   "range": "6.39.6",
+   "version": "6.39.6",
+   "license": "Zlib",
+   "url": "https://github.com/pmndrs/postprocessing",
+   "purpose": "The effect pipeline underneath the 3D replay's ambient occlusion and anti-aliasing."
   },
   {
    "name": "react",
@@ -653,13 +669,13 @@
    "license": "OFL-1.1"
   },
   {
-   "name": "@fontsource/ibm-plex-sans",
-   "version": "5.3.1",
+   "name": "@fontsource/manrope",
+   "version": "5.3.0",
    "license": "OFL-1.1"
   },
   {
-   "name": "@fontsource/ibm-plex-serif",
-   "version": "5.3.1",
+   "name": "@fontsource/newsreader",
+   "version": "5.3.0",
    "license": "OFL-1.1"
   },
   {
@@ -674,12 +690,17 @@
   },
   {
    "name": "@react-three/drei",
-   "version": "10.0.7",
+   "version": "10.7.9",
    "license": "MIT"
   },
   {
    "name": "@react-three/fiber",
-   "version": "9.1.2",
+   "version": "9.8.2",
+   "license": "MIT"
+  },
+  {
+   "name": "@react-three/postprocessing",
+   "version": "3.2.2",
    "license": "MIT"
   },
   {
@@ -749,7 +770,7 @@
   },
   {
    "name": "camera-controls",
-   "version": "2.10.1",
+   "version": "3.1.2",
    "license": "MIT"
   },
   {
@@ -833,9 +854,19 @@
    "license": "MIT"
   },
   {
+   "name": "n8ao",
+   "version": "2.1.1",
+   "license": "ISC"
+  },
+  {
    "name": "path-key",
    "version": "3.1.1",
    "license": "MIT"
+  },
+  {
+   "name": "postprocessing",
+   "version": "6.39.6",
+   "license": "Zlib"
   },
   {
    "name": "potpack",
@@ -855,11 +886,6 @@
   {
    "name": "react-dom",
    "version": "19.3.1",
-   "license": "MIT"
-  },
-  {
-   "name": "react-reconciler",
-   "version": "0.31.0",
    "license": "MIT"
   },
   {

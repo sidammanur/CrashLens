@@ -1,6 +1,20 @@
-import type { SignalState } from '../types'
+import { signalStateAt } from './track'
+import type { Signal, SignalState } from '../types'
 
 /** Lamp / HUD colour for each signal state (shared by the 3D heads, the HUD and the timeline strip). */
 export const STATE_COLOR: Record<SignalState, string> = {
   red: '#c8352b', yellow: '#d9a404', green: '#1f9d55', green_arrow: '#1f9d55', unknown: '#8d877b',
+}
+
+export interface HudSignal { id: string; faces: string; state: SignalState; inferred: boolean }
+
+/** The signal status bar's rows: only lights that were seen at some point (a road whose lights were never readable
+ * gets no bar), each with its state at t; "(inferred)" only beside a colour that is shown, never beside "not seen yet". */
+export function hudSignals(signals: readonly Signal[], inferred: readonly string[], t: number): HudSignal[] {
+  return signals
+    .filter((s) => s.states.some((x) => x.s !== 'unknown'))
+    .map((s) => {
+      const state = signalStateAt(s.states, t)
+      return { id: s.id, faces: s.faces, state, inferred: state !== 'unknown' && inferred.includes(s.id) }
+    })
 }
