@@ -34,7 +34,7 @@ export function SiteFooter() {
             </nav>
           ))}
         </div>
-        <p className="mt-16 border-t border-graphite-700 pt-6 font-mono text-xs text-graphite-muted">
+        <p className="mt-16 border-t border-graphite-700 pt-6 font-mono text-xs uppercase tracking-[0.14em] text-graphite-muted">
           © 2026 CrashLens contributors · Not legal advice · Runs locally
         </p>
       </div>

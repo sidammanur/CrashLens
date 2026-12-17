@@ -75,7 +75,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
   const gap = useMemo(() => impactGap(scene.vehicles, scene.impact.t), [scene])
   const heights = Object.fromEntries(scene.vehicles.map((v) => [v.id, types.find((x) => x.id === normalizeType(v.type))?.height_m ?? 1.5]))
   return (
-    <div className="overflow-hidden rounded-2xl bg-graphite text-graphite-ink">
+    <div className="overflow-hidden bg-graphite text-graphite-ink">
       {gap && (
         <p role="note" data-testid="impact-gap" className="bg-warn-soft px-4 py-2 text-xs text-warn-ink">
           At the impact the two footprints are still <span className="font-mono">{gap.distance.toFixed(1)} m</span> apart (dashed line):
@@ -138,7 +138,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
         </Canvas>
         <VehicleLabelOverlay vehicles={scene.vehicles} impactT={scene.impact.t} els={labelEls} />
         <div className="pointer-events-none absolute inset-x-4 top-4 flex justify-center">
-          <CameraTabs className="pointer-events-auto" />
+          <CameraTabs className="pointer-events-auto min-w-0" />
         </div>
         <a href="?page=how-it-works"
            className="absolute bottom-4 left-4 rounded-full bg-graphite/80 px-3 py-1 text-xs text-white backdrop-blur hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">

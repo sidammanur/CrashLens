@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { usePageMeta } from '../lib/pageMeta'
 import { Skeleton } from './ui'
+import { AppWindow } from './system'
 import { api } from '../api'
 import { groupDiagnostics } from '../lib/diagnostics'
 import { speedSummary } from '../lib/speedSummary'
@@ -173,9 +174,11 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
 
       <Section n={2} title="Replay and the original video">
         <div className={recon ? 'grid items-start gap-6 xl:grid-cols-2' : ''}>
-          <Suspense fallback={<Skeleton label="Loading the 3D replay" className="h-[460px] lg:h-[540px]" />}>
-            <ReplayCanvas scene={scene} inferred={recon?.signals_inferred ?? []} brakeOnset={brakeOnset} />
-          </Suspense>
+          <AppWindow title={`crashlens · case ${meta.case_id} · ${meta.location_type.replace(/_/g, ' ')} · replay`}>
+            <Suspense fallback={<Skeleton label="Loading the 3D replay" className="h-[460px] lg:h-[540px]" />}>
+              <ReplayCanvas scene={scene} inferred={recon?.signals_inferred ?? []} brakeOnset={brakeOnset} />
+            </Suspense>
+          </AppWindow>
           {recon && <SourceVideo caseId={caseId} offset={scene.clip_offset_s} />}
         </div>
         <div className="mt-4">

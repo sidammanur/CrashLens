@@ -59,7 +59,8 @@ def export(slug: str, case_id: str) -> None:
         box = next((o["bbox"] for o in f["objects"] if o.get("track") == other), None)
         frames.append({
             "t": round(f["t"], 2),
-            "b": [round(box[0] / w, 4), round(box[1] / h, 4), round(box[2] / w, 4), round(box[3] / h, 4)] if box else None,
+            "b": [round(box[0] / w, 4), round(box[1] / h, 4), round(box[2] / w, 4), round(box[3] / h, 4)]
+            if box else None,
             "bMph": speed_at(tracks.get("B", []), f["t"]),
             "aMph": speed_at(tracks.get("A", []), f["t"]),
             "signal": state_at(sig["states"], f["t"]) if sig else None,
@@ -80,7 +81,31 @@ def export(slug: str, case_id: str) -> None:
     print(f"{slug}: {len(frames)} frames, {js.stat().st_size // 1024} KB json, {mp4.stat().st_size // 1024} KB video")
 
 
+def export_trace(slug: str, case_id: str) -> None:
+    """<slug>.trace2.json: the road layout and both vehicles' paths (time, position in metres, how each sample was
+    known) and the impact, for the landing's top-down trace. One sample per 0.1 s, up to 0.3 s after the impact."""
+    scene = json.loads((store.case_dir(case_id) / "scene.json").read_text())
+    vehicles = []
+    for v in scene["vehicles"]:
+        kept, last = [], -1.0
+        for p in v["track"]:
+            if p["t"] - last >= 0.1 - 1e-9 and p["t"] <= scene["impact"]["t"] + 0.3:
+                kept.append({"t": round(p["t"], 2), "x": round(p["x"], 2), "y": round(p["y"], 2),
+                             "kind": p.get("kind", "measured")})
+                last = p["t"]
+        vehicles.append({"id": v["id"], "track": kept})
+    out = OUT / f"{slug}.trace2.json"  # v2 adds the road; .trace.json (v1, no road) is kept
+    if out.exists():
+        sys.exit(f"refusing to overwrite {out}")
+    imp = scene["impact"]
+    road = {k: scene["road"][k] for k in ("template", "lanes_per_dir", "lane_width_m")}
+    out.write_text(json.dumps({"case_id": case_id, "impact": {"t": imp["t"], "pos": imp["pos"]}, "road": road,
+                               "vehicles": vehicles}, separators=(",", ":")))
+    print(f"{slug}: trace {out.stat().st_size // 1024} KB")
+
+
 if __name__ == "__main__":
-    for arg in sys.argv[1:]:
+    trace = "--trace" in sys.argv
+    for arg in (a for a in sys.argv[1:] if a != "--trace"):
         slug, case_id = arg.split("=", 1)
-        export(slug, case_id)
+        (export_trace if trace else export)(slug, case_id)

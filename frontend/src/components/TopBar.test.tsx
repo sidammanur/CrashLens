@@ -8,22 +8,16 @@ describe('TopBar (announcement + header)', () => {
   it('links to the method, validation, samples, credits and the source, and offers the main action', () => {
     render(<TopBar onHome={() => {}} onPick={() => {}} />)
     const nav = screen.getByRole('navigation', { name: 'Site' })
-    for (const [name, href] of [['How it works', '?page=how-it-works'], ['Validation', '/#validation'], ['Sample cases', '/#samples'], ['Credits', '?page=credits']])
+    for (const [name, href] of [['How it works', '?page=how-it-works'], ['Validation', '/#validation'], ['Samples', '/#samples'], ['Evidence', '?page=how-it-works#evidence'], ['Credits', '?page=credits']])
       expect(within(nav).getByRole('link', { name })).toHaveAttribute('href', href)
     expect(within(nav).getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/sidammanur/CrashLens')
     expect(screen.getAllByRole('button', { name: /Analyze a video/ }).length).toBeGreaterThan(0)
   })
 
-  it('announces only something real, and remembers when it is dismissed', () => {
-    const { unmount } = render(<TopBar onHome={() => {}} onPick={() => {}} />)
-    const bar = screen.getByRole('region', { name: 'Announcement' })
-    expect(bar).toHaveTextContent('Validated against KITTI and Argoverse 2 ground truth')
-    expect(within(bar).getByRole('link', { name: /See results/ })).toHaveAttribute('href', expect.stringContaining('README.md#'))
-    fireEvent.click(within(bar).getByRole('button', { name: 'Dismiss announcement' }))
-    expect(screen.queryByRole('region', { name: 'Announcement' })).toBeNull()
-    unmount()
+  it('the nav is the mono system layer, on a solid header with a hairline', () => {
     render(<TopBar onHome={() => {}} onPick={() => {}} />)
-    expect(screen.queryByRole('region', { name: 'Announcement' })).toBeNull()
+    expect(within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Validation' })).toHaveClass('font-mono', 'uppercase')
+    expect(screen.getByRole('banner')).toHaveClass('border-b', 'bg-slate-900')
   })
 
   it('collapses into a menu on small screens: a button that opens and closes the links', () => {
