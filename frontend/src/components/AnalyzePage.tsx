@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { usePageMeta } from '../lib/pageMeta'
 import { Eyebrow } from './ui'
 import { UploadScreen } from './UploadScreen'
+import { RunLocally } from './RunLocally'
+import { STATIC } from '../lib/asset'
 
 /** The upload flow's first page: the video, the crash, the camera car (three numbered steps), then earlier cases. */
 export function AnalyzePage({ initialFile, onUploaded, onOpen }: {
@@ -10,6 +12,7 @@ export function AnalyzePage({ initialFile, onUploaded, onOpen }: {
   const heading = useRef<HTMLHeadingElement>(null)
   usePageMeta('Analyze a video', 'Upload one dashcam clip, describe the crash and the camera car; the analysis runs on this computer.')
   useEffect(() => { heading.current?.focus() }, [])
+  if (STATIC) return <RunLocally heading={heading} />
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-12 lg:px-8">
       <Eyebrow>Analyze a video</Eyebrow>

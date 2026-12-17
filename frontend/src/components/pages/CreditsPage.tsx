@@ -1,6 +1,7 @@
 import data from '../../credits/licenses.json'
 import { usePageMeta } from '../../lib/pageMeta'
 import { SectionMarker } from '../system'
+import { asset } from '../../lib/asset'
 
 type Dep = { name: string; version: string; license: string; url: string | null; purpose: string; platform?: string | null }
 type Pkg = { name: string; version: string | null; license: string }
@@ -99,9 +100,9 @@ export function CreditsPage() {
           Newsreader (Production Type), Manrope (Mikhail Sharanda) and IBM Plex Mono (IBM), under the{' '}
           <A href="https://openfontlicense.org/">SIL Open Font License 1.1</A>. The font files are bundled with the app (from the
           Fontsource packages), so opening CrashLens loads nothing from another server. Licence texts:{' '}
-          <a href="/fonts/Newsreader-OFL.txt" className="text-accent underline">Newsreader</a>,{' '}
-          <a href="/fonts/Manrope-OFL.txt" className="text-accent underline">Manrope</a>,{' '}
-          <a href="/fonts/IBM-Plex-mono-OFL.txt" className="text-accent underline">IBM Plex Mono</a>.
+          <a href={asset('/fonts/Newsreader-OFL.txt')} className="text-accent underline">Newsreader</a>,{' '}
+          <a href={asset('/fonts/Manrope-OFL.txt')} className="text-accent underline">Manrope</a>,{' '}
+          <a href={asset('/fonts/IBM-Plex-mono-OFL.txt')} className="text-accent underline">IBM Plex Mono</a>.
         </p>
       </section>
 

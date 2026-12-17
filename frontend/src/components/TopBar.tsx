@@ -2,13 +2,14 @@ import { useRef, useState } from 'react'
 import { ACCEPT } from '../lib/upload'
 import { button, focusRing, size } from '../lib/ui'
 import { REPO_URL } from './SiteFooter'
+import { home, STATIC } from '../lib/asset'
 
 
 const LINKS = [
-  { label: 'How it works', href: '/#how-it-works' },
+  { label: 'How it works', href: home('#how-it-works') },
   { label: 'Samples', href: '?page=samples' },
-  { label: 'Validation', href: '/#validation' },
-  { label: 'FAQ', href: '/#faq' },
+  { label: 'Validation', href: home('#validation') },
+  { label: 'FAQ', href: home('#faq') },
   { label: 'GitHub', href: REPO_URL, external: true },
 ] as const
 
@@ -16,9 +17,13 @@ const LINKS = [
 export function TopBar({ onHome, onPick }: { onHome: () => void; onPick: (file: File) => void }) {
   const picker = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
-  const analyze = (
+  const arrow = <span aria-hidden="true" className="inline-flex h-7 w-7 items-center justify-center">→</span>
+  // The static site has no server to upload to: the button goes to the "run it locally" page instead.
+  const analyze = STATIC ? (
+    <a href="?page=analyze" className={`${button.nav} ${size.md} pr-2`}>Analyze a video {arrow}</a>
+  ) : (
     <button type="button" onClick={() => picker.current?.click()} className={`${button.nav} ${size.md} pr-2`}>
-      Analyze a video <span aria-hidden="true" className="inline-flex h-7 w-7 items-center justify-center">→</span>
+      Analyze a video {arrow}
     </button>
   )
   const link = (l: (typeof LINKS)[number], extra = '') => (

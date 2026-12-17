@@ -2,6 +2,7 @@
  * backend/scripts/sample_viewer.py into public/samples/; real samples are local-only cases listed by the API. */
 
 import type { Scene } from '../types'
+import { asset } from './asset'
 
 export type SampleKind = 'synthetic' | 'real'
 export type ViewerMode = 'footage' | 'reconstruction' | 'compare' | 'truth'
@@ -56,7 +57,7 @@ export const nearImpact = (t: number, impactT: number): boolean => Math.abs(t - 
 
 export const clampSplit = (pct: number): number => Math.min(95, Math.max(5, pct))
 
-export const samplePath = (slug: string, file: string): string => `/samples/${slug}/${file}`
+export const samplePath = (slug: string, file: string): string => asset(`/samples/${slug}/${file}`)
 
 /** A vehicle's speed (mph) from the reconstruction at t: measured (or briefly interpolated) samples only, else null. */
 export function speedFromScene(scene: Scene, id: 'A' | 'B', t: number): number | null {
