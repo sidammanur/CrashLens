@@ -17,6 +17,7 @@ import { Others } from './Others'
 import { CameraTabs } from './CameraTabs'
 import { LabelProjector, type LabelEls, VehicleLabelOverlay } from './VehicleLabels'
 import { normalizeType, useVehicleTypes } from '../lib/vehicleTypes'
+import { asset } from '../lib/asset'
 
 const STATE_LABEL: Record<SignalState, string> = {
   red: 'RED', yellow: 'YELLOW', green: 'GREEN', green_arrow: 'GREEN ARROW', unknown: 'NOT SEEN YET',
@@ -56,7 +57,7 @@ function stopSigns(scene: Scene): { pos: [number, number]; heading: number }[] {
 
 /** Design B's scene palette: a pale neutral sky and ground, so the vehicles and the measured paths carry the colour. */
 const SKY = '#e8ecf0'
-const HDRI = '/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr' // Poly Haven, CC0 (public/models/LICENSES.md)
+const HDRI = asset('/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr') // Poly Haven, CC0 (public/models/LICENSES.md)
 
 /** drei's SoftShadows patches three.js's shared shader code; a second canvas patching it again (the landing has two
  * viewers) duplicates functions and the shaders fail to compile. Only one mounted canvas owns it at a time. */

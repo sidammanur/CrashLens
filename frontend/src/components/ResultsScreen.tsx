@@ -24,6 +24,7 @@ import type { CaseMeta, DisputeRequest, EvidenceType, Fact, ReconReport, Scene, 
 import { TypeChangeSummary, VehicleTypesPanel, type TypeChangeBody } from './VehicleTypesPanel'
 import { EvidenceNotes } from './evidence/EvidenceNotes'
 import { EvidencePanel } from './evidence/EvidencePanel'
+import { asset } from '../lib/asset'
 
 /** The 3D replay (three.js, models, post-processing) is its own bundle, loaded only on a results page. */
 
@@ -178,7 +179,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
 
   // the footage: your own case's video; a bundled synthetic sample's rendered clip; none for the hand-made demos
   const footageUrl = recon ? `${BASE}/cases/${caseId}/video`
-    : meta.case_id.startsWith('sample-') ? `/samples/${meta.case_id.slice('sample-'.length)}/footage.mp4` : null
+    : meta.case_id.startsWith('sample-') ? asset(`/samples/${meta.case_id.slice('sample-'.length)}/footage.mp4`) : null
   const brakeOnset = Object.fromEntries(verdict.facts.filter((f) => f.type === 'braking_onset').map((f) => [f.actor, f.t]))
   const dispute = (f: Fact) => { setDisputeWith(undefined); setDisputing(f) }
   const diag = groupDiagnostics(verdict.diagnostics ?? [], meta.location_type)

@@ -20,6 +20,7 @@ import { stepOf } from './lib/steps'
 import { useStatus } from './lib/useStatus'
 import type { Status } from './types'
 import { plainError } from './lib/plain'
+import { STATIC } from './lib/asset'
 
 type Retry = 'calibrate' | 'impact' | 'reingest'
 
@@ -98,13 +99,17 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
 }
 
 export default function App() {
-  const [caseId, setCaseId] = useState(() => initialCase(window.location.search))
+  // The static site has no cases to open (no server): a ?case= link shows the run-it-locally page instead.
+  const [caseId, setCaseId] = useState(() => (STATIC ? null : initialCase(window.location.search)))
   const [pendingFile, setPendingFile] = useState<File | null>(null)
   const [dropping, setDropping] = useState(false)
-  const [page, setPage] = useState(() => new URLSearchParams(window.location.search).get('page'))
+  const [page, setPage] = useState(() => {
+    const q = new URLSearchParams(window.location.search)
+    return STATIC && q.get('case') ? 'analyze' : q.get('page')
+  })
   useEffect(() => {
     const onPop = () => {
-      setCaseId(caseIdFromUrl(window.location.search))
+      setCaseId(STATIC ? null : caseIdFromUrl(window.location.search))
       setPage(new URLSearchParams(window.location.search).get('page'))
     }
     window.addEventListener('popstate', onPop)

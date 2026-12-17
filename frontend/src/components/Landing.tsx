@@ -4,6 +4,7 @@ import { focusRing } from '../lib/ui'
 import { REPO_URL } from './SiteFooter'
 import { Accordion, ButtonLink, DarkPanel, NumberedRow, Reveal, SectionHeading } from './ui'
 import { SampleViewer } from './viewer/SampleViewer'
+import { asset } from '../lib/asset'
 
 const README = `${REPO_URL}/blob/main/README.md`
 
@@ -62,7 +63,7 @@ function useOutcomes(): Record<string, string> {
   const [out, setOut] = useState<Record<string, string>>({})
   useEffect(() => {
     let alive = true
-    fetch('/samples/index.json').then((r) => (r.ok ? r.json() : null))
+    fetch(asset('/samples/index.json')).then((r) => (r.ok ? r.json() : null))
       .then((d: { samples: { slug: string; caption?: string; abstain_note?: string }[] } | null) => {
         if (alive && d) setOut(Object.fromEntries(d.samples.map((s) => [s.slug, s.abstain_note ?? s.caption ?? ''])))
       }).catch(() => undefined)
@@ -84,7 +85,7 @@ function Checks() {
         ))}
       </div>
       <figure className="overflow-hidden rounded-2xl border border-slate-800 bg-graphite">
-        <img src={`/landing/rules/${c.sample}.jpg`} alt={c.alt} width={1200} height={551} loading="lazy" className="aspect-[1200/551] w-full object-cover" />
+        <img src={asset(`/landing/rules/${c.sample}.jpg`)} alt={c.alt} width={1200} height={551} loading="lazy" className="aspect-[1200/551] w-full object-cover" />
         <figcaption className="flex items-end justify-between gap-4 p-6">
           <span>
             <span className="block font-mono text-xs uppercase tracking-[0.14em] text-graphite-muted">{c.category} · reconstruction of the rendered sample</span>
@@ -160,7 +161,7 @@ export function Landing() {
             </a>
           </div>
           <figure className="mt-14 overflow-hidden rounded-2xl border border-slate-800 bg-graphite">
-            <img src="/landing/hero-reconstruction.jpg" width={1800} height={827} fetchPriority="high"
+            <img src={asset('/landing/hero-reconstruction.jpg')} width={1800} height={827} fetchPriority="high"
                  alt="CrashLens’s 3D reconstruction of the rendered red-light sample: the camera car on green, the other car entering on red"
                  className="aspect-[1800/827] w-full object-cover" />
             <figcaption className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-graphite-muted">
