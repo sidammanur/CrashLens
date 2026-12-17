@@ -63,7 +63,7 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {} }
       <div className="flex flex-wrap items-center justify-between gap-3">
         {mode === 'reconstruction' ? <CameraTabs /> : <span className="text-xs text-slate-500">Compare and Footage look from A’s seat, like the dashcam.</span>}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend />}
+          {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend onLight />}
           <a href="?page=how-it-works" className="text-xs text-slate-500 underline-offset-4 hover:underline">Reconstruction, not a recording · How it works</a>
         </div>
       </div>

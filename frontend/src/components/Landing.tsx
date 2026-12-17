@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePageMeta } from '../lib/pageMeta'
 import { focusRing } from '../lib/ui'
 import { REPO_URL } from './SiteFooter'
@@ -56,6 +56,19 @@ const CHECKS = [
     alt: '3D replay of the synthetic lane-change sample: a car moves across a lane line before impact', caption: 'A move across a lane line, or over the centre line you marked.' },
 ] as const
 
+/** Renders its children once they come near the viewport (the rule panel's 3D waits until it is about to be seen). */
+function WhenNear({ children, placeholder }: { children: ReactNode; placeholder: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    if (near || !ref.current) return
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setNear(true); io.disconnect() } }, { rootMargin: '300px 0px' })
+    io.observe(ref.current)
+    return () => io.disconnect()
+  }, [near])
+  return <div ref={ref}>{near ? children : placeholder}</div>
+}
+
 function Checks() {
   const [active, setActive] = useState(0)
   const c = CHECKS[active]
@@ -69,7 +82,9 @@ function Checks() {
       </div>
       <figure className="overflow-hidden rounded-2xl border border-slate-800 bg-graphite">
         {c.sample
-          ? <SampleViewer only={c.sample} initialMode="reconstruction" bare />
+          ? <WhenNear placeholder={<img src={`/landing/renders/${c.render}.jpg`} alt="" className="aspect-video w-full object-cover" />}>
+            <SampleViewer only={c.sample} initialMode="reconstruction" bare />
+          </WhenNear>
           : <img src={`/landing/renders/${c.render}.jpg`} alt={c.alt} width={1108} height={960} loading="lazy" className="aspect-video w-full object-cover" />}
         <figcaption className="flex items-end justify-between gap-4 p-6">
           <span>
@@ -189,7 +204,7 @@ export function Landing() {
 
       {/* validation: a pale teal band of four stat cards */}
       <section aria-label="Validation" id="validation" className="scroll-mt-24 px-4 py-24 lg:px-8 lg:py-32">
-        <Reveal className="mx-auto max-w-[1200px] rounded-3xl bg-accent-soft px-6 py-16 lg:px-12 lg:py-20">
+        <Reveal className="mx-auto max-w-[1200px] rounded-2xl bg-accent-soft px-6 py-16 lg:px-12 lg:py-20">
           <SectionHeading eyebrow="Validation" title="Measured," accent="not guessed." />
           <div className="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {STATS.map((s) => (

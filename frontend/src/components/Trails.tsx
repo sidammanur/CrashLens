@@ -47,9 +47,10 @@ export function Trail({ vehicle }: { vehicle: Vehicle }) {
   )
 }
 
-export function TrailLegend() {
+/** `onLight`: on the page background (the results page's row under the replay) rather than on the dark panel. */
+export function TrailLegend({ onLight = false }: { onLight?: boolean }) {
   return (
-    <div aria-label="Trail legend" className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-graphite-ink">
+    <div aria-label="Trail legend" className={`flex flex-wrap gap-x-5 gap-y-1 text-xs ${onLight ? 'text-slate-400' : 'text-graphite-ink'}`}>
       {(Object.keys(TRAIL_STYLE) as (keyof typeof TRAIL_STYLE)[]).map((k) => (
         <div key={k} className="flex items-center gap-2">
           <svg width="28" height="6" aria-hidden="true">
