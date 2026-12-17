@@ -14,7 +14,7 @@ export function SamplesPage() {
         was over CrashLens’s reconstruction, with the measured error. Each was reconstructed from its video by the same
         pipeline you’d use, from simulated calibration clicks. Real footage appears only when you run CrashLens locally.
       </p>
-      <div className="mt-10"><SampleViewer /></div>
+      <div className="mt-10"><SampleViewer deepLink /></div>
     </main>
   )
 }

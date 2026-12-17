@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { usePageMeta } from '../lib/pageMeta'
 import { focusRing } from '../lib/ui'
 import { REPO_URL } from './SiteFooter'
@@ -47,27 +47,14 @@ const STATS: { label: string; values: { v: string; sub?: string }[]; footnote: s
 /** Each rule's synthetic sample in the viewer (public/samples/); null: no reconstructed sample yet, show the render. */
 const CHECKS = [
   { category: 'Red lights & stop signs', title: 'Ran a red light · failed to stop', statutes: ['§ 544.007', '§ 545.153'], render: 'red-light', sample: 'red-light',
-    alt: '3D replay of the synthetic red-light sample: cross traffic enters the intersection on red', caption: 'The light each driver saw, read at the stop line.' },
+    alt: 'CrashLens’s reconstruction of the rendered red-light sample: cross traffic enters the intersection on red', caption: 'The light each driver saw, read at the stop line.' },
   { category: 'Left turns', title: 'Failed to yield on a left turn', statutes: ['§ 545.152'], render: 'left-turn', sample: 'left-turn',
-    alt: '3D replay of the synthetic left-turn sample: an oncoming car turns across the camera car’s path', caption: 'The turn, and how soon the oncoming car arrived.' },
+    alt: 'CrashLens’s reconstruction of the rendered left-turn sample: an oncoming car turns across the camera car’s path', caption: 'The turn, and how soon the oncoming car arrived.' },
   { category: 'Following distance', title: 'Followed too closely', statutes: ['§ 545.062'], render: 'rear-end', sample: 'rear-end',
-    alt: '3D replay of the synthetic rear-end sample: the camera car closes on the car ahead', caption: 'The gap in seconds, and whether a stop was possible.' },
-  { category: 'Lane changes & centre line', title: 'Unsafe lane change · left of centre', statutes: ['§ 545.060', '§ 545.051'], render: 'lane-change', sample: null,
-    alt: '3D replay of the synthetic lane-change sample: a car moves across a lane line before impact', caption: 'A move across a lane line, or over the centre line you marked.' },
+    alt: 'CrashLens’s reconstruction of the rendered rear-end sample: the camera car closes on the car ahead', caption: 'The gap in seconds, and whether a stop was possible.' },
+  { category: 'Lane changes & center line', title: 'Unsafe lane change · left of center', statutes: ['§ 545.060', '§ 545.051'], render: 'lane-change', sample: 'lane-change',
+    alt: 'CrashLens’s reconstruction of the rendered lane-change sample: a car cuts in from the next lane just ahead of the camera car', caption: 'A move across a lane line, or over the center line you marked.' },
 ] as const
-
-/** Renders its children once they come near the viewport (the rule panel's 3D waits until it is about to be seen). */
-function WhenNear({ children, placeholder }: { children: ReactNode; placeholder: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined')
-  useEffect(() => {
-    if (near || !ref.current) return
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setNear(true); io.disconnect() } }, { rootMargin: '300px 0px' })
-    io.observe(ref.current)
-    return () => io.disconnect()
-  }, [near])
-  return <div ref={ref}>{near ? children : placeholder}</div>
-}
 
 function Checks() {
   const [active, setActive] = useState(0)
@@ -81,23 +68,15 @@ function Checks() {
         ))}
       </div>
       <figure className="overflow-hidden rounded-2xl border border-slate-800 bg-graphite">
-        {c.sample
-          ? <WhenNear placeholder={<img src={`/landing/renders/${c.render}.jpg`} alt="" className="aspect-video w-full object-cover" />}>
-            <SampleViewer only={c.sample} initialMode="reconstruction" bare />
-          </WhenNear>
-          : <img src={`/landing/renders/${c.render}.jpg`} alt={c.alt} width={1108} height={960} loading="lazy" className="aspect-video w-full object-cover" />}
+        <img src={`/landing/rules/${c.sample}.jpg`} alt={c.alt} width={1200} height={551} loading="lazy" className="aspect-[1200/551] w-full object-cover" />
         <figcaption className="flex items-end justify-between gap-4 p-6">
           <span>
-            <span className="block font-mono text-xs uppercase tracking-[0.14em] text-graphite-muted">
-              {c.category} · {c.sample ? 'reconstruction of the rendered sample' : 'rendered still · no reconstructed sample yet'}
-            </span>
+            <span className="block font-mono text-xs uppercase tracking-[0.14em] text-graphite-muted">{c.category} · reconstruction of the rendered sample</span>
             <span className="mt-1 block font-serif text-2xl text-white">{c.caption}</span>
           </span>
-          {c.sample && (
-            <a href={`?page=samples`} className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-100 ${focusRing}`}>
-              Explore <span aria-hidden="true">→</span>
-            </a>
-          )}
+          <a href={`?sample=${c.sample}#samples`} className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-100 ${focusRing}`}>
+            See it in the viewer →
+          </a>
         </figcaption>
       </figure>
     </div>
@@ -131,7 +110,7 @@ const FAQ = [
   { q: 'Is this legal advice?', a: 'No. CrashLens is an engineering project: the fault split is an evidence summary, not legal advice, not a substitute for an attorney and not an official fault determination.' },
   { q: 'Does my video leave my computer?', a: 'No. The analysis runs on your own computer and uploads stay on this machine. The app’s fonts and 3D models are bundled with it, so opening it contacts no outside server.' },
   { q: 'How accurate is it?', a: 'With the true camera calibration, your own speed is about 13 % off (median, KITTI-TEST and Argoverse 2). From your clicks on painted lines, about 16 %, and positions 10–20 m away about 1.75 m. With automatic corners, 20–36 %. Margins follow the calibration, so a poor one mostly abstains. On 3,200 synthetic crashes with real measured error, 0.28 % named the wrong driver with clicked calibration.' },
-  { q: 'What crashes does it support?', a: 'Two vehicles, one forward-facing camera, Texas statutes. It checks red lights, stop signs, left turns, following distance, lane changes, the centre line, unsafe speed and failure to avoid. A third vehicle in or near contact, or a rear-facing camera, is refused.' },
+  { q: 'What crashes does it support?', a: 'Two vehicles, one forward-facing camera, Texas statutes. It checks red lights, stop signs, left turns, following distance, lane changes, the center line, unsafe speed and failure to avoid. A third vehicle in or near contact, or a rear-facing camera, is refused.' },
   { q: 'What happens when it isn’t sure?', a: 'It abstains. No evidence for a primary violation means “insufficient evidence”, never a 50/50 guess. A split built on weak evidence is labelled low confidence, shown as a range rather than one number, with the reasons.' },
   { q: 'Can I add a police report?', a: 'Yes: a Texas CR-3 crash report, photos, witness statements, a second video or other documents. Evidence fills in what the video can’t see, or is shown as a conflict with both values; it never silently overrides what the video measured.' },
 ] as const
@@ -145,12 +124,12 @@ export function Landing() {
 
   return (
     <main>
-      {/* hero: the claim on the left; the sample viewer on the right, taller than wide on desktop */}
+      {/* hero: the claim, then a still of a reconstruction (no live 3D here: the one viewer is in Samples, below) */}
       <section aria-label="CrashLens" className="relative overflow-hidden">
         <div aria-hidden="true" className="hero-grid pointer-events-none absolute inset-x-0 top-0 h-[520px]" />
-        <div className="relative mx-auto grid max-w-[1200px] items-start gap-12 px-4 pb-20 pt-12 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16 lg:px-8 lg:pb-28 lg:pt-16">
-          <div className="lg:pt-16">
-            <h1 className="display display-split">Dashcam footage, <span className="accent-italic">quantified.</span></h1>
+        <div className="relative mx-auto max-w-[1200px] px-4 pb-16 pt-12 lg:px-8 lg:pb-20 lg:pt-20">
+          <div className="max-w-3xl">
+            <h1 className="display">Dashcam footage, <span className="accent-italic">quantified.</span></h1>
             <p className="mt-6 max-w-xl text-lg text-slate-500 lg:text-xl">
               Rebuilds the crash in 3D, measures speeds and gaps, and shows which Texas traffic laws apply, with every
               number traced to a frame.
@@ -163,10 +142,24 @@ export function Landing() {
               Validated on KITTI · Argoverse 2 <span aria-hidden="true">→</span>
             </a>
           </div>
-          <div id="samples" className="scroll-mt-24">
-            <SampleViewer initial="red-light" layout="portrait" />
-            <p className="mt-6 text-sm text-slate-500">Runs on your computer. Videos are never uploaded. Open source. Not legal advice.</p>
-          </div>
+          <figure className="mt-14 overflow-hidden rounded-2xl border border-slate-800 bg-graphite">
+            <img src="/landing/hero-reconstruction.jpg" width={1800} height={827} fetchPriority="high"
+                 alt="CrashLens’s 3D reconstruction of the rendered red-light sample: the camera car on green, the other car entering on red"
+                 className="aspect-[1800/827] w-full object-cover" />
+            <figcaption className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-graphite-muted">
+              <span>Reconstruction of the rendered red-light sample · a still</span>
+              <a href="#samples" className={`rounded text-white hover:underline ${focusRing}`}>Play it in the viewer ↓</a>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {/* samples: the one live viewer, full width */}
+      <section aria-label="Samples" id="samples" className="scroll-mt-24 border-t border-slate-800 bg-paper py-20 lg:py-24">
+        <div className="mx-auto max-w-[1200px] px-4 lg:px-8">
+          <SectionHeading eyebrow="Samples" title="The footage, the reconstruction," accent="and how close it gets." />
+          <div className="mt-10"><SampleViewer initial="red-light" deepLink /></div>
+          <p className="mt-6 text-sm text-slate-500">Runs on your computer. Videos are never uploaded. Open source. Not legal advice.</p>
         </div>
       </section>
 
