@@ -70,7 +70,8 @@ describe('Landing', () => {
     for (const c of cards) expect(c.querySelector('[data-footnote]')?.textContent?.length).toBeGreaterThan(40)
     expect(band).toHaveTextContent('13 %')
     expect(band).toHaveTextContent('20–36 %') // automatic corners beside the true calibration
-    expect(band).toHaveTextContent('0.28 %')
+    expect(band).toHaveTextContent('0.19 %')
+    expect(within(band).getByRole('link', { name: /Known limitation/ })).toHaveAttribute('href', expect.stringContaining('README.md#known-limitation'))
     expect(band).toHaveTextContent('1.5 %') // before the rule audit
     expect(band).toHaveTextContent('3,200')
     expect(within(band).getByRole('link', { name: /Full results/ })).toHaveAttribute('href', expect.stringContaining('README.md#'))

@@ -34,13 +34,14 @@
     },
     {
       "label": "Fault decisions on 16 rendered crashes with real measured error, user's clicks (3,200 trials)",
-      "value": "604 correct, 2,587 undecided, 9 wrong driver (0.28 %)",
-      "source": "results/fault_noise_fb8a29b.md"
+      "value": "733 correct, 2,461 undecided, 6 wrong driver (0.19 %)",
+      "source": "results/fault_noise_45e2753.md"
     },
     {
       "label": "Same, corners placed automatically (3,200 trials)",
-      "value": "482 correct, 2,686 undecided, 32 wrong driver (1.0 %)",
-      "source": "results/fault_noise_fb8a29b.md"
+      "value": "581 correct, 2,589 undecided, 30 wrong driver (0.94 %)",
+      "source": "results/fault_noise_45e2753.md"
     }
-  ]
+  ],
+  "known_limitation": "Known limitation: in rear-end scenarios the car ahead is sometimes wrongly charged with an unsafe lane change: up to 10 of 200 trials at 1× noise (rear-end, clicked calibration, harsh) and up to 16 of 200 at 2× (rear-end, clicked, smooth); none of these is labelled low confidence. With automatic corners, a camera-car left turn can credit a red light to the oncoming car (up to 43 of 200 at 2×), always labelled low confidence. Source: results/fault_noise_45e2753.md."
 }
