@@ -1,4 +1,5 @@
 import validation from '../../credits/validation.json'
+import { usePageMeta } from '../../lib/pageMeta'
 
 type Entry = { label: string; value: string; source: string }
 const v = validation as unknown as { status: string; entries: Entry[] }
@@ -30,16 +31,26 @@ function Pipeline() {
   )
 }
 
-const H = ({ children }: { children: React.ReactNode }) => <h2 className="text-lg font-semibold">{children}</h2>
+const H = ({ children }: { children: React.ReactNode }) => {
+  const text = String(children)
+  const m = text.match(/^(\d+)\. (.*)$/)
+  return (
+    <h2 className="flex items-baseline gap-4 border-t border-slate-800 pt-8 font-serif text-3xl font-normal text-slate-100">
+      {m && <span className="font-mono text-sm text-accent">{m[1].padStart(2, '0')}</span>}
+      {m ? m[2] : text}
+    </h2>
+  )
+}
 const P = ({ children }: { children: React.ReactNode }) => <p className="text-sm leading-relaxed text-slate-300">{children}</p>
 
 /** How CrashLens works: the method, with the technical names, for curious users and reviewers. */
 export function HowItWorksPage() {
+  usePageMeta('How CrashLens works', 'From one dashcam clip to a fault split that cites Texas law: detection, calibration, motion, smoothing, rules and their measured accuracy.')
   return (
-    <main className="mx-auto max-w-4xl space-y-7 p-4 lg:p-6">
+    <main className="mx-auto max-w-3xl space-y-12 px-4 pb-16 pt-12 lg:px-8">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">CrashLens</p>
-        <h1 className="text-2xl font-semibold">How CrashLens works</h1>
+        <p className="eyebrow">How it works</p>
+        <h1 className="h-section mt-4">From one video <span className="accent-italic">to a cited answer.</span></h1>
         <P>
           From one dashcam clip to a fault split that cites Texas law, entirely on your own computer. Every tool named here is listed
           with its license on the <a href="?page=credits" className="text-amber-300 underline">Credits &amp; licenses</a> page.

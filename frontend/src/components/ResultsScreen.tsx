@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { usePageMeta } from '../lib/pageMeta'
 import { Skeleton } from './ui'
 import { api } from '../api'
 import { groupDiagnostics } from '../lib/diagnostics'
@@ -45,6 +46,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   onRerun?: (s: Status) => void
 }) {
   const [meta, setMeta] = useState<CaseMeta | null>(null)
+  usePageMeta(meta ? `Results · ${meta.location_type.replace(/_/g, ' ')}` : 'Results', 'The fault split, the 3D replay beside the original video, the rules that applied and the measured evidence.')
   const [scene, setScene] = useState<Scene | null>(null)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [recon, setRecon] = useState<ReconReport | null>(null)
@@ -186,11 +188,11 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
           <EvidenceNotes verdict={verdict} onDisputeWith={(f, e) => void disputeWithEvidence(f, e)} />
           <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={dispute} />
           {verdict.diagnostics && verdict.diagnostics.length > 0 && (
-            <details open={verdict.status === 'insufficient_evidence'} className="rounded-lg border border-slate-800 bg-slate-900 p-6 text-sm shadow-hair">
-              <summary className="cursor-pointer font-semibold text-slate-100">
+            <details open={verdict.status === 'insufficient_evidence'} className="acc text-sm">
+              <summary>
                 {verdict.status === 'insufficient_evidence' ? 'Why no rule applied' : 'How every rule was checked'}
               </summary>
-              <ul className="mt-4 grid gap-x-8 gap-y-4 md:grid-cols-2">
+              <ul className="grid gap-x-8 gap-y-4 pb-6 md:grid-cols-2">
                 {diag.checked.map((d) => (
                   <li key={`${d.rule_id}-${d.driver}`}>
                     <p className={d.fired ? 'font-semibold text-amber-200' : 'text-slate-200'}>
@@ -203,9 +205,9 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
                 ))}
               </ul>
               {diag.notApplicable.length > 0 && (
-                <details className="mt-6 border-t border-slate-800 pt-4">
-                  <summary className="cursor-pointer font-semibold text-slate-200">Not applicable here ({diag.notApplicable.length})</summary>
-                  <ul className="mt-2 space-y-1 text-slate-400">
+                <details className="acc mb-6">
+                  <summary>Not applicable here ({diag.notApplicable.length})</summary>
+                  <ul className="space-y-1 pb-6 text-slate-400">
                     {diag.notApplicable.map(({ d, why }) => (
                       <li key={`${d.rule_id}-${d.driver}`}>
                         {d.title} ({d.driver === 'A' ? 'Vehicle A' : 'Vehicle B'}): {why}

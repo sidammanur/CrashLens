@@ -142,7 +142,7 @@ describe('EvidenceNotes', () => {
 
 describe('RuleCard', () => {
   it('says when a rule rests on evidence, not the video', () => {
-    render(<RuleCard rule={VERDICT_PART.fired_rules[0]} facts={[]} onJump={vi.fn()} onDispute={vi.fn()} />)
+    render(<RuleCard index={1} rule={VERDICT_PART.fired_rules[0]} facts={[]} onJump={vi.fn()} onDispute={vi.fn()} />)
     expect(screen.getByRole('note')).toHaveTextContent('based on police report, not measured from video')
   })
 })

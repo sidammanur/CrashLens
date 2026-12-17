@@ -17,9 +17,8 @@ const card = 'space-y-4 rounded-lg border border-slate-800 bg-slate-900 p-6 shad
 function Step({ n, title, busy, children }: { n: number; title: string; busy: boolean; children: ReactNode }) {
   return (
     <fieldset disabled={busy} aria-label={`Step ${n} of 3: ${title}`} className={card}>
-      <legend className="float-left mb-4 flex w-full items-baseline gap-3">
-        <span className="font-mono text-sm text-accent">0{n}</span>
-        <span className="text-lg font-semibold">{title}</span>
+      <legend className="float-left mb-6 w-full">
+        <span className="eyebrow block text-accent">0{n} · {title}</span>
       </legend>
       <div className="clear-both space-y-4">{children}</div>
     </fieldset>
@@ -86,7 +85,7 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
   return (
     <div className="space-y-8">
       <form onSubmit={submit} className="space-y-6" aria-label="Upload dashcam video">
-        <Step n={1} title="Your video" busy={busy}>
+        <Step n={1} title="Video" busy={busy}>
         <div
           onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
           onDragLeave={() => setDragging(false)}
@@ -115,7 +114,7 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
         </div>
         </Step>
 
-        <Step n={2} title="The crash" busy={busy}>
+        <Step n={2} title="About the crash" busy={busy}>
           <label className="block space-y-1">
             <span className="text-sm font-medium">Where did it happen?</span>
             <select className={field} value={location} onChange={(e) => setLocation(e.target.value as CaseMeta['location_type'])}>

@@ -11,7 +11,7 @@ import type { Vehicle, VehicleTypeInfo } from '../types'
 
 /** Driver identity (design B: Okabe-Ito blue and vermillion, darkened for AA text contrast). A and B are told apart by
  * this ring and label colour, never by paint: paint is the vehicle's own sampled colour. */
-export const DRIVER_COLOR = { A: '#0a64a4', B: '#b34700' } as const
+export const DRIVER_COLOR = { A: '#2a52be', B: '#b34700' } as const // = tailwind driverA / driverB
 
 const PART_COLOR = { glass: '#cbd5e1', dark: '#1f2937', rider: '#334155' } as const
 

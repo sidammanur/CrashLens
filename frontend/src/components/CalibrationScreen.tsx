@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { usePageMeta } from '../lib/pageMeta'
 import { btn } from '../lib/ui'
 import { api, BASE } from '../api'
 import { useVehicleTypes } from '../lib/vehicleTypes'
@@ -35,8 +36,8 @@ const MARK: Record<CornerState, { stroke: string; width: number; ring: string; t
 /** A collapsible group of the calibration panel. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <details open className="rounded border border-slate-800 bg-slate-900/40">
-      <summary className="cursor-pointer px-3 py-2 font-medium text-slate-200">{title}</summary>
+    <details open className="acc [&>summary]:py-4 [&>summary]:text-base">
+      <summary className="px-1">{title}</summary>
       <div role="group" aria-label={title} className="space-y-3 px-3 pb-3">{children}</div>
     </details>
   )
@@ -56,6 +57,7 @@ interface Props {
 /** Step 2 of the plan's UI: a 4-point road rectangle (the homography) plus a tap on the other vehicle. */
 export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: Props) {
   const [m, setM] = useState<FramesManifest | null>(null)
+  usePageMeta('Mark your lane', 'Place four corners on your lane’s painted lines, then pick the other vehicle.')
   const [dets, setDets] = useState<Detections | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [frame, setFrame] = useState(0)

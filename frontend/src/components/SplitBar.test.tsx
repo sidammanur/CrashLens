@@ -22,16 +22,20 @@ describe('SplitBar', () => {
     expect(screen.getByRole('link', { name: /33\.001/ })).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
-  it('heads the split with who is likely primarily responsible, and says so plainly when it is even', () => {
-    const { unmount } = render(<SplitBar split={{ A: 0.09, B: 0.91 }} range={null} recovery={null} />)
-    expect(screen.getByRole('heading', { name: 'B is likely primarily responsible' })).toBeInTheDocument()
+  it('a serif headline names the driver and the share in the italic accent; says so plainly when even', () => {
+    const { unmount } = render(<SplitBar split={{ A: 0.09, B: 0.91 }} range={{ A: [0.04, 0.16], B: [0.84, 0.96] }} recovery={null} />)
+    const h = screen.getByRole('heading', { name: 'Driver B: 91% responsible' })
+    expect(h.querySelector('.accent-italic')).toHaveTextContent('91%')
+    expect(screen.getByText('Normal confidence')).toBeInTheDocument()
+    expect(screen.getByText(/A 4–16%/)).toHaveClass('font-mono')
     unmount()
     render(<SplitBar split={{ A: 0.5, B: 0.5 }} range={null} recovery={null} />)
-    expect(screen.getByRole('heading', { name: 'Shared equally' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Shared equally: 50% each' })).toBeInTheDocument()
   })
 
   it('shows an explicit insufficient-evidence state instead of a fake 50/50', () => {
     render(<SplitBar split={null} range={null} recovery={null} />)
+    expect(screen.getByRole('heading', { name: 'Not enough evidence' })).toBeInTheDocument()
     expect(screen.getByText('Insufficient evidence')).toBeInTheDocument()
     expect(screen.queryByTestId('pct-a')).not.toBeInTheDocument()
     expect(screen.queryByText(/50%/)).not.toBeInTheDocument()
@@ -43,6 +47,7 @@ describe('SplitBar low confidence', () => {
     render(<SplitBar split={{ A: 0, B: 1 }} range={{ A: [0, 0.5], B: [0.5, 1] }} recovery={null}
                      lowConfidence={['the evidence for a primary violation is weak (0.19; a confident split needs 0.30)']} />)
     expect(screen.getByText('B likely primarily responsible: low confidence')).toBeInTheDocument()
+    expect(screen.getByText('Low confidence')).toBeInTheDocument()
     expect(screen.getByText(/evidence for a main violation is weak \(0.19, where 0.30 is needed/)).toBeInTheDocument()
   })
 })
