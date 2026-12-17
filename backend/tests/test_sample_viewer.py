@@ -122,3 +122,35 @@ def test_adding_a_sample_to_the_index_keeps_the_others_and_refuses_a_duplicate(t
     assert [s["slug"] for s in json.loads(index.read_text())["samples"]] == ["red-light", "left-turn", "lane-change"]
     with pytest.raises(SystemExit):
         sv.add_to_index(index, {"slug": "lane-change"})
+
+
+def test_notes_come_from_each_samples_committed_verdict(tmp_path, monkeypatch):
+    import json
+
+    pub = tmp_path / "samples"
+    for slug, v in (("a", {"status": "ok", "split": {"A": 0, "B": 1}, "facts": []}),
+                    ("b", {"status": "insufficient_evidence", "split": None, "facts": []})):
+        (pub / slug).mkdir(parents=True)
+        (pub / slug / "verdict.json").write_text(json.dumps(v))
+    (pub / "index.json").write_text(json.dumps({"samples": [{"slug": "a"}, {"slug": "b"}]}))
+    monkeypatch.setattr(sv, "PUBLIC", pub)
+    sv.refresh_notes()
+    items = json.loads((pub / "index.json").read_text())["samples"]
+    assert "abstain_note" not in items[0]
+    assert items[1]["abstain_note"] == "Abstains: no rule had enough measured evidence to apply."
+
+
+def test_replacing_a_sample_moves_the_old_files_aside_and_drops_its_index_entry(tmp_path, monkeypatch):
+    import json
+
+    pub, fix, bak = tmp_path / "samples", tmp_path / "fixtures", tmp_path / "backup"
+    (pub / "x").mkdir(parents=True)
+    (pub / "x" / "scene.json").write_text("{}")
+    (fix / "sample-x").mkdir(parents=True)
+    (pub / "index.json").write_text(json.dumps({"samples": [{"slug": "x"}, {"slug": "y"}]}))
+    monkeypatch.setattr(sv, "PUBLIC", pub)
+    monkeypatch.setattr(sv, "FIXTURES", fix)
+    sv.set_aside("x", bak)
+    assert not (pub / "x").exists() and not (fix / "sample-x").exists()
+    assert (bak / "x" / "scene.json").exists() and (bak / "sample-x").exists()
+    assert [s["slug"] for s in json.loads((pub / "index.json").read_text())["samples"]] == ["y"]

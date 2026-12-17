@@ -32,7 +32,8 @@
    "run": {
     "click_noise_px": 1.5,
     "seed": 1
-   }
+   },
+   "abstain_note": "Abstains: no rule had enough measured evidence to apply."
   },
   {
    "slug": "rear-end",
@@ -49,24 +50,26 @@
    "run": {
     "click_noise_px": 1.5,
     "seed": 1
-   }
+   },
+   "abstain_note": "Abstains: no rule had enough measured evidence to apply."
   },
   {
    "slug": "lane-change",
    "kind": "synthetic",
    "title": "Unsafe lane change",
-   "caption": "B 100 % \u00b7 Unsafe lane change (\u00a7 545.060)",
+   "caption": "Insufficient evidence",
    "case_id": "sample-lane-change",
-   "impact_t": 4.97,
+   "impact_t": 4.69,
    "duration_s": 6.9,
    "error": {
-    "b_rel_m": 1.451,
+    "b_rel_m": 4.343,
     "t": 4.7
    },
    "run": {
     "click_noise_px": 1.5,
     "seed": 1
-   }
+   },
+   "abstain_note": "Abstains: B already looked inside A's lane when first seen, so the cut-in couldn't be established."
   }
  ]
 }

@@ -6,6 +6,11 @@ import { Landing } from './Landing'
 const serve = (installed: string[]) =>
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
     const u = String(url)
+    if (u.endsWith('/samples/index.json'))
+      return new Response(JSON.stringify({ samples: [
+        { slug: 'red-light', caption: 'B · 50–100 % · Ran a red light (§ 544.007)' },
+        { slug: 'lane-change', caption: 'Insufficient evidence', abstain_note: 'Abstains: B already looked inside A’s lane when first seen, so the cut-in couldn’t be established.' },
+      ] }), { status: 200 })
     if (u.endsWith('/cases'))
       return new Response(JSON.stringify(installed.map((case_id) => ({ case_id, evidence_sha256: 'a', received_at: '2026-11-21T15:02:11Z', location_type: 'intersection_signal', user_vehicle: 'A', sample: true }))), { status: 200 })
     return new Response('{"detail":"no"}', { status: 404 })
@@ -102,6 +107,15 @@ describe('Landing', () => {
     }
     expect(checks).not.toHaveTextContent(/no reconstructed sample yet/i)
     expect(within(checks).queryByRole('region', { name: 'Sample viewer' })).toBeNull()
+  })
+
+  it('each rule card shows what the code actually concluded on its sample: a verdict, or why it abstained', async () => {
+    serve([])
+    render(<Landing />)
+    const checks = screen.getByRole('region', { name: 'What it checks' })
+    expect(await within(checks).findByText('On this sample: B · 50–100 % · Ran a red light (§ 544.007)')).toBeInTheDocument()
+    fireEvent.click(within(checks).getAllByRole('button')[3])
+    expect(await within(checks).findByText(/^On this sample: Abstains: B already looked inside A’s lane when first seen/)).toBeInTheDocument()
   })
 
   it('UI copy says center, not centre (a Texas product)', () => {

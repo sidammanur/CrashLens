@@ -393,6 +393,7 @@ function Viewer({ initial: initialProp, initialMode: modeProp = 'compare', layou
               : sample.footage === false ? 'Real footage · reconstruction only' : 'Real footage · local only'}
           </span>
           <span className={sample.demo ? 'text-slate-300' : 'font-mono text-slate-300'}>{sample.demo === 'measurement' ? MEASUREMENT_DEMO : sample.caption ?? ''}</span>
+          {sample.abstain_note && <span className="text-slate-400">{sample.abstain_note}</span>}
           {sample.credit && (
             <span className="text-slate-500">
               Video by <a href={sample.credit.creator_url} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-4 ${focusRing}`}>{sample.credit.creator}</a>

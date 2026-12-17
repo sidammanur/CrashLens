@@ -93,19 +93,21 @@ test('sample viewer: one live viewer under the hero, modes, the Compare drag, sw
   await viewer.getByRole('radio', { name: '0.5×' }).click()
   await expect(viewer.getByRole('radio', { name: '0.5×' })).toHaveAttribute('aria-checked', 'true')
 
-  // switching samples updates the address; the lane-change sample cites § 545.060
+  // switching samples updates the address; the lane-change sample shows what the code concludes on it (it abstains)
   await viewer.getByRole('radio', { name: 'Unsafe lane change' }).click()
   await expect(page).toHaveURL(/sample=lane-change/)
-  await expect(viewer.getByText(/Unsafe lane change \(§ 545\.060\)/)).toBeVisible()
+  await expect(viewer.getByText(/^Abstains: B already looked inside A's lane when first seen/)).toBeVisible()
+  await expect(viewer.getByText(/545\.060/)).toHaveCount(0) // never a verdict the code doesn't produce
   await viewer.getByRole('button', { name: 'Jump to impact' }).click()
-  await expect(viewer.getByText(/^5\.\d s$/)).toBeVisible()
+  const impactT = (await (await page.request.get('/samples/lane-change/scene.json')).json()).impact.t as number
+  await expect(viewer.getByText(`${impactT.toFixed(1)} s`, { exact: true })).toBeVisible() // the clock is at its impact
 
   // the deep link opens that sample; the samples page has the same viewer; the full case opens from it
   await page.goto('/?sample=left-turn#samples')
   await expect(page.getByRole('region', { name: 'Sample viewer' }).getByText('Insufficient evidence')).toBeVisible()
   await page.goto('/?page=samples&sample=lane-change')
   const onPage = page.getByRole('region', { name: 'Sample viewer' })
-  await expect(onPage.getByText(/Unsafe lane change \(§ 545\.060\)/)).toBeVisible()
+  await expect(onPage.getByText(/^Abstains: B already looked inside A's lane/)).toBeVisible()
   await onPage.getByRole('link', { name: 'Open the full case →' }).click()
   await expect(page).toHaveURL(/case=sample-lane-change/)
   await expect(page.getByRole('radio', { name: 'Compare' })).toHaveAttribute('aria-checked', 'true')

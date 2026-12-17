@@ -58,3 +58,21 @@ def test_a_case_of_a_different_video_is_not_shown_as_that_clip(tmp_path, monkeyp
     _case_from_fixture("real1", "0" * 64)
     s = client.get("/local-samples").json()["samples"][0]
     assert s["ready"] is False and "different video" in s["reason"]
+
+
+def test_an_abstention_says_why_from_the_facts_the_code_produced():
+    """A sample that abstains says why, in plain words, derived from the facts (never hand-written), so it can't
+    drift from what the code concludes."""
+    from crashlens.samples import abstain_note
+
+    lc = {"type": "lane_change", "actor": "B",
+          "value": {"entry_note": "already in the lane when first measured: established, not a cut-in within view"}}
+    v = {"status": "insufficient_evidence", "split": None, "facts": [lc]}
+    assert abstain_note(v) == ("Abstains: B already looked inside A's lane when first seen, so the cut-in couldn't be "
+                               "established.")
+    lc["value"]["entry_note"] = "never fully inside the other car's lane on measured samples"
+    assert abstain_note(v) == ("Abstains: B was never measured fully inside A's lane, so the cut-in couldn't be "
+                               "established.")
+    assert abstain_note({"status": "insufficient_evidence", "split": None, "facts": []}) == \
+        "Abstains: no rule had enough measured evidence to apply."
+    assert abstain_note({"status": "ok", "split": {"A": 0, "B": 1}, "facts": []}) is None
