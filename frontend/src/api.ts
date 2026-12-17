@@ -1,3 +1,4 @@
+import type { Correction } from './components/LocationPanel'
 import type {
   CalibrationCheck,
   Cr3Codes,
@@ -129,6 +130,8 @@ export const api = {
   postVehicleTypes: (id: string, body: { vehicle_type?: string; other_type?: string }) =>
     request<Status>('POST', `/cases/${enc(id)}/vehicle-types`, body),
   getTypeChange: (id: string) => request<TypeChange>('GET', `/cases/${enc(id)}/type-change`),
+  postLocation: (id: string, location_type: string) => request<Status>('POST', `/cases/${enc(id)}/location`, { location_type }),
+  getCorrections: (id: string) => request<{ corrections: Correction[]; stage: string | null }>('GET', `/cases/${enc(id)}/corrections`),
   getOtherType: (id: string, p: OtherVehiclePick) =>
     request<OtherTypeSuggestion>('GET', `/cases/${enc(id)}/other-type?frame=${p.frame}&u=${p.u}&v=${p.v}`),
 

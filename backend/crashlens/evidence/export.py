@@ -66,6 +66,22 @@ def _redact_annotation(ann: dict, kind: str, values: list[str]) -> dict:
     return a
 
 
+LOCATION_LABEL = {
+    "intersection_signal": "intersection with traffic lights",
+    "intersection_stop": "intersection with stop signs",
+    "multilane_road": "multi-lane road",
+    "parking_lot": "parking lot",
+}
+
+
+def _verdict_line(v: dict | None) -> str:
+    if not v:
+        return "none (the analysis had not finished)"
+    if v.get("split") is None:
+        return f"{v.get('status')}, no split"
+    return f"{v.get('status')}, A {round(v['split']['A'] * 100)} % / B {round(v['split']['B'] * 100)} %"
+
+
 def build(case_dir: Path, meta: dict, verdict: dict, include_personal: bool) -> bytes:
     listed = storage.items(case_dir)
     all_values: list[str] = []
@@ -119,6 +135,9 @@ def build(case_dir: Path, meta: dict, verdict: dict, include_personal: bool) -> 
         },
         "crash_time": listed["crash_time"],
         "evidence": evidence,
+        "corrections": json.loads((case_dir / "corrections.json").read_text())
+        if (case_dir / "corrections.json").is_file()
+        else [],
     }
     if not include_personal:
         report = json.loads(_scrub(json.dumps(report), [json.dumps(v)[1:-1] for v in all_values]))
@@ -154,6 +173,14 @@ def build(case_dir: Path, meta: dict, verdict: dict, include_personal: bool) -> 
             f"{c.get('video_value')}"
             for c in v["conflicts"]
         ]
+    if report["corrections"]:
+        md += ["", "## Corrections", "", "Changes the user made after the analysis; each re-ran the reconstruction.",
+               ""]
+        for c in report["corrections"]:
+            if c.get("kind") == "location_type":
+                old, new = (LOCATION_LABEL.get(c[k], c[k]) for k in ("old", "new"))
+                before = _verdict_line(c.get("before"))
+                md.append(f"- Location type: {old} → {new} ({c.get('at')}); verdict before: {before}")
     md += ["", f"_{v.get('disclaimer') or ''}_", ""]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:

@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from
 import { usePageMeta } from '../lib/pageMeta'
 import { Skeleton } from './ui'
 import { AppWindow } from './system'
+import { CorrectionsLog, LocationPanel, type Correction } from './LocationPanel'
 import { api } from '../api'
 import { groupDiagnostics } from '../lib/diagnostics'
 import { speedSummary } from '../lib/speedSummary'
@@ -57,6 +58,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   const [resetting, setResetting] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [typeChange, setTypeChange] = useState<TypeChange | null>(null)
+  const [corrections, setCorrections] = useState<Correction[]>([])
   const [rerunning, setRerunning] = useState(false)
   const types = useVehicleTypes()
   const setDuration = useReplay((s) => s.setDuration)
@@ -76,6 +78,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
     // Reconstructed (real-video) cases carry a quality report; bundled sample cases don't.
     api.getRecon(caseId).then((r) => alive && setRecon(r)).catch(() => alive && setRecon(null))
     api.getTypeChange(caseId).then((c) => alive && setTypeChange(c?.changed ? c : null)).catch(() => alive && setTypeChange(null))
+    api.getCorrections(caseId).then((c) => alive && setCorrections(Array.isArray(c?.corrections) ? c.corrections : [])).catch(() => alive && setCorrections([]))
     return () => {
       alive = false
     }
@@ -96,6 +99,18 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
     setActionError(null)
     try {
       onRerun(await api.postVehicleTypes(caseId, body))
+    } catch (e) {
+      setActionError(plainError(e))
+      setRerunning(false)
+    }
+  }, [caseId, onRerun])
+
+  const rerunWithLocation = useCallback(async (location: string) => {
+    if (!onRerun) return
+    setRerunning(true)
+    setActionError(null)
+    try {
+      onRerun(await api.postLocation(caseId, location))
     } catch (e) {
       setActionError(plainError(e))
       setRerunning(false)
@@ -229,6 +244,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
           <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={dispute} />
           {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
           <DisputeLog disputes={verdict.disputes} onReset={reset} busy={resetting} />
+          <CorrectionsLog corrections={corrections} />
         </div>
       </Section>
 
@@ -242,6 +258,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
         <div className="space-y-4">
           {typeChange && <TypeChangeSummary change={typeChange} types={types} />}
           {recon && <ReconPanel report={recon} onRecalibrate={onRecalibrate} />}
+          {recon && onRerun && <LocationPanel current={meta.location_type} busy={rerunning} onRerun={(l) => void rerunWithLocation(l)} />}
           {recon && onRerun && (
             <VehicleTypesPanel types={types} busy={rerunning} onRerun={(b) => void rerunWithTypes(b)}
                                current={{ A: scene.vehicles[0].type, B: scene.vehicles[1].type }} />
