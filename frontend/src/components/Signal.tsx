@@ -74,6 +74,12 @@ export function Signal({ signal, approachHeading, road }: { signal: SignalSpec; 
         <meshStandardMaterial color="#5b6168" metalness={0.6} roughness={0.4} />
       </mesh>
       <group position={[ax, 5.15, az]} rotation={[0, yaw, 0]}><Head state={state} /></group>
+      {/* seen from above (top-down), a mast arm alone reads as a stray stick: a disc on the head shows it is a signal,
+          lit in its state colour (grey while the light was not seen) */}
+      <mesh position={[ax, 6.6, az]} rotation={[-Math.PI / 2, 0, 0]} name={`signal-top-${signal.id}`}>
+        <circleGeometry args={[0.75, 24]} />
+        <meshBasicMaterial color={state === 'unknown' ? '#8a9099' : STATE_COLOR[state]} />
+      </mesh>
       <group position={[x, 3.4, z]} rotation={[0, yaw, 0]} scale={0.8}><Head state={state} /></group>
       <mesh position={[gx, 0.05, gz]} rotation={[-Math.PI / 2, 0, approachHeading - Math.PI / 2]}>
         <planeGeometry args={[half * 0.92, 1.6]} />
