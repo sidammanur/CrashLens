@@ -168,8 +168,9 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
     )
   if (!meta || !scene || !verdict)
     return (
-      <main className="p-6">
-        <div className="mx-auto max-w-[1200px] space-y-6 px-4 lg:px-8">
+      // Same container as the loaded page, at least a screen tall, so the content and the footer don't jump when it loads.
+      <main className="mx-auto min-h-screen max-w-[1200px] px-4 pb-8 lg:px-8">
+        <div className="space-y-6 pt-6">
           <Skeleton label="Loading the case" className="h-10 w-2/3" />
           <Skeleton label="Loading the verdict" className="h-56" />
           <Skeleton label="Loading the replay" className="h-[460px]" />

@@ -88,6 +88,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {} }: {
           dpr={high ? [1, 2] : 1}
           gl={{ antialias: !high, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
           camera={{ position: [0, 60, 0], fov: 50, near: 0.1, far: 1200 }}
+          role="img"
           aria-label="3D replay of the collision"
         >
           <PerformanceMonitor onDecline={() => setQuality('low')} flipflops={2} />

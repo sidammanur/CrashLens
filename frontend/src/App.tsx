@@ -86,7 +86,9 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   else body = <ProcessingScreen status={status} />
 
   return (
-    <main className="mx-auto max-w-[1200px] space-y-4 px-4 pb-4 lg:px-8 lg:pb-6">
+    // At least a screen tall: before the case's status arrives this is nearly empty, and the footer must not start on
+    // screen and then jump (layout shift).
+    <main className="mx-auto min-h-screen max-w-[1200px] space-y-4 px-4 pb-4 lg:px-8 lg:pb-6">
       <CaseStepper current={stepOf(stage, { adjusting, calibrating: calibrationStage && !adjusting, evidence: evidenceStep && !calibrationStage })} />
       {!(calibrationStage && !adjusting && !error && !(failed && !recalibrating)) && <PipelineHeader caseId={caseId} sha={sha} />}
       {body}
