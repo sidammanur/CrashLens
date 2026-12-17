@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { TypeChangeSummary, VehicleTypesPanel } from './VehicleTypesPanel'
 
 const TYPES = [
-  { id: 'compact_sedan', label: 'Compact / sedan', length_m: 4.5, width_m: 1.8, height_m: 1.45, model: 'kenney/sedan.glb', articulated: false },
-  { id: 'semi_trailer', label: 'Semi with trailer', length_m: 21, width_m: 2.59, height_m: 4.1, model: 'procedural', articulated: true },
-  { id: 'bus', label: 'Bus', length_m: 12.2, width_m: 2.59, height_m: 3.2, model: 'procedural', articulated: false },
+  { id: 'compact_sedan', label: 'Compact / sedan', length_m: 4.5, width_m: 1.8, height_m: 1.45, articulated: false },
+  { id: 'semi_trailer', label: 'Semi with trailer', length_m: 21, width_m: 2.59, height_m: 4.1, articulated: true },
+  { id: 'bus', label: 'Bus', length_m: 12.2, width_m: 2.59, height_m: 3.2, articulated: false },
 ]
 
 describe('VehicleTypesPanel', () => {

@@ -1,6 +1,7 @@
-import { create } from 'zustand'
+import { createContext, useContext } from 'react'
+import { createStore, useStore, type StoreApi } from 'zustand'
 
-export type CameraMode = 'top' | 'driverA' | 'driverB' | 'orbit'
+export type CameraMode = 'top' | 'chase' | 'driverA' | 'driverB' | 'orbit'
 export const SPEEDS = [0.25, 0.5, 1] as const
 
 interface ReplayState {
@@ -24,7 +25,9 @@ interface ReplayState {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
-export const useReplay = create<ReplayState>((set, get) => ({
+/** A replay clock. The app has one (the results page); each sample viewer makes its own, so two viewers on one page
+ * (the landing's hero and its rule panel) never drive each other. */
+export const createReplayStore = (): StoreApi<ReplayState> => createStore<ReplayState>()((set, get) => ({
   t: 0,
   duration: 0,
   playing: false,
@@ -49,3 +52,22 @@ export const useReplay = create<ReplayState>((set, get) => ({
     else set({ t: next })
   },
 }))
+
+const globalStore = createReplayStore()
+
+/** The clock the components below read; the global one unless a viewer provides its own. */
+export const ReplayContext = createContext<StoreApi<ReplayState>>(globalStore)
+
+/** The current clock's store, for imperative reads and actions (getState) inside a viewer. */
+export const useReplayApi = (): StoreApi<ReplayState> => useContext(ReplayContext)
+
+export function useReplay(): ReplayState
+export function useReplay<T>(selector: (s: ReplayState) => T): T
+export function useReplay<T>(selector?: (s: ReplayState) => T): T | ReplayState {
+  const store = useContext(ReplayContext)
+  return useStore(store, (selector ?? ((s: ReplayState) => s)) as (s: ReplayState) => T | ReplayState)
+}
+/** The global clock, for code outside React and the existing tests. */
+useReplay.getState = globalStore.getState
+useReplay.setState = globalStore.setState
+useReplay.subscribe = globalStore.subscribe

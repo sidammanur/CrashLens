@@ -1,7 +1,7 @@
 import { pct } from '../lib/format'
 
 export function ConfidenceBar({ value, label }: { value: number; label: string }) {
-  const tone = value >= 0.75 ? 'bg-emerald-500' : value >= 0.5 ? 'bg-amber-400' : 'bg-red-500'
+  const tone = value >= 0.75 ? 'bg-emerald-500' : value >= 0.5 ? 'bg-warn' : 'bg-red-500'
   return (
     <div className="flex items-center gap-2" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={1} aria-valuenow={value}>
       <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-700">

@@ -26,6 +26,9 @@ SignalState = Literal["red", "yellow", "green", "green_arrow", "unknown"]
 
 
 # ---------------------------------------------------------------- scene.json
+
+LocationType = Literal["intersection_signal", "intersection_stop", "multilane_road", "parking_lot"]
+
 class TrackSample(BaseModel):
     t: float
     x: float
@@ -35,7 +38,7 @@ class TrackSample(BaseModel):
     sigma: float  # 1-sigma position uncertainty, m
     # measured (a detection), interpolated (a gap <= 0.3 s between measurements) or assumed (outside the measured
     # span, a longer gap, or the post-impact model). None in scenes written before sample types existed.
-    kind: Literal["measured", "interpolated", "assumed"] | None = None
+    kind: Literal["measured", "interpolated", "assumed", "unreliable"] | None = None  # unreliable: implausible
     # Position across the camera car's lane from the lane paint (pipeline/lanepos.py), in lanes: 0..1 = A's lane at
     # the clip start, increasing to the right. Free of the calibration's scale error. None where no paint was found.
     lane: float | None = None
@@ -46,6 +49,20 @@ class Vehicle(BaseModel):
     type: VehicleTypeId
     size: tuple[float, float]  # length, width (m)
     color: str
+    track: list[TrackSample]
+    # Presentation only (3D replay): the body colour sampled from the video (#rrggbb), None when uncertain or never in
+    # view (the camera car). Facts never read it.
+    paint: str | None = None
+
+
+class OtherRoadUser(BaseModel):
+    """Presentation only (3D replay): a tracked road user besides A and B, where it was seen. Facts never read it."""
+
+    track_id: int
+    cls: str  # detector class: car, truck, bus, motorcycle, person
+    type: str  # replay model: a vehicle type id, or "pedestrian"
+    size: tuple[float, float]
+    paint: str | None = None
     track: list[TrackSample]
 
 
@@ -93,6 +110,7 @@ class Scene(BaseModel):
     signals: list[Signal]
     vehicles: list[Vehicle]
     impact: Impact
+    others: list[OtherRoadUser] = Field(default_factory=list)  # presentation only (3D replay)
 
 
 # ---------------------------------------------------------------- facts
@@ -119,7 +137,7 @@ class CaseMeta(BaseModel):
     case_id: str
     evidence_sha256: str
     received_at: str  # ISO-8601 UTC, "Z" suffix
-    location_type: Literal["intersection_signal", "intersection_stop", "multilane_road", "parking_lot"]
+    location_type: LocationType
     user_vehicle: Actor = "A"
     description: str = ""
     posted_limit_mph: float | None = None
@@ -400,6 +418,9 @@ class CalibrationRequest(BaseModel):
     # What the left line of the user's lane is: the centre line between opposing traffic enables the
     # left-of-centre fact (Tex. Transp. Code § 545.051); "unknown" leaves it out.
     left_line: Literal["lane", "centre", "unknown"] = "unknown"
+    # Lanes in each direction, confirmed by the user (suggested from the lane paint, crashlens/pipeline/lanecount.py).
+    # None: the road template's default (2 on a straight road, 1 elsewhere).
+    lanes_per_dir: int | None = Field(default=None, ge=1, le=4)
     # Who placed the four corners: the user (default) or an automatic proposal. Picks the error model the fault rules'
     # margins use (crashlens/fault/error_model.py).
     corners_source: Literal["user", "auto"] = "user"
@@ -413,6 +434,18 @@ class CalibrationRequest(BaseModel):
     # "suggested" = left as the tap screen's suggestion (reconstruction re-suggests it from B's measured height).
     other_type: VehicleTypeId | None = None
     other_type_source: Literal["suggested", "user"] | None = None
+
+
+class LanesRequest(BaseModel):
+    """Correct the lanes per direction after the analysis (a user correction, recorded like a dispute)."""
+
+    lanes_per_dir: int = Field(ge=1, le=4)
+
+
+class LocationRequest(BaseModel):
+    """Correct a case's location type after the analysis (a user correction, recorded like a dispute)."""
+
+    location_type: LocationType
 
 
 class VehicleTypesRequest(BaseModel):
@@ -460,4 +493,5 @@ class ReconReport(BaseModel):
     )  # per calibration corner: snapped onto paint, or why not
     lens_sensitivity: dict[str, Any] | None = None  # speed range over plausible lens angles (Section 2.6)
     samples: dict[str, Any] | None = None  # per vehicle, up to the impact: counts of measured / interpolated / assumed
+    implausible: dict[str, Any] = Field(default_factory=dict)  # per vehicle: implausible samples (plausibility.py)
     scale_from_overlay: dict[str, Any] | None = None  # {"factor", "applied"} when the user opted in

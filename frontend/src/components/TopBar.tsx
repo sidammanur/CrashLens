@@ -1,29 +1,57 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { ACCEPT } from '../lib/upload'
+import { button, focusRing, size } from '../lib/ui'
+import { REPO_URL } from './SiteFooter'
 
-/** Persistent top bar on every case page: back to the start, and a one-click way to upload another video. */
+
+const LINKS = [
+  { label: 'How it works', href: '/#how-it-works' },
+  { label: 'Samples', href: '?page=samples' },
+  { label: 'Validation', href: '/#validation' },
+  { label: 'FAQ', href: '/#faq' },
+  { label: 'GitHub', href: REPO_URL, external: true },
+] as const
+
+/** The sticky header on every page: wordmark, the site links (centred; a menu on small screens) and the main action. */
 export function TopBar({ onHome, onPick }: { onHome: () => void; onPick: (file: File) => void }) {
   const picker = useRef<HTMLInputElement>(null)
+  const [open, setOpen] = useState(false)
+  const analyze = (
+    <button type="button" onClick={() => picker.current?.click()} className={`${button.nav} ${size.md} pr-2`}>
+      Analyze a video <span aria-hidden="true" className="inline-flex h-7 w-7 items-center justify-center">→</span>
+    </button>
+  )
+  const link = (l: (typeof LINKS)[number], extra = '') => (
+    <a key={l.label} href={l.href} className={`rounded text-sm font-medium text-slate-400 hover:text-slate-100 ${focusRing} ${extra}`}
+       {...('external' in l ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+      {l.label}
+    </a>
+  )
   return (
-    <div className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950">
-      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-2.5 lg:px-6">
-        <button type="button" onClick={onHome} className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400 hover:text-amber-300">
-          CrashLens
-        </button>
-        <div className="flex items-center gap-3">
-          <span className="hidden text-xs text-slate-500 sm:inline">or drop a video anywhere</span>
-          <input
-            ref={picker} type="file" accept={ACCEPT} className="sr-only" aria-label="Choose a video to upload" tabIndex={-1}
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); e.target.value = '' }}
-          />
-          <button
-            type="button" onClick={() => picker.current?.click()}
-            className="rounded bg-amber-400 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-amber-300"
-          >
-            Upload a video
+    <div className="relative">
+      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900">
+        <div className="relative mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-6 px-4 lg:px-8">
+          <button type="button" onClick={onHome} className={`rounded font-serif text-2xl tracking-[-0.02em] text-slate-100 ${focusRing}`}>
+            CrashLens
           </button>
+          <nav aria-label="Site" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 lg:flex">{LINKS.map((l) => link(l))}</nav>
+          <div className="flex items-center gap-2">
+            <input ref={picker} type="file" accept={ACCEPT} className="sr-only" aria-label="Choose a video to upload" tabIndex={-1}
+                   onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); e.target.value = '' }} />
+            <span className="hidden sm:block">{analyze}</span>
+            <button type="button" aria-label="Menu" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen(!open)}
+                    className={`flex h-10 w-10 items-center justify-center rounded border border-slate-800 lg:hidden ${focusRing}`}>
+              <span aria-hidden="true" className="text-lg">{open ? '×' : '≡'}</span>
+            </button>
+          </div>
         </div>
-      </div>
+        {open && (
+          <nav id="site-menu" aria-label="Menu" className="border-t border-slate-800 bg-slate-900 px-4 py-4 lg:hidden">
+            <div className="flex flex-col gap-4">{LINKS.map((l) => link(l, 'py-1 text-base'))}</div>
+            <div className="mt-4 sm:hidden">{analyze}</div>
+          </nav>
+        )}
+      </header>
     </div>
   )
 }

@@ -1,18 +1,21 @@
-import { useCallback, useEffect, useState } from 'react'
-import { api } from '../api'
-import { mph } from '../lib/format'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { usePageMeta } from '../lib/pageMeta'
+import { Skeleton } from './ui'
+import { CorrectionsLog, LocationPanel, type Correction } from './LocationPanel'
+import { LanesPanel } from './LanesPanel'
+import { api, BASE } from '../api'
+import { groupDiagnostics } from '../lib/diagnostics'
+import { speedSummary } from '../lib/speedSummary'
 import { diagnosticReason, plainError } from '../lib/plain'
 import { TechnicalDetails } from './TechnicalDetails'
-import { preImpactReading } from '../lib/track'
 import { CaseHeader } from './CaseHeader'
 import { DisputeDialog } from './DisputeDialog'
 import { DisputeLog } from './DisputeLog'
 import { FactsTable } from './FactsTable'
-import { ReplayCanvas } from './ReplayCanvas'
 import { ReconPanel } from './ReconPanel'
 import { RenderPanel } from './RenderPanel'
 import { RuleCards } from './RuleCards'
-import { SourceVideo } from './SourceVideo'
+import { CaseReplay } from './viewer/CaseReplay'
 import { SplitBar } from './SplitBar'
 import { Timeline } from './Timeline'
 import { useReplay } from '../store'
@@ -22,6 +25,21 @@ import { TypeChangeSummary, VehicleTypesPanel, type TypeChangeBody } from './Veh
 import { EvidenceNotes } from './evidence/EvidenceNotes'
 import { EvidencePanel } from './evidence/EvidencePanel'
 
+/** The 3D replay (three.js, models, post-processing) is its own bundle, loaded only on a results page. */
+
+/** A numbered section of the results page (design B: mono number, then the title). */
+function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  const id = `results-${n}`
+  return (
+    <section aria-labelledby={id} className="mt-12">
+      <h2 id={id} className="mb-4 flex items-baseline gap-3 text-2xl">
+        <span className="font-mono text-sm font-normal text-slate-500">0{n}</span>{title}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
 export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   caseId: string
   onRecalibrate?: () => void
@@ -29,6 +47,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   onRerun?: (s: Status) => void
 }) {
   const [meta, setMeta] = useState<CaseMeta | null>(null)
+  usePageMeta(meta ? `Results · ${meta.location_type.replace(/_/g, ' ')}` : 'Results', 'The fault split, the 3D replay beside the original video, the rules that applied and the measured evidence.')
   const [scene, setScene] = useState<Scene | null>(null)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [recon, setRecon] = useState<ReconReport | null>(null)
@@ -38,6 +57,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   const [resetting, setResetting] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [typeChange, setTypeChange] = useState<TypeChange | null>(null)
+  const [corrections, setCorrections] = useState<Correction[]>([])
   const [rerunning, setRerunning] = useState(false)
   const types = useVehicleTypes()
   const setDuration = useReplay((s) => s.setDuration)
@@ -54,9 +74,10 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
         setDuration(s.duration_s)
       })
       .catch((e: unknown) => alive && setError(plainError(e)))
-    // Reconstructed (real-video) cases carry a quality report; bundled sample cases don't.
-    api.getRecon(caseId).then((r) => alive && setRecon(r)).catch(() => alive && setRecon(null))
+    // Reconstructed (real-video) cases carry a quality report; bundled sample cases don't (so it isn't asked for).
+    api.getCase(caseId).then((m) => (m.sample ? null : api.getRecon(caseId))).then((r) => alive && setRecon(r ?? null)).catch(() => alive && setRecon(null))
     api.getTypeChange(caseId).then((c) => alive && setTypeChange(c?.changed ? c : null)).catch(() => alive && setTypeChange(null))
+    api.getCorrections(caseId).then((c) => alive && setCorrections(Array.isArray(c?.corrections) ? c.corrections : [])).catch(() => alive && setCorrections([]))
     return () => {
       alive = false
     }
@@ -77,6 +98,30 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
     setActionError(null)
     try {
       onRerun(await api.postVehicleTypes(caseId, body))
+    } catch (e) {
+      setActionError(plainError(e))
+      setRerunning(false)
+    }
+  }, [caseId, onRerun])
+
+  const rerunWithLocation = useCallback(async (location: string) => {
+    if (!onRerun) return
+    setRerunning(true)
+    setActionError(null)
+    try {
+      onRerun(await api.postLocation(caseId, location))
+    } catch (e) {
+      setActionError(plainError(e))
+      setRerunning(false)
+    }
+  }, [caseId, onRerun])
+
+  const rerunWithLanes = useCallback(async (n: number) => {
+    if (!onRerun) return
+    setRerunning(true)
+    setActionError(null)
+    try {
+      onRerun(await api.postLanes(caseId, n))
     } catch (e) {
       setActionError(plainError(e))
       setRerunning(false)
@@ -121,83 +166,120 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
     )
   if (!meta || !scene || !verdict)
     return (
-      <main className="p-6">
-        <p className="text-slate-400" role="status">Loading case…</p>
+      // Same container as the loaded page, at least a screen tall, so the content and the footer don't jump when it loads.
+      <main className="mx-auto min-h-screen max-w-[1200px] px-4 pb-8 lg:px-8">
+        <div className="space-y-6 pt-6">
+          <Skeleton label="Loading the case" className="h-10 w-2/3" />
+          <Skeleton label="Loading the verdict" className="h-56" />
+          <Skeleton label="Loading the replay" className="h-[460px]" />
+        </div>
       </main>
     )
 
+  // the footage: your own case's video; a bundled synthetic sample's rendered clip; none for the hand-made demos
+  const footageUrl = recon ? `${BASE}/cases/${caseId}/video`
+    : meta.case_id.startsWith('sample-') ? `/samples/${meta.case_id.slice('sample-'.length)}/footage.mp4` : null
+  const brakeOnset = Object.fromEntries(verdict.facts.filter((f) => f.type === 'braking_onset').map((f) => [f.actor, f.t]))
+  const dispute = (f: Fact) => { setDisputeWith(undefined); setDisputing(f) }
+  const diag = groupDiagnostics(verdict.diagnostics ?? [], meta.location_type)
   return (
-    <main className="mx-auto max-w-[1600px] space-y-6 p-4 lg:p-6">
+    <main className="mx-auto max-w-[1200px] px-4 pb-8 lg:px-8">
       <CaseHeader meta={meta} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
-        <div className="min-w-0 space-y-6">
-          <div className={recon ? 'grid items-start gap-4 xl:grid-cols-2' : ''}>
-            {recon && <SourceVideo caseId={caseId} offset={scene.clip_offset_s} />}
-            <ReplayCanvas scene={scene} inferred={recon?.signals_inferred ?? []} />
-          </div>
-          <div className="pb-4 pt-2">
-            <Timeline impactT={scene.impact.t} signal={scene.signals.find((s) => s.faces === 'A')} />
-          </div>
-        </div>
-        <aside className="min-w-0 space-y-4">
-          <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery}
-                    lowConfidence={verdict.confidence_level === 'low' ? verdict.confidence_reasons ?? [] : []} />
+      <div className="mt-6 grid overflow-hidden rounded-lg border border-slate-800 bg-slate-900 shadow-hair lg:grid-cols-[1.2fr_1fr]">
+        <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery}
+                  lowConfidence={verdict.confidence_level === 'low' ? verdict.confidence_reasons ?? [] : []} />
+        <div className="space-y-4 border-t border-slate-800 p-6 lg:border-l lg:border-t-0 lg:p-8">
           {scene.vehicles.length > 0 && (
-            <p className="rounded border border-slate-800 bg-slate-900 p-3 text-sm text-slate-300" aria-label="Speeds just before impact">
-              Speeds just before impact:{' '}
-              {scene.vehicles.map((v) => {
-                const r = preImpactReading(v.track, scene.impact.t)
-                if (!r) return `${v.id} not measured in the last second (${v.id === 'A' ? 'own motion lost' : 'not visible'})`
-                return `${v.id} ${mph(r.speed)} mph` + (r.kind ? ` (${r.kind === 'interpolated' ? 'filled in over a short gap' : r.kind}, at ${r.t.toFixed(1)} s)` : '')
-              }).join(', ')}
-              <span className="mt-1 block text-xs text-slate-500">
-                The last measured (or filled-in, short-gap) speed at least 0.3 s before contact; an assumed speed is never shown here.
-                The motion after contact is a modelled slide to rest, not measured.
-              </span>
-            </p>
+            <div className="text-sm text-slate-200" aria-label="Speeds just before impact">
+              <p className="font-semibold">Speeds just before impact</p>
+              <ul className="mt-1 font-mono">
+                {speedSummary(scene.vehicles, scene.impact.t).map((line) => <li key={line}>{line}</li>)}
+              </ul>
+              <p className="mt-2 text-xs text-slate-500">
+                Each is the last speed seen at least 0.3 s before contact. A speed CrashLens had to assume is never shown here.
+                After contact, the cars&apos; slide to rest is modelled, not measured.
+              </p>
+            </div>
           )}
+          <p className="text-xs text-slate-500">{verdict.disclaimer}</p>
+        </div>
+      </div>
+
+      <Section n={2} title={footageUrl ? 'Replay and the original video' : 'Replay'}>
+        <CaseReplay scene={scene} footageUrl={footageUrl} inferred={recon?.signals_inferred ?? []} brakeOnset={brakeOnset} />
+        <div className="mt-4">
+          <Timeline impactT={scene.impact.t} signal={scene.signals.find((s) => s.faces === 'A')} />
+        </div>
+      </Section>
+
+      <Section n={3} title="Why: the rules that applied">
+        <div className="space-y-4">
           <EvidenceNotes verdict={verdict} onDisputeWith={(f, e) => void disputeWithEvidence(f, e)} />
-          <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={(f) => { setDisputeWith(undefined); setDisputing(f) }} />
+          <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={dispute} />
           {verdict.diagnostics && verdict.diagnostics.length > 0 && (
-            <details open={verdict.status === 'insufficient_evidence'} className="rounded border border-slate-800 bg-slate-900 p-3 text-sm">
-              <summary className="cursor-pointer font-medium text-slate-200">
+            <details open={verdict.status === 'insufficient_evidence'} className="acc text-sm">
+              <summary>
                 {verdict.status === 'insufficient_evidence' ? 'Why no rule applied' : 'How every rule was checked'}
               </summary>
-              <ul className="mt-2 space-y-2">
-                {verdict.diagnostics.map((d) => (
+              <ul className="grid gap-x-8 gap-y-4 pb-6 md:grid-cols-2">
+                {diag.checked.map((d) => (
                   <li key={`${d.rule_id}-${d.driver}`}>
-                    <p className={d.fired ? 'text-amber-200' : 'text-slate-300'}>
+                    <p className={d.fired ? 'font-semibold text-amber-200' : 'text-slate-200'}>
                       {d.title} ({d.driver === 'A' ? 'Vehicle A' : 'Vehicle B'}): {d.fired ? 'applies' : 'does not apply'}
                     </p>
-                    <ul className="ml-4 list-disc text-xs text-slate-400">
+                    <ul className="ml-4 mt-1 list-disc text-xs text-slate-400">
                       {d.reasons.map((r) => <li key={r}>{diagnosticReason(r)}</li>)}
                     </ul>
                   </li>
                 ))}
               </ul>
+              {diag.notApplicable.length > 0 && (
+                <details className="acc mb-6">
+                  <summary>Not applicable here ({diag.notApplicable.length})</summary>
+                  <ul className="space-y-1 pb-6 text-slate-400">
+                    {diag.notApplicable.map(({ d, why }) => (
+                      <li key={`${d.rule_id}-${d.driver}`}>
+                        {d.title} ({d.driver === 'A' ? 'Vehicle A' : 'Vehicle B'}): {why}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </details>
           )}
+        </div>
+      </Section>
+
+      <Section n={4} title="What the evidence shows">
+        <div className="space-y-4">
+          <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={dispute} />
+          {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
+          <DisputeLog disputes={verdict.disputes} onReset={reset} busy={resetting} />
+          <CorrectionsLog corrections={corrections} />
+        </div>
+      </Section>
+
+      {!meta.sample && (
+        <Section n={5} title="Add evidence and export">
+          <EvidencePanel caseId={caseId} onChanged={refreshVerdict} />
+        </Section>
+      )}
+
+      <Section n={meta.sample ? 5 : 6} title="Reconstruction details">
+        <div className="space-y-4">
           {typeChange && <TypeChangeSummary change={typeChange} types={types} />}
           {recon && <ReconPanel report={recon} onRecalibrate={onRecalibrate} />}
-          {recon && onRerun && scene && (
+          {recon && onRerun && <LocationPanel current={meta.location_type} busy={rerunning} onRerun={(l) => void rerunWithLocation(l)} />}
+          {recon && onRerun && <LanesPanel current={scene.road.lanes_per_dir} busy={rerunning} onRerun={(n) => void rerunWithLanes(n)} />}
+          {recon && onRerun && (
             <VehicleTypesPanel types={types} busy={rerunning} onRerun={(b) => void rerunWithTypes(b)}
                                current={{ A: scene.vehicles[0].type, B: scene.vehicles[1].type }} />
           )}
-        </aside>
-      </div>
-
-      {recon && <RenderPanel caseId={caseId} />}
-
-      {!meta.sample && <EvidencePanel caseId={caseId} onChanged={refreshVerdict} />}
-
-      <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={(f) => { setDisputeWith(undefined); setDisputing(f) }} />
-      {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
-      <DisputeLog disputes={verdict.disputes} onReset={reset} busy={resetting} />
-
-      <TechnicalDetails verdict={verdict} recon={recon} />
-
-      <footer className="border-t border-slate-800 pt-4 text-xs text-slate-500">{verdict.disclaimer}</footer>
+          {recon && <RenderPanel caseId={caseId} />}
+          <TechnicalDetails verdict={verdict} recon={recon} />
+        </div>
+      </Section>
 
       {disputing && (
         <DisputeDialog

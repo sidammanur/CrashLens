@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { btn } from '../lib/ui'
 import { api, BASE } from '../api'
 import type { RenderInfo } from '../types'
 import { plainError } from '../lib/plain'
@@ -10,6 +11,7 @@ export function RenderPanel({ caseId }: { caseId: string }) {
   const [info, setInfo] = useState<RenderInfo | null>(null)
   const [view, setView] = useState<'chase' | 'aerial'>('chase')
   const [error, setError] = useState<string | null>(null)
+  const [starting, setStarting] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -29,10 +31,13 @@ export function RenderPanel({ caseId }: { caseId: string }) {
 
   const start = useCallback(async () => {
     setError(null)
+    setStarting(true)
     try {
       setInfo(await api.postRender(caseId, view))
     } catch (e) {
       setError(plainError(e))
+    } finally {
+      setStarting(false)
     }
   }, [caseId, view])
 
@@ -49,8 +54,8 @@ export function RenderPanel({ caseId }: { caseId: string }) {
               <option value="chase">Chase camera</option>
               <option value="aerial">Aerial camera</option>
             </select>
-            <button type="button" onClick={() => void start()} className="rounded bg-slate-100 px-3 py-1 font-medium text-slate-900">
-              {info.state === 'done' ? 'Render again' : 'Render'}
+            <button type="button" onClick={() => void start()} disabled={starting} className={btn('secondary', 'sm')}>
+              {starting ? 'Starting…' : info.state === 'done' ? 'Render again' : 'Render'}
             </button>
           </div>
         )}

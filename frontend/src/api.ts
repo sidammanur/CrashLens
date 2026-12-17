@@ -1,3 +1,4 @@
+import type { Correction } from './components/LocationPanel'
 import type {
   CalibrationCheck,
   Cr3Codes,
@@ -129,6 +130,9 @@ export const api = {
   postVehicleTypes: (id: string, body: { vehicle_type?: string; other_type?: string }) =>
     request<Status>('POST', `/cases/${enc(id)}/vehicle-types`, body),
   getTypeChange: (id: string) => request<TypeChange>('GET', `/cases/${enc(id)}/type-change`),
+  postLanes: (id: string, lanes_per_dir: number) => request<Status>('POST', `/cases/${enc(id)}/lanes`, { lanes_per_dir }),
+  postLocation: (id: string, location_type: string) => request<Status>('POST', `/cases/${enc(id)}/location`, { location_type }),
+  getCorrections: (id: string) => request<{ corrections: Correction[]; stage: string | null }>('GET', `/cases/${enc(id)}/corrections`),
   getOtherType: (id: string, p: OtherVehiclePick) =>
     request<OtherTypeSuggestion>('GET', `/cases/${enc(id)}/other-type?frame=${p.frame}&u=${p.u}&v=${p.v}`),
 
@@ -140,10 +144,10 @@ export const api = {
   resetDisputes: (id: string) => request<Verdict>('DELETE', `/cases/${enc(id)}/disputes`),
 
   getDetections: (id: string) => request<Detections>('GET', `/cases/${enc(id)}/detections`),
-  getCalibration: (id: string) => request<Calibration>('GET', `/cases/${enc(id)}/calibration`),
+  getCalibration: (id: string) => request<Calibration | null>('GET', `/cases/${enc(id)}/calibration`), // null: none yet
   postCalibration: (id: string, body: CalibrationRequest) =>
     request<Status>('POST', `/cases/${enc(id)}/calibration`, body),
-  getRecon: (id: string) => request<ReconReport>('GET', `/cases/${enc(id)}/recon`),
+  getRecon: (id: string) => request<ReconReport | null>('GET', `/cases/${enc(id)}/recon`), // null: no report
   checkCalibration: (id: string, body: CalibrationRequest) =>
     request<CalibrationCheck>('POST', `/cases/${enc(id)}/calibration/check`, body),
   getLights: (id: string) => request<LightReadings>('GET', `/cases/${enc(id)}/lights`),

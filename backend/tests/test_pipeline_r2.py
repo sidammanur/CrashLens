@@ -163,7 +163,7 @@ def test_reconfirming_impact_clears_derived_outputs(clip):
     client.post(f"/cases/{case}/calibration", json=GOOD)
     assert client.get(f"/cases/{case}/calibration").status_code == 200
     assert client.post(f"/cases/{case}/impact", json={"t": 4.0}).status_code == 200
-    assert client.get(f"/cases/{case}/calibration").status_code == 404
+    assert client.get(f"/cases/{case}/calibration").json() is None  # cleared: none yet (a normal answer)
     assert client.get(f"/cases/{case}/detections").status_code == 200  # re-detected on the new frames
 
 
@@ -461,7 +461,7 @@ def test_calibration_check_reports_each_corner_and_shape_problems_without_saving
     assert all("snapped" in c and "reason" in c for c in body["corners"]) and body["problems"] == []
     flipped = {**GOOD, "points": [[200, 150], [120, 150], [60, 230], [260, 230]]}
     assert client.post(f"/cases/{case}/calibration/check", json=flipped).json()["problems"]
-    assert client.get(f"/cases/{case}/calibration").status_code == 404  # nothing saved
+    assert client.get(f"/cases/{case}/calibration").json() is None  # nothing saved
 
 
 def test_no_posted_limit_means_no_speeding_fact_is_invented():
@@ -828,7 +828,7 @@ def test_changing_vehicle_types_rejects_unknown_types_and_busy_cases(clip):
         == 200
     )
     assert client.post(f"/cases/{case}/vehicle-types", json={"vehicle_type": "tank"}).status_code == 422
-    assert client.get(f"/cases/{case}/type-change").status_code == 404  # no change made
+    assert client.get(f"/cases/{case}/type-change").json() == {"changed": False}  # no change made (not an error)
 
 
 @pytest.mark.parametrize("name", ["left-turn", "rear-end", "red-light"])
@@ -975,6 +975,59 @@ def test_a_cut_in_is_causal_when_the_lead_entered_inside_the_followers_avoidance
     assert ("unsafe_lane_change", "B") in {(r.rule_id, r.charges) for r in res.fired_rules}
 
 
+def test_an_overshoot_past_the_lane_near_the_camera_does_not_count_as_entering_it(well_calibrated):
+    """Close to the camera the reconstruction can overshoot B's sideways position past A's lane (seen on the rendered
+    lane-change sample). Counting that as an entry was tried (2026-12-17) and reverted: under the noise harness the
+    same pattern (outside, inside, then past the far edge) is what range-dependent calibration bias does to the car
+    ahead in a rear-end, and it charged B (rear-end-drift 0 -> 9 wrong-driver trials of 200, clicked/smooth). So the
+    changer must still be inside the lane on its last measured sample, and this cut-in abstains instead."""
+    scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
+    for p in scene["vehicles"][1]["track"]:
+        if p["t"] >= 4.3:
+            p["x"] += 1.8 * min(1.0, (p["t"] - 4.3) / 0.4)
+            p.pop("lane", None)
+    lc = next(f for f in _facts(scene, meta) if f.type == "lane_change" and f.actor == "B")
+    assert not lc.value.get("entry_margin_s", -1) > 0, lc.value
+
+
+def test_a_rule_lists_each_fact_once_even_when_two_conditions_test_the_same_fact(well_calibrated):
+    """unsafe_lane_change tests lane_change twice (the move, and the entry margin): the fired rule names the fact once
+    (the results page keys its list by fact id)."""
+    scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
+    res = evaluate(_facts(scene, meta), load_rules(), "A")
+    lc = next(r for r in res.fired_rules if r.rule_id == "unsafe_lane_change")
+    assert len(lc.fact_ids) == len(set(lc.fact_ids)) >= 1
+
+
+def test_a_jump_from_one_side_straight_past_the_other_is_not_an_entry(well_calibrated):
+    """Noise can make the car ahead look like it went from outside A's lane on one side to beyond it on the other
+    without ever being measured inside: that is not an entry (it charged the lead car in rear-ends under the noise
+    harness). An entry needs a measured sample fully inside the lane."""
+    scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
+    track = scene["vehicles"][1]["track"]
+    x_start = track[0]["x"]
+    for p in track:  # in its own lane (left of A) until 4.0 s, then 1.8 m right of A's lane centre: never inside
+        p["x"] = x_start if p["t"] < 4.0 else 5.49 + 1.8
+        p.pop("lane", None)
+    for f in _facts(scene, meta):
+        if f.type == "lane_change" and f.actor == "B":
+            assert not f.value.get("entry_margin_s", -1) > 0, f.value
+
+
+def test_a_car_that_dips_into_the_lane_and_goes_back_did_not_enter_it(well_calibrated):
+    """B moves into A's lane and back to its own side before the impact: no entry, so no lane-change charge."""
+    scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
+    track = scene["vehicles"][1]["track"]
+    x_start = track[0]["x"]
+    for p in track:
+        if p["t"] >= 4.5:
+            p["x"] = x_start  # back in its own lane for the last half second
+            p.pop("lane", None)
+    for f in _facts(scene, meta):
+        if f.type == "lane_change" and f.actor == "B":
+            assert not f.value.get("entry_margin_s", -1) > 0, f.value
+
+
 def test_a_lead_car_established_in_the_lane_is_not_charged_for_a_lane_change(well_calibrated, monkeypatch):
     """A spurious sideways move (world coordinates, no paint: the fallback path) of a car that was in A's lane from
     the start of the clip: it never entered A's lane within A's avoidance time, so no lane-change charge."""
@@ -1014,3 +1067,11 @@ def test_calibration_check_sees_yellow_paint(clip):
     pts = [[w // 2 + 2, int(0.8 * h)], [w - 60, int(0.8 * h)], [w - 90, int(0.5 * h)], [w // 2 + 30, int(0.5 * h)]]
     r = client.post(f"/cases/{case}/calibration/check", json={**GOOD, "points": pts})
     assert r.json()["corners"][0]["snapped"], r.json()["corners"][0]
+
+
+def test_a_case_without_a_reconstruction_report_answers_null_not_404():
+    from crashlens import store
+
+    assert client.get("/cases/demo-left-turn/recon").json() is None  # results-only sample: no report
+    assert client.get("/cases/no-such-case/recon").status_code == 404  # an unknown case is still a 404
+    assert store.FIXTURES_DIR.is_dir()

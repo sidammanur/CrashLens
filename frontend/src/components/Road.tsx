@@ -1,10 +1,34 @@
-import { roadExtent } from '../lib/road'
+import { CanvasTexture, RepeatWrapping } from 'three'
+import { roadExtent, sidewalkSlabs } from '../lib/road'
 import type { Road as RoadSpec, Vehicle } from '../types'
 
-const ASPHALT = '#4a4e53'
-const CONCRETE = '#c8c3b6'
-const GRASS = '#a9b393'
-const LINE = '#eef2f6'
+// Design B's scene palette: graphite asphalt, light concrete kerbs, a pale neutral ground fading into the sky.
+const ASPHALT = '#565c64'
+const CONCRETE = '#cfd4d9'
+const GROUND = '#d3d8dd'
+const LINE = '#f4f6f8'
+const YELLOW = '#e4b21f'
+
+/** A subtle asphalt grain (generated once, no image file): breaks up the flat grey so speed and motion read. */
+let grain: CanvasTexture | null = null
+function asphaltGrain(): CanvasTexture | null {
+  if (grain || typeof document === 'undefined') return grain
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const g = c.getContext('2d')
+  if (!g) return null
+  const img = g.createImageData(128, 128)
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 205 + Math.floor(Math.random() * 50)
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v
+    img.data[i + 3] = 255
+  }
+  g.putImageData(img, 0, 0)
+  grain = new CanvasTexture(c)
+  grain.wrapS = grain.wrapT = RepeatWrapping
+  grain.repeat.set(40, 40)
+  return grain
+}
 
 interface Props {
   road: RoadSpec
@@ -12,13 +36,13 @@ interface Props {
 }
 
 /** A flat box lying on the ground, in scene metres: centre (cx, cy), size sx (east) by sy (north). */
-function Slab({ cx, cy, sx, sy, h, color, lift = 0 }: {
-  cx: number; cy: number; sx: number; sy: number; h: number; color: string; lift?: number
+function Slab({ cx, cy, sx, sy, h, color, lift = 0, grained = false }: {
+  cx: number; cy: number; sx: number; sy: number; h: number; color: string; lift?: number; grained?: boolean
 }) {
   return (
     <mesh position={[cx, lift + h / 2, -cy]} receiveShadow>
       <boxGeometry args={[sx, h, sy]} />
-      <meshStandardMaterial color={color} roughness={0.95} />
+      <meshStandardMaterial color={color} roughness={0.92} map={grained ? asphaltGrain() : null} />
     </mesh>
   )
 }
@@ -40,7 +64,7 @@ function DashedCentreLine({ axis, half, extent }: { axis: 'x' | 'y'; half: numbe
           sy={axis === 'y' ? 3 : 0.15}
           h={0.02}
           lift={0.03}
-          color="#f5c518"
+          color={YELLOW}
         />
       ))}
     </>
@@ -57,14 +81,14 @@ export function Road({ road, vehicles }: Props) {
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
-        <planeGeometry args={[Math.max(600, EXTENT * 4), Math.max(600, EXTENT * 4)]} />
-        <meshStandardMaterial color={GRASS} roughness={1} />
+        <planeGeometry args={[Math.max(2400, EXTENT * 8), Math.max(2400, EXTENT * 8)]} />
+        <meshStandardMaterial color={GROUND} roughness={1} />
       </mesh>
 
       {/* east-west road */}
-      {isIntersection && <Slab cx={0} cy={0} sx={EXTENT * 2} sy={full} h={0.02} color={ASPHALT} />}
+      {isIntersection && <Slab cx={0} cy={0} sx={EXTENT * 2} sy={full} h={0.02} color={ASPHALT} grained />}
       {/* north-south road */}
-      <Slab cx={0} cy={0} sx={full} sy={EXTENT * 2} h={0.02} color={ASPHALT} lift={0.005} />
+      <Slab cx={0} cy={0} sx={full} sy={EXTENT * 2} h={0.02} color={ASPHALT} lift={0.005} grained />
 
       <DashedCentreLine axis="y" half={isIntersection ? half : 0} extent={EXTENT} />
       {/* white dashed dividers between lanes going the same way */}
@@ -81,11 +105,12 @@ export function Road({ road, vehicles }: Props) {
       {shoulder > 0 && [1, -1].map((side) => (
         <Slab key={`sh${side}`} cx={side * (half + shoulder / 2)} cy={0} sx={shoulder} sy={EXTENT * 2} h={0.02} color="#6b6f73" />
       ))}
-      {/* sidewalks frame the road so it reads from above */}
+      {/* sidewalks frame the road so it reads from above; split where the other road crosses (no strips across asphalt) */}
+      {sidewalkSlabs(road, EXTENT, shoulder).map((w) => (
+        <Slab key={`sw${w.cx}_${w.cy}`} cx={w.cx} cy={w.cy} sx={w.sx} sy={w.sy} h={0.15} color={CONCRETE} />
+      ))}
       {[1, -1].map((side) => (
         <group key={`sw${side}`}>
-          <Slab cx={side * (half + shoulder + 1.2)} cy={0} sx={2.4} sy={EXTENT * 2} h={0.15} color={CONCRETE} />
-          {isIntersection && <Slab cx={0} cy={side * (half + 1.2)} sx={EXTENT * 2} sy={2.4} h={0.15} color={CONCRETE} lift={0.001} />}
           {/* white edge lines */}
           <Slab cx={side * (half - 0.15)} cy={0} sx={0.15} sy={EXTENT * 2} h={0.02} lift={0.03} color={LINE} />
           {isIntersection && <Slab cx={0} cy={side * (half - 0.15)} sx={EXTENT * 2} sy={0.15} h={0.02} lift={0.03} color={LINE} />}

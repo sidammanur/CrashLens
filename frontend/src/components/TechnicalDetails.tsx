@@ -18,13 +18,13 @@ type Corner = { corner: string; snapped: boolean; reason: string | null }
 export function TechnicalDetails({ verdict, recon }: { verdict: Verdict; recon: ReconReport | null }) {
   const corners = ((recon as (ReconReport & { corners?: Corner[] }) | null)?.corners ?? []).filter((c) => !c.snapped)
   return (
-    <details data-technical-details className="rounded border border-dashed border-slate-700 p-3 text-xs text-slate-400">
-      <summary className="cursor-pointer text-slate-500">Technical details</summary>
-      <div className="mt-3 space-y-4">
+    <details data-technical-details className="acc text-xs text-slate-400">
+      <summary>Technical details</summary>
+      <div className="space-y-4 pb-6">
         {recon && (
           <section aria-label="Camera and tracking">
             <h3 className="mb-1 font-semibold text-slate-400">Camera and tracking</h3>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
               <Row k="Lane-line calibration" v={`${recon.corners_snapped ?? 0} of 4 corners matched to lane paint`} />
               {corners.map((c) => <Row key={c.corner} k={`Corner ${c.corner.replace('-', ' ')}`} v={c.reason ?? 'not matched'} />)}
               <Row k="Focal length" v={`${recon.focal_px.toFixed(0)} px (${recon.focal_source === 'homography' ? 'from the road-plane homography' : 'assumed lens'})`} />

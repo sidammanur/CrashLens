@@ -84,7 +84,7 @@ rules:
   # stop sign (0.85), above an unsafe lane change (0.75, where § 545.060(a)(2)'s "safely" is a judgement), below
   # running a red light (0.90). Causation 1.0: a collision while in the opposing half is caused by being there.
   - id: left_of_center
-    title: Drove left of the centre line
+    title: Drove left of the center line
     statute: "Tex. Transp. Code § 545.051"
     statute_url: "https://statutes.capitol.texas.gov/Docs/TN/htm/TN.545.htm#545.051"
     primary: true
@@ -94,7 +94,7 @@ rules:
       all:
         - {fact: left_of_center, field: over_at_impact, eq: true}
         - {fact: left_of_center, field: over_at_impact_m, gte: 0.5}
-    explain: "{driver} was {over_at_impact_m:.1f} m over the centre line, in the opposing half of the road, at the impact."
+    explain: "{driver} was {over_at_impact_m:.1f} m over the center line, in the opposing half of the road, at the impact."
 
   - id: unsafe_lane_change
     title: Unsafe lane change

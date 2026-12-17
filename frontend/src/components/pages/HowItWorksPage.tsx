@@ -1,7 +1,9 @@
 import validation from '../../credits/validation.json'
+import { usePageMeta } from '../../lib/pageMeta'
+import { SectionMarker } from '../system'
 
 type Entry = { label: string; value: string; source: string }
-const v = validation as unknown as { status: string; entries: Entry[] }
+const v = validation as unknown as { status: string; entries: Entry[]; known_limitation?: string }
 
 const STEPS: [string, string][] = [
   ['Detect', 'YOLO11'],
@@ -23,23 +25,36 @@ function Pipeline() {
           <rect x={6} y={14} width={w - 30} height={60} rx={6} fill="none" stroke="currentColor" strokeOpacity={0.5} />
           <text x={(w - 24) / 2 + 3} y={40} textAnchor="middle" fontSize={15} fontWeight={600} fill="currentColor">{name}</text>
           <text x={(w - 24) / 2 + 3} y={60} textAnchor="middle" fontSize={11} fill="currentColor" fillOpacity={0.7}>{tool}</text>
-          {i < STEPS.length - 1 && <path d={`M${w - 22} 44 h14 m-5 -5 l5 5 l-5 5`} fill="none" stroke="#fbbf24" strokeWidth={2} />}
+          {i < STEPS.length - 1 && <path d={`M${w - 22} 44 h14 m-5 -5 l5 5 l-5 5`} fill="none" stroke="#0b6560" strokeWidth={2} />}
         </g>
       ))}
     </svg>
   )
 }
 
-const H = ({ children }: { children: React.ReactNode }) => <h2 className="text-lg font-semibold">{children}</h2>
+/** A section title ("7. Outside evidence"): the numbered mono marker (// 07 · OUTSIDE EVIDENCE), then the serif title. */
+const H = ({ children }: { children: React.ReactNode }) => {
+  const text = String(children)
+  const m = text.match(/^(\d+)\. (.*)$/)
+  const n = m ? Number(m[1]) : 0
+  const title = m ? m[2] : text
+  return (
+    <div className="pt-8">
+      <SectionMarker n={n} label={title} />
+      <h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">{title}</h2>
+    </div>
+  )
+}
 const P = ({ children }: { children: React.ReactNode }) => <p className="text-sm leading-relaxed text-slate-300">{children}</p>
 
 /** How CrashLens works: the method, with the technical names, for curious users and reviewers. */
 export function HowItWorksPage() {
+  usePageMeta('How CrashLens works', 'From one dashcam clip to a fault split that cites Texas law: detection, calibration, motion, smoothing, rules and their measured accuracy.')
   return (
-    <main className="mx-auto max-w-4xl space-y-7 p-4 lg:p-6">
+    <main className="mx-auto max-w-3xl space-y-12 px-4 pb-16 pt-12 lg:px-8">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400">CrashLens</p>
-        <h1 className="text-2xl font-semibold">How CrashLens works</h1>
+        <p className="eyebrow">How it works</p>
+        <h1 className="h-section mt-4">From one video <span className="accent-italic">to a cited answer.</span></h1>
         <P>
           From one dashcam clip to a fault split that cites Texas law, entirely on your own computer. Every tool named here is listed
           with its license on the <a href="?page=credits" className="text-amber-300 underline">Credits &amp; licenses</a> page.
@@ -64,7 +79,7 @@ export function HowItWorksPage() {
           by colour and stripe shape; a corner you keep where you clicked counts half as much as one on the paint), and with the lane
           width (and either a dash cycle or an assumed lens angle) computes a homography: the mapping from image pixels to metres on a flat
           road. From it the camera&apos;s focal length, height and tilt are recovered, and checked against what is plausible for your
-          vehicle type. A vehicle&apos;s position is the point where the bottom of its box meets the road, pushed back to its centre by half
+          vehicle type. A vehicle&apos;s position is the point where the bottom of its box meets the road, pushed back to its center by half
           its length.
         </P>
       </section>
@@ -82,8 +97,9 @@ export function HowItWorksPage() {
         <H>4. Smoothing</H>
         <P>
           Each path is smoothed with a constant-velocity Kalman filter and a Rauch-Tung-Striebel (RTS) smoother, which also yields speeds
-          and a position uncertainty for every moment. Every sample is labelled measured, filled in over a short gap (≤ 0.3 s), or assumed
-          (not visible), and an assumed sample never decides a fact.
+          and a position uncertainty for every moment. Every sample is labelled measured, filled in over a short gap (≤ 0.3 s), assumed
+          (not visible), or unreliable (physically implausible for the vehicle&apos;s type: too fast, or speeding up or braking harder than
+          it can). Only measured and filled-in samples decide a fact; the replay shows the others, labelled as such.
         </P>
       </section>
 
@@ -91,7 +107,7 @@ export function HowItWorksPage() {
         <H>5. The rules engine</H>
         <P>
           From the paths CrashLens extracts facts (speed over the limit, the light on entry, a left turn and how far away the oncoming
-          vehicle was, following distance, lane changes, the centre line, whether a driver could have stopped). A declarative rule file maps
+          vehicle was, following distance, lane changes, the center line, whether a driver could have stopped). A declarative rule file maps
           facts to Texas Transportation Code sections; each rule that holds adds a weighted contribution against a driver, and the split
           follows Texas proportionate responsibility (Civ. Prac. &amp; Rem. Code § 33.001). Every fact can be disputed, and the verdict
           recomputes immediately without overwriting what the video measured.
@@ -108,8 +124,18 @@ export function HowItWorksPage() {
         </P>
       </section>
 
+      <section id="evidence" className="scroll-mt-24 space-y-2">
+        <H>7. Outside evidence</H>
+        <P>
+          A police crash report (Texas CR-3 fields), photos of damage, signs or the road, witness statements, a second video or other
+          documents can be added to a case. Each file is fingerprinted (SHA-256) when it arrives and stays on this computer. Annotated
+          evidence fills in what the video can&apos;t see, corroborates it, or is shown as a conflict with both values side by side; it
+          never silently overrides what the video measured, and every fact it supports says so.
+        </P>
+      </section>
+
       <section aria-label="Validation" className="space-y-2">
-        <H>Validation</H>
+        <H>8. Validation</H>
         <P>
           No public dataset pairs crash video with fault outcomes, so the two halves are tested separately: measurement accuracy on real
           driving data with ground truth, and the fault logic on synthetic crashes, also with the real-world measurement error injected.
@@ -117,17 +143,22 @@ export function HowItWorksPage() {
         {v.status === 'pending' || v.entries.length === 0 ? (
           <p className="text-sm text-slate-400">The real-world results are being measured; they appear here once the runs are complete.</p>
         ) : (
-          <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full table-fixed text-left text-sm">
             <tbody>
               {v.entries.map((e) => (
                 <tr key={e.label} className="border-t border-slate-800 align-top">
-                  <td className="py-1.5 pr-3 text-slate-300">{e.label}</td>
-                  <td className="py-1.5 pr-3 font-mono">{e.value}</td>
-                  <td className="py-1.5 text-xs text-slate-500">{e.source}</td>
+                  <td className="w-2/5 py-2 pr-3 text-slate-300">{e.label}</td>
+                  <td className="w-1/5 py-2 pr-3 font-mono">{e.value}</td>
+                  <td className="break-all py-2 text-xs text-slate-500">{e.source}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {v.known_limitation && (
+            <p role="note" aria-label="Known limitation" className="mt-4 rounded-lg bg-warn-soft px-4 py-3 text-sm text-warn-ink">{v.known_limitation}</p>
+          )}
+          </div>
         )}
       </section>
     </main>

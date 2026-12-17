@@ -48,3 +48,11 @@ describe('proceduralParts', () => {
     expect(cab.pos[0]).toBeGreaterThan(trailer.pos[0])
   })
 })
+
+describe('silhouettes (types without a model file)', () => {
+  it.each(['semi_trailer', 'semi_tractor', 'bus', 'motorcycle', 'anything_else'])('%s has wheels, not wheel boxes', (id) => {
+    const parts = proceduralParts(id, 6, 2, 2)
+    expect(parts.filter((p) => p.role === 'wheel').length).toBeGreaterThanOrEqual(2)
+    expect(parts.some((p) => p.role === 'dark' && Math.abs(p.size[0] - p.size[1]) < 1e-9)).toBe(false) // no square "wheels"
+  })
+})

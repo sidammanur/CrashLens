@@ -31,6 +31,7 @@ from shapely.affinity import rotate, translate
 from shapely.geometry import box as shp_box
 
 from .. import perf, vehicles
+from .plausibility import mark_unreliable
 from ..schemas import Detections, DetObject
 
 # Vehicle types (sizes, the camera-height prior, labels) come from crashlens/vehicle_types.yaml. These names are
@@ -49,6 +50,11 @@ TEMPLATES = {
     "multilane_road": "straight_multilane",
     "parking_lot": "parking_aisle",
 }
+
+
+def default_lanes(location_type: str) -> int:
+    """Lanes per direction when the user hasn't confirmed a count: two on a straight road, one elsewhere."""
+    return 2 if TEMPLATES.get(location_type, "straight_multilane") == "straight_multilane" else 1
 
 
 class ReconstructionError(ValueError):
@@ -83,6 +89,8 @@ def _dlt4(src: np.ndarray, dst: np.ndarray) -> np.ndarray:
     h = np.linalg.solve(np.array(A), np.array(b))
     return np.append(h, 1.0).reshape(3, 3)
 
+
+IMPLAUSIBLE_PENALTY = 0.15  # confidence lost per vehicle with physically implausible samples (plausibility.py)
 
 CORNER_NAMES = ("near-left", "near-right", "far-right", "far-left")
 
@@ -1673,6 +1681,120 @@ def measure_other(
     return z, sig
 
 
+# ------------------------------------------------------------------ presentation only: the 3D replay
+# Every other tracked road user, and each vehicle's paint colour. Facts, rules and verdicts never read scene["others"]
+# or a vehicle's "paint" (tests/test_others.py: facts and verdicts are identical without them).
+OTHER_TYPES = {
+    "car": "compact_sedan",
+    "truck": "box_truck",
+    "bus": "bus",
+    "motorcycle": "motorcycle",
+    "person": "pedestrian",
+}
+PEDESTRIAN_SIZE = (0.5, 0.5)
+MIN_OTHER_FRAMES = 4  # a road user seen on fewer analysis frames is too uncertain to draw
+MAX_OTHERS = 40
+PAINT_MIN_BOX_PX = 24  # boxes shorter than this are too small to read a colour from
+PAINT_FRAMES = 4  # the colour comes from the vehicle's largest views (nearest: least haze)
+PAINT_MAX_HUE_SPREAD = 25.0  # degrees: a coloured paint whose hue varies more than this between views is "uncertain"
+PAINT_MAX_VALUE_SPREAD = 45.0  # a grey/white/black paint whose brightness varies more than this is "uncertain"
+PAINT_CHROMATIC_SAT = 60  # HSV saturation (0-255) above which the paint counts as coloured
+
+
+def sample_paint(image, boxes: dict[int, DetObject], max_frames: int = 8) -> str | None:
+    """A vehicle's body colour: the median colour of the centre of its box (avoiding windows, wheels and the road),
+    over its largest boxes; None when it can't be read reliably (few or tiny boxes, or the views disagree: the hue of a
+    coloured paint, or the brightness of a grey one, varies too much, as with occlusion or a swap). image(i) -> BGR
+    frame or None."""
+    big = sorted(
+        (i for i, o in boxes.items() if o.bbox[3] - o.bbox[1] >= PAINT_MIN_BOX_PX),
+        key=lambda i: -(boxes[i].bbox[3] - boxes[i].bbox[1]),
+    )[:max_frames]
+    cols = []
+    for i in big:
+        img = image(i)
+        if img is None:
+            continue
+        x1, y1, x2, y2 = boxes[i].bbox
+        w, h = x2 - x1, y2 - y1
+        crop = img[int(y1 + 0.4 * h) : int(y2 - 0.4 * h) + 1, int(x1 + 0.35 * w) : int(x2 - 0.35 * w) + 1]
+        if crop.size:
+            cols.append(np.median(crop.reshape(-1, 3), axis=0))
+    if len(cols) < 2:
+        return None
+    arr = np.clip(np.array(cols[:PAINT_FRAMES]), 0, 255).astype(np.uint8)
+    hsv = cv2.cvtColor(arr.reshape(-1, 1, 3), cv2.COLOR_BGR2HSV).reshape(-1, 3).astype(float)
+    if np.median(hsv[:, 1]) > PAINT_CHROMATIC_SAT:  # coloured: the hue must agree (reflections and haze shift the rest)
+        ang = np.radians(hsv[:, 0] * 2)
+        r_len = math.hypot(float(np.mean(np.cos(ang))), float(np.mean(np.sin(ang))))
+        spread = math.degrees(math.sqrt(max(0.0, -2 * math.log(max(r_len, 1e-9)))))
+        if spread > PAINT_MAX_HUE_SPREAD:
+            return None
+    elif float(hsv[:, 2].std()) > PAINT_MAX_VALUE_SPREAD:  # grey, white or black: the brightness must agree
+        return None
+    b, g, r = (int(round(v)) for v in np.median(arr.astype(float), axis=0))
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def other_road_users(
+    dets: Detections,
+    cam: Camera,
+    poses: np.ndarray,
+    t: np.ndarray,
+    fps: float,
+    exclude: set[int],
+    impact_frame: int,
+    to_scene,
+    a_head_raw: np.ndarray,
+    image,
+) -> list[dict]:
+    """Every tracked vehicle or person besides A and B, projected with the case's calibration and smoothed like B,
+    in scene coordinates (to_scene(states, heading) -> (xy, v, heading)). Only where seen: measured frames and short
+    gaps between them, up to the frame before impact."""
+    n = len(t)
+    out = []
+    for tr in sorted(dets.tracks, key=lambda x: -x.n):
+        if tr.track in exclude or tr.cls not in OTHER_TYPES or len(out) >= MAX_OTHERS:
+            continue
+        typ = OTHER_TYPES[tr.cls]
+        size = PEDESTRIAN_SIZE if typ == "pedestrian" else vehicles.size(typ)
+        boxes = other_boxes(dets, tr.track)
+        z, sig = measure_other(boxes, cam, poses, n, size, None, impact_frame)
+        seen = [z[i] is not None for i in range(n)]
+        if sum(seen) < MIN_OTHER_FRAMES:
+            continue
+        states, ssig = kalman_smooth(t, z, sig, accel_std=2.0 if typ == "pedestrian" else 6.0)
+        head = headings(states)
+        if float(np.hypot(states[:, 2], states[:, 3]).max()) < 3.0:  # never moving: face along the road
+            head = np.full(n, float(a_head_raw[next(i for i in range(n) if seen[i])]))
+        xy, v, hd = to_scene(states, head)
+        kinds = sample_kinds(seen, fps)
+        track = [
+            {
+                "t": round(float(t[i]), 4),
+                "x": round(float(xy[i, 0]), 3),
+                "y": round(float(xy[i, 1]), 3),
+                "heading": round(float(hd[i]), 4),
+                "speed": round(float(np.hypot(v[i, 0], v[i, 1])), 3),
+                "sigma": round(float(ssig[i]), 3),
+                "kind": kinds[i],
+            }
+            for i in range(n)
+            if kinds[i] != "assumed"
+        ]
+        out.append(
+            {
+                "track_id": tr.track,
+                "cls": tr.cls,
+                "type": typ,
+                "size": list(size),
+                "paint": None if typ == "pedestrian" else sample_paint(image, boxes),
+                "track": track,
+            }
+        )
+    return out
+
+
 # ------------------------------------------------------------------ signals
 MAST_HEIGHT_M = 5.1  # typical height of a mast-arm signal head
 
@@ -2194,7 +2316,7 @@ def reconstruct(
 
     # --- align to the road template
     template = TEMPLATES.get(location_type, "straight_multilane")
-    lanes = lanes_per_dir or (2 if template == "straight_multilane" else 1)
+    lanes = lanes_per_dir or default_lanes(location_type)
     lw = float(width_m) if 2.5 <= width_m <= 4.5 else 3.66
     half = lanes * lw
     k_imp = int(np.clip(round(t_imp * fps), 0, n - 1))
@@ -2331,6 +2453,22 @@ def reconstruct(
     kind, contact = classify_impact(
         circ(a_head[w0 : k_imp + 1]), circ(b_head[w0 : k_imp + 1]), a_xy[max(w0, k_imp - 1)], b_xy[max(w0, k_imp - 1)]
     )
+    # --- presentation only (3D replay): every other tracked road user, and the vehicles' paint colours
+    frame_cache: dict[int, np.ndarray | None] = {}
+
+    def frame_image(i: int):
+        if i not in frame_cache:
+            frame_cache[i] = cv2.imread(str(frame_paths[i]), cv2.IMREAD_COLOR) if 0 <= i < n else None
+        return frame_cache[i]
+
+    def to_scene(states: np.ndarray, head: np.ndarray):
+        return states[:, :2] @ Rm.T + shift, states[:, 2:] @ Rm.T, head + rot
+
+    others = other_road_users(
+        dets, cam, poses, t, fps, {other}, impact_frame, to_scene, a_head - rot, frame_image
+    )
+    b_paint = sample_paint(frame_image, boxes)
+
     scene = {
         "case_id": case_id,
         "evidence_sha256": sha,
@@ -2351,6 +2489,7 @@ def reconstruct(
                 "type": vehicles.normalize(vehicle_type),
                 "size": list(size_a),
                 "color": COLORS["A"],
+                "paint": None,  # the camera car is never in its own video
                 "track": track(a_xy, a_v, a_head, a_sig, a_kind, lane_a),
             },
             {
@@ -2358,6 +2497,7 @@ def reconstruct(
                 "type": b_type,
                 "size": list(size_b),
                 "color": COLORS["B"],
+                "paint": b_paint,
                 "track": track(b_xy, b_v, b_head, b_sig, b_kind, lane_b),
             },
         ],
@@ -2368,7 +2508,28 @@ def reconstruct(
             "closing_speed": round(closing, 2),
             "contact": contact,
         },
+        "others": others,
     }
+
+    # Physically implausible samples (faster than the type can go, accelerating or braking harder than it can, or
+    # jumping between samples): marked "unreliable", never used in a fact, and they lower the confidence.
+    implausible: dict[str, dict] = {}
+    for veh in scene["vehicles"]:
+        veh["track"], info = mark_unreliable(veh["track"], vehicles.get(veh["type"]), t_imp)
+        if info["count"]:
+            implausible[veh["id"]] = info
+            lo_t, hi_t = info["t_range"]
+            label = vehicles.get(veh["type"]).label.lower()
+            warnings.append(
+                f"{veh['id']}'s reconstructed motion is physically implausible for a {label} at "
+                f"{lo_t:.1f}-{hi_t:.1f} s ({info['reason']}; up to {info['max_speed_mph']:.0f} mph). Those moments are "
+                "marked unreliable and not used for any finding; the calibration or the vehicle's detection is "
+                "probably off there."
+            )
+
+    for o in scene["others"]:  # display only: an implausible other road user is drawn as unreliable, never as measured
+        if o["type"] in vehicles.TYPES:
+            o["track"], _ = mark_unreliable(o["track"], vehicles.get(o["type"]), t_imp)
 
     a_sp = np.hypot(a_states[:, 2], a_states[:, 3])
     lens = lens_sensitivity(
@@ -2389,6 +2550,7 @@ def reconstruct(
     conf -= gap_penalty
     conf -= 0.1 if other_frames < 10 else 0
     conf -= paint_penalty(n_snapped, n_kept)
+    conf -= IMPLAUSIBLE_PENALTY * len(implausible)
     report = {
         "evidence_sha256": sha,
         "other_track": other,
@@ -2413,6 +2575,7 @@ def reconstruct(
             who: {k: kinds[: k_imp + 1].count(k) for k in ("measured", "interpolated", "assumed")}
             for who, kinds in (("A", a_kind), ("B", b_kind))
         },
+        "implausible": implausible,
         "other_type": {
             "id": b_type,
             "source": b_source,

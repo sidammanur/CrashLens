@@ -1,0 +1,1535 @@
+{
+ "source": "results/fault_noise_45e2753.json",
+ "rows": {
+  "all|auto/harsh|1": [
+   3200,
+   559,
+   329,
+   2594,
+   47,
+   38,
+   0,
+   0
+  ],
+  "all|auto/smooth|1": [
+   3200,
+   581,
+   352,
+   2589,
+   30,
+   27,
+   0,
+   0
+  ],
+  "all|auto/smooth|2": [
+   3200,
+   526,
+   268,
+   2625,
+   49,
+   43,
+   0,
+   0
+  ],
+  "all|baseline|0": [
+   16,
+   3,
+   2,
+   13,
+   0,
+   0,
+   0,
+   0
+  ],
+  "all|clicked/harsh|1": [
+   3200,
+   711,
+   388,
+   2479,
+   10,
+   0,
+   0,
+   0
+  ],
+  "all|clicked/smooth|1": [
+   3200,
+   733,
+   396,
+   2461,
+   6,
+   0,
+   0,
+   0
+  ],
+  "all|clicked/smooth|2": [
+   3200,
+   748,
+   369,
+   2413,
+   39,
+   0,
+   0,
+   0
+  ],
+  "all|low_confidence/smooth|1": [
+   3200,
+   568,
+   364,
+   2625,
+   7,
+   0,
+   0,
+   0
+  ],
+  "all|oracle/smooth|1": [
+   3200,
+   604,
+   400,
+   2595,
+   1,
+   1,
+   0,
+   0
+  ],
+  "expanded/centre-line-barely|auto/harsh|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/centre-line-barely|auto/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/centre-line-barely|auto/smooth|2": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/centre-line-barely|baseline|0": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/centre-line-barely|clicked/harsh|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/centre-line-barely|clicked/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/centre-line-barely|clicked/smooth|2": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/centre-line-barely|low_confidence/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/centre-line-barely|oracle/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/head-on|auto/harsh|1": [
+   200,
+   21,
+   0,
+   179,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/head-on|auto/smooth|1": [
+   200,
+   19,
+   0,
+   181,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/head-on|auto/smooth|2": [
+   200,
+   40,
+   0,
+   160,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/head-on|baseline|0": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/head-on|clicked/harsh|1": [
+   200,
+   44,
+   0,
+   156,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/head-on|clicked/smooth|1": [
+   200,
+   72,
+   0,
+   128,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/head-on|clicked/smooth|2": [
+   200,
+   96,
+   0,
+   104,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/head-on|low_confidence/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/head-on|oracle/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/lane-change-camera-car|auto/harsh|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/lane-change-camera-car|auto/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/lane-change-camera-car|auto/smooth|2": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/lane-change-camera-car|baseline|0": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/lane-change-camera-car|clicked/harsh|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/lane-change-camera-car|clicked/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/lane-change-camera-car|clicked/smooth|2": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/lane-change-camera-car|low_confidence/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/lane-change-camera-car|oracle/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-camera-car|auto/harsh|1": [
+   200,
+   0,
+   0,
+   162,
+   38,
+   38,
+   0,
+   0
+  ],
+  "expanded/left-turn-camera-car|auto/smooth|1": [
+   200,
+   0,
+   0,
+   173,
+   27,
+   27,
+   0,
+   0
+  ],
+  "expanded/left-turn-camera-car|auto/smooth|2": [
+   200,
+   0,
+   0,
+   157,
+   43,
+   43,
+   0,
+   0
+  ],
+  "expanded/left-turn-camera-car|baseline|0": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-camera-car|clicked/harsh|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-camera-car|clicked/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-camera-car|clicked/smooth|2": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-camera-car|low_confidence/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-camera-car|oracle/smooth|1": [
+   200,
+   0,
+   0,
+   199,
+   1,
+   1,
+   0,
+   0
+  ],
+  "expanded/left-turn-late|auto/harsh|1": [
+   200,
+   2,
+   0,
+   198,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-late|auto/smooth|1": [
+   200,
+   3,
+   0,
+   197,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-late|auto/smooth|2": [
+   200,
+   5,
+   0,
+   195,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-late|baseline|0": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-late|clicked/harsh|1": [
+   200,
+   24,
+   0,
+   176,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-late|clicked/smooth|1": [
+   200,
+   10,
+   0,
+   190,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-late|clicked/smooth|2": [
+   200,
+   6,
+   0,
+   194,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-late|low_confidence/smooth|1": [
+   200,
+   1,
+   0,
+   199,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/left-turn-late|oracle/smooth|1": [
+   200,
+   3,
+   0,
+   197,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-drift|auto/harsh|1": [
+   200,
+   0,
+   0,
+   197,
+   3,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-drift|auto/smooth|1": [
+   200,
+   0,
+   0,
+   199,
+   1,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-drift|auto/smooth|2": [
+   200,
+   0,
+   0,
+   198,
+   2,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-drift|baseline|0": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-drift|clicked/harsh|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-drift|clicked/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-drift|clicked/smooth|2": [
+   200,
+   0,
+   0,
+   195,
+   5,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-drift|low_confidence/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-drift|oracle/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-longer-gap|auto/harsh|1": [
+   200,
+   0,
+   0,
+   198,
+   2,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-longer-gap|auto/smooth|1": [
+   200,
+   0,
+   0,
+   199,
+   1,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-longer-gap|auto/smooth|2": [
+   200,
+   0,
+   0,
+   199,
+   1,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-longer-gap|baseline|0": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-longer-gap|clicked/harsh|1": [
+   200,
+   1,
+   0,
+   199,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-longer-gap|clicked/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-longer-gap|clicked/smooth|2": [
+   200,
+   19,
+   0,
+   171,
+   10,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-longer-gap|low_confidence/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-longer-gap|oracle/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-weave|auto/harsh|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-weave|auto/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-weave|auto/smooth|2": [
+   200,
+   0,
+   0,
+   198,
+   2,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-weave|baseline|0": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-weave|clicked/harsh|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-weave|clicked/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-weave|clicked/smooth|2": [
+   200,
+   13,
+   0,
+   179,
+   8,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-weave|low_confidence/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/rear-end-weave|oracle/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-camera-car|auto/harsh|1": [
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-camera-car|auto/smooth|1": [
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-camera-car|auto/smooth|2": [
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-camera-car|baseline|0": [
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-camera-car|clicked/harsh|1": [
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-camera-car|clicked/smooth|1": [
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-camera-car|clicked/smooth|2": [
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-camera-car|low_confidence/smooth|1": [
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-camera-car|oracle/smooth|1": [
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-speeding|auto/harsh|1": [
+   200,
+   154,
+   154,
+   46,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-speeding|auto/smooth|1": [
+   200,
+   160,
+   160,
+   40,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-speeding|auto/smooth|2": [
+   200,
+   114,
+   114,
+   86,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-speeding|baseline|0": [
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-speeding|clicked/harsh|1": [
+   200,
+   188,
+   188,
+   12,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-speeding|clicked/smooth|1": [
+   200,
+   196,
+   196,
+   4,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-speeding|clicked/smooth|2": [
+   200,
+   169,
+   169,
+   31,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-speeding|low_confidence/smooth|1": [
+   200,
+   164,
+   164,
+   36,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/red-light-speeding|oracle/smooth|1": [
+   200,
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/stop-sign-rolling|auto/harsh|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/stop-sign-rolling|auto/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/stop-sign-rolling|auto/smooth|2": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/stop-sign-rolling|baseline|0": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/stop-sign-rolling|clicked/harsh|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/stop-sign-rolling|clicked/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/stop-sign-rolling|clicked/smooth|2": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/stop-sign-rolling|low_confidence/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/stop-sign-rolling|oracle/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/turn-barely-crosses|auto/harsh|1": [
+   200,
+   5,
+   0,
+   195,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/turn-barely-crosses|auto/smooth|1": [
+   200,
+   2,
+   0,
+   198,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/turn-barely-crosses|auto/smooth|2": [
+   200,
+   5,
+   0,
+   195,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/turn-barely-crosses|baseline|0": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/turn-barely-crosses|clicked/harsh|1": [
+   200,
+   20,
+   0,
+   180,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/turn-barely-crosses|clicked/smooth|1": [
+   200,
+   24,
+   0,
+   176,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/turn-barely-crosses|clicked/smooth|2": [
+   200,
+   12,
+   0,
+   188,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/turn-barely-crosses|low_confidence/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expanded/turn-barely-crosses|oracle/smooth|1": [
+   200,
+   1,
+   0,
+   199,
+   0,
+   0,
+   0,
+   0
+  ],
+  "lane-change|auto/harsh|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "lane-change|auto/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "lane-change|auto/smooth|2": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "lane-change|baseline|0": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "lane-change|clicked/harsh|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "lane-change|clicked/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "lane-change|clicked/smooth|2": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "lane-change|low_confidence/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "lane-change|oracle/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "left-turn|auto/harsh|1": [
+   200,
+   2,
+   0,
+   198,
+   0,
+   0,
+   0,
+   0
+  ],
+  "left-turn|auto/smooth|1": [
+   200,
+   5,
+   0,
+   195,
+   0,
+   0,
+   0,
+   0
+  ],
+  "left-turn|auto/smooth|2": [
+   200,
+   8,
+   0,
+   192,
+   0,
+   0,
+   0,
+   0
+  ],
+  "left-turn|baseline|0": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "left-turn|clicked/harsh|1": [
+   200,
+   31,
+   0,
+   169,
+   0,
+   0,
+   0,
+   0
+  ],
+  "left-turn|clicked/smooth|1": [
+   200,
+   29,
+   0,
+   171,
+   0,
+   0,
+   0,
+   0
+  ],
+  "left-turn|clicked/smooth|2": [
+   200,
+   17,
+   0,
+   183,
+   0,
+   0,
+   0,
+   0
+  ],
+  "left-turn|low_confidence/smooth|1": [
+   200,
+   3,
+   0,
+   197,
+   0,
+   0,
+   0,
+   0
+  ],
+  "left-turn|oracle/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "rear-end|auto/harsh|1": [
+   200,
+   0,
+   0,
+   196,
+   4,
+   0,
+   0,
+   0
+  ],
+  "rear-end|auto/smooth|1": [
+   200,
+   0,
+   0,
+   199,
+   1,
+   0,
+   0,
+   0
+  ],
+  "rear-end|auto/smooth|2": [
+   200,
+   0,
+   0,
+   199,
+   1,
+   0,
+   0,
+   0
+  ],
+  "rear-end|baseline|0": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "rear-end|clicked/harsh|1": [
+   200,
+   3,
+   0,
+   187,
+   10,
+   0,
+   0,
+   0
+  ],
+  "rear-end|clicked/smooth|1": [
+   200,
+   2,
+   0,
+   192,
+   6,
+   0,
+   0,
+   0
+  ],
+  "rear-end|clicked/smooth|2": [
+   200,
+   16,
+   0,
+   168,
+   16,
+   0,
+   0,
+   0
+  ],
+  "rear-end|low_confidence/smooth|1": [
+   200,
+   0,
+   0,
+   193,
+   7,
+   0,
+   0,
+   0
+  ],
+  "rear-end|oracle/smooth|1": [
+   200,
+   0,
+   0,
+   200,
+   0,
+   0,
+   0,
+   0
+  ],
+  "red-light|auto/harsh|1": [
+   200,
+   175,
+   175,
+   25,
+   0,
+   0,
+   0,
+   0
+  ],
+  "red-light|auto/smooth|1": [
+   200,
+   192,
+   192,
+   8,
+   0,
+   0,
+   0,
+   0
+  ],
+  "red-light|auto/smooth|2": [
+   200,
+   154,
+   154,
+   46,
+   0,
+   0,
+   0,
+   0
+  ],
+  "red-light|baseline|0": [
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "red-light|clicked/harsh|1": [
+   200,
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "red-light|clicked/smooth|1": [
+   200,
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "red-light|clicked/smooth|2": [
+   200,
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "red-light|low_confidence/smooth|1": [
+   200,
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "red-light|oracle/smooth|1": [
+   200,
+   200,
+   200,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ }
+}

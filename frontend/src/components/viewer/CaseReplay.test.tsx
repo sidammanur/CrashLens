@@ -1,0 +1,45 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useReplay } from '../../store'
+import type { Scene } from '../../types'
+import { CaseReplay } from './CaseReplay'
+
+vi.mock('../ReplayCanvas', () => ({ ReplayCanvas: () => <div data-testid="replay">replay</div> }))
+
+const SCENE = {
+  case_id: 'c1', duration_s: 6.9, clip_offset_s: 3.2, fps: 30, evidence_sha256: 'x',
+  road: { template: 'straight_multilane', lanes_per_dir: 2, lane_width_m: 3.66, stop_line_offset_m: 7.5 },
+  signals: [], vehicles: [{ id: 'A', type: 'sedan', track: [] }, { id: 'B', type: 'sedan', track: [] }],
+  impact: { t: 5, pos: [0, 0], type: 'rear' },
+} as unknown as Scene
+
+beforeEach(() => {
+  useReplay.setState({ t: 0, duration: 6.9, playing: false, speed: 1, camera: 'top' })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined)
+})
+afterEach(() => vi.restoreAllMocks())
+
+describe('CaseReplay (results page: the same frosted control and Compare as the sample viewer)', () => {
+  it('with the footage: Footage · Reconstruction · Compare, opening in Compare from A’s seat', async () => {
+    render(<CaseReplay scene={SCENE} footageUrl="/api/cases/c1/video" />)
+    const modes = screen.getByRole('radiogroup', { name: 'View' })
+    expect(within(modes).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Footage', 'Reconstruction', 'Compare'])
+    expect(within(modes).getByRole('radio', { name: 'Compare' })).toBeChecked()
+    expect(screen.getByRole('slider', { name: /Split/ })).toBeInTheDocument()
+    expect(useReplay.getState().camera).toBe('driverA')
+  })
+
+  it('Reconstruction keeps the camera choice', async () => {
+    render(<CaseReplay scene={SCENE} footageUrl="/api/cases/c1/video" />)
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Reconstruction' }))
+    expect(screen.getByRole('radiogroup', { name: 'Camera' })).toBeInTheDocument()
+    expect(await screen.findByTestId('replay')).toBeInTheDocument()
+  })
+
+  it('without footage (a bundled results-only sample): only the reconstruction, no mode control', async () => {
+    render(<CaseReplay scene={SCENE} footageUrl={null} />)
+    expect(screen.queryByRole('radiogroup', { name: 'View' })).toBeNull()
+    expect(screen.getByRole('radiogroup', { name: 'Camera' })).toBeInTheDocument()
+    expect(await screen.findByTestId('replay')).toBeInTheDocument()
+  })
+})
