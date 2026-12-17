@@ -152,7 +152,7 @@ export function NumberedRow({ index, category, title, line, active = false, onSe
         <span className="mt-1 block font-serif text-2xl leading-tight text-slate-100">{title}</span>
         {line && <span className="mt-2 block text-sm text-slate-500">{line}</span>}
       </span>
-      <span aria-hidden="true" className={`pt-6 text-lg ${active ? 'text-accent' : 'text-slate-600 group-hover:text-slate-400'}`}>→</span>
+      <span aria-hidden="true" className={`pt-6 text-lg ${active ? 'text-accent' : 'text-slate-500 group-hover:text-slate-400'}`}>→</span>
       {active && <span aria-hidden="true" className="absolute -bottom-px left-0 h-0.5 w-1/3 bg-accent" />}
     </button>
   )

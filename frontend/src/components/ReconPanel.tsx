@@ -12,7 +12,7 @@ export function ReconPanel({ report, onRecalibrate }: { report: ReconReport; onR
         <h3 className="font-semibold">How reliable the rebuilt scene is</h3>
         <span className={`font-mono text-lg ${tone}`}>{pct}%</span>
       </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-slate-300">
+      <dl className="grid grid-cols-1 gap-x-3 gap-y-1 text-slate-300 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
         {reconLines(report).map(([k, v]) => (
           <Fragment key={k}>
             <dt className="text-slate-500">{k}</dt>
