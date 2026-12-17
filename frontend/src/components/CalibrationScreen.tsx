@@ -1,3 +1,4 @@
+import { LanesField } from './LanesPanel'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Skeleton } from './ui'
 import { usePageMeta } from '../lib/pageMeta'
@@ -78,6 +79,8 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   const [cands, setCands] = useState<Candidates | null>(null)
   const [check, setCheck] = useState<CalibrationCheck | null>(null)
   const [kept, setKept] = useState<boolean[]>([false, false, false, false]) // corners the user confirmed by hand
+  const [lanes, setLanes] = useState<number | null>(null) // lanes in A's direction: suggested from the paint until the user picks
+  const [lanesPicked, setLanesPicked] = useState(false)
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const svg = useRef<SVGSVGElement | null>(null)
@@ -102,6 +105,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
             if (prev.other_type) setOtherType({ type: prev.other_type, source: prev.other_type_source ?? 'suggested' })
             if (prev.left_line) setLeftLine(prev.left_line)
             if (prev.confirmed?.length === 4) setKept(prev.confirmed)
+            if (prev.lanes_per_dir) { setLanes(prev.lanes_per_dir); setLanesPicked(true) }
           }
         } catch {
           if (alive) setPoints(initialPoints(d.width, d.height))
@@ -136,11 +140,15 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   useEffect(() => { // live feedback: which corners snap onto lane paint, and why not (debounced)
     if (!points) return
     const h = setTimeout(() => {
-      api.checkCalibration(caseId, { points, width_m: width, length_m: length, other: null, frame })
+      api.checkCalibration(caseId, { points, width_m: width, length_m: length, other: null, frame, left_line: leftLine })
         .then(setCheck).catch(() => setCheck(null))
     }, 300)
     return () => clearTimeout(h)
-  }, [caseId, points, frame, width, length])
+  }, [caseId, points, frame, width, length, leftLine])
+
+  useEffect(() => { // the suggestion fills the field until the user picks a count themselves
+    if (!lanesPicked && check?.lanes) setLanes(check.lanes.suggested)
+  }, [check, lanesPicked])
 
   const toFrame = useCallback((clientX: number, clientY: number): Pt | null => {
     const el = svg.current
@@ -180,7 +188,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
     setBusy(true)
     setSubmitError(null)
     try {
-      onSubmitted(await api.postCalibration(caseId, { points, width_m: width, length_m: length, other: pick, frame, mode, hfov_deg: hfov, left_line: leftLine, confirmed: kept, scale_from_overlay: scaleFromOverlay, other_type: pick ? otherType?.type ?? null : null, other_type_source: pick ? otherType?.source ?? null : null }))
+      onSubmitted(await api.postCalibration(caseId, { points, width_m: width, length_m: length, other: pick, frame, mode, hfov_deg: hfov, left_line: leftLine, lanes_per_dir: lanes, confirmed: kept, scale_from_overlay: scaleFromOverlay, other_type: pick ? otherType?.type ?? null : null, other_type_source: pick ? otherType?.source ?? null : null }))
     } catch (e) {
       setSubmitError(plainError(e))
       setBusy(false)
@@ -384,6 +392,9 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                   not sure</label>
                 <span className="block text-xs text-slate-500">Needed to tell whether a vehicle crossed into oncoming traffic.</span>
               </fieldset>
+              {lanes !== null && (
+                <LanesField value={lanes} suggestion={check?.lanes ?? null} onChange={(n) => { setLanes(n); setLanesPicked(true) }} />
+              )}
               <label className="block space-y-1">
                 <span className="text-slate-300">Lane width (between the two lines)</span>
                 <select value={WIDTHS.some((w) => w.m === width) ? width : ''} onChange={(e) => e.target.value && setWidth(Number(e.target.value))}

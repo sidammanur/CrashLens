@@ -52,6 +52,11 @@ TEMPLATES = {
 }
 
 
+def default_lanes(location_type: str) -> int:
+    """Lanes per direction when the user hasn't confirmed a count: two on a straight road, one elsewhere."""
+    return 2 if TEMPLATES.get(location_type, "straight_multilane") == "straight_multilane" else 1
+
+
 class ReconstructionError(ValueError):
     pass
 
@@ -2311,7 +2316,7 @@ def reconstruct(
 
     # --- align to the road template
     template = TEMPLATES.get(location_type, "straight_multilane")
-    lanes = lanes_per_dir or (2 if template == "straight_multilane" else 1)
+    lanes = lanes_per_dir or default_lanes(location_type)
     lw = float(width_m) if 2.5 <= width_m <= 4.5 else 3.66
     half = lanes * lw
     k_imp = int(np.clip(round(t_imp * fps), 0, n - 1))

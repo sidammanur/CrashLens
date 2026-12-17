@@ -418,6 +418,9 @@ class CalibrationRequest(BaseModel):
     # What the left line of the user's lane is: the centre line between opposing traffic enables the
     # left-of-centre fact (Tex. Transp. Code § 545.051); "unknown" leaves it out.
     left_line: Literal["lane", "centre", "unknown"] = "unknown"
+    # Lanes in each direction, confirmed by the user (suggested from the lane paint, crashlens/pipeline/lanecount.py).
+    # None: the road template's default (2 on a straight road, 1 elsewhere).
+    lanes_per_dir: int | None = Field(default=None, ge=1, le=4)
     # Who placed the four corners: the user (default) or an automatic proposal. Picks the error model the fault rules'
     # margins use (crashlens/fault/error_model.py).
     corners_source: Literal["user", "auto"] = "user"
@@ -431,6 +434,12 @@ class CalibrationRequest(BaseModel):
     # "suggested" = left as the tap screen's suggestion (reconstruction re-suggests it from B's measured height).
     other_type: VehicleTypeId | None = None
     other_type_source: Literal["suggested", "user"] | None = None
+
+
+class LanesRequest(BaseModel):
+    """Correct the lanes per direction after the analysis (a user correction, recorded like a dispute)."""
+
+    lanes_per_dir: int = Field(ge=1, le=4)
 
 
 class LocationRequest(BaseModel):

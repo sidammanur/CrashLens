@@ -130,6 +130,7 @@ export const api = {
   postVehicleTypes: (id: string, body: { vehicle_type?: string; other_type?: string }) =>
     request<Status>('POST', `/cases/${enc(id)}/vehicle-types`, body),
   getTypeChange: (id: string) => request<TypeChange>('GET', `/cases/${enc(id)}/type-change`),
+  postLanes: (id: string, lanes_per_dir: number) => request<Status>('POST', `/cases/${enc(id)}/lanes`, { lanes_per_dir }),
   postLocation: (id: string, location_type: string) => request<Status>('POST', `/cases/${enc(id)}/location`, { location_type }),
   getCorrections: (id: string) => request<{ corrections: Correction[]; stage: string | null }>('GET', `/cases/${enc(id)}/corrections`),
   getOtherType: (id: string, p: OtherVehiclePick) =>

@@ -3,6 +3,7 @@ import { usePageMeta } from '../lib/pageMeta'
 import { Skeleton } from './ui'
 import { AppWindow } from './system'
 import { CorrectionsLog, LocationPanel, type Correction } from './LocationPanel'
+import { LanesPanel } from './LanesPanel'
 import { api } from '../api'
 import { groupDiagnostics } from '../lib/diagnostics'
 import { speedSummary } from '../lib/speedSummary'
@@ -111,6 +112,18 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
     setActionError(null)
     try {
       onRerun(await api.postLocation(caseId, location))
+    } catch (e) {
+      setActionError(plainError(e))
+      setRerunning(false)
+    }
+  }, [caseId, onRerun])
+
+  const rerunWithLanes = useCallback(async (n: number) => {
+    if (!onRerun) return
+    setRerunning(true)
+    setActionError(null)
+    try {
+      onRerun(await api.postLanes(caseId, n))
     } catch (e) {
       setActionError(plainError(e))
       setRerunning(false)
@@ -263,6 +276,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
           {typeChange && <TypeChangeSummary change={typeChange} types={types} />}
           {recon && <ReconPanel report={recon} onRecalibrate={onRecalibrate} />}
           {recon && onRerun && <LocationPanel current={meta.location_type} busy={rerunning} onRerun={(l) => void rerunWithLocation(l)} />}
+          {recon && onRerun && <LanesPanel current={scene.road.lanes_per_dir} busy={rerunning} onRerun={(n) => void rerunWithLanes(n)} />}
           {recon && onRerun && (
             <VehicleTypesPanel types={types} busy={rerunning} onRerun={(b) => void rerunWithTypes(b)}
                                current={{ A: scene.vehicles[0].type, B: scene.vehicles[1].type }} />
