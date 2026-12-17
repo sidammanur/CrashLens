@@ -1,5 +1,7 @@
 # Design B redesign: before/after and the anti-vibe-coded checklist
 
+> Superseded by the "Measured" rerun in `checklist-measured.md`; this file is the design B record.
+
 Every screen, before (`before/`, at commit `50513ee`, the old evidence-report look) and after (`after/`, design B
 "Instrument", taken at commit `f581263`), at 1440 and 390 px wide. Content is the synthetic left-turn sample (case
 `31c1cf24fe22`, made by `scripts/eval_samples.py` from `samples/left-turn`) and the bundled fixture `demo-left-turn`. No

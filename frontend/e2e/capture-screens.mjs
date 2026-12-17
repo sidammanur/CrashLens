@@ -10,7 +10,8 @@ const [base = 'http://localhost:5173', out = 'screens', caseId = ''] = process.a
 if (existsSync(out)) { console.error(`refusing to overwrite ${out}: pick a new folder`); process.exit(1) }
 mkdirSync(out, { recursive: true })
 
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+// the platform GPU: SwiftShader can't capture a full page this long (the landing is ~10 000 px at 1440)
+const browser = await chromium.launch()
 const sizes = [{ w: 1440, h: 900, dpr: 1 }, { w: 390, h: 844, dpr: 1 }]
 
 async function replayReady(page) {
@@ -46,6 +47,11 @@ for (const s of sizes) {
     const page = await ctx.newPage()
     await page.goto(base + sc.url)
     await sc.prep(page)
+    // scroll through once so sections that reveal on entering the view are shown in the full-page capture
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.documentElement.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)) }
+    })
+    await page.waitForTimeout(800)
     await page.evaluate(() => window.scrollTo(0, 0))
     const file = join(out, `${sc.name}-${s.w}.png`)
     await page.screenshot({ path: file, fullPage: true })
