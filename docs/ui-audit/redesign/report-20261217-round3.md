@@ -94,3 +94,36 @@ Branch `overhaul/3d-replay`, nothing pushed. Commits, oldest first:
 - **Duplicate keys:** a fired rule listed a fact twice when two conditions tested it, which gave duplicate React keys
   on the results page. Fixed in `1f51c3f`.
 - **Spelling:** "metres" is still British in some UI copy. I didn't change it, since you asked only for center.
+
+## Addendum: decisions applied
+
+**Commits:**
+- `exp/calib-frame` `2d09cf4`: the fix plus `docs/exp-calib-frame.md`. Not merged.
+- `45e2753`: revert on `overhaul/3d-replay`.
+- `55e2b7f`: honest lane-change data, derived abstention notes, `make check-samples`, `docs/tracking-after-main.md`.
+
+**Harness at `45e2753`:**
+- It does not reproduce the published `fb8a29b` row by row: 51 of 153 rows differ. clicked/smooth wrong driver is
+  6/3,200 (published 9), clicked/harsh 10 (27), clicked ×2 39 (38), oracle 1 (1).
+- It is identical on all 153 rows to a run at `7678eed`, the code before this round's lane-change work. So this
+  round's net harness effect is zero.
+- The drift from `fb8a29b` came from earlier commits between Dec 13 and Dec 17. The likely cause is
+  `b62844b`/`1c85db0` (implausible motion marked unreliable), not yet proven by a bisect.
+- Run files: `results/fault_noise_45e2753.*` (uncommitted) and `~/CrashLens-backups/lanes-fix-20261217/fault_noise_7678eed.*`.
+
+**Sample consistency:** `make check-samples` failed on lane-change (stale caption) before the replacement. It now
+passes for all 4 samples.
+
+**Lane-change on the current code:** it abstains because B already looked inside A's lane when first seen. The
+frame-0 calibration rebuilds A a lane off. That's what the site says, not "too close to the camera", which was the
+reason under the reverted rule.
+
+**Cleanup:**
+- Backup in `~/CrashLens-backups/cases-20261217/`: 37 cases, 4,598 files, 327,483,880 bytes, `diff -rq` clean.
+- The 37 cases are removed. Kept: `630ff1d776d7`, `7aea6d3700ba`, `7f7b78ccebb1`.
+
+**Checks at `55e2b7f`:**
+- `make test`: exit 0, 431 backend, 270 frontend.
+- e2e: 4/4.
+- `make check-samples`: 4/4.
+- Sweep at `60e2f9e`: 0 wrong driver in 24 verdicts. The eval code is unchanged since.
