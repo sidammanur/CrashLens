@@ -975,19 +975,19 @@ def test_a_cut_in_is_causal_when_the_lead_entered_inside_the_followers_avoidance
     assert ("unsafe_lane_change", "B") in {(r.rule_id, r.charges) for r in res.fired_rules}
 
 
-def test_a_cut_in_still_entered_when_its_position_overshoots_past_the_lane_near_the_camera(well_calibrated):
+def test_an_overshoot_past_the_lane_near_the_camera_does_not_count_as_entering_it(well_calibrated):
     """Close to the camera the reconstruction can overshoot B's sideways position past A's lane (seen on the rendered
-    lane-change sample: 1.6 m beyond A's lane centre at 4.5 m). B crossing A's whole lane still entered it: only a
-    return to the side it came from undoes an entry."""
+    lane-change sample). Counting that as an entry was tried (2026-12-17) and reverted: under the noise harness the
+    same pattern (outside, inside, then past the far edge) is what range-dependent calibration bias does to the car
+    ahead in a rear-end, and it charged B (rear-end-drift 0 -> 9 wrong-driver trials of 200, clicked/smooth). So the
+    changer must still be inside the lane on its last measured sample, and this cut-in abstains instead."""
     scene, meta = _with_lane(SAMPLES / "expanded" / "cut-in" / "truth.json", left_x=3.66)
     for p in scene["vehicles"][1]["track"]:
-        if p["t"] >= 4.3:  # B's world position slides on past A's lane centre (to A's right), like the reconstruction
+        if p["t"] >= 4.3:
             p["x"] += 1.8 * min(1.0, (p["t"] - 4.3) / 0.4)
             p.pop("lane", None)
     lc = next(f for f in _facts(scene, meta) if f.type == "lane_change" and f.actor == "B")
-    assert lc.value.get("entry_margin_s", -1) > 0, lc.value
-    res = evaluate(_facts(scene, meta), load_rules(), "A")
-    assert ("unsafe_lane_change", "B") in {(r.rule_id, r.charges) for r in res.fired_rules}
+    assert not lc.value.get("entry_margin_s", -1) > 0, lc.value
 
 
 def test_a_rule_lists_each_fact_once_even_when_two_conditions_test_the_same_fact(well_calibrated):
