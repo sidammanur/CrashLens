@@ -1,6 +1,51 @@
 # Tracking: after the PR to main
 
-Opened 2026-12-17. Neither item is started; both come after `overhaul/3d-replay` is merged into `main`.
+Opened 2026-12-17. None is started; all come after `overhaul/3d-replay` is merged into `main`.
+
+## P0. Rear-end scenarios: the car ahead is wrongly charged with an unsafe lane change
+
+**What.** In the noise harness, the only extra wrong-driver trials in the current figures charge B, the car ahead in
+a rear-end, under `unsafe_lane_change`. They come from world-coordinate noise (range-dependent calibration bias)
+that makes B look as if it left and re-entered A's lane just before the impact. None is labelled low confidence. It
+is published as a known limitation in the README and on the How it works page: up to 10 of 200 trials at 1× noise
+and up to 16 of 200 at 2×.
+
+**The 9 rows to reduce** (wrong driver of 200, current snapshot `backend/tests/snapshots/fault_noise_rows.json`):
+- rear-end-drift: auto/harsh 3, auto/smooth ×2 2, clicked/smooth ×2 5
+- rear-end-longer-gap: auto/harsh 2, clicked/smooth ×2 10
+- rear-end: low_confidence/smooth 7
+- the "all" rows they feed: auto/harsh 47, auto/smooth ×2 49, clicked/smooth ×2 39
+
+The heaviest rear-end rows overall: rear-end clicked/smooth ×2 16, clicked/harsh 10, clicked/smooth 6.
+
+**The fix must:**
+1. reduce wrong driver on those 9 rows;
+2. not raise wrong driver, or lower correct, on any other row (`make check-harness`, then a reviewed diff of the
+   snapshot);
+3. update the snapshot only as a deliberate, reviewed change (`backend/scripts/harness_snapshot.py --update`, with
+   the row diff in the commit message), and re-publish the README, How it works, landing, `resume-numbers.md` and
+   `CHANGELOG.md` figures from that run.
+
+**Already tried (don't repeat):** loosening or tightening the lane-entry test in `facts.lane_entry_margin` (`22b806a`,
+`aae93ae`, reverted in `60e2f9e`); the calibration-frame choice (branch `exp/calib-frame`). Both raised these rows.
+
+**Likely approach.**
+- Require the lane change to be consistent across independent cues before it can charge: B's heading turning
+  toward the line over at least ~0.5 s, and its lateral motion not explained by the range-dependent bias the error
+  model predicts (`fault/error_model.py`).
+- Or use the paint-based lane position (`pipeline/lanepos.py`, built but off where paint is rare) where paint is
+  visible.
+- The harness keeps per-trial examples of these trials (`results/fault_noise_45e2753.json`, `examples`) to start from.
+
+**Size.** About 2-3 focused days:
+- half a day characterising the trials from the kept examples;
+- 1-1.5 days on the fact-extraction change, with unit tests on the rear-end and cut-in truths (as in
+  `tests/test_pipeline_r2.py`);
+- half a day of harness iterations (about 6 minutes per run, likely 8-15 runs);
+- the reviewed snapshot update and re-publication.
+
+Risk: a fix strict enough to stop these charges may also stop real cut-ins (the lane-change sample already
+abstains, item 1).
 
 ## 1. A car close to the camera: its sideways position overshoots
 

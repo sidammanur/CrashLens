@@ -3,7 +3,7 @@ import { usePageMeta } from '../../lib/pageMeta'
 import { SectionMarker } from '../system'
 
 type Entry = { label: string; value: string; source: string }
-const v = validation as unknown as { status: string; entries: Entry[] }
+const v = validation as unknown as { status: string; entries: Entry[]; known_limitation?: string }
 
 const STEPS: [string, string][] = [
   ['Detect', 'YOLO11'],
@@ -155,6 +155,9 @@ export function HowItWorksPage() {
               ))}
             </tbody>
           </table>
+          {v.known_limitation && (
+            <p role="note" aria-label="Known limitation" className="mt-4 rounded-lg bg-warn-soft px-4 py-3 text-sm text-warn-ink">{v.known_limitation}</p>
+          )}
           </div>
         )}
       </section>

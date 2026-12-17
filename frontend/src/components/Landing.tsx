@@ -29,7 +29,7 @@ function Connector() {
 
 /** Validation cards: every number from docs/resume-numbers.md (rows marked quotable), the worse case beside the best,
  * and a footnote that says what the number is not. */
-const STATS: { label: string; values: { v: string; sub?: string }[]; footnote: string }[] = [
+const STATS: { label: string; values: { v: string; sub?: string }[]; footnote: string; limitation?: boolean }[] = [
   { label: 'Own speed · median error',
     values: [{ v: '13 %', sub: 'true calibration' }, { v: '20–36 %', sub: 'automatic corners' }],
     footnote: 'KITTI-TEST 12.9 % and Argoverse 2 13.0 % with the true camera calibration: a best case you won’t have. With automatic corners, 20.4 % and 36.4 % (only 11 of 25 Argoverse logs had paint it could use).' },
@@ -37,8 +37,9 @@ const STATS: { label: string; values: { v: string; sub?: string }[]; footnote: s
     values: [{ v: '16 %', sub: 'simulated clicks' }],
     footnote: 'Clicks on painted lines simulated from the Argoverse 2 HD map (±3 px): 16.2 %, and positions 10–20 m away off by 1.75 m. Real users’ clicks have not been measured yet.' },
   { label: 'Wrong driver named',
-    values: [{ v: '1.5 %', sub: 'before' }, { v: '0.28 %', sub: 'after the rule audit' }],
-    footnote: '0.28 % is 9 of 3,200 trials with clicked calibration. Automatic corners 1.0 %; harsh stress tests 0.84 % and 1.4 %. The 1.5 % was an earlier, smaller harness. Most trials abstain: 2,587 of 3,200.' },
+    values: [{ v: '1.5 %', sub: 'before' }, { v: '0.19 %', sub: 'now' }],
+    footnote: '0.19 % is 6 of 3,200 trials with clicked calibration. Automatic corners 0.94 %; harsh stress tests 0.31 % and 1.47 %. The 1.5 % was an earlier, smaller harness. Most trials abstain: 2,461 of 3,200.',
+    limitation: true },
   { label: 'Trials per noise source',
     values: [{ v: '3,200' }],
     footnote: '16 rendered crash scenarios × 200, with real measured calibration error injected. Rendered, not real: no public dataset pairs crash video with who was at fault.' },
@@ -125,7 +126,7 @@ const WHY = [
 const FAQ = [
   { q: 'Is this legal advice?', a: 'No. CrashLens is an engineering project: the fault split is an evidence summary, not legal advice, not a substitute for an attorney and not an official fault determination.' },
   { q: 'Does my video leave my computer?', a: 'No. The analysis runs on your own computer and uploads stay on this machine. The app’s fonts and 3D models are bundled with it, so opening it contacts no outside server.' },
-  { q: 'How accurate is it?', a: 'With the true camera calibration, your own speed is about 13 % off (median, KITTI-TEST and Argoverse 2). From your clicks on painted lines, about 16 %, and positions 10–20 m away about 1.75 m. With automatic corners, 20–36 %. Margins follow the calibration, so a poor one mostly abstains. On 3,200 synthetic crashes with real measured error, 0.28 % named the wrong driver with clicked calibration.' },
+  { q: 'How accurate is it?', a: 'With the true camera calibration, your own speed is about 13 % off (median, KITTI-TEST and Argoverse 2). From your clicks on painted lines, about 16 %, and positions 10–20 m away about 1.75 m. With automatic corners, 20–36 %. Margins follow the calibration, so a poor one mostly abstains. On 3,200 synthetic crashes with real measured error, 0.19 % named the wrong driver with clicked calibration (see the known limitation in the README).' },
   { q: 'What crashes does it support?', a: 'Two vehicles, one forward-facing camera, Texas statutes. It checks red lights, stop signs, left turns, following distance, lane changes, the center line, unsafe speed and failure to avoid. A third vehicle in or near contact, or a rear-facing camera, is refused.' },
   { q: 'What happens when it isn’t sure?', a: 'It abstains. No evidence for a primary violation means “insufficient evidence”, never a 50/50 guess. A split built on weak evidence is labelled low confidence, shown as a range rather than one number, with the reasons.' },
   { q: 'Can I add a police report?', a: 'Yes: a Texas CR-3 crash report, photos, witness statements, a second video or other documents. Evidence fills in what the video can’t see, or is shown as a conflict with both values; it never silently overrides what the video measured.' },
@@ -231,6 +232,10 @@ export function Landing() {
                   ))}
                 </div>
                 <p data-footnote className="mt-6 border-t border-slate-800 pt-4 text-sm leading-relaxed text-slate-500">{s.footnote}</p>
+                {s.limitation && (
+                  <a href={`${README}#known-limitation`} target="_blank" rel="noopener noreferrer"
+                     className={`mt-3 inline-flex rounded text-sm font-semibold text-accent hover:underline ${focusRing}`}>Known limitation ↗</a>
+                )}
               </div>
             ))}
           </div>
