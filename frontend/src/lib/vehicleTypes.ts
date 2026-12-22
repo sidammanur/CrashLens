@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { STATIC } from './asset'
 import type { VehicleTypeInfo } from '../types'
 
 /** Legacy type ids (scenes and cases saved before the type list) -> current ids. Mirrors vehicles._LEGACY. */
@@ -16,7 +17,8 @@ export function useVehicleTypes(): VehicleTypeInfo[] {
   const [types, setTypes] = useState<VehicleTypeInfo[]>([])
   useEffect(() => {
     let alive = true
-    cache ??= api.vehicleTypes().then((t) => (Array.isArray(t) ? t : [])).catch(() => { cache = null; return [] })
+    // the static site has no API: the viewer falls back to its built-in labels, as it does when the API is down
+    cache ??= STATIC ? Promise.resolve([]) : api.vehicleTypes().then((t) => (Array.isArray(t) ? t : [])).catch(() => { cache = null; return [] })
     void cache.then((t) => { if (alive) setTypes(t) })
     return () => { alive = false }
   }, [])

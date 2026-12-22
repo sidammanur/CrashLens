@@ -1,3 +1,4 @@
+import { asset } from './asset'
 /** How each vehicle type is drawn: a CC0 model file (public/models/, see LICENSES.md) or, for types no CC0 kit we
  * use covers, a low-poly shape built here. Scene convention: front along +X, width along Z, height Y, origin on the
  * ground under the footprint centre. */
@@ -7,7 +8,7 @@ export type ModelSource = { kind: 'gltf'; url: string } | { kind: 'procedural' }
 /** A model path from config/vehicleModels.ts -> where to get the shape. */
 export function modelSource(model: string | undefined): ModelSource {
   if (!model || model === 'procedural' || model === 'box') return { kind: 'procedural' }
-  return { kind: 'gltf', url: `/models/${model}` }
+  return { kind: 'gltf', url: asset(`/models/${model}`) }
 }
 
 /** Scale for a Kenney model (front +Z, width X, height Y), applied before turning it +90 deg about Y so its front

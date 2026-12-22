@@ -102,7 +102,9 @@ def profile_solid(name: str, pts: list[tuple[float, float]], x0: float, x1: floa
     return obj
 
 
-def box(name: str, u0: float, u1: float, x0: float, x1: float, z0: float, z1: float, material: str, bevel: float = 0.04):
+def box(
+    name: str, u0: float, u1: float, x0: float, x1: float, z0: float, z1: float, material: str, bevel: float = 0.04
+):
     return profile_solid(name, [(u0, z0), (u1, z0), (u1, z1), (u0, z1)], x0, x1, material, bevel)
 
 

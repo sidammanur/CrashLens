@@ -1,4 +1,5 @@
 import { modelSource, type ModelSource } from '../lib/vehicleModel'
+import { asset } from '../lib/asset'
 
 /** How the replay draws each vehicle type of backend/crashlens/vehicle_types.yaml: a model file under public/models/
  * (licences in public/models/LICENSES.md). The set in public/models/crashlens/ is built by
@@ -33,4 +34,4 @@ export function modelFor(typeId: string): ModelSource {
 }
 
 /** URL of a scene model (pedestrian, signal head, signs). */
-export const sceneModelUrl = (key: string): string => `/models/${SCENE_MODELS[key]}`
+export const sceneModelUrl = (key: string): string => asset(`/models/${SCENE_MODELS[key]}`)

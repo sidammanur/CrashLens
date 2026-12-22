@@ -1,10 +1,11 @@
 import { focusRing } from '../lib/ui'
+import { home } from '../lib/asset'
 
 export const REPO_URL = 'https://github.com/sidammanur/CrashLens'
 
 const COLUMNS = [
-  { title: 'Product', links: [['Analyze a video', '/#upload'], ['Sample cases', '/#samples']] },
-  { title: 'Docs', links: [['How it works', '?page=how-it-works'], ['Validation', '/#validation'], ['Credits & licenses', '?page=credits']] },
+  { title: 'Product', links: [['Analyze a video', '?page=analyze'], ['Sample cases', home('#samples')]] },
+  { title: 'Docs', links: [['How it works', '?page=how-it-works'], ['Validation', home('#validation')], ['Credits & licenses', '?page=credits']] },
   { title: 'Project', links: [['GitHub', REPO_URL], ['License', `${REPO_URL}/blob/main/LICENSE`], ['Report an issue', `${REPO_URL}/issues/new`]] },
 ] as const
 

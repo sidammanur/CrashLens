@@ -66,7 +66,9 @@ PURPOSE = {
     "@fontsource/newsreader": "The Newsreader serif typeface (display headings), bundled.",
     "@fontsource/manrope": "The Manrope typeface (interface and body text), bundled.",
     "@playwright/test": "Browser automation for the end-to-end test and the screenshot scripts (development only).",
-    "@fontsource/public-sans": "The Public Sans typeface (all text in the interface), bundled so the app loads no outside fonts.",
+    "@fontsource/public-sans": (
+        "The Public Sans typeface (all text in the interface), bundled so the app loads no outside fonts."
+    ),
     "@fontsource/jetbrains-mono": "The JetBrains Mono typeface (measured numbers and hashes), bundled.",
 }
 
@@ -108,7 +110,8 @@ def _py_license(dist: metadata.Distribution) -> str:
     return lic.splitlines()[0][:80] if lic and lic.upper() != "UNKNOWN" else "see project"
 
 
-# Homepages in a package's metadata that no longer answer (checked by following every Credits link): point at the source.
+# Homepages in a package's metadata that no longer answer (checked by following every Credits link): point at the
+# source.
 URL_OVERRIDE = {"uvicorn": "https://github.com/encode/uvicorn"}  # www.uvicorn.org timed out, 2026-12-16
 
 
