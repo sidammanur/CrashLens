@@ -70,9 +70,14 @@ function HeroCamera({ scene, t, insets, frozen }: { scene: Scene; t: number; ins
     // keep the view where the smaller of the two cars is longest on screen.
     const base = Math.atan2(bx - ax, -(bz - az))
     let best = { score: -1, dir: new Vector3(), d: 0 }
-    for (let deg = -40; deg <= 40; deg += 5) {
+    // A portrait stage (phones) looks down steeply and may turn all the way round, so the line between the cars can run
+    // up the screen at an even scale; a wide stage stays low and turns at most 40 degrees.
+    const portrait = W < H
+    const elev = portrait ? (60 * Math.PI) / 180 : ELEVATION
+    const turns = portrait ? [90, -90] : Array.from({ length: 17 }, (_, k) => -40 + 5 * k) // portrait: along the line
+    for (const deg of turns) {
       const th = base + (deg * Math.PI) / 180
-      const dir = new Vector3(Math.cos(th) * Math.cos(ELEVATION), Math.sin(ELEVATION), Math.sin(th) * Math.cos(ELEVATION))
+      const dir = new Vector3(Math.cos(th) * Math.cos(elev), Math.sin(elev), Math.sin(th) * Math.cos(elev))
       let lo = 4, hi = 600
       for (let k = 0; k < 32; k++) { const mid = (lo + hi) / 2; place(dir, mid); if (fits().ok) hi = mid; else lo = mid }
       place(dir, hi)
@@ -106,7 +111,8 @@ function LabelProjector({ pts, els }: { pts: Record<'a' | 'b' | 'gap', [number, 
       proj.set(...pts[key]).project(camera)
       const half = el.offsetWidth / 2 + (size.width >= 768 ? EDGE : EDGE_PHONE) // the whole label stays inside the margin
       const x = Math.min(size.width - half, Math.max(half, ((proj.x + 1) / 2) * size.width)), y = ((1 - proj.y) / 2) * size.height
-      el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`
+      const lift = key === 'gap' ? 0 : 18 // the car labels sit just above their car on screen
+      el.style.transform = `translate(${x}px, ${y - lift}px) translate(-50%, -100%)`
       el.style.visibility = proj.z < 1 ? 'visible' : 'hidden'
     }
   })

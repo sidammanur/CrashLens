@@ -47,11 +47,10 @@ export function CreditsPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-12 px-4 pb-16 pt-12 lg:px-8">
       <header>
-        <p className="eyebrow">Credits &amp; licenses</p>
-        <h1 className="h-section mt-4">Built on open work, <span className="accent-italic">credited in full.</span></h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="road-display mb-4 text-slate-100">Credits and licenses</h1>
+        <p className="road-body text-slate-400">
           CrashLens is built on the work below. Curious how the pieces fit together? See{' '}
-          <a href="?page=how-it-works" className="text-amber-300 underline">How CrashLens works</a>.
+          <a href="?page=how-it-works" className="underline underline-offset-4">How CrashLens works</a>.
         </p>
       </header>
 
@@ -114,6 +113,17 @@ export function CreditsPage() {
         <ul className="list-disc space-y-1 pl-5 text-sm text-slate-400">
           <li>A. Geiger, P. Lenz, C. Stiller and R. Urtasun, &quot;Vision meets Robotics: The KITTI Dataset&quot;, International Journal of Robotics Research (IJRR), 2013.</li>
           <li>A. Geiger, P. Lenz and R. Urtasun, &quot;Are we ready for Autonomous Driving? The KITTI Vision Benchmark Suite&quot;, Conference on Computer Vision and Pattern Recognition (CVPR), 2012.</li>
+        </ul>
+        <p className="text-sm text-slate-300">
+          It was also evaluated on the <A href="https://www.argoverse.org/av2.html">Argoverse 2 Sensor Dataset</A> (validation logs, and its HD
+          maps for the simulated clicks), licensed <A href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</A> under
+          the <A href="https://www.argoverse.org/about.html#terms-of-use">Argoverse terms of use</A>. The data is not part of CrashLens and is
+          never redistributed. Please cite:
+        </p>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-slate-400">
+          <li>B. Wilson, W. Qi, T. Agarwal, J. Lambert, J. Singh, S. Khandelwal, B. Pan, R. Kumar, A. Hartnett, J. Kaesemodel Pontes,
+            D. Ramanan, P. Carr and J. Hays, &quot;Argoverse 2: Next Generation Datasets for Self-Driving Perception and Forecasting&quot;,
+            Neural Information Processing Systems Datasets and Benchmarks Track (NeurIPS), 2021.</li>
         </ul>
       </section>
 

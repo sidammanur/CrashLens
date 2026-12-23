@@ -155,7 +155,8 @@ test('your own video: landing, the drop area then questions, the impact, calibra
   await expect(page.getByRole('slider', { name: 'near-left corner' })).toBeVisible({ timeout: 180_000 })
   await expect(page.getByRole('navigation', { name: 'Steps' })).toContainText('Calibrate')
 
-  // submit the calibration (picking the other vehicle if a tap is required)
+  // the lane is marked; step 2 is the other vehicle (tapped if a tap is required), then submit
+  await page.getByRole('button', { name: 'Next: the other vehicle' }).click()
   const reconstruct = page.getByRole('button', { name: 'Reconstruct the crash' })
   if (await reconstruct.isDisabled()) { // no vehicle is clearly approaching: tap one on the impact frame, as a user would
     await page.getByRole('button', { name: 'Impact', exact: true }).click()

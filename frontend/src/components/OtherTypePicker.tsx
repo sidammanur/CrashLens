@@ -30,7 +30,7 @@ export function OtherTypePicker({ types, suggestion, value, source, onChange }: 
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-slate-400">
-            Suggested{suggestion ? `: ${suggestion.why}` : ''}. Check it: it sets B&apos;s size.
+            Suggested{suggestion ? ` (detected as a ${suggestion.cls})` : ''}. Check it: it sets B&apos;s size.
           </p>
           <button type="button" onClick={() => onChange(value, 'user')}
                   className={`${btn('secondary', 'sm')}`}>

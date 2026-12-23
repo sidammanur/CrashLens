@@ -55,7 +55,7 @@ export function RoadHero() {
       const wide = window.matchMedia?.('(min-width: 1024px)').matches ?? false
       setInsets(wide
         ? { top: (top.current?.offsetHeight ?? 0) + 8, bottom: (bottom.current?.offsetHeight ?? 0) + 8, left: EDGE, right: EDGE }
-        : { top: 12, bottom: 12, left: window.innerWidth >= 768 ? EDGE : EDGE_PHONE, right: window.innerWidth >= 768 ? EDGE : EDGE_PHONE })
+        : { top: 56, bottom: 16, left: window.innerWidth >= 768 ? EDGE : EDGE_PHONE, right: window.innerWidth >= 768 ? EDGE : EDGE_PHONE }) // top: room for a label above the far car
     }
     measure()
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
@@ -90,7 +90,7 @@ export function RoadHero() {
         </p>
       </div>
 
-      <div className="relative mt-6 h-[300px] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
+      <div className="relative mt-6 h-[480px] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
         <img src={asset('/landing/hero/still.jpg')} fetchPriority="high" alt="Car B makes a left turn across the lane of car A, which is coming the other way"
              className="absolute inset-0 h-full w-full object-cover" />
         {idle && shifted && sweep && (

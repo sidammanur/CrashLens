@@ -10,10 +10,10 @@ const TYPES = [
 const SUGGESTION = { track: 4, type: 'box_truck', why: "detected as 'truck', box 1.35x as tall as wide: closest to a box truck", cls: 'truck', aspect: 1.35, boxes: 12 }
 
 describe('OtherTypePicker', () => {
-  it('shows the suggestion and why, marked as suggested', () => {
+  it('shows the suggestion, marked as suggested (no box geometry)', () => {
     render(<OtherTypePicker types={TYPES} suggestion={SUGGESTION} value="box_truck" source="suggested" onChange={vi.fn()} />)
     expect(screen.getByLabelText("Other vehicle's type")).toHaveValue('box_truck')
-    expect(screen.getByText(/closest to a box truck/)).toBeInTheDocument()
+    expect(screen.queryByText(/as tall as wide/)).toBeNull()
     expect(screen.getByText(/Suggested/)).toBeInTheDocument()
   })
 

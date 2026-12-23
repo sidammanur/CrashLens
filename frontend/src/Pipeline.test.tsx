@@ -136,11 +136,12 @@ describe('screen selection by status', () => {
     const before = nl.getAttribute('aria-valuetext')
     fireEvent.keyDown(nl, { key: 'ArrowRight', shiftKey: true })
     expect(nl.getAttribute('aria-valuetext')).not.toBe(before)
-    // the detector's box on frame 0 can be tapped as the other vehicle
-    fireEvent.click(screen.getByRole('button', { name: /Vehicle track 7 \(car\)/ }))
-    expect(screen.getByText('Tapped on frame 0.')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Lane width'), { target: { value: '3.35' } })
     fireEvent.click(screen.getByLabelText(/the center line: traffic beyond it comes the other way/))
+    fireEvent.click(screen.getByRole('button', { name: 'Next: the other vehicle' })) // step 2 of 2: the other vehicle
+    // the detector's box on frame 0 can be tapped as the other vehicle
+    fireEvent.click(screen.getByRole('button', { name: /Vehicle 1 \(car\)/ }))
+    expect(screen.getByText('Tapped on frame 0.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
     // the optional evidence step comes next, while the analysis runs; skipping it shows the progress
     expect(await screen.findByRole('heading', { name: 'Add evidence before the verdict' })).toBeInTheDocument()
@@ -184,7 +185,8 @@ describe('screen selection by status', () => {
     expect(row).toHaveTextContent(/Kept your click/)
     expect(screen.getByText(/counts half as much as a corner on the paint/)).toBeInTheDocument()
     expect(screen.getByRole('slider', { name: /near-left corner/ })).toHaveAttribute('data-status', 'kept')
-    fireEvent.click(screen.getByRole('button', { name: /Vehicle track 7 \(car\)/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next: the other vehicle' })) // step 2 of 2: the other vehicle
+    fireEvent.click(screen.getByRole('button', { name: /Vehicle 1 \(car\)/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
     await waitFor(() => expect(calls.some((x) => x.method === 'POST' && x.url.endsWith('/calibration'))).toBe(true))
     const body = JSON.parse(calls.find((x) => x.method === 'POST' && x.url.endsWith('/calibration'))!.body!)
@@ -195,7 +197,10 @@ describe('screen selection by status', () => {
     stage = st('awaiting_calibration', 100)
     render(<App />)
     await screen.findByRole('heading', { name: /Mark your lane/ })
-    for (const name of ['Lane lines', 'Road setup', 'Other vehicle (B)']) expect(screen.getByRole('group', { name })).toBeInTheDocument()
+    for (const name of ['Lane lines', 'Road setup']) expect(screen.getByRole('group', { name })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Other vehicle (B)' })).toBeNull() // the lane first, then the vehicle
+    fireEvent.click(screen.getByRole('button', { name: 'Next: the other vehicle' })) // step 2 of 2: the other vehicle
+    expect(screen.getByRole('group', { name: 'Other vehicle (B)' })).toBeInTheDocument()
     const steps = screen.getByRole('navigation', { name: 'Steps' })
     expect(steps).toHaveTextContent(/Video.*About the crash.*Impact.*Calibrate.*Other vehicle.*Results & evidence/)
     expect(screen.getByText('Calibrate').closest('[aria-current="step"]')).not.toBeNull()
@@ -208,10 +213,11 @@ describe('screen selection by status', () => {
                                      nearness: 0.8, converging_per_s: 0, last_frame: 0, bbox: [100, 80, 140, 100] })
     candidates = { impact_frame: 50, candidates: [c(7), c(9)], plausible: [7, 9], tap_required: true }
     render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Next: the other vehicle' }))
     expect(await screen.findByText(/Tap the other vehicle: 2 could be it/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reconstruct the crash' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /Show suggestion 1: #7/ })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Vehicle track 7 \(car\)/ }))
+    expect(screen.getByRole('button', { name: /Show suggestion 1 \(car/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Vehicle 1 \(car\)/ }))
     expect(screen.getByRole('button', { name: 'Reconstruct the crash' })).toBeEnabled()
   })
 
@@ -220,6 +226,7 @@ describe('screen selection by status', () => {
     candidates = { impact_frame: 50, plausible: [7], tap_required: false, candidates: [{ track: 7, cls: 'car', plausible: true, score: 3,
                    closing_per_s: 1, time_to_contact_s: 1.2, nearness: 0.8, converging_per_s: 0, last_frame: 0, bbox: [100, 80, 140, 100] }] }
     render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Next: the other vehicle' }))
     expect(await screen.findByText(/Suggested: the only vehicle approaching yours/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
     await waitFor(() => expect(calls.some((x) => x.method === 'POST' && x.url.endsWith('/calibration'))).toBe(true))

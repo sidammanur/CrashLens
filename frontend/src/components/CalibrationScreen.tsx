@@ -57,7 +57,8 @@ interface Props {
 }
 
 /** Step 2 of the plan's UI: a 4-point road rectangle (the homography) plus a tap on the other vehicle. */
-export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: Props) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the hash is shown in Technical details, not here
+export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpact }: Props) {
   const [m, setM] = useState<FramesManifest | null>(null)
   usePageMeta('Mark your lane', 'Place four corners on your lane’s painted lines, then pick the other vehicle.')
   const [dets, setDets] = useState<Detections | null>(null)
@@ -68,6 +69,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   const [length, setLength] = useState(12.19)
   const [mode, setMode] = useState<'dashes' | 'width_only'>('dashes')
   const [hfov, setHfov] = useState<number | null>(null) // null: from the camera type chosen at upload
+  const [step, setStep] = useState<'lane' | 'other'>('lane') // two steps: the lane first, then the other vehicle
   const [leftLine, setLeftLine] = useState<'lane' | 'centre' | 'unknown'>('unknown')
   const [scaleFromOverlay, setScaleFromOverlay] = useState(false)
   const [pick, setPick] = useState<OtherVehiclePick | null>(null)
@@ -215,22 +217,24 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   const SIDE = ['left', 'right', 'right', 'left'] as const
   const nextCorner = [0, 1, 2, 3].find((k) => onHood(k) || status(k) === 'missed')
   const instruction = afterCrash ? 'Pick a frame before the crash where your lane is clear.'
+    : step === 'other' ? (!pick ? "Tap the other vehicle's box on any frame." : 'Ready. Reconstruct the crash when you are.')
     : nextCorner !== undefined
       ? (onHood(nextCorner) ? `Move ${nextCorner + 1} up off your hood onto the road.`
         : nextCorner < 2 ? `Drag ${nextCorner + 1} onto the ${SIDE[nextCorner]} line of your lane, just above your hood.`
           : `Drag ${nextCorner + 1} onto the ${SIDE[nextCorner]} line further ahead, where the next dash starts.`)
-      : !pick ? "Tap the other vehicle's box on any frame." : 'Ready. Reconstruct the crash when you are.'
+      : step === 'lane' ? 'Your lane is marked. Next, pick the other vehicle.'
+        : !pick ? "Tap the other vehicle's box on any frame." : 'Ready. Reconstruct the crash when you are.'
   // the picture fits the viewport under the top bar, steps, heading and scrubber (sticky, never scrolled away)
-  const videoWidth = `min(100%, calc((100vh - 230px) * ${dets.width / dets.height}))`
+  const videoWidth = `min(100%, calc((100vh - 200px) * ${dets.width / dets.height}))`
 
   return (
     <section aria-label="Calibrate the road" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-        <h2 className="h-page">Mark your lane, then pick the other vehicle</h2>
+        <h2 className="h-page">{step === 'lane' ? 'Mark your lane' : 'Pick the other vehicle'}</h2>
         <p className="text-xs text-slate-500">Case <span className="font-mono text-slate-300">{caseId}</span></p>
       </div>
       <p role="status" aria-live="polite" data-testid="calibration-instruction" className="road-body text-slate-100">{instruction}</p>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
         <div className="min-w-0 space-y-2 lg:sticky lg:top-[100px]">
           <div className="relative overflow-hidden rounded-lg border border-slate-800 bg-black"
                style={{ aspectRatio: `${dets.width} / ${dets.height}`, width: videoWidth }}>
@@ -249,7 +253,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
               onPointerLeave={() => { drag.current = null }}
               aria-label="Calibration overlay"
             >
-              {vehicleBoxes.map((o) => {
+              {step === 'other' && vehicleBoxes.map((o, n) => {
                 const sel = picked && pick && pick.u >= o.bbox[0] && pick.u <= o.bbox[2] && pick.v >= o.bbox[1] && pick.v <= o.bbox[3]
                 return (
                   <g key={`${o.track}-${o.bbox[0]}`}>
@@ -259,12 +263,12 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                       stroke={sel ? '#ef4444' : '#94a3b8'} strokeWidth={sel ? 3 : 1.5} vectorEffect="non-scaling-stroke"
                       className="cursor-pointer"
                       role="button"
-                      aria-label={`Vehicle track ${o.track} (${o.cls}): mark as the other vehicle`}
+                      aria-label={`Vehicle ${n + 1} (${o.cls}): mark as the other vehicle`}
                       strokeDasharray={!sel && plausible.has(o.track) ? '8 5' : undefined}
                       onClick={() => { setPick({ frame, u: (o.bbox[0] + o.bbox[2]) / 2, v: (o.bbox[1] + o.bbox[3]) / 2 }); setAutoPicked(false) }}
                     />
                     <text x={o.bbox[0] + 4} y={o.bbox[1] - 6} fill={sel ? '#fca5a5' : plausible.has(o.track) ? '#fde68a' : '#cbd5e1'} fontSize={dets.height / 36}
-                          className="pointer-events-none font-mono">{sel ? 'B' : plausible.has(o.track) ? `#${o.track} suggested ${plausible.get(o.track)}` : `#${o.track}`}</text>
+                          className="pointer-events-none font-road">{sel ? 'B' : plausible.has(o.track) ? `${n + 1}, suggested` : `${n + 1}`}</text>
                   </g>
                 )
               })}
@@ -274,9 +278,9 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                   <text x={8} y={dets.hood_row + dets.height / 24} fill="#f6f3ec" fontSize={dets.height / 30}>your hood: not road</text>
                 </g>
               )}
-              <polygon points={points.map((p) => p.join(',')).join(' ')} fill="rgba(251,191,36,0.16)" stroke="#fbbf24"
-                       strokeWidth={2} vectorEffect="non-scaling-stroke" className="pointer-events-none" />
-              {points.map((p, k) => {
+              {step === 'lane' && <polygon points={points.map((p) => p.join(',')).join(' ')} fill="rgba(251,191,36,0.16)" stroke="#fbbf24"
+                       strokeWidth={2} vectorEffect="non-scaling-stroke" className="pointer-events-none" />}
+              {step === 'lane' && points.map((p, k) => {
                 const st = status(k)
                 return (
                   <g key={CORNERS[k]}>
@@ -320,6 +324,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
 
         <aside className="text-sm lg:sticky lg:top-[100px] lg:flex lg:max-h-[calc(100vh-160px)] lg:flex-col" aria-label="Calibration settings">
           <div className="space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2">
+            {step === 'lane' && <>
             <Section title="Lane lines">
               <details className="text-slate-300">
                 <summary className="cursor-pointer text-slate-400">How to place the corners</summary>
@@ -450,7 +455,8 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
               </label>
             </Section>
 
-            <Section title="Other vehicle (B)">
+            </>}
+            {step === 'other' && <Section title="Other vehicle (B)">
               <p className="text-slate-400" aria-live="polite">
                 {pick
                   ? autoPicked
@@ -467,29 +473,36 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                   {cands.candidates.filter((c) => c.plausible).slice(0, 4).map((c, k) => (
                     <li key={c.track}>
                       <button type="button" onClick={() => setFrame(c.last_frame)} className="text-amber-300 underline underline-offset-2">
-                        Show suggestion {k + 1}: #{c.track} ({c.cls}{c.time_to_contact_s != null ? `, contact in ~${c.time_to_contact_s.toFixed(1)} s` : ''})
+                        Show suggestion {k + 1} ({c.cls}{c.time_to_contact_s != null ? `, contact in about ${c.time_to_contact_s.toFixed(1)} s` : ''})
                       </button>
                     </li>
                   ))}
                 </ul>
               )}
               {pick && (
-                <button type="button" onClick={() => { setPick(null); setAutoPicked(false) }} className="text-amber-300 underline underline-offset-2">Clear</button>
+                <button type="button" onClick={() => { setPick(null); setAutoPicked(false) }} className="underline underline-offset-4">Clear</button>
               )}
               {pick && otherType && (
                 <OtherTypePicker types={types} suggestion={suggestion} value={otherType.type} source={otherType.source}
                                  onChange={(type, source) => setOtherType({ type, source, track: suggestion?.track })} />
               )}
-            </Section>
-            {sha && <p className="break-all text-xs text-slate-500">Evidence SHA-256 <span className="font-mono text-slate-300">{sha}</span></p>}
+            </Section>}
           </div>
           <div className="space-y-2 border-t border-slate-800 pt-3 lg:mt-2">
             {submitError && <p role="alert" className="text-red-300">{submitError}</p>}
-            <button type="button" onClick={() => void submit()} disabled={busy || (!pick && cands?.tap_required === true)}
-                    className={`${btn('primary', 'lg')} w-full`}>
-              {busy ? 'Starting…' : 'Reconstruct the crash'}
-            </button>
-            <button type="button" onClick={onAdjustImpact} className="text-amber-300 underline underline-offset-2">
+            {step === 'lane' ? (
+              <button type="button" onClick={() => setStep('other')} disabled={afterCrash}
+                      className={`${btn('primary', 'lg')} w-full`}>
+                Next: the other vehicle
+              </button>
+            ) : (<>
+              <button type="button" onClick={() => void submit()} disabled={busy || (!pick && cands?.tap_required === true)}
+                      className={`${btn('primary', 'lg')} w-full`}>
+                {busy ? 'Starting…' : 'Reconstruct the crash'}
+              </button>
+              <button type="button" onClick={() => setStep('lane')} className="road-small underline underline-offset-4">Back to the lane</button>
+            </>)}
+            <button type="button" onClick={onAdjustImpact} className="road-small block underline underline-offset-4">
               Change the impact time
             </button>
           </div>

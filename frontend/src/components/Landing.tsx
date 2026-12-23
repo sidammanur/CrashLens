@@ -52,10 +52,10 @@ export function Landing() {
         <div className="mx-auto max-w-[1200px] px-4 lg:px-8">
           <h2 className="road-title">How accurate it is</h2>
           <p className="road-body mt-4 max-w-3xl">
-            With lane corners clicked by hand, the camera car&apos;s speed is typically off by about 16 %. With corners found
-            automatically it&apos;s 20 to 36 %. Those clicks were simulated from map data on real driving video. On 3,200
-            rendered crashes, CrashLens gave no verdict when the evidence was weak, which was most of the time (2,461
-            trials), and named the wrong driver in 6.{' '}
+            With lane corners clicked by hand, the camera car&apos;s speed is typically off by about 16 %; with corners found
+            automatically, 20 to 36 %. The clicks were simulated on real driving video. The fault test ran 3,200 trials: 16
+            rendered crashes, 200 noise variations each. CrashLens gave no verdict in 2,461, where the evidence was weak, and
+            named the wrong driver in 6.{' '}
             <a href={RESULTS_URL} className="road-focus underline underline-offset-4">Full results</a>
           </p>
         </div>

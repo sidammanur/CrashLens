@@ -9,6 +9,7 @@ import { speedSummary } from '../lib/speedSummary'
 import { diagnosticReason, plainError } from '../lib/plain'
 import { TechnicalDetails } from './TechnicalDetails'
 import { openingFrame } from '../lib/viewer'
+import { inferredSignals } from '../lib/sampleOutcome'
 import { CaseHeader } from './CaseHeader'
 import { DisputeDialog } from './DisputeDialog'
 import { DisputeLog } from './DisputeLog'
@@ -211,7 +212,8 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
       </div>
 
       <section aria-label={footageUrl ? 'Replay and the original video' : 'Replay'} className="mt-8">
-        <CaseReplay scene={scene} footageUrl={footageUrl} inferred={recon?.signals_inferred ?? []} brakeOnset={brakeOnset} />
+        <CaseReplay scene={scene} footageUrl={footageUrl} brakeOnset={brakeOnset}
+                    inferred={[...new Set([...(recon?.signals_inferred ?? []), ...inferredSignals(scene, verdict.facts)])]} />
       </section>
 
       <Section n={3} title="The rules that applied">

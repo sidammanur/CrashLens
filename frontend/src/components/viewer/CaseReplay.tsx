@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { impactGap } from '../../lib/impactGap'
-import { nearImpact, speedFromScene } from '../../lib/viewer'
+import { nearImpact, speedFromScene, type TruthOverlay } from '../../lib/viewer'
 import { SPEEDS, useReplay } from '../../store'
 import { usePlaybackLoop } from '../../lib/usePlaybackLoop'
 import { dashKinds } from '../../lib/laneDashes'
 import { LaneScrubber } from '../road/LaneScrubber'
+import { TruthGhost } from './ViewerReplay'
 import type { Scene } from '../../types'
 import { CameraTabs } from '../CameraTabs'
 import { TrailLegend } from '../Trails'
@@ -20,11 +21,13 @@ const LABEL: Record<Mode, string> = { footage: 'Footage', reconstruction: 'Recon
 /** The results page's replay: the sample viewer's frosted mode control and Compare split, on the page's own clock
  * (so the timeline and every "jump to this moment" drive it). Without footage (a bundled results-only sample) it is
  * the reconstruction alone. */
-export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {} }: {
-  scene: Scene; footageUrl: string | null; inferred?: string[]; brakeOnset?: Partial<Record<'A' | 'B', number>>
+/** `truth` (rendered samples only): Options can draw where car B really was over the reconstruction. */
+export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, truth = null }: {
+  scene: Scene; footageUrl: string | null; inferred?: string[]; brakeOnset?: Partial<Record<'A' | 'B', number>>; truth?: TruthOverlay | null
 }) {
   const modes: Mode[] = footageUrl ? ['footage', 'reconstruction', 'compare'] : ['reconstruction']
   const [mode, setMode] = useState<Mode>(footageUrl ? 'compare' : 'reconstruction')
+  const [showTruth, setShowTruth] = useState(false)
   const [split, setSplit] = useState(50)
   const [aspect, setAspect] = useState(16 / 9)
   const t = useReplay((s) => s.t)
@@ -48,7 +51,8 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {} }
   const footage = footageUrl && <SyncedVideo src={footageUrl} offset={scene.clip_offset_s} onAspect={setAspect} />
   const replay = (
     <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center"><Skeleton label="Loading the 3D replay" className="h-10 w-56" /></div>}>
-      <ReplayCanvas scene={scene} inferred={inferred} brakeOnset={brakeOnset} compact />
+      <ReplayCanvas scene={scene} inferred={inferred} brakeOnset={brakeOnset} compact
+                    extras={showTruth && truth ? <TruthGhost truth={truth} /> : null} />
     </Suspense>
   )
   return (
@@ -97,6 +101,15 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {} }
               ))}
             </div>
             {mode === 'reconstruction' && <CameraTabs />}
+            {truth && (
+              <label className="road-small flex items-start gap-2">
+                <input type="checkbox" checked={showTruth} className="mt-1 accent-road-ink"
+                       onChange={(e) => { setShowTruth(e.target.checked); if (e.target.checked) { setMode('reconstruction'); setCamera('top') } }} />
+                <span>
+                  Truth: show where car B really was (dashed){truth.error ? `; off by ${truth.error.b_rel_m.toFixed(1)} m ${(scene.impact.t - truth.error.t).toFixed(1)} s before impact` : ''}
+                </span>
+              </label>
+            )}
             {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend onLight />}
             <a href="?page=how-it-works" className="road-small block text-road-ink2 underline underline-offset-4">How the reconstruction is made</a>
           </div>

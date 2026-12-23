@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { asset, STATIC } from '../../lib/asset'
 import { inferredSignals, sampleOutcome } from '../../lib/sampleOutcome'
-import { openingFrame } from '../../lib/viewer'
+import { openingFrame, type TruthOverlay } from '../../lib/viewer'
 import { createReplayStore, ReplayContext } from '../../store'
 import type { Scene, Verdict } from '../../types'
 
@@ -10,11 +10,12 @@ const CaseReplay = lazy(() => import('../viewer/CaseReplay').then((m) => ({ defa
 
 interface Entry { slug: string; title: string; kind: string; abstain_note?: string }
 
-/** Landing block 2: the viewer once, Compare first, with one row of sample names above it and one line under it. */
-export function RoadSamples() {
+/** Landing block 2 (and the Samples page, `asPage`): the viewer once, Compare first, with one row of sample names above it
+ * and one line under it. Rendered samples carry their truth, drawn from Options. */
+export function RoadSamples({ asPage = false }: { asPage?: boolean } = {}) {
   const [list, setList] = useState<Entry[]>([])
   const [slug, setSlug] = useState<string | null>(null)
-  const [data, setData] = useState<{ slug: string; scene: Scene; verdict: Verdict } | null>(null)
+  const [data, setData] = useState<{ slug: string; scene: Scene; verdict: Verdict; truth: TruthOverlay | null } | null>(null)
   const [store] = useState(createReplayStore)
   const box = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(typeof IntersectionObserver === 'undefined') // mount the viewer when it nears the screen
@@ -39,20 +40,22 @@ export function RoadSamples() {
   useEffect(() => {
     if (!slug) return
     let alive = true
-    Promise.all([fetch(asset(`/samples/${slug}/scene.json`)).then((r) => r.json()), fetch(asset(`/samples/${slug}/verdict.json`)).then((r) => r.json())])
-      .then(([scene, verdict]: [Scene, Verdict]) => {
+    const synthetic = list.find((s) => s.slug === slug)?.kind === 'synthetic'
+    Promise.all([fetch(asset(`/samples/${slug}/scene.json`)).then((r) => r.json()), fetch(asset(`/samples/${slug}/verdict.json`)).then((r) => r.json()),
+                 synthetic ? fetch(asset(`/samples/${slug}/truth.json`)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null)])
+      .then(([scene, verdict, truth]: [Scene, Verdict, TruthOverlay | null]) => {
         if (!alive) return
         store.getState().setDuration(scene.duration_s)
         store.getState().jumpTo(openingFrame(scene))
-        setData({ slug, scene, verdict })
+        setData({ slug, scene, verdict, truth: truth && Array.isArray(truth.paths?.B) ? truth : null })
       }).catch(() => undefined)
     return () => { alive = false }
-  }, [slug, store])
+  }, [slug, store, list])
   const entry = list.find((s) => s.slug === data?.slug)
   return (
-    <section aria-label="Samples" id="samples" className="scroll-mt-20 bg-road-page py-16 font-road text-road-ink lg:py-20">
+    <section aria-label="Samples" id="samples" className={`scroll-mt-20 bg-road-page font-road text-road-ink ${asPage ? 'pb-16 pt-12' : 'py-16 lg:py-20'}`}>
       <div className="mx-auto max-w-[1200px] px-4 lg:px-8">
-        <h2 className="road-title">Samples</h2>
+        {asPage ? <h1 className="h-page">Samples</h1> : <h2 className="road-title">Samples</h2>}
         <div role="radiogroup" aria-label="Sample" className="mt-4 flex flex-wrap gap-2">
           {list.map((s) => (
             <button key={s.slug} type="button" role="radio" aria-checked={slug === s.slug} onClick={() => { setSlug(s.slug); const q = new URLSearchParams(window.location.search); q.set('sample', s.slug); window.history.replaceState(null, '', `?${q}#samples`) }}
@@ -66,7 +69,7 @@ export function RoadSamples() {
             <ReplayContext.Provider value={store}>
               <Suspense fallback={<img src={asset(`/samples/${data.slug}/poster.jpg`)} alt="" className="aspect-video w-full rounded-road bg-road-asphalt object-cover" />}>
                 <CaseReplay key={data.slug} scene={data.scene} footageUrl={asset(`/samples/${data.slug}/footage.mp4`)}
-                            inferred={inferredSignals(data.scene, data.verdict.facts ?? [])} />
+                            inferred={inferredSignals(data.scene, data.verdict.facts ?? [])} truth={data.truth} />
               </Suspense>
             </ReplayContext.Provider>
           ) : (

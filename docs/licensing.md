@@ -99,8 +99,9 @@ installs it is covered by section 13 either way. Cleanest when paired with a per
 - **Share-alike:** applies to redistributed adaptations of the data. CrashLens never commits or redistributes KITTI
   frames, videos or labels (`backend/data/` is gitignored, and the degraded videos are made in a temporary folder that
   is removed after each run). Committed results are aggregate error statistics and plots.
-- **Argoverse 2 and nuScenes:** not used (Argoverse 2 is awaiting your OK on the download size). Waymo is excluded by
-  your instruction: its licence rules out litigation-directed use.
+- **Argoverse 2 Sensor Dataset:** used for evaluation only (validation logs, and its HD maps for the simulated clicks),
+  CC BY-NC-SA 4.0 under the Argoverse terms of use; never redistributed, cited on the Credits page.
+- **nuScenes:** not used. Waymo is excluded by your instruction: its licence rules out litigation-directed use.
 
 ## One related privacy note
 

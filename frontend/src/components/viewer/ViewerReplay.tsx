@@ -8,7 +8,7 @@ import { ReplayCanvas } from '../ReplayCanvas'
 
 /** B's true path (from the render's truth.json), placed around the reconstruction by A: a thin dashed ghost line,
  * and a ring where B truly was at the current moment. */
-function TruthGhost({ truth }: { truth: TruthOverlay }) {
+export function TruthGhost({ truth }: { truth: TruthOverlay }) {
   const t = useReplay((s) => s.t)
   const pts = useMemo(() => truth.paths.B.map(([, x, y]) => toThree(x, y, 0.15)), [truth])
   const now = useMemo(() => {
