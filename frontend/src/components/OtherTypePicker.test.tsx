@@ -12,7 +12,7 @@ const SUGGESTION = { track: 4, type: 'box_truck', why: "detected as 'truck', box
 describe('OtherTypePicker', () => {
   it('shows the suggestion, marked as suggested (no box geometry)', () => {
     render(<OtherTypePicker types={TYPES} suggestion={SUGGESTION} value="box_truck" source="suggested" onChange={vi.fn()} />)
-    expect(screen.getByLabelText("Other vehicle's type")).toHaveValue('box_truck')
+    expect(screen.getByLabelText("What kind of car is it?")).toHaveValue('box_truck')
     expect(screen.queryByText(/as tall as wide/)).toBeNull()
     expect(screen.getByText(/Suggested/)).toBeInTheDocument()
   })
@@ -20,20 +20,20 @@ describe('OtherTypePicker', () => {
   it('records an override as the user’s choice', () => {
     const onChange = vi.fn()
     render(<OtherTypePicker types={TYPES} suggestion={SUGGESTION} value="box_truck" source="suggested" onChange={onChange} />)
-    fireEvent.change(screen.getByLabelText("Other vehicle's type"), { target: { value: 'semi_trailer' } })
+    fireEvent.change(screen.getByLabelText("What kind of car is it?"), { target: { value: 'semi_trailer' } })
     expect(onChange).toHaveBeenCalledWith('semi_trailer', 'user')
   })
 
   it('lets the user confirm the suggestion as is', () => {
     const onChange = vi.fn()
     render(<OtherTypePicker types={TYPES} suggestion={SUGGESTION} value="box_truck" source="suggested" onChange={onChange} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm type' }))
+    fireEvent.click(screen.getByRole('button', { name: "That's right" }))
     expect(onChange).toHaveBeenCalledWith('box_truck', 'user')
   })
 
   it('says when the type is the user’s', () => {
     render(<OtherTypePicker types={TYPES} suggestion={SUGGESTION} value="semi_trailer" source="user" onChange={vi.fn()} />)
     expect(screen.getByText(/Confirmed by you/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Confirm type' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: "That's right" })).not.toBeInTheDocument()
   })
 })

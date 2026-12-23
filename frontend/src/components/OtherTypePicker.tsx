@@ -18,7 +18,7 @@ export function OtherTypePicker({ types, suggestion, value, source, onChange }: 
     <div className="space-y-1 text-xs">
       <label className="block space-y-1">
         <span className="font-medium text-ink">Other vehicle&apos;s type</span>
-        <select aria-label="Other vehicle's type" value={value}
+        <select aria-label="What kind of car is it?" value={value}
                 className="w-full rounded-sm border border-line2 bg-panel px-2 py-1 text-sm focus:border-accent focus:outline-none"
                 onChange={(e) => onChange(e.target.value, 'user')}>
           {types.length === 0 && <option value={value}>{value}</option>}
@@ -34,7 +34,7 @@ export function OtherTypePicker({ types, suggestion, value, source, onChange }: 
           </p>
           <button type="button" onClick={() => onChange(value, 'user')}
                   className={`${btn('secondary', 'sm')}`}>
-            Confirm type
+            That's right
           </button>
         </div>
       )}

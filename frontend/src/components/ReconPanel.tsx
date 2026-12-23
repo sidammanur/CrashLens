@@ -43,7 +43,7 @@ export function ReconPanel({ report, onRecalibrate }: { report: ReconReport; onR
       )}
       {onRecalibrate && (
         <button type="button" onClick={onRecalibrate} className="text-accent-text underline underline-offset-2">
-          Adjust the calibration
+          Fix the lane
         </button>
       )}
     </section>

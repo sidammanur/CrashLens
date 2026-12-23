@@ -160,7 +160,7 @@ test('your own video: landing, the drop area then questions, the impact, calibra
   const reconstruct = page.getByRole('button', { name: 'Work it out' })
   if (await reconstruct.isDisabled()) { // no vehicle is clearly approaching: tap one on the impact frame, as a user would
     await page.getByRole('button', { name: 'Impact', exact: true }).click()
-    await page.getByRole('button', { name: /mark as the other vehicle/ }).first().click()
+    await page.getByRole('button', { name: /this is the other car/ }).first().click()
   }
   await reconstruct.click()
 

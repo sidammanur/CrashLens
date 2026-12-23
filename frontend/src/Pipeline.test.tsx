@@ -238,10 +238,10 @@ describe('screen selection by status', () => {
     expect(body.other).toEqual({ frame: 0, u: 120, v: 90 })
   })
 
-  it('a failed reconstruction offers "Adjust the calibration", which reopens the tool', async () => {
+  it('a failed reconstruction offers "Fix the lane", which reopens the tool', async () => {
     stage = st('failed', 0, 'Reconstruction failed: no other vehicle')
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Adjust the calibration' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Fix the lane' }))
     expect(await screen.findByRole('heading', { name: /Mark your lane/ })).toBeInTheDocument()
   })
 
@@ -249,7 +249,7 @@ describe('screen selection by status', () => {
     stage = st('failed', 0, 'Analysis failed: bad codec')
     render(<App />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Analysis failed: bad codec')
-    expect(screen.getByRole('button', { name: 'Upload another video' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try another clip' })).toBeInTheDocument()
   })
 })
 
@@ -282,22 +282,22 @@ describe('long recordings', () => {
 })
 
 describe('failed recovery', () => {
-  it('extraction failure offers "Pick the impact time again", which reopens the confirm screen and posts', async () => {
+  it('extraction failure offers "Pick the moment again", which reopens the confirm screen and posts', async () => {
     stage = st('failed', 0, 'Frame extraction failed: boom')
     hasDetections = false
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Pick the impact time again' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick the moment again' }))
     fireEvent.click(await screen.findByRole('button', { name: "That's it" }))
     expect(await screen.findByText('Cutting out the seconds around the crash')).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'POST')!.url).toBe('/api/cases/abc123/impact')
   })
 
-  it('interrupted analysis (no video.json) offers "Retry analysis" which posts /reingest', async () => {
+  it('interrupted analysis (no video.json) offers "Try again" which posts /reingest', async () => {
     stage = st('failed', 0, 'Processing was interrupted (the server may have restarted). Try again.')
     noAnalysis = true
     hasDetections = false
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Retry analysis' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Reading the clip')).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'POST')!.url).toBe('/api/cases/abc123/reingest')
   })

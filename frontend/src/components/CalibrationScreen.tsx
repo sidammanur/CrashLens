@@ -62,7 +62,7 @@ interface Props {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the hash is shown in Technical details, not here
 export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpact, onStep }: Props) {
   const [m, setM] = useState<FramesManifest | null>(null)
-  usePageMeta('Mark your lane', 'Place four corners on your lane’s painted lines, then pick the other vehicle.')
+  usePageMeta('Mark your lane', 'Place four corners on your lane’s painted lines, then pick the other car.')
   const [dets, setDets] = useState<Detections | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [frame, setFrame] = useState(0)
@@ -263,7 +263,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
                       stroke={sel ? '#ef4444' : '#94a3b8'} strokeWidth={sel ? 3 : 1.5} vectorEffect="non-scaling-stroke"
                       className="cursor-pointer"
                       role="button"
-                      aria-label={`Vehicle ${n + 1} (${o.cls}): mark as the other vehicle`}
+                      aria-label={`Vehicle ${n + 1} (${o.cls}): this is the other car`}
                       strokeDasharray={!sel && plausible.has(o.track) ? '8 5' : undefined}
                       onClick={() => { setPick({ frame, u: (o.bbox[0] + o.bbox[2]) / 2, v: (o.bbox[1] + o.bbox[3]) / 2 }); setAutoPicked(false) }}
                     />
@@ -369,7 +369,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
                       the road is visible (just above your hood, never on it).</li>
                     <li>Drag <strong>3</strong> and <strong>4</strong> onto the same two lines further ahead. With dashed lines, put
                       1/2 at the start of a dash and 3/4 at the start of the next dash.</li>
-                    <li>Fill in Road setup, then tap the other vehicle's box on any frame.</li>
+                    <li>Then tap the other car's box on any frame.</li>
                   </ol>
                 </div>
               </details>
