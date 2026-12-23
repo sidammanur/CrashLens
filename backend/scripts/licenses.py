@@ -40,6 +40,7 @@ PURPOSE = {
     "pypdf": "Linux and Windows: reads the text of an uploaded police report PDF to suggest form fields.",
     "numpy": "Number crunching behind every measurement.",
     "opencv-python": "Reads video frames and does the image geometry (OpenCV).",
+    "av": "Decodes video to raw frames the same way on every computer (PyAV, with its own FFmpeg).",
     "librosa": "Listens to the audio track to help find the moment of impact.",
     "scipy": "Maths helpers: filtering and optimisation.",
     "filterpy": "Smooths each vehicle's measured path (Kalman filter and RTS smoother).",

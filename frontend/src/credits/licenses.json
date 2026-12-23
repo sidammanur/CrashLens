@@ -66,6 +66,15 @@
    "purpose": "Reads video frames and does the image geometry (OpenCV)."
   },
   {
+   "name": "av",
+   "version": "18.1.1",
+   "platform": null,
+   "license": "BSD-3-Clause",
+   "url": "https://github.com/PyAV-Org/PyAV",
+   "installed": "18.1.1",
+   "purpose": "Decodes video to raw frames the same way on every computer (PyAV, with its own FFmpeg)."
+  },
+  {
    "name": "librosa",
    "version": "0.11.0",
    "platform": null,
@@ -275,6 +284,11 @@
    "name": "audioread",
    "version": "3.1.0",
    "license": "MIT"
+  },
+  {
+   "name": "av",
+   "version": "18.1.1",
+   "license": "BSD-3-Clause"
   },
   {
    "name": "cattrs",

@@ -15,6 +15,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -26,17 +28,32 @@ def video_io() -> str:
 
 
 def main() -> None:
-    out = {"platform": platform.platform(), "python": sys.version.split()[0], "opencv": cv2.__version__,
+    import av
+
+    out = {"pyav": av.__version__, "platform": platform.platform(), "python": sys.version.split()[0],
+           "opencv": cv2.__version__,
            "numpy": np.__version__, "video_io": video_io(), "videos": {}}  # fmt: skip
+    from crashlens.pipeline.decode import Video, yuv420_to_bgr
+
     for clip in sorted((ROOT / "samples").glob("*/dashcam.mp4")):
-        cap = cv2.VideoCapture(str(clip))
+        md5 = lambda a: hashlib.md5(np.ascontiguousarray(a).tobytes()).hexdigest()  # noqa: E731
+        cap = cv2.VideoCapture(str(clip))  # OpenCV's BGR, through its bundled FFmpeg's swscale
+        raw = cv2.VideoCapture(str(clip), cv2.CAP_FFMPEG)  # OpenCV's decoder output before any colour conversion
+        raw.set(cv2.CAP_PROP_CONVERT_RGB, 0)  # yuv420p comes back as its Y plane
+        pyav = Video(clip)
         frames = []
         while True:
             ok, f = cap.read()
+            ok_raw, y = raw.read()
+            yuv = pyav.read_yuv()
             if not ok:
                 break
-            frames.append({"md5": hashlib.md5(f.tobytes()).hexdigest(), "mean": round(float(f.mean()), 4)})
+            frames.append({"md5": md5(f), "mean": round(float(f.mean()), 4), "y_opencv": md5(y) if ok_raw else None,
+                           "yuv_pyav": md5(np.concatenate([p.ravel() for p in yuv])) if yuv else None,
+                           "bgr_fixed": md5(yuv420_to_bgr(*yuv)) if yuv else None})  # fmt: skip
         cap.release()
+        raw.release()
+        pyav.release()
         out["videos"][clip.parent.name] = {"backend": cv2.VideoCapture(str(clip)).getBackendName(), "frames": frames}
     json.dump(out, sys.stdout, indent=1)
 
