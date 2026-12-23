@@ -208,9 +208,9 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
         )} />
       </div>
 
-      <Section n={2} title={footageUrl ? 'Replay and the original video' : 'Replay'}>
+      <section aria-label={footageUrl ? 'Replay and the original video' : 'Replay'} className="mt-8">
         <CaseReplay scene={scene} footageUrl={footageUrl} inferred={recon?.signals_inferred ?? []} brakeOnset={brakeOnset} />
-      </Section>
+      </section>
 
       <Section n={3} title="Why: the rules that applied">
         <div className="space-y-4">

@@ -33,7 +33,7 @@ export function SplitFrame({ split, onSplit, left, right }: {
            className={`absolute inset-y-0 z-10 -ml-4 flex w-8 cursor-ew-resize touch-none items-center justify-center ${focusRing}`}
            style={{ left: `${split}%` }}>
         <span className="h-full w-0.5 bg-white/90 shadow" aria-hidden="true" />
-        <span className="absolute flex h-9 w-9 items-center justify-center rounded-full border border-white/70 bg-white/80 text-graphite shadow backdrop-blur" aria-hidden="true">⇆</span>
+        <span className="absolute flex h-9 w-9 items-center justify-center rounded-road bg-road-asphalt text-road-page" aria-hidden="true">⇆</span>
       </div>
     </div>
   )

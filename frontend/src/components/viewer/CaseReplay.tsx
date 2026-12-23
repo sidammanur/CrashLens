@@ -8,7 +8,7 @@ import { LaneScrubber } from '../road/LaneScrubber'
 import type { Scene } from '../../types'
 import { CameraTabs } from '../CameraTabs'
 import { TrailLegend } from '../Trails'
-import { Segmented, Skeleton } from '../ui'
+import { Skeleton } from '../ui'
 import { Readouts, SyncedVideo } from './SampleViewer'
 import { SplitFrame } from './SplitFrame'
 
@@ -59,17 +59,23 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {} }
           the measured positions disagree by about that much.
         </p>
       )}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-graphite" style={{ aspectRatio: String(Math.max(aspect, 4 / 3)) }}>
+      <div className="relative overflow-hidden rounded-road bg-road-asphalt" style={{ aspectRatio: String(Math.max(aspect, 4 / 3)) }}>
         {mode === 'compare' && footage
           ? <SplitFrame split={split} onSplit={setSplit} left={footage} right={replay} />
           : mode === 'footage' ? footage : <div className="absolute inset-0">{replay}</div>}
         {mode === 'compare'
-          ? <><Readouts a={a} b={b} impact={atImpact} side="left" /><Readouts a={a} b={b} impact={atImpact} side="right" /></>
+          ? <Readouts a={a} b={b} impact={atImpact} side="left" /> // once: both halves show the same moment
           : <Readouts a={a} b={b} impact={atImpact} side={mode === 'footage' ? 'left' : 'right'} />}
         {modes.length > 1 && (
           <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-3">
-            <Segmented label="View" className="pointer-events-auto" value={mode} onChange={setMode}
-                       options={modes.map((m) => ({ id: m, label: LABEL[m] }))} />
+            <div role="radiogroup" aria-label="View" className="pointer-events-auto flex rounded-road bg-road-asphalt p-1 font-road">
+              {modes.map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
+                        className={`road-focus road-label rounded-road px-3 py-1.5 ${mode === m ? 'bg-road-page text-road-ink' : 'text-road-page'}`}>
+                  {LABEL[m]}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>

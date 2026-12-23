@@ -20,7 +20,7 @@ import { normalizeType, useVehicleTypes } from '../lib/vehicleTypes'
 import { asset } from '../lib/asset'
 
 const STATE_LABEL: Record<SignalState, string> = {
-  red: 'RED', yellow: 'YELLOW', green: 'GREEN', green_arrow: 'GREEN ARROW', unknown: 'NOT SEEN YET',
+  red: 'Red', yellow: 'Yellow', green: 'Green', green_arrow: 'Green arrow', unknown: 'Not seen yet',
 }
 
 /** Who had which light right now, in words: legible in every camera view, including inside a car. */
@@ -34,7 +34,7 @@ function SignalHud({ scene, inferred }: { scene: Scene; inferred: string[] }) {
         <p key={r.id} className="flex items-center gap-2" data-testid={`hud-${r.faces}`}>
           <span className="inline-block h-3 w-3 rounded-full" style={{ background: STATE_COLOR[r.state] }} aria-hidden="true" />
           <span className="text-graphite-ink">{r.faces}&apos;s light</span>
-          <span className="font-mono font-semibold" style={{ color: STATE_COLOR[r.state] }}>{STATE_LABEL[r.state]}</span>
+          <span className="font-road font-semibold" style={{ color: STATE_COLOR[r.state] }}>{STATE_LABEL[r.state]}</span>
           {r.inferred && <span className="text-graphite-muted">(inferred)</span>}
         </p>
       ))}
@@ -158,7 +158,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = 
           </div>
         )}
         {compact && scene.signals.length > 0 && (
-          <div className="pointer-events-none absolute right-3 top-16 rounded-md bg-graphite/80 px-3 py-2 backdrop-blur">
+          <div className="pointer-events-none absolute right-3 top-16 rounded-road bg-road-asphalt px-3 py-2 font-road">
             <SignalHud scene={scene} inferred={inferred} />
           </div>
         )}

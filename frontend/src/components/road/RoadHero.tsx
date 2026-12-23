@@ -31,21 +31,39 @@ export function RoadHero() {
     const closing = sweep.measured_distance_m / sweep.measured_gap_s // m/s: the measured distance over the measured gap
     return shiftAlong(scene, 'A', (step.gap_s - sweep.measured_gap_s) * closing)
   }, [scene, sweep, step])
+  const farY = useMemo(() => { // car A's y at the largest gap where the left-turn rule still applies
+    if (!scene || !sweep) return 0
+    const a = scene.vehicles.find((v) => v.id === 'A')
+    const last = [...sweep.steps].reverse().find((s) => s.left_turn_rule === 'applies')
+    if (!a || !last) return 0
+    const p = a.track.reduce((m, q) => (Math.abs(q.t - sweep.fact_t) < Math.abs(m.t - sweep.fact_t) ? q : m))
+    return p.y - (last.gap_s - sweep.measured_gap_s) * (sweep.measured_distance_m / sweep.measured_gap_s) * Math.sin(p.heading)
+  }, [scene, sweep])
   const verdict = step ? verdictSentence(step.split, step.split_range, step.confidence) : null
   const applies = step?.left_turn_rule === 'applies'
   const gapText = step ? (step.measured ? step.gap_s.toFixed(2) : step.gap_s.toFixed(1)) : ''
 
   return (
-    <section aria-label="CrashLens" className="bg-road-asphalt text-road-page">
-      <div className="mx-auto grid max-w-[1200px] lg:grid-cols-[5fr_7fr]">
-        <div className="px-4 py-12 lg:px-8 lg:py-16">
+    <section aria-label="CrashLens" className="relative bg-road-asphalt text-road-page lg:min-h-[600px]">
+      <div className="mx-auto max-w-[1200px]">
+        <div className="px-4 pt-12 lg:w-[500px] lg:px-8 lg:pt-16">
           <h1 className="road-display">Dashcam footage, quantified</h1>
           <p className="road-body mt-4 max-w-md text-road-line">
             CrashLens takes a crash video from one dashcam, works out where both cars were and how fast they were going,
             and checks that against Texas traffic law.
           </p>
+        </div>
+        {/* the stage runs from the text column to the right edge of the window */}
+        <div className="relative mt-8 h-[320px] lg:absolute lg:mt-0 lg:inset-y-0 lg:right-0 lg:left-[max(520px,calc((100%_-_1200px)/2_+_520px))] lg:h-auto">
+          <img src={asset('/landing/hero/still.jpg')} alt="From above: car B makes a left turn across car A's lane"
+               className="absolute inset-0 h-full w-full object-cover" />
+          {shifted && sweep && (
+            <div className="absolute inset-0"><Suspense fallback={null}><HeroStage scene={shifted} t={sweep.fact_t} farY={farY} /></Suspense></div>
+          )}
+        </div>
+        <div className="px-4 pb-12 lg:w-[500px] lg:px-8 lg:pb-16">
           {step && verdict && sweep && (
-            <div className="mt-8 max-w-md">
+            <div className="pt-8 max-w-md">
               <div className="flex items-baseline justify-between gap-4">
                 <label htmlFor="hero-gap" className="road-label">Gap to the oncoming car</label>
                 <span className="road-small text-road-line">{step.measured ? 'Measured' : 'What if'}</span>
@@ -70,13 +88,6 @@ export function RoadHero() {
              className="road-focus road-label mt-8 inline-flex h-11 items-center rounded-road bg-road-yellow px-5 text-road-ink">
             {HAS_API ? 'Analyze a video' : 'Watch a sample'}
           </a>
-        </div>
-        <div className="relative min-h-[320px] lg:min-h-[560px]">
-          <img src={asset('/landing/hero/still.jpg')} alt="From above: car B makes a left turn across car A's lane"
-               className="absolute inset-0 h-full w-full object-cover" />
-          {shifted && sweep && (
-            <div className="absolute inset-0"><Suspense fallback={null}><HeroStage scene={shifted} t={sweep.fact_t} /></Suspense></div>
-          )}
         </div>
       </div>
     </section>
