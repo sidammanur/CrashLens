@@ -7,11 +7,20 @@ STOP cases: pipeline/fact/rule/threshold/scoring change needed; lane-change fix 
 verdict, caption, fired rule or driver difference.
 
 Plan and progress (tick as done):
-- [ ] P1.1 SyncedVideo re-seek on loadedmetadata + e2e sync test (4 samples, Compare, paused/scrub/replay, 0.1 s)
-- [ ] P1.2 ship exact-click (--noise 0) runs as the samples, "Lane corners placed exactly"; hero agrees with left-turn
-- [ ] P1.3 samples with B > 1 m off leave the site; lane change 4.3 m: find why, report, STOP before pipeline code
+- [x] P1.1 SyncedVideo re-seek on loadedmetadata + e2e sync test (4 samples, Compare, paused/scrub/replay, 0.1 s)
+- [x] P1.2 ship exact-click (--noise 0) runs as the samples, "Lane corners placed exactly"; hero agrees with left-turn
+- [x] P1.3 samples with B > 1 m off leave the site; lane change 4.3 m: find why, report, STOP before pipeline code
 - [ ] P1.4 CI samples job: first differing frame Linux vs Mac; pin or loosen only that numeric check, with numbers
-- [ ] P2 tokens (dark page, Source Serif 4 / Geist / Geist Mono, one tokens file), no slate/amber/teal/road colors
+- [~] P1.4: CI diagnostic pushed (c7f2c10: decoded-frame fingerprints + fresh-run case files as artifact
+  `sample-check`). Local facts: MPS vs CPU identical; system ffmpeg on PATH changes nothing; local OpenCV decodes with
+  its bundled FFmpeg (avcodec 61.19.100). Mac fingerprint: scratch fp-mac.json (regenerate: scripts/decode_fingerprint.py).
+  Next: download the artifact, find the first differing frame, then pin or loosen.
+- Samples now: exact clicks; on site only left-turn (B 0.74 m); red-light 1.26, rear-end 1.40, lane-change 5.19 off.
+- Landing build approach: port the mockup's JS (docs/redesign/kit/mockup/website.html: FR frames, D per-frame hero
+  positions [ax,ay,bx,by,bHeading,aMph,bMph], BX B boxes, TR wrong-driver rows) into React, with a script generating
+  that data from real sources into frontend/public/landing/.
+- [~] P2 tokens: src/theme/tokens.json + tailwind.config.js done; old color classes codemodded (60 files);
+  index.css typography still to rewrite (t-display/t-title/t-body/t-small/t-label/t-value, focus-ring). (dark page, Source Serif 4 / Geist / Geist Mono, one tokens file), no slate/amber/teal/road colors
 - [ ] P3 public site from mockup/website.html (SVG hero, no three.js on landing), Samples/How it works/Credits restyle
 - [ ] P4 local app: drop screen, 5 steps (Clip, Moment, Lane, Other car, Result), result page layout
 - [ ] P5 words: mockup copy, copy.md, README < 600 words with `<!-- Sid: why I built it -->`
