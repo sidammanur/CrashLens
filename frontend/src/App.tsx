@@ -165,6 +165,7 @@ export default function App() {
     )
   // the public build keeps the landing page (its own header and footer); a ?case= link there shows run-it-yourself
   if (STATIC) return page === 'analyze' ? <><TopBar onHome={home} /><Suspense fallback={<Wait />}><AnalyzePage initialFile={null} onUploaded={open} onOpen={open} /></Suspense><SiteFooter /></> : <Website />
+  if (page === 'site') return <Website /> // the public landing, previewed on this computer (?page=site)
   // localhost opens on "Drop a clip here": someone who cloned the repo already knows what this is
   return (
     <>
