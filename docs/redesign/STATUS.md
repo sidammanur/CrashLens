@@ -84,9 +84,28 @@ Brief: `docs/redesign/BRIEF.md`. Branch: `redesign/road`, cut from `origin/main`
     rule), not "evidence isn't strong enough".
 - Screenshots: `~/CrashLens-backups/redesign-phase1-review-20261223/hero-154.png`, `hero-400.png`.
 
-## Next
+## Phases 2-4 run (2026-12-23, one run, no stops; Sid's instruction)
 
-Waiting for Sid's OK on the hero. Then Phase 2: rebuild everything below the hero, remove all scroll reveals, and restyle the rest of the results page (old serif, green tags, rounded cards).
+Stops only for push, merge, deploy, deleting files, or changing how facts, rules or scoring work.
+
+**Decisions made for Sid (log)**
+1. Hero: 60 px edge margin vs 160 px cars. They conflict at 1440, so the newer 60 px rule wins: at 1.54 s the cars
+   are about 150 px (A) and 156 px (B). The camera may turn up to 40 degrees around the cars to keep the smaller one
+   longest. Phones keep 24 px (60 px a side would leave 270 px of stage).
+2. `engine.py` inferred-light reason reworded (text only): "a light worked out from another approach can be wrong
+   (for example during an all-red interval or a protected left-arrow phase)". The shipped red-light `verdict.json`
+   text was updated to match; check-samples passes.
+3. README "Why I built it", the writing sample and the clip permissions were left as placeholders in Sid's message:
+   the section is left out, the copy is drafted without a voice sample, and the real clips stay local.
+
+**Report only:** `docs/redesign/speed-sigma-investigation.md` (the ±31.7 mph is 1σ from the KITTI-TEST realistic
+model, because only 1 of 4 simulated clicks snapped to paint; not a code bug; no published claim depends on it).
+
+**Progress**
+- [x] investigation, engine wording (`1d1d3fc`), hero tweaks (`1399bd1`)
+- [ ] Phase 2: landing blocks 2-4 and footer, scroll reveals removed; upload, calibrate, pick car, results restyle
+- [ ] Phase 3: site copy and README (writing + the-humanizer), docs split
+- [ ] Phase 4: make test, e2e, eval, Lighthouse, keyboard, widths, console, before/after table, deliverables folder
 
 ## Phase 0 findings
 
