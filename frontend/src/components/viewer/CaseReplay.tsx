@@ -35,7 +35,7 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {} }
   const jumpTo = useReplay((s) => s.jumpTo)
   usePlaybackLoop()
   const dashes = useMemo(() => {
-    const n = 24 // dash cycles across the clip
+    const n = 48 // dashes across the clip
     return dashKinds(scene.vehicles.map((v) => v.track), Array.from({ length: n }, (_, k) => ((k + 0.5) / n) * scene.duration_s))
   }, [scene])
   const setCamera = useReplay((s) => s.setCamera)

@@ -78,7 +78,7 @@ describe('Results screen', () => {
     const link = screen.getByRole('link', { name: 'Tex. Transp. Code § 545.152' })
     expect(link).toHaveAttribute('href', 'https://example.test/545.152')
     expect(link).toHaveAttribute('target', '_blank')
-    expect(screen.getByText('+0.68 to B')).toBeInTheDocument()
+    expect(screen.queryByText(/^\+[0-9.]+ to [AB]$/)).toBeNull() // no per-rule weight like '+0.68 to B' (Sid, Phase 1 review)
     expect(screen.getByText('An evidence summary, not legal advice.')).toBeInTheDocument()
   })
 

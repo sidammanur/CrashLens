@@ -31,4 +31,8 @@ describe('TopBar (announcement + header)', () => {
     expect(menu).toHaveAttribute('aria-expanded', 'true')
     expect(within(screen.getByRole('navigation', { name: 'Menu' })).getByRole('link', { name: 'How it works' })).toBeInTheDocument()
   })
+  it('hides its button when asked (the local landing, whose hero has the same button)', () => {
+    render(<TopBar onHome={() => {}} onPick={() => {}} hideAction />)
+    expect(screen.queryByRole('button', { name: /Analyze a video/ })).toBeNull()
+  })
 })

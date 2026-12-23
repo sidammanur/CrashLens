@@ -31,8 +31,8 @@ export function RuleCards({ rules, facts, onJump, onDispute }: Props) {
           No longer firing after your dispute: {dropped.map((d) => `${d.title} (${d.charges})`).join(', ')}
         </p>
       )}
-      {rules.map((r, k) => (
-        <RuleCard key={`${r.rule_id}-${r.charges}`} index={k + 1} rule={r} facts={facts} onJump={onJump} onDispute={onDispute} />
+      {rules.map((r) => (
+        <RuleCard key={`${r.rule_id}-${r.charges}`} rule={r} facts={facts} onJump={onJump} onDispute={onDispute} />
       ))}
     </section>
   )

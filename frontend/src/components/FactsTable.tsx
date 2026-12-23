@@ -1,6 +1,6 @@
 import { plainWindow } from '../lib/format'
 import { btn } from '../lib/ui'
-import { FACT_LABEL, factSentence, plainText } from '../lib/plain'
+import { FACT_LABEL, factSentence, inferredNote, isInferred, plainText } from '../lib/plain'
 import type { Fact } from '../types'
 import { ConfidenceBar } from './ConfidenceBar'
 import { SampleBadges } from './SampleBadges'
@@ -37,7 +37,9 @@ export function FactsTable({ facts, onJump, onDispute }: Props) {
                 <td className={`row-span-4 px-4 py-2 font-semibold md:table-cell ${f.actor === 'A' ? 'text-driverA' : 'text-driverB'}`}>{f.actor}</td>
                 <td className="px-4 py-2 text-slate-200 md:table-cell">
                   {factSentence(f)}
-                  {plainWindow(f.evidence) && <div className="mt-1 text-xs text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
+                  {isInferred(f)
+                    ? <div className="mt-1 text-xs text-warn-ink" data-testid="fact-inferred">{inferredNote(f)}</div>
+                    : plainWindow(f.evidence) && <div className="mt-1 text-xs text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
                   <SampleBadges evidence={f.evidence} />
                   {!fromVideo(f) && (
                     <div className="mt-1 text-xs text-warn-ink">
@@ -54,7 +56,7 @@ export function FactsTable({ facts, onJump, onDispute }: Props) {
                 <td className="px-4 py-1 md:table-cell md:py-2"><ConfidenceBar value={f.confidence} label={`How sure: ${about(f)}`} /></td>
                 <td className="px-4 py-1 md:table-cell md:py-2">
                   <StatusBadge status={f.status} />
-                  {f.status === 'measured' && <span className="text-xs text-slate-500">{fromVideo(f) ? 'measured' : SOURCE[f.source] ?? 'outside evidence'}</span>}
+                  {f.status === 'measured' && <span className="text-xs text-slate-500">{isInferred(f) ? 'inferred' : fromVideo(f) ? 'measured' : SOURCE[f.source] ?? 'outside evidence'}</span>}
                 </td>
                 <td className="whitespace-nowrap px-4 py-2 text-xs md:table-cell md:text-right">
                   <button onClick={() => onJump(f.t)} aria-label={`Jump to ${about(f)}`} className={`${btn('secondary', 'sm')} mr-2 font-mono`}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Fact } from '../types'
-import { confidenceReason, diagnosticReason, factSentence, plainError, plainText, reconLines } from './plain'
+import { confidenceReason, diagnosticReason, factSentence, inferredNote, plainError, plainText, reconLines } from './plain'
 
 const fact = (type: string, value: Record<string, unknown>, actor: 'A' | 'B' = 'A'): Fact => ({
   id: 'F1', actor, type, t: 2, value, confidence: 0.9, source: 'video', evidence: {}, status: 'measured', alternative: null,
@@ -11,17 +11,17 @@ describe('factSentence', () => {
     expect(factSentence(fact('speed_over_limit', { speed_mph: 41, limit_mph: 35, over_mph: 6 })))
       .toBe('Driver A was going 41 mph where the limit is 35 mph (6 mph over).')
     expect(factSentence(fact('oncoming_ttc_s', { ttc_s: 2.6, other: 'A', distance_m: 30 }, 'B')))
-      .toBe('When driver B turned, driver A was 2.6 s (30 m) away.')
+      .toBe('When driver B turned, driver A was 2.6 s (98 ft) away.')
     expect(factSentence(fact('signal_state_at_entry', { signal_state: 'green' }, 'B')))
       .toBe("Driver B's light was green when driver B entered the intersection.")
     expect(factSentence(fact('impact', { impact_type: 'angle', contact: { A: 'front', B: 'right_side' }, closing_speed_ms: 13.1 })))
       .toBe("The crash was a side (angle) impact: driver A's front hit driver B's right side, closing at 29 mph.")
     expect(factSentence(fact('could_avoid', { could_avoid: false, stop_distance_m: 51.5, gap_m: 47.6, speed_mph: 41 })))
-      .toBe("Driver A couldn't have stopped in time: stopping from 41 mph takes about 52 m, and the gap was 48 m.")
+      .toBe("Driver A couldn't have stopped in time: stopping from 41 mph takes about 169 ft, and the gap was 156 ft.")
   })
   it('leaves out a number the fact does not carry instead of printing undefined', () => {
     const s = factSentence(fact('could_avoid', { could_avoid: false, stop_distance_m: 51.5, gap_m: 47.6 }))
-    expect(s).toBe("Driver A couldn't have stopped in time: stopping takes about 52 m, and the gap was 48 m.")
+    expect(s).toBe("Driver A couldn't have stopped in time: stopping takes about 169 ft, and the gap was 156 ft.")
   })
   it('never shows a field name, even for a fact type it does not know', () => {
     const s = factSentence(fact('new_kind_of_fact', { some_field: 'a_value', other_number: 3 }))
@@ -63,7 +63,7 @@ describe('confidenceReason', () => {
       "the only violation charged to B rests on a light state inferred from A's light, not seen in the video; oncoming traffic may run on a different phase (a protected left arrow)",
     )
     expect(s).toBe(
-      "Driver B's light wasn't seen in the video: it was worked out from driver A's light, and oncoming traffic can run on a different phase (for example a protected left arrow).",
+      "Driver B's light wasn't seen in the video. It was worked out from driver A's light, and the only violation charged to driver B rests on it.",
     )
   })
 })
@@ -91,5 +91,15 @@ describe('plainError and plainText', () => {
   })
   it('replaces field names with words', () => {
     expect(plainText('speed_over_limit based on a photo')).toBe('speed over the limit based on a photo')
+  })
+  it('a speed difference inside twice its own error is too close to call, in whole numbers (red-light sample F1)', () => {
+    const f = { id: 'F1', type: 'speed_over_limit', actor: 'A', t: 0, value: { speed_mph: 36.6, limit_mph: 35, over_mph: 1.6, over_mph_sigma: 31.73 }, evidence: {} }
+    expect(factSentence(f as never)).toBe("Driver A was going 37 mph where the limit is 35 mph. Too close to call: the difference is smaller than the speed measurement's own error.")
+  })
+  it('an inferred light says so, wherever the fact is shown (red-light sample F4)', () => {
+    const f = { id: 'F4', type: 'signal_state_at_entry', actor: 'B', t: 0, value: { signal_state: 'red', crossed_stop_line: true },
+      evidence: { inferred: true, method: "inferred from A's light: same phase on the same axis, opposite across" } }
+    expect(factSentence(f as never)).toBe('Driver B’s light was probably red when driver B entered the intersection (inferred from driver A’s light, not seen).'.replace(/’/g, "'"))
+    expect(inferredNote(f as never)).toBe("Inferred from driver A's light, not seen in the video.")
   })
 })

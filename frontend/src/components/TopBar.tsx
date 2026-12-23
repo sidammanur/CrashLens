@@ -12,8 +12,8 @@ const LINKS = [
 // the one header button: outlined, so the hero's yellow button stays the only filled one on the page
 const action = 'road-focus road-label inline-flex h-10 items-center rounded-road border border-road-ink px-4 text-road-ink hover:bg-road-ink hover:text-road-page'
 
-/** The sticky header on every page: wordmark, the site links (centred; a menu on small screens) and the main action. */
-export function TopBar({ onHome, onPick }: { onHome: () => void; onPick: (file: File) => void }) {
+/** `hideAction`: on the local landing page, whose hero already has the same button. The sticky header on every page: wordmark, the site links (centred; a menu on small screens) and the main action. */
+export function TopBar({ onHome, onPick, hideAction = false }: { onHome: () => void; onPick: (file: File) => void; hideAction?: boolean }) {
   const picker = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   // The static site has no server to upload to: the button goes to the "run it locally" page instead.
@@ -39,7 +39,7 @@ export function TopBar({ onHome, onPick }: { onHome: () => void; onPick: (file: 
           <div className="flex items-center gap-2">
             <input ref={picker} type="file" accept={ACCEPT} className="sr-only" aria-label="Choose a video to upload" tabIndex={-1}
                    onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); e.target.value = '' }} />
-            <span className="hidden sm:block">{analyze}</span>
+            {!hideAction && <span className="hidden sm:block">{analyze}</span>}
             <button type="button" aria-label="Menu" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen(!open)}
                     className="road-focus flex h-10 w-10 items-center justify-center rounded-road border border-road-line text-road-ink lg:hidden">
               <span aria-hidden="true" className="road-body">{open ? '×' : '≡'}</span>
@@ -49,7 +49,7 @@ export function TopBar({ onHome, onPick }: { onHome: () => void; onPick: (file: 
         {open && (
           <nav id="site-menu" aria-label="Menu" className="border-t border-road-line bg-road-page px-4 py-4 lg:hidden">
             <div className="flex flex-col gap-4">{LINKS.map((l) => link(l, 'py-1 text-base'))}</div>
-            <div className="mt-4 sm:hidden">{analyze}</div>
+            {!hideAction && <div className="mt-4 sm:hidden">{analyze}</div>}
           </nav>
         )}
       </header>

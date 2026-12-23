@@ -162,7 +162,7 @@ export default function App() {
     )
   return (
     <>
-      <TopBar onHome={home} onPick={startUpload} />
+      <TopBar onHome={home} onPick={startUpload} hideAction={!STATIC && page !== 'analyze'} />
       {page === 'analyze' ? <AnalyzePage initialFile={pendingFile} onUploaded={open} onOpen={open} /> : <Landing />}
       <SiteFooter />
     </>

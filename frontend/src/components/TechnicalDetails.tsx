@@ -1,4 +1,4 @@
-import { evidenceWindow, formatFields } from '../lib/format'
+import { evidenceWindow, formatFields, formatReceived } from '../lib/format'
 import type { ReconReport, Verdict } from '../types'
 
 const Row = ({ k, v }: { k: string; v: React.ReactNode }) => (
@@ -15,7 +15,7 @@ type Corner = { corner: string; snapped: boolean; reason: string | null }
  * engine's own reasons, and the camera numbers. Collapsed by default and styled as secondary. Tool names are allowed
  * here (see frontend/src/copy/banned-terms.json); labels stay readable.
  */
-export function TechnicalDetails({ verdict, recon }: { verdict: Verdict; recon: ReconReport | null }) {
+export function TechnicalDetails({ verdict, recon, receivedAt }: { verdict: Verdict; recon: ReconReport | null; receivedAt?: string }) {
   const corners = ((recon as (ReconReport & { corners?: Corner[] }) | null)?.corners ?? []).filter((c) => !c.snapped)
   return (
     <details data-technical-details className="acc text-xs text-slate-400">
@@ -75,7 +75,8 @@ export function TechnicalDetails({ verdict, recon }: { verdict: Verdict; recon: 
             <ul className="ml-4 list-disc font-mono">{(verdict.confidence_reasons ?? []).map((r) => <li key={r}>{r}</li>)}</ul>
           </section>
         )}
-        <p>Evidence SHA-256 <span className="font-mono">{verdict.evidence_sha256}</span></p>
+        <p>Evidence SHA-256 <span className="break-all font-mono">{verdict.evidence_sha256}</span></p>
+        {receivedAt && <p>Received <span className="font-mono">{formatReceived(receivedAt)}</span></p>}
       </div>
     </details>
   )

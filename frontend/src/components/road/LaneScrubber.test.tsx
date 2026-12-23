@@ -17,4 +17,11 @@ describe('LaneScrubber: the timeline as a dashed center line', () => {
     fireEvent.change(s, { target: { value: '3' } })
     expect(onSeek).toHaveBeenCalledWith(3)
   })
+  it('draws a dash for every slot, assumed ones faint rather than missing', () => {
+    const { container } = render(<LaneScrubber t={0} duration={6} impactT={5} dashes={['measured', 'interpolated', 'assumed']} onSeek={() => {}} />)
+    const r = [...container.querySelectorAll('rect')]
+    expect(r.map((x) => x.getAttribute('data-kind'))).toEqual(['measured', 'interpolated', 'assumed'])
+    expect(r[2]).toHaveAttribute('fill-opacity', '0.22')
+    expect(r[1]).toHaveAttribute('fill', 'none')
+  })
 })

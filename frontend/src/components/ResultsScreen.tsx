@@ -8,6 +8,7 @@ import { groupDiagnostics } from '../lib/diagnostics'
 import { speedSummary } from '../lib/speedSummary'
 import { diagnosticReason, plainError } from '../lib/plain'
 import { TechnicalDetails } from './TechnicalDetails'
+import { openingFrame } from '../lib/viewer'
 import { CaseHeader } from './CaseHeader'
 import { DisputeDialog } from './DisputeDialog'
 import { DisputeLog } from './DisputeLog'
@@ -30,11 +31,11 @@ import { asset } from '../lib/asset'
 
 /** A numbered section of the results page (design B: mono number, then the title). */
 function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
-  const id = `results-${n}`
+  const id = `results-${n}` // n only keys the heading id; the page shows no numbers
   return (
     <section aria-labelledby={id} className="mt-12">
       <h2 id={id} className="mb-4 flex items-baseline gap-3 text-2xl">
-        <span className="font-mono text-sm font-normal text-slate-500">0{n}</span>{title}
+        {title}
       </h2>
       {children}
     </section>
@@ -73,6 +74,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
         setScene(s)
         setVerdict(v)
         setDuration(s.duration_s)
+        jumpTo(openingFrame(s)) // open just before impact, with both cars in view
       })
       .catch((e: unknown) => alive && setError(plainError(e)))
     // Reconstructed (real-video) cases carry a quality report; bundled sample cases don't (so it isn't asked for).
@@ -82,7 +84,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
     return () => {
       alive = false
     }
-  }, [caseId, setDuration])
+  }, [caseId, setDuration, jumpTo])
 
   const submitDispute = useCallback(
     async (req: DisputeRequest) => {
@@ -276,7 +278,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
                                current={{ A: scene.vehicles[0].type, B: scene.vehicles[1].type }} />
           )}
           {recon && <RenderPanel caseId={caseId} />}
-          <TechnicalDetails verdict={verdict} recon={recon} />
+          <TechnicalDetails verdict={verdict} recon={recon} receivedAt={meta.received_at} />
         </div>
       </Section>
 
