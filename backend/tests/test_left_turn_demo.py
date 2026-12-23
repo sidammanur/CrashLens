@@ -46,5 +46,6 @@ def test_the_core_clip_fails_with_perfect_tracks_so_it_stays_a_test_case_not_a_d
 
 
 def test_the_demo_is_never_part_of_the_test_set():
-    top = [p.name for p in (ROOT / "samples").iterdir() if any((p / f).is_file() for f in ("dashcam.mp4", "truth.json"))]
+    clip_files = ("dashcam.mp4", "truth.json")
+    top = [p.name for p in (ROOT / "samples").iterdir() if any((p / f).is_file() for f in clip_files)]
     assert "demo" not in top  # eval_samples.py and eval_fault_noise.py read samples/<name> (and expanded/) only
