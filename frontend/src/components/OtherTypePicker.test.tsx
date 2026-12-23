@@ -12,15 +12,15 @@ const SUGGESTION = { track: 4, type: 'box_truck', why: "detected as 'truck', box
 describe('OtherTypePicker', () => {
   it('shows the suggestion, marked as suggested (no box geometry)', () => {
     render(<OtherTypePicker types={TYPES} suggestion={SUGGESTION} value="box_truck" source="suggested" onChange={vi.fn()} />)
-    expect(screen.getByLabelText("What kind of car is it?")).toHaveValue('box_truck')
+    expect(screen.getByRole('radio', { name: 'Box truck' })).toBeChecked()
     expect(screen.queryByText(/as tall as wide/)).toBeNull()
-    expect(screen.getByText(/Suggested/)).toBeInTheDocument()
+    expect(screen.getByText(/Our guess/)).toBeInTheDocument()
   })
 
   it('records an override as the user’s choice', () => {
     const onChange = vi.fn()
     render(<OtherTypePicker types={TYPES} suggestion={SUGGESTION} value="box_truck" source="suggested" onChange={onChange} />)
-    fireEvent.change(screen.getByLabelText("What kind of car is it?"), { target: { value: 'semi_trailer' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Semi with trailer' }))
     expect(onChange).toHaveBeenCalledWith('semi_trailer', 'user')
   })
 

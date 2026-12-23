@@ -8,6 +8,7 @@ import { useVehicleTypes } from '../lib/vehicleTypes'
 import type { CalibrationCheck, Candidates, Detections, FramesManifest, OtherTypeSuggestion, OtherVehiclePick, Status } from '../types'
 import { OtherTypePicker, type TypeSource } from './OtherTypePicker'
 import { plainError } from '../lib/plain'
+import { clearestView } from '../lib/clearestView'
 
 const WIDTHS = [
   { m: 3.66, label: 'US highway or arterial, 12 ft (3.66 m)' },
@@ -122,8 +123,9 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
           if (!alive) return
           setCands(c)
           const only = c.candidates.find((x) => x.plausible)
-          if (!c.tap_required && only) {
-            setPick((p) => p ?? { frame: only.last_frame, u: (only.bbox[0] + only.bbox[2]) / 2, v: (only.bbox[1] + only.bbox[3]) / 2 })
+          if (!c.tap_required && only) { // suggested on the frame where it is seen clearest before the crash
+            const seen = clearestView(d.frames, only.track, c.impact_frame - 3) ?? { frame: only.last_frame, bbox: only.bbox }
+            setPick((p) => p ?? { frame: seen.frame, u: (seen.bbox[0] + seen.bbox[2]) / 2, v: (seen.bbox[1] + seen.bbox[3]) / 2 })
             setAutoPicked(true)
           }
         } catch { /* no ranking available: the user taps the other vehicle */ }
@@ -221,7 +223,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
   // One instruction at a time (brief section 6): the first corner that still needs placing, then the other vehicle.
   const SIDE = ['left', 'right', 'right', 'left'] as const
   const nextCorner = [0, 1, 2, 3].find((k) => onHood(k) || status(k) === 'missed')
-  const instruction = afterCrash ? 'Pick a moment before the crash, where your lane is clear.'
+  const instruction = afterCrash ? (step === 'other' ? 'Pick a moment before the crash, where the other car is in view.' : 'Pick a moment before the crash, where your lane is clear.')
     : step === 'other' ? (!pick ? "Tap the other car's box on any frame." : autoPicked ? 'The boxed car is the best guess.' : 'Ready when you are.')
     : nextCorner !== undefined
       ? (onHood(nextCorner) ? `Move ${nextCorner + 1} up off your hood, onto the road.`
@@ -278,7 +280,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
                   </g>
                 )
               })}
-              {dets.hood_row != null && (
+              {step === 'lane' && dets.hood_row != null && (
                 <g className="pointer-events-none">
                   <rect x={0} y={dets.hood_row} width={dets.width} height={dets.height - dets.hood_row} fill="rgba(15,14,12,0.45)" />
                   <text x={8} y={dets.hood_row + dets.height / 24} fill="#f6f3ec" fontSize={dets.height / 30}>your hood: not road</text>
@@ -331,13 +333,13 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
             <button type="button" onClick={() => setFrame(0)} className={btn('secondary', 'sm')}>First</button>
             <button type="button" onClick={() => setFrame(impactIdx)} className={btn('secondary', 'sm')}>Impact</button>
           </div>
-          {afterCrash && <p role="alert" className="text-sm text-bad">This frame is at or after the crash. Pick an earlier one where the lane is clear.</p>}
+          {afterCrash && <p role="alert" className="text-sm text-bad">{step === 'other' ? 'This frame is at or after the crash. Pick an earlier one.' : 'This frame is at or after the crash. Pick an earlier one where the lane is clear.'}</p>}
         </div>
 
         <aside className="text-sm lg:sticky lg:top-[100px] lg:flex lg:max-h-[calc(100vh-160px)] lg:flex-col" aria-label="Calibration settings">
           <div className="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2">
             <h1 className="font-serif text-[44px] font-normal leading-[1.05] tracking-[-0.02em] text-ink">
-              {step === 'lane' ? 'Mark your lane' : pick && autoPicked ? 'Is this the other car?' : 'Pick the other car'}
+              {step === 'lane' ? 'Mark your lane' : pick ? 'Is this the other car?' : 'Pick the other car'}
             </h1>
             <p role="status" aria-live="polite" data-testid="calibration-instruction" className="text-[15px] text-ink2">{instruction}</p>
             {step === 'lane' && <>
@@ -517,7 +519,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
           <div className="space-y-2 pt-5">
             {submitError && <p role="alert" className="text-bad">{submitError}</p>}
             {step === 'lane' ? (
-              <button type="button" onClick={() => { setStep('other'); const best = pick ?? (cands?.candidates.find((c) => c.plausible) ? { frame: cands.candidates.find((c) => c.plausible)!.last_frame } : null); if (best) setFrame(best.frame) }} disabled={afterCrash}
+              <button type="button" onClick={() => { setStep('other'); const first = cands?.candidates.find((c) => c.plausible); const best = pick ?? (first ? clearestView(dets.frames, first.track, impactIdx - 3) ?? { frame: first.last_frame } : null); if (best) setFrame(best.frame) }} disabled={afterCrash}
                       className="min-h-[44px] rounded bg-ink px-5 text-[15px] font-medium text-page hover:bg-white disabled:bg-line2 disabled:text-ink3">
                 Next, the other car
               </button>
