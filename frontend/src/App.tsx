@@ -5,7 +5,7 @@ import { FailedPanel } from './components/FailedPanel'
 import { PipelineHeader } from './components/PipelineHeader'
 import { ProcessingScreen } from './components/ProcessingScreen'
 import { TopBar } from './components/TopBar'
-import { Landing } from './components/Landing'
+import { Website } from './components/site/Website'
 import { SiteFooter } from './components/SiteFooter'
 import { caseIdFromUrl, initialCase, pushCase, pushHome, pushPage } from './lib/route'
 import { stepOf } from './lib/steps'
@@ -164,10 +164,12 @@ export default function App() {
         <SiteFooter />
       </>
     )
+  // the landing page draws its own header and footer (docs/redesign/kit/mockup/website.html)
+  if (page !== 'analyze') return <Website />
   return (
     <>
-      <TopBar onHome={home} onPick={startUpload} hideAction={!STATIC && page !== 'analyze'} />
-      {page === 'analyze' ? <Suspense fallback={<Wait />}><AnalyzePage initialFile={pendingFile} onUploaded={open} onOpen={open} /></Suspense> : <Landing />}
+      <TopBar onHome={home} onPick={startUpload} />
+      <Suspense fallback={<Wait />}><AnalyzePage initialFile={pendingFile} onUploaded={open} onOpen={open} /></Suspense>
       <SiteFooter />
     </>
   )

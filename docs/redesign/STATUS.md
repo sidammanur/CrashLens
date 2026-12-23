@@ -11,7 +11,8 @@ Plan and progress (tick as done):
 - [x] P1.2 ship exact-click (--noise 0) runs as the samples, "Lane corners placed exactly"; hero agrees with left-turn
 - [x] P1.3 samples with B > 1 m off leave the site; lane change 4.3 m: find why, report, STOP before pipeline code
 - [ ] P1.4 CI samples job: first differing frame Linux vs Mac; pin or loosen only that numeric check, with numbers
-- [~] P1.4: CI diagnostic pushed (c7f2c10: decoded-frame fingerprints + fresh-run case files as artifact
+- [STOPPED] P1.4: see docs/redesign/ci-samples-investigation.md (decoder mismatch; lane-change abstain note differs on Linux).
+  Earlier: CI diagnostic pushed (c7f2c10: decoded-frame fingerprints + fresh-run case files as artifact
   `sample-check`). Local facts: MPS vs CPU identical; system ffmpeg on PATH changes nothing; local OpenCV decodes with
   its bundled FFmpeg (avcodec 61.19.100). Mac fingerprint: scratch fp-mac.json (regenerate: scripts/decode_fingerprint.py).
   Next: download the artifact, find the first differing frame, then pin or loosen.
@@ -21,7 +22,9 @@ Plan and progress (tick as done):
   that data from real sources into frontend/public/landing/.
 - [~] P2 tokens: src/theme/tokens.json + tailwind.config.js done; old color classes codemodded (60 files);
   index.css typography still to rewrite (t-display/t-title/t-body/t-small/t-label/t-value, focus-ring). (dark page, Source Serif 4 / Geist / Geist Mono, one tokens file), no slate/amber/teal/road colors
-- [ ] P3 public site from mockup/website.html (SVG hero, no three.js on landing), Samples/How it works/Credits restyle
+- [~] P3 public site: components/site/Website.tsx + WebsiteView.tsx (converted from the mockup), data from lib/landing.ts;
+  landing drawn at 1440 and 390 like the mockup. Still: Samples/How it works/Credits restyle, 3D scene darkened, scroll rail check.
+- [ ] P3 (rest) (SVG hero, no three.js on landing), Samples/How it works/Credits restyle
 - [ ] P4 local app: drop screen, 5 steps (Clip, Moment, Lane, Other car, Result), result page layout
 - [ ] P5 words: mockup copy, copy.md, README < 600 words with `<!-- Sid: why I built it -->`
 - [ ] P6 real-browser checks, fresh clone, Lighthouse, recordings in ~/CrashLens-backups/redesign-final-<date>/
