@@ -9,7 +9,7 @@ import { speedSummary } from '../lib/speedSummary'
 import { confidenceReason, diagnosticReason, plainError } from '../lib/plain'
 import { TechnicalDetails } from './TechnicalDetails'
 import { openingFrame } from '../lib/viewer'
-import { inferredSignals } from '../lib/sampleOutcome'
+import { inferredSignals, redLightsNote } from '../lib/sampleOutcome'
 import { DisputeDialog } from './DisputeDialog'
 import { DisputeLog } from './DisputeLog'
 import { FactsTable } from './FactsTable'
@@ -190,6 +190,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
 
       <section aria-label={footageUrl ? 'Replay and the original video' : 'Replay'} className="mt-8">
         <CaseReplay scene={scene} footageUrl={footageUrl} brakeOnset={brakeOnset}
+                    lightsNote={meta.case_id.startsWith('sample-') ? redLightsNote(scene) : null}
                     inferred={[...new Set([...(recon?.signals_inferred ?? []), ...inferredSignals(scene, verdict.facts)])]} />
       </section>
 

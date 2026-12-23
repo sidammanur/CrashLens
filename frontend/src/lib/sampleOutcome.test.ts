@@ -37,6 +37,39 @@ describe('which samples go on the site', () => {
     expect(onSite({ slug: 'left-turn', kind: 'synthetic', error: { b_rel_m: 0.736, t: 4.7 } })).toBe(true)
     expect(onSite({ slug: 'lane-change', kind: 'synthetic', error: { b_rel_m: 5.185, t: 4.7 } })).toBe(false)
     expect(onSite({ slug: 'x', kind: 'synthetic', error: null })).toBe(false)
+    // the public limit is 1.5 m: red-light (1.26 m) and rear-end (1.40 m) are on, lane-change (5.19 m) stays off
+    expect(onSite({ slug: 'red-light', kind: 'synthetic', error: { b_rel_m: 1.264, t: 4.7 } })).toBe(true)
+    expect(onSite({ slug: 'rear-end', kind: 'synthetic', error: { b_rel_m: 1.403, t: 4.7 } })).toBe(true)
+    expect(onSite({ slug: 'x', kind: 'synthetic', error: { b_rel_m: 1.51, t: 4.7 } })).toBe(false)
     expect(cornersNote({ slug: 'left-turn', kind: 'synthetic', run: { click_noise_px: 0, seed: 1 } })).toBe('Lane corners placed exactly')
+  })
+})
+
+describe('which way the red lights in view face', () => {
+  it('left turn: both on one road with green, so the reds face the cross street', async () => {
+    const { redLightsNote } = await import('./sampleOutcome')
+    const scene = (await import('../../public/samples/left-turn/scene.json')).default as never
+    expect(redLightsNote(scene)).toBe('The red lights in view face the cross street, not either driver. Both drivers had green.')
+  })
+  it('red light: B from the cross street on red, so the reds face B', async () => {
+    const { redLightsNote } = await import('./sampleOutcome')
+    const scene = (await import('../../public/samples/red-light/scene.json')).default as never
+    expect(redLightsNote(scene)).toBe("The red lights in view face the other driver: B's light was red. A's was green.")
+  })
+  it('no lights: nothing to say', async () => {
+    const { redLightsNote } = await import('./sampleOutcome')
+    const scene = (await import('../../public/samples/rear-end/scene.json')).default as never
+    expect(redLightsNote(scene)).toBeNull()
+  })
+})
+
+describe("each sample's error, in feet", () => {
+  it('says how far B is from where it really was, and when', async () => {
+    const { errorNote } = await import('./sampleOutcome')
+    expect(errorNote({ slug: 'left-turn', kind: 'synthetic', error: { b_rel_m: 0.736, t: 4.7 }, impact_t: 5.04 }))
+      .toBe('Car B is 2.4 ft from where it really was, 0.3 s before the impact')
+    expect(errorNote({ slug: 'rear-end', kind: 'synthetic', error: { b_rel_m: 1.403, t: 4.7 }, impact_t: 5.06 }))
+      .toBe('Car B is 4.6 ft from where it really was, 0.4 s before the impact')
+    expect(errorNote({ slug: 'x', kind: 'synthetic', error: null })).toBeNull()
   })
 })

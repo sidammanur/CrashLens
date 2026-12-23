@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { asset } from '../../lib/asset'
+import { onSite as onSiteEntry, type SampleIndexEntry } from '../../lib/sampleOutcome'
 import { reducedMotion } from '../../lib/ui'
 import { usePageMeta } from '../../lib/pageMeta'
 import { WebsiteView } from './WebsiteView'
@@ -22,7 +23,7 @@ export function Website() {
       .then(([d, s, idx]: [LandingData, Sweep, { samples: { kind: string; error?: { b_rel_m: number } | null }[] }]) => {
         if (!alive || !Array.isArray(d?.paths) || !Array.isArray(s?.steps)) return
         setData(d); setSweep(s); setSt((x) => ({ ...x, gap: s.measured_gap_s }))
-        setOnSite((idx.samples ?? []).filter((x) => x.kind !== 'synthetic' || (x.error != null && x.error.b_rel_m <= 1)).length)
+        setOnSite((idx.samples ?? []).filter((x) => onSiteEntry(x as SampleIndexEntry)).length)
       }).catch(() => undefined)
     return () => { alive = false }
   }, [])

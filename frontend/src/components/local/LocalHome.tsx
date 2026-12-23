@@ -51,7 +51,7 @@ function useSamples(): SampleCard[] {
       const shown = d.samples
       const rows = await Promise.all(shown.map(async (s) => {
         const v = await fetch(asset(`/samples/${s.slug}/verdict.json`)).then((r) => r.json()).catch(() => null)
-        return { slug: s.slug, title: SHORT[s.slug] ?? s.title, result: v ? shortResult(v.split, v.split_range) : '', poster: asset(`/samples/${s.slug}/poster.jpg`) }
+        return { slug: s.slug, title: SHORT[s.slug] ?? s.title, result: v ? shortResult(v.split, v.split_range) : '', poster: asset(`/samples/${s.slug}/thumb.jpg`) }
       }))
       if (alive) setCards(rows)
     }).catch(() => undefined)

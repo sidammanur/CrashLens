@@ -24,8 +24,9 @@ const LABEL: Record<Mode, string> = { side: 'Side by side', footage: 'Footage', 
  * (so the timeline and every "jump to this moment" drive it). Without footage (a bundled results-only sample) it is
  * the reconstruction alone. */
 /** `truth` (rendered samples only): Options can draw where car B really was over the reconstruction. */
-export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, truth = null }: {
+export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, truth = null, lightsNote = null }: {
   scene: Scene; footageUrl: string | null; inferred?: string[]; brakeOnset?: Partial<Record<'A' | 'B', number>>; truth?: TruthOverlay | null
+  lightsNote?: string | null // rendered samples: which way the red lights in the footage face
 }) {
   const modes: Mode[] = footageUrl ? ['side', 'footage', 'reconstruction', 'compare'] : ['reconstruction']
   // the result opens on the footage beside the 3D from above (docs/redesign/kit/mockup/local-result.html)
@@ -123,6 +124,7 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
           </div>
         </details>
       </div>
+      {lightsNote && <p className="text-[15px] text-ink2" data-testid="lights-note">{lightsNote}</p>}
       {inferredRedNote(scene, inferred) && <p className="t-small text-ink2" data-testid="inferred-note">{inferredRedNote(scene, inferred)}</p>}
     </div>
   )

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { asset, STATIC } from '../../lib/asset'
 import { rememberCase } from '../../lib/route' // a case opened from a link here is a real visit, not a stale address
-import { inferredSignals, onSite, sampleOutcome, type SampleIndexEntry, cornersNote } from '../../lib/sampleOutcome'
+import { inferredSignals, onSite, sampleOutcome, type SampleIndexEntry, cornersNote, errorNote, redLightsNote } from '../../lib/sampleOutcome'
 import { openingFrame, type TruthOverlay } from '../../lib/viewer'
 import { createReplayStore, ReplayContext } from '../../store'
 import type { Scene, Verdict } from '../../types'
@@ -70,7 +70,7 @@ export function RoadSamples({ asPage = false }: { asPage?: boolean } = {}) {
           {data && near ? (
             <ReplayContext.Provider value={store}>
               <Suspense fallback={<img src={asset(`/samples/${data.slug}/poster.jpg`)} alt="" className="aspect-video w-full rounded bg-panel object-cover" />}>
-                <CaseReplay key={data.slug} scene={data.scene} footageUrl={asset(`/samples/${data.slug}/footage.mp4`)}
+                <CaseReplay key={data.slug} scene={data.scene} footageUrl={asset(`/samples/${data.slug}/footage.mp4`)} lightsNote={entry?.kind === 'synthetic' ? redLightsNote(data.scene) : null}
                             inferred={inferredSignals(data.scene, data.verdict.facts ?? [])} truth={data.truth} />
               </Suspense>
             </ReplayContext.Provider>
@@ -81,6 +81,7 @@ export function RoadSamples({ asPage = false }: { asPage?: boolean } = {}) {
         {data && entry && (
           <p className="t-body mt-3 text-ink2" data-testid="sample-outcome">
             {sampleOutcome(entry.title, data.verdict, entry.abstain_note)}
+            {errorNote(entry as SampleIndexEntry) && <span className="block text-[15px] text-ink2" data-testid="error-note">{errorNote(entry as SampleIndexEntry)}.</span>}
             {cornersNote(entry as SampleIndexEntry) && <span className="block text-[14px] text-ink3" data-testid="corners-note">{cornersNote(entry as SampleIndexEntry)}.</span>}
             {!STATIC && <>{' '}<a href={`?case=sample-${data.slug}`} onClick={() => rememberCase(`sample-${data.slug}`)} className="focus-ring text-ink underline underline-offset-4">Open the full result</a></>}
           </p>
