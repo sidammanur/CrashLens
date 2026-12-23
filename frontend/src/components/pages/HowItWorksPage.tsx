@@ -31,7 +31,7 @@ function Pipeline() {
   )
 }
 
-/** A section title ("7. Outside evidence"): the steps are a real sequence, so they keep their numbers. */
+/** A section title; sections are separated by the dashed lane line (no numbers). */
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="t-title pt-6 text-ink">{children}</h2>
 const P = ({ children }: { children: React.ReactNode }) => <p className="t-body text-ink2">{children}</p>
 
@@ -49,8 +49,8 @@ export function HowItWorksPage() {
       </header>
       <Pipeline />
 
-      <section className="space-y-2">
-        <H>1. Detection and tracking</H>
+      <section className="lane-rule space-y-2 pt-10">
+        <H>Detection and tracking</H>
         <P>
           Each frame (resampled to 10 per second around the impact) goes through a YOLO11 object detector pretrained on COCO, which finds
           cars, trucks, buses, motorcycles and traffic lights. ByteTrack links the boxes into tracks across frames; CrashLens then merges
@@ -59,8 +59,8 @@ export function HowItWorksPage() {
         </P>
       </section>
 
-      <section className="space-y-2">
-        <H>2. Lane-line calibration and the ground plane</H>
+      <section className="lane-rule space-y-2 pt-10">
+        <H>Lane-line calibration and the ground plane</H>
         <P>
           You place four corners on your own lane&apos;s two lines. CrashLens snaps each corner onto the painted line (white or yellow, found
           by color and stripe shape; a corner you keep where you clicked counts half as much as one on the paint), and with the lane
@@ -71,8 +71,8 @@ export function HowItWorksPage() {
         </P>
       </section>
 
-      <section className="space-y-2">
-        <H>3. Motion estimation</H>
+      <section className="lane-rule space-y-2 pt-10">
+        <H>Motion estimation</H>
         <P>
           Your own car&apos;s motion comes from the road itself: road texture is followed from frame to frame in the ground-plane image
           (feature tracking with a bird&apos;s-eye alignment fallback), and painted lane dashes give an independent speedometer. Integrating
@@ -80,8 +80,8 @@ export function HowItWorksPage() {
         </P>
       </section>
 
-      <section className="space-y-2">
-        <H>4. Smoothing</H>
+      <section className="lane-rule space-y-2 pt-10">
+        <H>Smoothing</H>
         <P>
           Each path is smoothed with a constant-velocity Kalman filter and a Rauch-Tung-Striebel (RTS) smoother, which also yields speeds
           and a position uncertainty for every moment. Every sample is labelled measured, filled in over a short gap (≤ 0.3 s), assumed
@@ -90,8 +90,8 @@ export function HowItWorksPage() {
         </P>
       </section>
 
-      <section className="space-y-2">
-        <H>5. The rules engine</H>
+      <section className="lane-rule space-y-2 pt-10">
+        <H>The rules engine</H>
         <P>
           From the paths CrashLens extracts facts (speed over the limit, the light on entry, a left turn and how far away the oncoming
           vehicle was, following distance, lane changes, the center line, whether a driver could have stopped). A declarative rule file maps
@@ -101,8 +101,8 @@ export function HowItWorksPage() {
         </P>
       </section>
 
-      <section className="space-y-2">
-        <H>6. Uncertainty and abstention</H>
+      <section className="lane-rule space-y-2 pt-10">
+        <H>Uncertainty and abstention</H>
         <P>
           Each deciding fact is re-tested at one and two standard deviations of its own measurement error. If the outcome changes, the
           split&apos;s range widens and the verdict is labelled low confidence; if no rule holds, CrashLens says there is insufficient
@@ -112,7 +112,7 @@ export function HowItWorksPage() {
       </section>
 
       <section id="evidence" className="scroll-mt-24 space-y-2">
-        <H>7. Outside evidence</H>
+        <H>Outside evidence</H>
         <P>
           A police crash report (Texas CR-3 fields), photos of damage, signs or the road, witness statements, a second video or other
           documents can be added to a case. Each file is fingerprinted (SHA-256) when it arrives and stays on this computer. Annotated
@@ -138,7 +138,7 @@ export function HowItWorksPage() {
       </section>
 
       <section aria-label="Validation" className="space-y-2">
-        <H>8. Validation</H>
+        <H>Validation</H>
         <P>
           No public dataset pairs crash video with fault outcomes, so the two halves are tested separately: measurement accuracy on real
           driving data with ground truth, and the fault logic on synthetic crashes, also with the real-world measurement error injected.

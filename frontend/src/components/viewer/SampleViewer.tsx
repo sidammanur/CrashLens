@@ -140,8 +140,8 @@ function ReplayFallback({ poster }: { poster?: string }) {
 }
 
 function pickerChip(active: boolean, small = false): string {
-  return `${small ? 'h-7 px-2.5 text-[13px]' : 'h-8 px-3 text-sm'} rounded-full border ${focusRing} disabled:cursor-not-allowed disabled:opacity-50 ${
-    active ? 'border-panel bg-panel text-white' : 'border-line text-ink2 hover:border-line3'}`
+  return `${small ? 'h-7 px-2.5 text-[13px]' : 'h-8 px-3 text-sm'} rounded border ${focusRing} disabled:cursor-not-allowed disabled:opacity-50 ${
+    active ? 'border-ink text-ink' : 'border-line2 text-ink2 hover:border-line3'}`
 }
 
 /**
@@ -292,7 +292,7 @@ function Viewer({ initial: initialProp, initialMode: modeProp = 'compare', layou
       {/* sample picker: Real · Synthetic */}
       {!bare && <div className={`flex flex-wrap items-start ${portrait ? 'gap-x-6 gap-y-2' : 'gap-x-8 gap-y-3'}`}>
         <div role="radiogroup" aria-label="Real footage" className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 font-mono text-[11px] uppercase tracking-[0.14em] text-ink3">Real</span>
+          <span className="mr-1 text-[14px] text-ink2">Real</span>
           {realChoices.length > 0
             ? realChoices.map((s) => (
               <button key={s.slug} type="button" role="radio" aria-checked={slug === s.slug} disabled={s.ready === false}
@@ -304,7 +304,7 @@ function Viewer({ initial: initialProp, initialMode: modeProp = 'compare', layou
             : <span className="text-sm text-ink2">{REAL_NOTE}</span>}
         </div>
         <div role="radiogroup" aria-label="Synthetic samples" className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 font-mono text-[11px] uppercase tracking-[0.14em] text-ink3">Synthetic</span>
+          <span className="mr-1 text-[14px] text-ink2">Synthetic</span>
           {synthetic === null
             ? <Skeleton label="Loading the samples" className="h-8 w-64" />
             : syntheticOnly.map((s) => (

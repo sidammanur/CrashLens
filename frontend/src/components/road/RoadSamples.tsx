@@ -57,11 +57,11 @@ export function RoadSamples({ asPage = false }: { asPage?: boolean } = {}) {
   return (
     <section aria-label="Samples" id="samples" className={`scroll-mt-20 bg-page font-sans text-ink ${asPage ? 'pb-16 pt-12' : 'py-16 lg:py-20'}`}>
       <div className="mx-auto max-w-[1200px] px-4 lg:px-8">
-        {asPage ? <h1 className="h-page">Samples</h1> : <h2 className="t-title">Samples</h2>}
+        {asPage ? <h1 className="font-serif text-[56px] font-[350] leading-none tracking-[-0.03em]">Samples</h1> : <h2 className="t-title">Samples</h2>}
         <div role="radiogroup" aria-label="Sample" className="mt-4 flex flex-wrap gap-2">
           {list.map((s) => (
             <button key={s.slug} type="button" role="radio" aria-checked={slug === s.slug} onClick={() => { setSlug(s.slug); const q = new URLSearchParams(window.location.search); q.set('sample', s.slug); window.history.replaceState(null, '', `?${q}#samples`) }}
-                    className={`focus-ring t-label rounded border px-3 py-1.5 ${slug === s.slug ? 'border-ink bg-ink text-ink' : 'border-line2 text-ink2 hover:text-ink'}`}>
+                    className={`focus-ring min-h-[44px] rounded border px-4 text-[15px] ${slug === s.slug ? 'border-ink text-ink' : 'border-line2 text-ink2 hover:text-ink'}`}>
               {s.title}
             </button>
           ))}

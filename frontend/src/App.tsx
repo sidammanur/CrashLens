@@ -146,7 +146,7 @@ export default function App() {
   if (page === 'credits' || page === 'how-it-works' || page === 'samples')
     return (
       <>
-        <TopBar onHome={home} onPick={startUpload} />
+        <TopBar onHome={home} />
         <Suspense fallback={<Wait />}>{page === 'credits' ? <CreditsPage /> : page === 'samples' ? <SamplesPage /> : <HowItWorksPage />}</Suspense>
         <SiteFooter />
       </>
@@ -164,7 +164,7 @@ export default function App() {
       </>
     )
   // the public build keeps the landing page (its own header and footer); a ?case= link there shows run-it-yourself
-  if (STATIC) return page === 'analyze' ? <><TopBar onHome={home} onPick={startUpload} /><Suspense fallback={<Wait />}><AnalyzePage initialFile={null} onUploaded={open} onOpen={open} /></Suspense><SiteFooter /></> : <Website />
+  if (STATIC) return page === 'analyze' ? <><TopBar onHome={home} /><Suspense fallback={<Wait />}><AnalyzePage initialFile={null} onUploaded={open} onOpen={open} /></Suspense><SiteFooter /></> : <Website />
   // localhost opens on "Drop a clip here": someone who cloned the repo already knows what this is
   return (
     <>

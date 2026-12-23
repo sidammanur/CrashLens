@@ -6,18 +6,15 @@ const LINKS = [
   ['License', `${REPO_URL}/blob/main/LICENSE`],
 ] as const
 
-/** One line on every page: GitHub, Credits, License, and that it isn't legal advice (brief section 5). */
+/** The landing's footer on every other page: Not legal advice, then GitHub, Credits and License. */
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line2 bg-page font-sans text-ink2">
-      <div className="t-small mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 lg:px-8">
-        {LINKS.map(([label, href]) => (
-          <a key={label} href={href} className="focus-ring rounded hover:text-ink hover:underline"
-             {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-            {label}
-          </a>
-        ))}
-        <span>Not legal advice</span>
+    <footer className="mx-auto max-w-[1200px] px-5 font-sans">
+      <div className="flex flex-wrap justify-between gap-x-7 gap-y-1 border-t border-line pb-[34px] pt-[22px] text-[14px] text-ink3">
+        <span className="leading-[44px]">Not legal advice</span>
+        <span className="flex gap-7">
+          {LINKS.map(([label, href]) => <a key={label} href={href} className="leading-[44px] hover:text-ink">{label}</a>)}
+        </span>
       </div>
     </footer>
   )
