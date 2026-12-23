@@ -56,3 +56,12 @@ With the pipeline switched to that decoder (local branch `decode/pipeline-on-pya
 2.87 -> 2.24 mph, median 4.5 % -> 4.0 % (lane-change 18.9 % -> 5.0 %); other car at 20-40 m median 1.77 -> 1.23 m.
 These are published (docs/results.md), so per the instruction the change stopped there: the samples were not
 regenerated, and the KITTI / AV2 runs (which re-encode frames and read them back as video) were not rerun.
+
+## Decoder switch tried and stopped (2026-12-23)
+
+Approved and run: with the pipeline on decode.py, the exact-click samples (noise 0, seed 1) give wrong driver 0/4, but
+left-turn loses its verdict: B's turn measures 29.3 degrees instead of 36.2, so the interrupted-turn rule (more than
+half a lane to the left, by 2 sigma) doesn't hold and no left-turn fact is made. A public sample's verdict changing is
+the stop case, so the samples were not regenerated, no number was republished, and KITTI / AV2 were not rerun. The
+switch is on `decode/pipeline-on-pyav` (pushed); PR #4 carries it and its revert. The CI samples job stays red until
+this is decided.

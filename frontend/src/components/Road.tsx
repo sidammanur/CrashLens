@@ -6,10 +6,10 @@ import type { Road as RoadSpec, Vehicle } from '../types'
 /** Palettes: 'dark' (the default: the landing hero's colours from src/theme/tokens.json, the road a step lighter than
  * the ground so it still reads), 'light' (a pale ground) and 'asphalt' (the old hero). */
 export type RoadTone = 'dark' | 'light' | 'asphalt'
-const PALETTE: Record<RoadTone, { asphalt: string; concrete: string; ground: string }> = {
-  dark: { asphalt: '#1C1F1C', concrete: '#262B27', ground: '#0F110F' },
-  light: { asphalt: '#565c64', concrete: '#cfd4d9', ground: '#d3d8dd' },
-  asphalt: { asphalt: '#3b3f44', concrete: '#33373b', ground: '#222527' },
+const PALETTE: Record<RoadTone, { asphalt: string; concrete: string; ground: string; shoulder: string }> = {
+  dark: { asphalt: '#1C1F1C', concrete: '#262B27', ground: '#0F110F', shoulder: '#171A17' },
+  light: { asphalt: '#565c64', concrete: '#cfd4d9', ground: '#d3d8dd', shoulder: '#6b6f73' },
+  asphalt: { asphalt: '#3b3f44', concrete: '#33373b', ground: '#222527', shoulder: '#6b6f73' },
 }
 const LINE = '#f4f6f8'
 const YELLOW = '#e4b21f'
@@ -77,7 +77,7 @@ function DashedCentreLine({ axis, half, extent }: { axis: 'x' | 'y'; half: numbe
 }
 
 export function Road({ road, vehicles, tone = 'dark' }: Props & { tone?: RoadTone }) {
-  const { asphalt: ASPHALT, concrete: CONCRETE, ground: GROUND } = PALETTE[tone]
+  const { asphalt: ASPHALT, concrete: CONCRETE, ground: GROUND, shoulder: SHOULDER } = PALETTE[tone]
   const { extent: EXTENT, shoulder } = roadExtent(road, vehicles)
   const half = road.lanes_per_dir * road.lane_width_m // half of the total road width
   const full = half * 2
@@ -109,7 +109,7 @@ export function Road({ road, vehicles, tone = 'dark' }: Props & { tone?: RoadTon
 
       {/* unmarked shoulder out to a vehicle that is outside the lanes */}
       {shoulder > 0 && [1, -1].map((side) => (
-        <Slab key={`sh${side}`} cx={side * (half + shoulder / 2)} cy={0} sx={shoulder} sy={EXTENT * 2} h={0.02} color="#6b6f73" />
+        <Slab key={`sh${side}`} cx={side * (half + shoulder / 2)} cy={0} sx={shoulder} sy={EXTENT * 2} h={0.02} color={SHOULDER} />
       ))}
       {/* sidewalks frame the road so it reads from above; split where the other road crosses (no strips across asphalt) */}
       {sidewalkSlabs(road, EXTENT, shoulder).map((w) => (

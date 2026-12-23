@@ -62,6 +62,8 @@ refused. The full list is in [docs/limitations.md](docs/limitations.md).
 Done by Sidd Ammanur(continuation of project): validation and accuracy evaluation, performance work (`docs/perf-notes.md`), vehicle types,
 external evidence.
 
+Evan Huang: <!-- Sid: what he worked on -->
+
 ## Data and licenses
 
 Every library, model, font, dataset and legal source is credited with its licence on the Credits page
