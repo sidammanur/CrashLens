@@ -148,6 +148,12 @@ model, because only 1 of 4 simulated clicks snapped to paint; not a code bug; no
 - Done: 3,200 wording, phone hero, inferred everywhere, made-up demo label, Argoverse 2 credit, Samples page on the
   landing viewer with Truth in Options, calibrate in two steps, README models and TODO, old font licences deleted.
 
+**Round 3 (2026-12-23, `70939bc`, `11423ae`)**: Sid kept the original clip. Confirmed in code that the pipeline reads
+only the head over A's road (`reconstruct.signal_timeline`, `attribute_lights`) and works out B's; the viewer note and
+"not read" wording follow from that (wording only, check-samples passes). 3D lenses read only within 40 degrees of their
+axis; labels moved under the video; vehicle step opens on the suggestion and confirms before Ready; step bar lights one
+step and is non-sticky on phones (it covered 84 px of video at 390); make eval unchanged (wrong driver 0/4); e2e 4/4.
+
 **Progress:** Phases 2, 3 and 4 done (`1d1d3fc`..`e237ee0`). Deliverables: `~/CrashLens-backups/redesign-phases-2-4-20261223/`.
 
 ## Phase 0 findings
