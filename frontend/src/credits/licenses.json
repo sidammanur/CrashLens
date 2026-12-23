@@ -167,30 +167,6 @@
  ],
  "frontend": [
   {
-   "name": "@fontsource/ibm-plex-mono",
-   "range": "5.3.2",
-   "version": "5.3.2",
-   "license": "OFL-1.1",
-   "url": "https://fontsource.org/fonts/ibm-plex-mono",
-   "purpose": "The IBM Plex Mono typeface (numbers and hashes), bundled."
-  },
-  {
-   "name": "@fontsource/manrope",
-   "range": "5.3.0",
-   "version": "5.3.0",
-   "license": "OFL-1.1",
-   "url": "https://fontsource.org/fonts/manrope",
-   "purpose": "The Manrope typeface (interface and body text), bundled."
-  },
-  {
-   "name": "@fontsource/newsreader",
-   "range": "5.3.0",
-   "version": "5.3.0",
-   "license": "OFL-1.1",
-   "url": "https://fontsource.org/fonts/newsreader",
-   "purpose": "The Newsreader serif typeface (display headings), bundled."
-  },
-  {
    "name": "@fontsource/overpass",
    "range": "5.3.1",
    "version": "5.3.1",
@@ -678,21 +654,6 @@
    "name": "@babel/runtime",
    "version": "7.29.15",
    "license": "MIT"
-  },
-  {
-   "name": "@fontsource/ibm-plex-mono",
-   "version": "5.3.2",
-   "license": "OFL-1.1"
-  },
-  {
-   "name": "@fontsource/manrope",
-   "version": "5.3.0",
-   "license": "OFL-1.1"
-  },
-  {
-   "name": "@fontsource/newsreader",
-   "version": "5.3.0",
-   "license": "OFL-1.1"
   },
   {
    "name": "@fontsource/overpass",

@@ -1,6 +1,5 @@
 import data from '../../credits/licenses.json'
 import { usePageMeta } from '../../lib/pageMeta'
-import { SectionMarker } from '../system'
 import { asset } from '../../lib/asset'
 
 type Dep = { name: string; version: string; license: string; url: string | null; purpose: string; platform?: string | null }
@@ -57,7 +56,7 @@ export function CreditsPage() {
       </header>
 
       <section aria-label="Software libraries" className="space-y-3">
-        <div className="pt-8"><SectionMarker n={1} label="Software libraries" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">Software libraries</h2></div>
+        <h2 className="road-title pt-6 text-slate-100">Software libraries</h2>
         <p className="text-sm text-slate-400">Every library the app needs to run, generated from the project&apos;s dependency lists (make licenses).</p>
         <h3 className="font-medium">Server side (runs on this computer)</h3>
         <DepTable rows={credits.backend} />
@@ -75,7 +74,7 @@ export function CreditsPage() {
       </section>
 
       <section aria-label="AI models" className="space-y-2">
-        <div className="pt-8"><SectionMarker n={2} label="AI models" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">AI models</h2></div>
+        <h2 className="road-title pt-6 text-slate-100">AI models</h2>
         <p className="text-sm text-slate-300">
           Vehicle and traffic-light detector: <A href="https://docs.ultralytics.com/models/yolo11/">Ultralytics YOLO11</A> (the small model,
           pretrained on COCO), downloaded on first use. License:{' '}
@@ -85,7 +84,7 @@ export function CreditsPage() {
       </section>
 
       <section aria-label="3D models" className="space-y-2">
-        <div className="pt-8"><SectionMarker n={3} label="3D models and visual assets" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">3D models and visual assets</h2></div>
+        <h2 className="road-title pt-6 text-slate-100">3D models and visual assets</h2>
         <p className="text-sm text-slate-300">
           The 3D replay&apos;s vehicles, pedestrian, signal heads and signs are this project&apos;s own models, built in Blender
           (<code>blender/build_replay_models.py</code>). Sky lighting: <A href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky">Kloofendal
@@ -95,19 +94,18 @@ export function CreditsPage() {
       </section>
 
       <section aria-label="Fonts" className="space-y-2">
-        <div className="pt-8"><SectionMarker n={4} label="Fonts" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">Fonts</h2></div>
+        <h2 className="road-title pt-6 text-slate-100">Fonts</h2>
         <p className="text-sm text-slate-300">
-          Newsreader (Production Type), Manrope (Mikhail Sharanda) and IBM Plex Mono (IBM), under the{' '}
+          Overpass and Overpass Mono (The Overpass Project Authors, based on the lettering of US highway signs), under the{' '}
           <A href="https://openfontlicense.org/">SIL Open Font License 1.1</A>. The font files are bundled with the app (from the
-          Fontsource packages), so opening CrashLens loads nothing from another server. Licence texts:{' '}
-          <a href={asset('/fonts/Newsreader-OFL.txt')} className="text-accent underline">Newsreader</a>,{' '}
-          <a href={asset('/fonts/Manrope-OFL.txt')} className="text-accent underline">Manrope</a>,{' '}
-          <a href={asset('/fonts/IBM-Plex-mono-OFL.txt')} className="text-accent underline">IBM Plex Mono</a>.
+          Fontsource packages), so opening CrashLens loads nothing from another server. License texts:{' '}
+          <a href={asset('/fonts/Overpass-OFL.txt')} className="underline underline-offset-4">Overpass</a>,{' '}
+          <a href={asset('/fonts/Overpass-Mono-OFL.txt')} className="underline underline-offset-4">Overpass Mono</a>.
         </p>
       </section>
 
       <section aria-label="Datasets" className="space-y-2">
-        <div className="pt-8"><SectionMarker n={5} label="Datasets used for evaluation" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">Datasets used for evaluation</h2></div>
+        <h2 className="road-title pt-6 text-slate-100">Datasets used for evaluation</h2>
         <p className="text-sm text-slate-300">
           Measurement accuracy was evaluated on the <A href="https://www.cvlibs.net/datasets/kitti/">KITTI Vision Benchmark Suite</A> (raw
           recordings and the tracking benchmark), licensed <A href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</A>.
@@ -120,7 +118,7 @@ export function CreditsPage() {
       </section>
 
       <section aria-label="Legal sources" className="space-y-2">
-        <div className="pt-8"><SectionMarker n={6} label="Legal sources" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">Legal sources</h2></div>
+        <h2 className="road-title pt-6 text-slate-100">Legal sources</h2>
         <p className="text-sm text-slate-400">The Texas laws the rules encode, linked to the official text:</p>
         <ul className="space-y-1 text-sm">
           {STATUTES.map(([cite, what, url]) => <li key={cite}><A href={url}>{cite}</A> <span className="text-slate-400">· {what}</span></li>)}
@@ -133,7 +131,7 @@ export function CreditsPage() {
       </section>
 
       <section aria-label="Platform services" className="space-y-2">
-        <div className="pt-8"><SectionMarker n={7} label="Platform services" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">Platform services</h2></div>
+        <h2 className="road-title pt-6 text-slate-100">Platform services</h2>
         <p className="text-sm text-slate-300">
           On macOS, speed numbers burned into the video and the text of police-report photos are read with Apple&apos;s on-device text
           recognition (the Vision framework). Nothing leaves the computer.
