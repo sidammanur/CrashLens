@@ -7,7 +7,7 @@ export function WebsiteView({ v }: { v: any }) {
     <>
 <div style={{ position: 'relative', overflow: 'hidden', background: '#0B0C0B', color: '#E8EBE5', fontFamily: 'Geist Variable, Inter, \'Helvetica Neue\', sans-serif', fontSize: '19px', lineHeight: '1.6', WebkitFontSmoothing: 'antialiased' }}>
 <div className="rail" aria-hidden="true" style={{ position: 'absolute', right: '22px', top: '0', bottom: '0', width: '26px', borderLeft: '1px solid #262B27', borderRight: '1px solid #262B27', background: 'repeating-linear-gradient(180deg,#4F3E1C 0 22px,transparent 22px 44px) 50% 0/1px 100% no-repeat' }}><svg className="rcar" width="12" height="28" viewBox="0 0 12 28" style={{ position: 'absolute', left: '7px', top: '1%' }}><rect width="12" height="28" rx="2.5" fill="#E8EBE5" /><path d="M2 8H10M2 20H10" stroke="#0B0C0B" strokeWidth="2.4" /></svg></div>
-<div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 20px' }}>
+<div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 20px', boxSizing: 'content-box' }}>
 <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '24px', height: '88px' }}>
 <a href="#top" style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#E8EBE5', fontSize: '21px', fontWeight: '600', letterSpacing: '-0.02em' }}>
 <svg aria-hidden="true" width="32" height="32" viewBox="0 0 34 34" fill="none"><path d="M2 10V2h8M24 2h8v8M32 24v8h-8M10 32H2v-8" stroke="#E8EBE5" strokeWidth="2" /><path d="M9 21h16M17 9v16" stroke="#F0A532" strokeWidth="2" /></svg>
