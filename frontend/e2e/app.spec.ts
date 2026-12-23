@@ -78,8 +78,13 @@ test('landing: the hero gap, then the samples page (side by side first, Compare 
 
   await page.goto('/?page=samples')
   const samples = page.getByRole('region', { name: 'Samples' })
-  await expect(samples.getByTestId('sample-outcome')).toContainText('Driver B is mostly at fault')
+  // B within 1.5 m: red-light, left-turn and rear-end; lane-change stays off the public site
+  await expect(samples.getByRole('radiogroup', { name: 'Sample' }).getByRole('radio')).toHaveText(
+    ['Cross traffic runs a red light', 'Left turn across oncoming traffic', 'Following too closely'])
+  await expect(samples.getByTestId('sample-outcome')).toContainText('Driver B is probably mostly at fault')
+  await expect(samples.getByTestId('error-note')).toHaveText('Car B is 4.1 ft from where it really was, 0.3 s before the impact.')
   await expect(samples.getByTestId('corners-note')).toContainText('Lane corners placed exactly')
+  await expect(samples.getByTestId('lights-note')).toHaveText("The red lights in view face the other driver: B's light was red. A's was green.")
   await expect(samples.getByRole('group', { name: 'Reconstruction, from above' })).toBeVisible()
   await samples.getByText('Options', { exact: true }).click()
   await samples.getByRole('radio', { name: 'Compare' }).click()
@@ -96,9 +101,12 @@ test('landing: the hero gap, then the samples page (side by side first, Compare 
   await expect(samples.getByRole('slider', { name: /Split/ })).toBeHidden()
   await samples.getByRole('radio', { name: 'Reconstruction' }).click()
   await expect(samples.locator('canvas')).toBeVisible()
+  await samples.getByRole('radio', { name: 'Left turn across oncoming traffic' }).click()
+  await expect(samples.getByTestId('lights-note')).toHaveText('The red lights in view face the cross street, not either driver. Both drivers had green.')
   await page.getByRole('link', { name: 'Open the full result' }).click()
   await expect(page).toHaveURL(/case=sample-left-turn/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Mostly driver B')
+  await expect(page.getByTestId('lights-note')).toContainText('face the cross street')
   done()
 })
 
