@@ -496,10 +496,10 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
             "a measurement from the video"
         )
         lo, hi = min(lo, 0.5), max(hi, 0.5)
-    # A light state inferred from the other approach's light (not read from the video) is never enough on its own: lights on
-    # different approaches don't always change together (an all-red interval, a protected left-arrow phase), whether
-    # the other driver is oncoming or crossing. If it is the only primary violation charging a driver, the range spans
-    # 50% and the verdict is low confidence.
+    # A light state inferred from the other approach's light (not read from the video) is never enough on its own:
+    # lights on different approaches don't always change together (an all-red interval, a protected left-arrow
+    # phase), whether the other driver is oncoming or crossing. If it is the only primary violation charging a
+    # driver, the range spans 50% and the verdict is low confidence.
     for d in ("A", "B"):
         mine = [h for h in prim if h.driver == d]
         if mine and all(h.confidence_facts_inferred for h in mine):
