@@ -29,8 +29,8 @@ describe('Landing: four blocks (brief section 5)', () => {
   it('samples: one row of names, the viewer once, and one line of what CrashLens concluded', async () => {
     render(<Landing />)
     const samples = screen.getByRole('region', { name: 'Samples' })
-    expect(await within(samples).findByRole('radio', { name: 'Cross traffic runs a red light' })).toHaveAttribute('aria-checked', 'true')
-    expect(within(samples).getAllByRole('radio')).toHaveLength(index.samples.length)
+    expect(await within(samples).findByRole('radio', { name: 'Left turn across oncoming traffic' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(samples).getAllByRole('radio', { name: /traffic|closely|lane change/ })).toHaveLength(index.samples.filter((x) => (x.error?.b_rel_m ?? 9) <= 1).length) // B within 1 m only
     expect(await within(samples).findByTestId('viewer')).toBeInTheDocument()
     expect(await within(samples).findByTestId('sample-outcome')).toHaveTextContent('Driver B is probably mostly at fault. Low confidence.')
   })

@@ -30,3 +30,13 @@ describe('inferredRedNote', () => {
     expect(inferredRedNote({ signals: [{ id: 'SB', faces: 'B', states: [{ t: 0, s: 'green' }] }] } as never, ['SB'])).toBeNull()
   })
 })
+
+describe('which samples go on the site', () => {
+  it('rendered samples only when B is within 1 m; the details say how the corners were placed', async () => {
+    const { onSite, cornersNote } = await import('./sampleOutcome')
+    expect(onSite({ slug: 'left-turn', kind: 'synthetic', error: { b_rel_m: 0.736, t: 4.7 } })).toBe(true)
+    expect(onSite({ slug: 'lane-change', kind: 'synthetic', error: { b_rel_m: 5.185, t: 4.7 } })).toBe(false)
+    expect(onSite({ slug: 'x', kind: 'synthetic', error: null })).toBe(false)
+    expect(cornersNote({ slug: 'left-turn', kind: 'synthetic', run: { click_noise_px: 0, seed: 1 } })).toBe('Lane corners placed exactly')
+  })
+})

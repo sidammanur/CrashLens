@@ -9,11 +9,11 @@
    "impact_t": 5.04,
    "duration_s": 6.9,
    "error": {
-    "b_rel_m": 1.609,
+    "b_rel_m": 1.264,
     "t": 4.7
    },
    "run": {
-    "click_noise_px": 1.5,
+    "click_noise_px": 0.0,
     "seed": 1
    }
   },
@@ -21,19 +21,18 @@
    "slug": "left-turn",
    "kind": "synthetic",
    "title": "Left turn across oncoming traffic",
-   "caption": "Insufficient evidence",
+   "caption": "B \u00b7 80\u2013100 % \u00b7 Failed to yield on a left turn (\u00a7 545.152)",
    "case_id": "sample-left-turn",
    "impact_t": 5.04,
    "duration_s": 6.9,
    "error": {
-    "b_rel_m": 0.86,
+    "b_rel_m": 0.736,
     "t": 4.7
    },
    "run": {
-    "click_noise_px": 1.5,
+    "click_noise_px": 0.0,
     "seed": 1
-   },
-   "abstain_note": "Abstains: no rule had enough measured evidence to apply."
+   }
   },
   {
    "slug": "rear-end",
@@ -41,14 +40,14 @@
    "title": "Following too closely",
    "caption": "Insufficient evidence",
    "case_id": "sample-rear-end",
-   "impact_t": 5.08,
+   "impact_t": 5.06,
    "duration_s": 6.9,
    "error": {
-    "b_rel_m": 1.188,
+    "b_rel_m": 1.403,
     "t": 4.7
    },
    "run": {
-    "click_noise_px": 1.5,
+    "click_noise_px": 0.0,
     "seed": 1
    },
    "abstain_note": "Abstains: no rule had enough measured evidence to apply."
@@ -59,17 +58,17 @@
    "title": "Unsafe lane change",
    "caption": "Insufficient evidence",
    "case_id": "sample-lane-change",
-   "impact_t": 4.69,
+   "impact_t": 4.71,
    "duration_s": 6.9,
    "error": {
-    "b_rel_m": 4.343,
+    "b_rel_m": 5.185,
     "t": 4.7
    },
    "run": {
-    "click_noise_px": 1.5,
+    "click_noise_px": 0.0,
     "seed": 1
    },
-   "abstain_note": "Abstains: B already looked inside A's lane when first seen, so the cut-in couldn't be established."
+   "abstain_note": "Abstains: B was never measured fully inside A's lane, so the cut-in couldn't be established."
   }
  ]
 }

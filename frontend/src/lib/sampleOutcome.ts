@@ -21,3 +21,19 @@ export function inferredRedNote(scene: Pick<Scene, 'signals'>, inferred: readonl
   const red = scene.signals.some((s) => inferred.includes(s.id) && s.states.some((x) => x.s === 'red'))
   return red ? "The red lights in view face driver B. CrashLens reads only driver A's light and works out B's from it." : null
 }
+
+/** A sample whose car B ends up more than this far from where it really was is left off the site (Sid, 2026-12-23). */
+export const MAX_B_ERROR_M = 1.0
+
+export interface SampleIndexEntry { slug: string; kind: string; error?: { b_rel_m: number; t: number } | null; run?: { click_noise_px: number; seed: number } }
+
+/** Whether a sample goes on the site: real clips always (when cleared), rendered ones only if B is within 1 m. */
+export function onSite(s: SampleIndexEntry): boolean {
+  return s.kind !== 'synthetic' || (s.error != null && s.error.b_rel_m <= MAX_B_ERROR_M)
+}
+
+/** The sample's details line: how its lane corners were placed. */
+export function cornersNote(s: SampleIndexEntry): string | null {
+  if (!s.run) return null
+  return s.run.click_noise_px === 0 ? 'Lane corners placed exactly' : `Lane corners placed with ±${s.run.click_noise_px} px of click error`
+}

@@ -1,10 +1,10 @@
 {
  "case_id": "sample-red-light",
  "evidence_sha256": "896615cb9bfab231afb03ad6ca45761b4b019d57213635d77439d9f29b571521",
- "received_at": "2026-12-17T16:52:13Z",
+ "received_at": "2026-12-23T12:22:17Z",
  "location_type": "intersection_signal",
  "user_vehicle": "A",
- "description": "Synthetic sample: Cross traffic runs a red light (reconstructed from the rendered video, simulated calibration clicks \u00b11.5 px)",
+ "description": "Synthetic sample: Cross traffic runs a red light (reconstructed from the rendered video, simulated calibration clicks \u00b10 px)",
  "posted_limit_mph": 35.0,
  "weather": null,
  "surface": null,

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { asset, STATIC } from '../../lib/asset'
 import { rememberCase } from '../../lib/route' // a case opened from a link here is a real visit, not a stale address
-import { inferredSignals, sampleOutcome } from '../../lib/sampleOutcome'
+import { inferredSignals, onSite, sampleOutcome, type SampleIndexEntry } from '../../lib/sampleOutcome'
 import { openingFrame, type TruthOverlay } from '../../lib/viewer'
 import { createReplayStore, ReplayContext } from '../../store'
 import type { Scene, Verdict } from '../../types'
@@ -30,7 +30,8 @@ export function RoadSamples({ asPage = false }: { asPage?: boolean } = {}) {
     let alive = true
     fetch(asset('/samples/index.json')).then((r) => r.json()).then((d: { samples: Entry[] }) => {
       if (!alive || !Array.isArray(d?.samples)) return
-      const real = d.samples.filter((s) => s.kind !== 'synthetic'), synth = d.samples.filter((s) => s.kind === 'synthetic')
+      const shown = d.samples.filter((s) => onSite(s as SampleIndexEntry)) // B more than 1 m off: not on the site
+      const real = shown.filter((s) => s.kind !== 'synthetic'), synth = shown.filter((s) => s.kind === 'synthetic')
       const all = [...real, ...synth] // real clips first, when any are cleared to publish
       setList(all)
       const want = new URLSearchParams(window.location.search).get('sample')
