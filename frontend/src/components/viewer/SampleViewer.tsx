@@ -68,7 +68,7 @@ export function SyncedVideo({ src, poster, offset, onAspect }: { src: string; po
 
 export function Chip({ children, tone = 'dark' }: { children: ReactNode; tone?: 'dark' | 'impact' }) {
   return (
-    <span className={`rounded-road px-2 py-1 font-road-mono text-[13px] font-medium ${
+    <span className={`road-value rounded-road px-2 py-1 ${
       tone === 'impact' ? 'bg-road-b text-white' : 'bg-road-asphalt text-road-page'}`}>{children}</span>
   )
 }

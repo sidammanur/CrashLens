@@ -82,7 +82,7 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {} }
       <div className="flex items-center gap-4 font-road">
         <button type="button" onClick={() => toggle()} aria-label={playing ? 'Pause' : 'Play'}
                 className="road-focus flex h-10 w-10 shrink-0 items-center justify-center rounded-road bg-road-asphalt text-road-page">
-          <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
+          <span aria-hidden="true" className="road-body">{playing ? '❚❚' : '▶'}</span>
         </button>
         <div className="min-w-0 flex-1 rounded-road bg-road-asphalt px-3">
           <LaneScrubber t={t} duration={scene.duration_s} impactT={scene.impact.t} dashes={dashes} onSeek={jumpTo} />

@@ -102,8 +102,8 @@ export function RoadHero() {
       </div>
 
       <div ref={bottom} className="relative z-10 mx-auto max-w-[1200px] px-4 pb-10 pt-6 lg:absolute lg:inset-x-0 lg:bottom-0 lg:px-8 lg:pb-10 lg:pt-0">
-        {step && verdict && sweep && (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-start lg:gap-10">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-start lg:gap-10">
+          {step && verdict && sweep ? (<>
             <div>
               <div className="flex items-baseline justify-between gap-4">
                 <label htmlFor="hero-gap" className="road-label">Gap to the oncoming car</label>
@@ -121,7 +121,9 @@ export function RoadHero() {
                 )}
               </div>
               {lastOn !== null && (
-                <p className="road-small mt-4 text-road-line">The left-turn rule stops applying past {lastOn.toFixed(1)} s.</p>
+                <p className="road-small mt-4 text-road-line">
+                  The left-turn sample, measured with exact calibration clicks. The rule stops applying past {lastOn.toFixed(1)} s.
+                </p>
               )}
             </div>
             <div aria-live="polite" className="lg:h-[136px]">
@@ -139,12 +141,12 @@ export function RoadHero() {
                 </button>
               )}
             </div>
+          </>) : <div className="lg:col-span-2" />}
             <a href={HAS_API ? '?page=analyze' : home('#samples')}
                className="road-focus road-label inline-flex h-11 items-center justify-self-start rounded-road bg-road-yellow px-5 text-road-ink">
               {HAS_API ? 'Analyze a video' : 'Watch a sample'}
             </a>
-          </div>
-        )}
+        </div>
       </div>
     </section>
   )

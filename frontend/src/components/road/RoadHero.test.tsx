@@ -24,7 +24,7 @@ describe('RoadHero: the left-turn gap, by the real engine', () => {
     const slider = await screen.findByRole('slider', { name: 'Gap to the oncoming car' })
     expect(slider).toHaveAttribute('aria-valuetext', '1.54 seconds, measured. Left-turn rule applies.')
     expect(screen.getByText('1.54 s, measured')).toBeInTheDocument()
-    expect(screen.getByText('The left-turn rule stops applying past 3.4 s.')).toBeInTheDocument()
+    expect(screen.getByText('The left-turn sample, measured with exact calibration clicks. The rule stops applying past 3.4 s.')).toBeInTheDocument()
     expect(screen.getByTestId('rule-limit')).toBeInTheDocument()
     expect(screen.getByText('Driver B is mostly at fault.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Back to the measured case' })).toBeNull()

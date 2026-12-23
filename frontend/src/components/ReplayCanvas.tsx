@@ -29,14 +29,14 @@ function SignalHud({ scene, inferred, boxed = false }: { scene: Scene; inferred:
   const rows = seenHudSignals(scene.signals, inferred, t)
   if (rows.length === 0) return null
   return (
-    <div aria-label="Traffic signals" className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-xs ${
+    <div aria-label="Traffic signals" className={`road-small flex flex-wrap items-center gap-x-4 gap-y-1 font-road ${
       boxed ? 'pointer-events-none absolute right-3 top-16 rounded-road bg-road-asphalt px-3 py-2 font-road' : ''}`}>
       {rows.map((r) => (
         <p key={r.id} className="flex items-center gap-2" data-testid={`hud-${r.faces}`}>
           <span className="inline-block h-3 w-3 rounded-full" style={{ background: STATE_COLOR[r.state] }} aria-hidden="true" />
-          <span className="text-graphite-ink">{r.faces}&apos;s light</span>
-          <span className="font-road font-semibold" style={{ color: STATE_COLOR[r.state] }}>{STATE_LABEL[r.state]}</span>
-          {r.inferred && <span className="text-graphite-muted">(inferred)</span>}
+          <span className="text-road-page">{r.faces}&apos;s light</span>
+          <span className="road-label" style={{ color: STATE_COLOR[r.state] }}>{STATE_LABEL[r.state]}</span>
+          {r.inferred && <span className="text-road-line">(inferred)</span>}
         </p>
       ))}
     </div>

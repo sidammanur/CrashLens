@@ -1,0 +1,7 @@
+{
+ "_note": "The red-light sample's calibration clicks (simulated, ±1.5 px, seed 1: the shipped sample's settings), as the reconstruction kept them: near-left, near-right, far-right, far-left, in pixels of the 1280x720 video. From a scratch run of scripts/eval_samples.py's evaluate('red-light', 1.5, 1) on 2026-12-23 (calibration.json 'points'); make check-samples confirms that run matches the shipped sample.",
+ "sample": "red-light",
+ "t": 4.4,
+ "points": [[476.76, 467.66], [804.26, 464.47], [689.06, 383.35], [591.50, 383.55]],
+ "crop_left": 0.06
+}
