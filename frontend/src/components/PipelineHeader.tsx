@@ -1,9 +1,10 @@
-export function PipelineHeader({ caseId, sha }: { caseId?: string; sha?: string | null }) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- `sha` stays in the props for callers
+export function PipelineHeader({ caseId, sha: _sha }: { caseId?: string; sha?: string | null }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 border-b border-slate-800 pb-4">
       <div>
-        {!caseId && <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400">CrashLens</p>}
-        <h1 className="text-2xl font-semibold tracking-tight">
+        {!caseId && <p className="road-label text-slate-500">CrashLens</p>}
+        <h1 className="h-page">
           {caseId ? <>Case <span className="font-mono">{caseId}</span></> : 'Dashcam crash analysis under Texas traffic law'}
         </h1>
         {!caseId && (
@@ -14,14 +15,7 @@ export function PipelineHeader({ caseId, sha }: { caseId?: string; sha?: string 
           </p>
         )}
       </div>
-      {sha && (
-        <dl className="text-xs text-slate-400">
-          <div className="flex gap-2">
-            <dt>Evidence SHA-256</dt>
-            <dd className="break-all font-mono text-slate-300">{sha}</dd>
-          </div>
-        </dl>
-      )}
+      {/* the evidence hash is in Technical details on the results page and in the export */}
     </header>
   )
 }

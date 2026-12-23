@@ -102,11 +102,11 @@ describe('screen selection by status', () => {
     expect(screen.getByText(/Waiting for 1 earlier case to finish/)).toBeInTheDocument()
   })
 
-  it('analyzing shows progress with the stage name and the case hash in the header', async () => {
+  it('analyzing shows progress with the stage name', async () => {
     render(<App />)
     expect(await screen.findByRole('progressbar', { name: 'Stage progress' })).toHaveAttribute('aria-valuenow', '50')
     expect(screen.getByText('Reading the video…')).toBeInTheDocument()
-    expect(await screen.findByText(SHA)).toBeInTheDocument()
+    expect(screen.queryByText(SHA)).toBeNull() // the hash is in Technical details and the export, not every screen's header
   })
 
   it('awaiting_impact shows the video, scrub strip and the detected impact', async () => {

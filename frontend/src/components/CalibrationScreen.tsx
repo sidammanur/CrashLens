@@ -36,9 +36,9 @@ const MARK: Record<CornerState, { stroke: string; width: number; ring: string; t
 }
 
 /** A collapsible group of the calibration panel. */
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, open = true, children }: { title: string; open?: boolean; children: React.ReactNode }) {
   return (
-    <details open className="acc [&>summary]:py-4 [&>summary]:text-base">
+    <details open={open} className="acc [&>summary]:py-4 [&>summary]:text-base">
       <summary className="px-1">{title}</summary>
       <div role="group" aria-label={title} className="space-y-3 px-3 pb-3">{children}</div>
     </details>
@@ -211,16 +211,26 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
   const onHood = (k: number) => dets.hood_row != null && points[k][1] >= dets.hood_row + 0.03 * dets.height
   const anyOff = [0, 1, 2, 3].some((k) => status(k) === 'missed' || status(k) === 'kept')
   const afterCrash = frame >= impactIdx - 3
+  // One instruction at a time (brief section 6): the first corner that still needs placing, then the other vehicle.
+  const SIDE = ['left', 'right', 'right', 'left'] as const
+  const nextCorner = [0, 1, 2, 3].find((k) => onHood(k) || status(k) === 'missed')
+  const instruction = afterCrash ? 'Pick a frame before the crash where your lane is clear.'
+    : nextCorner !== undefined
+      ? (onHood(nextCorner) ? `Move ${nextCorner + 1} up off your hood onto the road.`
+        : nextCorner < 2 ? `Drag ${nextCorner + 1} onto the ${SIDE[nextCorner]} line of your lane, just above your hood.`
+          : `Drag ${nextCorner + 1} onto the ${SIDE[nextCorner]} line further ahead, where the next dash starts.`)
+      : !pick ? "Tap the other vehicle's box on any frame." : 'Ready. Reconstruct the crash when you are.'
   // the picture fits the viewport under the top bar, steps, heading and scrubber (sticky, never scrolled away)
   const videoWidth = `min(100%, calc((100vh - 230px) * ${dets.width / dets.height}))`
 
   return (
     <section aria-label="Calibrate the road" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-        <h2 className="text-lg font-semibold">Mark your lane, then pick the other vehicle</h2>
+        <h2 className="h-page">Mark your lane, then pick the other vehicle</h2>
         <p className="text-xs text-slate-500">Case <span className="font-mono text-slate-300">{caseId}</span></p>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+      <p role="status" aria-live="polite" data-testid="calibration-instruction" className="road-body text-slate-100">{instruction}</p>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
         <div className="min-w-0 space-y-2 lg:sticky lg:top-[100px]">
           <div className="relative overflow-hidden rounded-lg border border-slate-800 bg-black"
                style={{ aspectRatio: `${dets.width} / ${dets.height}`, width: videoWidth }}>
@@ -311,7 +321,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
         <aside className="text-sm lg:sticky lg:top-[100px] lg:flex lg:max-h-[calc(100vh-160px)] lg:flex-col" aria-label="Calibration settings">
           <div className="space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2">
             <Section title="Lane lines">
-              <details className="text-slate-300" open={!check || check.corners.every((c) => !c.snapped)}>
+              <details className="text-slate-300">
                 <summary className="cursor-pointer text-slate-400">How to place the corners</summary>
                 <div className="mt-2 flex gap-3">
                   <svg viewBox="0 0 120 90" className="h-20 w-24 shrink-0 border border-slate-800 bg-slate-900" aria-hidden="true">
@@ -340,7 +350,9 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                 <label className="flex items-center gap-2"><input type="radio" name="mode" checked={mode === 'width_only'} onChange={() => setMode('width_only')} />
                   Solid lines or a curb (no dashes)</label>
               </fieldset>
-              <ul aria-label="Calibration corners" className="space-y-2">
+              <details className="text-slate-300" open={false}>
+              <summary className="cursor-pointer text-slate-400">Corner details</summary>
+              <ul aria-label="Calibration corners" className="mt-2 space-y-2">
                 {CORNERS.map((name, k) => {
                   const st = status(k)
                   const c = check?.corners[k]
@@ -376,12 +388,13 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                   needed for full accuracy; with fewer, the result is marked lower confidence.
                 </p>
               )}
+              </details>
               {check && check.problems.length > 0 && (
                 <ul aria-label="Shape problems" className="space-y-1 text-amber-200">{check.problems.map((t) => <li key={t}>{t}</li>)}</ul>
               )}
             </Section>
 
-            <Section title="Road setup">
+            <Section title="Road setup" open={false}>
               <fieldset className="space-y-1">
                 <legend className="text-slate-300">The left line of your lane (corners 1 and 4) is</legend>
                 <label className="flex items-center gap-2"><input type="radio" name="left_line" checked={leftLine === 'centre'} onChange={() => setLeftLine('centre')} />
