@@ -116,7 +116,7 @@ CrashLens</a>
 </div>
 <div style={{ display: 'flex', flexDirection: 'column', gap: '9px', marginTop: '38px' }}>
 {v.trials.map((r: any, rIndex: number) => (<Fragment key={rIndex}>
-<div className="trial" style={{ display: 'grid', gridTemplateColumns: '250px minmax(0, 1fr) 36px', gap: '2px 18px', alignItems: 'center', fontSize: '14px', lineHeight: '20px' }}><span style={{ color: '#C5CCC5' }}>{r.n}</span><span className="bar" aria-hidden="true" style={{ display: 'flex', height: '20px' }}><span style={{  }}></span><span style={{  }}></span><span style={{  }}></span></span><span style={{ textAlign: 'right', fontFamily: 'Geist Mono Variable, monospace', fontSize: '13px', color: r.c }}>{r.k}</span></div>
+<div className="trial" style={{ display: 'grid', gridTemplateColumns: '250px minmax(0, 1fr) 36px', gap: '2px 18px', alignItems: 'center', fontSize: '14px', lineHeight: '20px' }}><span style={{ color: '#C5CCC5' }}>{r.n}</span><span className="bar" aria-hidden="true" style={{ display: 'flex', height: '20px' }}><span style={r.s1}></span><span style={r.s2}></span><span style={r.s3}></span></span><span style={{ textAlign: 'right', fontFamily: 'Geist Mono Variable, monospace', fontSize: '13px', color: r.c }}>{r.k}</span></div>
 </Fragment>))}
 </div>
 <a href={v.resultsHref} style={{ display: 'inline-block', marginTop: '28px', lineHeight: '44px', fontWeight: '500', color: '#E8EBE5' }}>All the results →</a>
@@ -126,12 +126,7 @@ CrashLens</a>
 <h2 style={{ margin: '0', fontFamily: '\'Source Serif 4 Variable\', Georgia, serif', fontWeight: '400', fontSize: '42px', lineHeight: '1.12', letterSpacing: '-0.02em' }}>Run it yourself</h2>
 <p style={{ margin: '18px 0 0', color: '#A9B1AA' }}>Your clip never leaves your computer.</p>
 </div>
-<pre style={{ flex: '0 1 600px', minWidth: '0', boxSizing: 'border-box', margin: '0', padding: '24px 26px', overflowX: 'auto', border: '1px solid #3A403B', borderRadius: '6px', background: '#101210', fontFamily: 'Geist Mono Variable, monospace', fontSize: '15px', lineHeight: '27px', color: '#E8EBE5' }}><span style={{ color: '#F0A532' }}>$</span> git clone https://github.com/sidammanur/CrashLens.git
-<span style={{ color: '#F0A532' }}>$</span> cd CrashLens
-<span style={{ color: '#F0A532' }}>$</span> make setup
-<span style={{ color: '#F0A532' }}>$</span> make dev
-
-<span style={{ color: '#8B948C' }}>then open localhost:5173</span></pre>
+<pre style={{ flex: '0 1 600px', minWidth: '0', boxSizing: 'border-box', margin: '0', padding: '24px 26px', overflowX: 'auto', border: '1px solid #3A403B', borderRadius: '6px', background: '#101210', fontFamily: 'Geist Mono Variable, monospace', fontSize: '15px', lineHeight: '27px', color: '#E8EBE5' }}><span style={{ color: '#F0A532' }}>$</span> git clone https://github.com/sidammanur/CrashLens.git{'\n'}<span style={{ color: '#F0A532' }}>$</span> cd CrashLens{'\n'}<span style={{ color: '#F0A532' }}>$</span> make setup{'\n'}<span style={{ color: '#F0A532' }}>$</span> make dev{'\n'}{'\n'}<span style={{ color: '#8B948C' }}>then open localhost:5173</span></pre>
 </section>
 <footer style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '4px 28px', padding: '22px 0 34px', borderTop: '1px solid #262B27', fontSize: '14px', color: '#8B948C' }}>
 <span style={{ lineHeight: '44px' }}>Not legal advice</span>
