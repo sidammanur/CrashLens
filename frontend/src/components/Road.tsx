@@ -3,10 +3,11 @@ import { roadExtent, sidewalkSlabs } from '../lib/road'
 import type { Road as RoadSpec, Vehicle } from '../types'
 
 // Design B's scene palette: graphite asphalt, light concrete kerbs, a pale neutral ground fading into the sky.
-/** Two palettes: 'light' (the viewer: pale ground, so the cars and paths carry the colour) and 'asphalt' (the landing
- * hero: the redesign's asphalt tone, roads a step lighter than the ground so they still read). */
-export type RoadTone = 'light' | 'asphalt'
+/** Palettes: 'dark' (the default: the landing hero's colours from src/theme/tokens.json, the road a step lighter than
+ * the ground so it still reads), 'light' (a pale ground) and 'asphalt' (the old hero). */
+export type RoadTone = 'dark' | 'light' | 'asphalt'
 const PALETTE: Record<RoadTone, { asphalt: string; concrete: string; ground: string }> = {
+  dark: { asphalt: '#1C1F1C', concrete: '#262B27', ground: '#0F110F' },
   light: { asphalt: '#565c64', concrete: '#cfd4d9', ground: '#d3d8dd' },
   asphalt: { asphalt: '#3b3f44', concrete: '#33373b', ground: '#222527' },
 }
@@ -75,7 +76,7 @@ function DashedCentreLine({ axis, half, extent }: { axis: 'x' | 'y'; half: numbe
   )
 }
 
-export function Road({ road, vehicles, tone = 'light' }: Props & { tone?: RoadTone }) {
+export function Road({ road, vehicles, tone = 'dark' }: Props & { tone?: RoadTone }) {
   const { asphalt: ASPHALT, concrete: CONCRETE, ground: GROUND } = PALETTE[tone]
   const { extent: EXTENT, shoulder } = roadExtent(road, vehicles)
   const half = road.lanes_per_dir * road.lane_width_m // half of the total road width

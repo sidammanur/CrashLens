@@ -17,8 +17,8 @@ import { SplitFrame } from './SplitFrame'
 
 const ReplayCanvas = lazy(() => import('../ReplayCanvas').then((m) => ({ default: m.ReplayCanvas })))
 
-type Mode = 'footage' | 'reconstruction' | 'compare'
-const LABEL: Record<Mode, string> = { footage: 'Footage', reconstruction: 'Reconstruction', compare: 'Compare' }
+type Mode = 'side' | 'footage' | 'reconstruction' | 'compare'
+const LABEL: Record<Mode, string> = { side: 'Side by side', footage: 'Footage', reconstruction: 'Reconstruction', compare: 'Compare' }
 
 /** The results page's replay: the sample viewer's frosted mode control and Compare split, on the page's own clock
  * (so the timeline and every "jump to this moment" drive it). Without footage (a bundled results-only sample) it is
@@ -27,8 +27,9 @@ const LABEL: Record<Mode, string> = { footage: 'Footage', reconstruction: 'Recon
 export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, truth = null }: {
   scene: Scene; footageUrl: string | null; inferred?: string[]; brakeOnset?: Partial<Record<'A' | 'B', number>>; truth?: TruthOverlay | null
 }) {
-  const modes: Mode[] = footageUrl ? ['footage', 'reconstruction', 'compare'] : ['reconstruction']
-  const [mode, setMode] = useState<Mode>(footageUrl ? 'compare' : 'reconstruction')
+  const modes: Mode[] = footageUrl ? ['side', 'footage', 'reconstruction', 'compare'] : ['reconstruction']
+  // the result opens on the footage beside the 3D from above (docs/redesign/kit/mockup/local-result.html)
+  const [mode, setMode] = useState<Mode>(footageUrl ? 'side' : 'reconstruction')
   const [showTruth, setShowTruth] = useState(false)
   const [split, setSplit] = useState(50)
   const [aspect, setAspect] = useState(16 / 9)
@@ -44,7 +45,7 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
     return dashKinds(scene.vehicles.map((v) => v.track), Array.from({ length: n }, (_, k) => ((k + 0.5) / n) * scene.duration_s))
   }, [scene])
   const setCamera = useReplay((s) => s.setCamera)
-  useEffect(() => { setCamera(mode === 'reconstruction' ? 'top' : 'driverA') }, [mode, setCamera]) // Compare: from A's seat
+  useEffect(() => { setCamera(mode === 'reconstruction' || mode === 'side' ? 'top' : 'driverA') }, [mode, setCamera]) // Compare: from A's seat
   const gap = impactGap(scene.vehicles, scene.impact.t)
   const a = speedFromScene(scene, 'A', t)
   const b = speedFromScene(scene, 'B', t)
@@ -65,23 +66,20 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
           the measured positions disagree by about that much.
         </p>
       )}
-      <div className="relative overflow-hidden rounded bg-panel" style={{ aspectRatio: String(Math.max(aspect, 4 / 3)) }}>
+      {mode === 'side' && footage ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="relative overflow-hidden border border-line2 bg-panel" style={{ aspectRatio: String(Math.max(aspect, 4 / 3)) }} aria-label="Footage" role="group">{footage}</div>
+          <div className="relative overflow-hidden border border-line2 bg-panel" style={{ aspectRatio: String(Math.max(aspect, 4 / 3)) }} aria-label="Reconstruction, from above" role="group">
+            <div className="absolute inset-0">{replay}</div>
+          </div>
+        </div>
+      ) : (
+      <div className="relative overflow-hidden bg-panel" style={{ aspectRatio: String(Math.max(aspect, 4 / 3)) }}>
         {mode === 'compare' && footage
           ? <SplitFrame split={split} onSplit={setSplit} left={footage} right={replay} />
           : mode === 'footage' ? footage : <div className="absolute inset-0">{replay}</div>}
-        {modes.length > 1 && (
-          <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-3">
-            <div role="radiogroup" aria-label="View" className="pointer-events-auto flex rounded bg-panel p-1 font-sans">
-              {modes.map((m) => (
-                <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
-                        className={`focus-ring t-label rounded px-3 py-1.5 ${mode === m ? 'bg-page text-ink' : 'text-ink'}`}>
-                  {LABEL[m]}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
+      )}
       <ViewerStrip scene={scene} inferred={inferred} a={a} b={b} impact={atImpact} />
       <div className="flex items-center gap-4 font-sans">
         <button type="button" onClick={() => toggle()} aria-label={playing ? 'Pause' : 'Play'}
@@ -93,7 +91,17 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
         </div>
         <details data-options className="relative shrink-0">
           <summary className="focus-ring t-label cursor-pointer list-none rounded border border-line2 px-3 py-2 text-ink">Options</summary>
-          <div className="absolute right-0 z-30 mt-2 w-72 space-y-4 rounded border border-line2 bg-white p-4 text-ink">
+          <div className="absolute right-0 z-30 mt-2 w-72 space-y-4 rounded border border-line2 bg-panel p-4 text-ink">
+            {modes.length > 1 && (
+              <div role="radiogroup" aria-label="View" className="grid grid-cols-2 gap-1 font-sans">
+                {modes.map((m) => (
+                  <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
+                          className={`focus-ring min-h-[44px] rounded px-2 text-[14px] ${mode === m ? 'border border-line3 text-ink' : 'text-ink2 hover:text-ink'}`}>
+                    {LABEL[m]}
+                  </button>
+                ))}
+              </div>
+            )}
             <div role="radiogroup" aria-label="Playback speed" className="flex gap-2">
               {SPEEDS.map((sp) => (
                 <button key={sp} type="button" role="radio" aria-checked={speed === sp} onClick={() => setSpeed(sp)}
@@ -110,7 +118,7 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
                 </span>
               </label>
             )}
-            {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend onLight />}
+            {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend />}
             <a href="?page=how-it-works" className="t-small block text-ink2 underline underline-offset-4">How the reconstruction is made</a>
           </div>
         </details>

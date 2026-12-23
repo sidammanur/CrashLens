@@ -20,11 +20,14 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('CaseReplay (results page: the same frosted control and Compare as the sample viewer)', () => {
-  it('with the footage: Footage · Reconstruction · Compare, opening in Compare from A’s seat', async () => {
+  it('with the footage: opens side by side, the 3D from above; Compare (from A’s seat) stays one choice away', async () => {
     render(<CaseReplay scene={SCENE} footageUrl="/api/cases/c1/video" />)
     const modes = screen.getByRole('radiogroup', { name: 'View' })
-    expect(within(modes).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Footage', 'Reconstruction', 'Compare'])
-    expect(within(modes).getByRole('radio', { name: 'Compare' })).toBeChecked()
+    expect(within(modes).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Side by side', 'Footage', 'Reconstruction', 'Compare'])
+    expect(within(modes).getByRole('radio', { name: 'Side by side' })).toBeChecked()
+    expect(screen.getByRole('group', { name: 'Reconstruction, from above' })).toBeInTheDocument()
+    expect(useReplay.getState().camera).toBe('top')
+    fireEvent.click(within(modes).getByRole('radio', { name: 'Compare' }))
     expect(screen.getByRole('slider', { name: /Split/ })).toBeInTheDocument()
     expect(useReplay.getState().camera).toBe('driverA')
   })

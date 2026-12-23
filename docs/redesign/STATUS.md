@@ -51,7 +51,8 @@ Plan and progress (tick as done):
   four numbers from facts and tracks (lib/keyNumbers.ts; B at the turn is 14 mph, the mockup said 13: the data wins);
   closed: Add evidence, Every rule it checked (split, rule cards, every diagnostic, speeds, facts, disputes,
   corrections, disclaimer), Fix something (recon quality, road type, lanes, car types, render, SHA-256).
-  Still to do: the replay in the mockup's side-by-side (footage beside 3D from above, dark road).
+  Replay: opens Side by side (footage beside the 3D from above) on one timeline; Footage, Reconstruction and Compare
+  are in Options. The 3D scene uses a new 'dark' tone (Road.tsx, ReplayCanvas.tsx) from the hero's colours.
 - [x] P4 make demo opens the left-turn sample's exact-click result (/?case=sample-left-turn; a fresh visit may open a
   public sample, never a private case). demo-left-turn stays as a backend test fixture only. Backend-down line done.
 - [ ] P4 local app: drop screen, 5 steps (Clip, Moment, Lane, Other car, Result), result page layout
