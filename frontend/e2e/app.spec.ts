@@ -180,3 +180,36 @@ test('your own video: landing, the drop area then questions, the impact, calibra
   await expect(page.getByRole('listitem', { name: /^Evidence / }).filter({ hasText: 'Witness statement' })).toHaveCount(1)
   done()
 })
+
+test('samples: the footage stays in step with the 3D playhead in Compare (paused, after scrubbing, after replay)', async ({ page }) => {
+  const done = guard(page)
+  await page.goto('/#samples')
+  const samples = page.getByRole('region', { name: 'Samples' })
+  await samples.scrollIntoViewIfNeeded()
+  const names = await samples.getByRole('radiogroup', { name: 'Sample' }).getByRole('radio').allInnerTexts()
+  expect(names.length).toBeGreaterThan(0)
+  const offsetOf = async (slug: string) => ((await (await page.request.get(`/samples/${slug}/scene.json`)).json()).clip_offset_s ?? 0) as number
+  for (const name of names) {
+    await samples.getByRole('radio', { name }).click()
+    const slug = new URL(page.url()).searchParams.get('sample') ?? ''
+    await expect(samples.getByRole('radio', { name: 'Compare' })).toHaveAttribute('aria-checked', 'true')
+    const video = samples.locator('video')
+    await expect(video).toHaveCount(1)
+    await video.evaluate((v: HTMLVideoElement) => new Promise((r) => (v.readyState >= 1 ? r(null) : v.addEventListener('loadedmetadata', () => r(null), { once: true }))))
+    const offset = await offsetOf(slug)
+    const time = samples.getByRole('slider', { name: 'Time' })
+    const gap = async () => {
+      const head = Number(await time.inputValue())
+      const v = await video.evaluate((el: HTMLVideoElement) => el.currentTime)
+      return Math.abs(v - (head + offset))
+    }
+    await expect.poll(gap, { message: `${name}: paused` }).toBeLessThan(0.1)
+    await time.fill('2.5') // scrub
+    await expect.poll(gap, { message: `${name}: after scrubbing` }).toBeLessThan(0.1)
+    await samples.getByRole('button', { name: 'Play' }).click()
+    await page.waitForTimeout(1200)
+    await samples.getByRole('button', { name: 'Pause' }).click()
+    await expect.poll(gap, { message: `${name}: after replay` }).toBeLessThan(0.1)
+  }
+  done()
+})

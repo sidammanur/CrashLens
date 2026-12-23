@@ -44,6 +44,7 @@ function useMedia(q: string): boolean {
 /** The footage, kept in step with the replay clock (video time = t + the clip's offset). */
 export function SyncedVideo({ src, poster, offset, onAspect }: { src: string; poster?: string; offset: number; onAspect: (a: number) => void }) {
   const ref = useRef<HTMLVideoElement | null>(null)
+  const api = useReplayApi()
   const t = useReplay((s) => s.t)
   const playing = useReplay((s) => s.playing)
   const speed = useReplay((s) => s.speed)
@@ -61,7 +62,14 @@ export function SyncedVideo({ src, poster, offset, onAspect }: { src: string; po
   }, [t, offset, playing])
   return (
     <video ref={ref} src={src} poster={poster} muted playsInline preload="metadata" aria-label="Footage, in step with the reconstruction"
-           onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) onAspect(v.videoWidth / v.videoHeight) }}
+           onLoadedMetadata={(e) => {
+             const v = e.currentTarget
+             if (v.videoWidth && v.videoHeight) onAspect(v.videoWidth / v.videoHeight)
+             // a seek made before the metadata arrived is dropped by the browser: seek again to the clock now
+             v.currentTime = api.getState().t + offset
+             v.playbackRate = api.getState().speed
+             if (api.getState().playing) void v.play?.()?.catch(() => undefined)
+           }}
            className="absolute inset-0 h-full w-full bg-black object-contain" />
   )
 }
