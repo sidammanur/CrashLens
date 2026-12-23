@@ -19,14 +19,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from crashlens.fault.engine import evaluate  # noqa: E402
+from crashlens.fault.engine import MARGIN_SIGMA, evaluate  # noqa: E402
 from crashlens.fault.rules import load_rules  # noqa: E402
 from crashlens.schemas import Fact  # noqa: E402
 
 FIXTURE = ROOT / "backend" / "fixtures" / "hero-left-turn"
 OUT = ROOT / "frontend" / "public" / "landing" / "hero" / "gap-sweep.json"
 RULE = "left_turn_yield"
-GAPS = [round(0.5 + 0.1 * k, 1) for k in range(56)]  # 0.5 ... 6.0 s
+GAPS = [round(0.5 + 0.1 * k, 1) for k in range(36)]  # 0.5 ... 4.0 s: just past where the verdict changes (3.5 s)
 
 
 def load_facts() -> list[dict]:
@@ -66,6 +66,14 @@ def _step(facts: list[dict], gap_s: float, measured: bool, user: str) -> dict:
     }
 
 
+def gap_threshold() -> float:
+    """The rule's own limit on the gap (rules.yaml: oncoming_ttc_s.ttc_s lt 4.0), so the hero can say why it stops."""
+    rule = next(r for r in load_rules() if r.id == RULE)
+    cond = next(c for c in rule.when.children if getattr(c, "fact", None) == "oncoming_ttc_s")
+    assert cond.op == "lt" and cond.field == "ttc_s", cond
+    return float(cond.operand)
+
+
 def sweep() -> dict:
     facts = load_facts()
     user = json.loads((FIXTURE / "case.json").read_text())["user_vehicle"]
@@ -76,7 +84,8 @@ def sweep() -> dict:
     return {"source": "backend/fixtures/hero-left-turn (left-turn sample, exact calibration clicks)",
             "rule": RULE, "statute": "Tex. Transp. Code § 545.152", "measured_gap_s": g0["ttc_s"],
             "gap_sigma_s": g0.get("ttc_s_sigma"), "measured_distance_m": g0.get("distance_m"),
-            "fact_t": gap_fact(facts).get("t"), "steps": steps}  # fmt: skip
+            "fact_t": gap_fact(facts).get("t"), "rule_threshold_s": gap_threshold(), "margin_sigma": MARGIN_SIGMA,
+            "steps": steps}  # fmt: skip
 
 
 if __name__ == "__main__":

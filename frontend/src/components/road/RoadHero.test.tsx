@@ -23,24 +23,27 @@ describe('RoadHero: the left-turn gap, by the real engine', () => {
     expect(screen.getByRole('img', { name: /left turn/i })).toBeInTheDocument()
     const slider = await screen.findByRole('slider', { name: 'Gap to the oncoming car' })
     expect(slider).toHaveAttribute('aria-valuetext', '1.54 seconds, measured. Left-turn rule applies.')
-    expect(screen.getByText('Measured')).toBeInTheDocument()
+    expect(screen.getByText('1.54 s, measured')).toBeInTheDocument()
+    expect(screen.getByText('The left-turn rule stops applying past 3.4 s.')).toBeInTheDocument()
+    expect(screen.getByTestId('rule-limit')).toBeInTheDocument()
     expect(screen.getByText('Driver B is mostly at fault.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Back to the measured case' })).toBeNull()
   })
 
-  it('dragged past the rule: says What if, gives the engine’s verdict, and goes back on request', async () => {
+  it('slid past the rule: says what if, gives the engine’s verdict, and goes back on request', async () => {
     render(<RoadHero />)
     const slider = await screen.findByRole('slider', { name: 'Gap to the oncoming car' })
     fireEvent.change(slider, { target: { value: String(stepIndex(4.0)) } })
-    expect(screen.getByText('What if')).toBeInTheDocument()
+    expect(screen.getByText('4.0 s, what if')).toBeInTheDocument()
     expect(slider).toHaveAttribute('aria-valuetext', '4.0 seconds, what if. Left-turn rule does not apply.')
-    expect(screen.getByText('No verdict. The evidence isn’t strong enough to decide.')).toBeInTheDocument()
+    expect(screen.getByText(/under 3\.44 s\. No other rule applies, so there's no verdict\./)).toBeInTheDocument()
+    expect(screen.queryByText(/isn’t strong enough/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Back to the measured case' }))
     expect(slider).toHaveAttribute('aria-valuetext', '1.54 seconds, measured. Left-turn rule applies.')
   })
 
-  it('the main button: Analyze a video in the local app', () => {
+  it('the main button: Analyze a video in the local app', async () => {
     render(<RoadHero />)
-    expect(screen.getByRole('link', { name: 'Analyze a video' })).toHaveAttribute('href', '?page=analyze')
+    expect(await screen.findByRole('link', { name: 'Analyze a video' })).toHaveAttribute('href', '?page=analyze')
   })
 })

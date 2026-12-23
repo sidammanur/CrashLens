@@ -9,7 +9,7 @@ import { CameraRig } from './CameraRig'
 import { Car } from './Car'
 import { GapMarker, ImpactMarker } from './ImpactMarker'
 import { impactGap } from '../lib/impactGap'
-import { Road } from './Road'
+import { Road, type RoadTone } from './Road'
 import { Signal, StopSign } from './Signal'
 import { seenHudSignals, STATE_COLOR } from '../lib/signals'
 import { Trail, TrailLegend } from './Trails'
@@ -77,9 +77,11 @@ const initialQuality = (): Quality =>
 
 /** `compact`: fills its parent (the sample viewer's frame) without the camera tabs, the gap note and the legend row;
  * the signal states stay on screen as an overlay. `extras`: more 3D content (the viewer's ground-truth ghost path). */
-export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = false, extras }: {
+export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = false, extras, tone = 'light' }: {
   scene: Scene; inferred?: string[]; brakeOnset?: Partial<Record<'A' | 'B', number>>; compact?: boolean; extras?: ReactNode
+  tone?: RoadTone
 }) {
+  const sky = tone === 'asphalt' ? '#2C2F32' : SKY
   const types = useVehicleTypes()
   const [quality, setQuality] = useState<Quality>(initialQuality)
   const high = quality === 'high'
@@ -106,8 +108,8 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = 
           aria-label="3D replay of the collision"
         >
           <PerformanceMonitor onDecline={() => setQuality('low')} flipflops={2} />
-          <color attach="background" args={[SKY]} />
-          <fog attach="fog" args={[SKY, 140, 520]} />
+          <color attach="background" args={[sky]} />
+          <fog attach="fog" args={[sky, 140, 520]} />
           <Suspense fallback={null}>
             <Environment files={HDRI} environmentIntensity={0.55} />
           </Suspense>
@@ -118,7 +120,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = 
                             shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70}
                             shadow-camera-near={1} shadow-camera-far={220} />
           <directionalLight position={[-30, 25, -40]} intensity={0.45} />
-          <Road road={scene.road} vehicles={scene.vehicles} />
+          <Road road={scene.road} vehicles={scene.vehicles} tone={tone} />
           <Suspense fallback={null}>
             {scene.signals.map((s) => (
               <Signal

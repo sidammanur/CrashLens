@@ -56,9 +56,37 @@ Brief: `docs/redesign/BRIEF.md`. Branch: `redesign/road`, cut from `origin/main`
   - `frontend-developer` and `Code Reviewer` from subagents.cc are not installed; Phase 1 didn't use them;
   - `make eval` not run yet (at the end of the redesign).
 
+## Phase 1 review fixes (2026-12-23)
+
+- **Results** (`5b81028`):
+  - inferred facts say "inferred" everywhere: the fact sentence, the facts table and the rule evidence, each naming
+    the light they came from. All four inferred facts (B's light in demo-red-light, sample-left-turn,
+    hero-left-turn and sample-red-light) are the same kind;
+  - the low-confidence line no longer mentions oncoming traffic: B is cross traffic in the red-light sample;
+  - the viewer opens just before impact with both cars seen;
+  - timeline dashes run the whole length (solid, outlined, faint); the 10:30 proportion is dropped;
+  - whole-number speeds, "too close to call" inside 2σ, feet;
+  - no per-rule weight and no section numbers; the SHA-256 and Received time are in Technical details (the export
+    already carries the hash);
+  - the local landing drops the header's duplicate button.
+- **Engine wording, not changed:** `engine.py:507` still says "oncoming traffic may run on a different phase (a
+  protected left arrow)" for every inferred light. Changing it is a fault-code change, so it's Sid's call.
+- **Hero:**
+  - one asphalt stage (the renderer's `tone="asphalt"`), with the headline band above the cars and the controls
+    below;
+  - a low camera that refits to both cars at every gap (Sid chose zoom-out-with-gap): about 162 and 177 px at
+    1.54 s, about 85 px at 4.0 s;
+  - range 0.5-4.0 s;
+  - car labels, and a gap line with its value in seconds and feet;
+  - car A can be dragged;
+  - the slider marks where the rule stops (past 3.4 s);
+  - past 3.4 s the hero shows the engine's reason (the rule's 4.0 s limit less 2 × 0.28 s = 3.44 s, and no other
+    rule), not "evidence isn't strong enough".
+- Screenshots: `~/CrashLens-backups/redesign-phase1-review-20261223/hero-154.png`, `hero-400.png`.
+
 ## Next
 
-Phase 1 is done and waiting for Sid's review. Phase 2 (the rest of the landing and results) starts only after that.
+Waiting for Sid's OK on the hero. Then Phase 2: rebuild everything below the hero, remove all scroll reveals, and restyle the rest of the results page (old serif, green tags, rounded cards).
 
 ## Phase 0 findings
 
