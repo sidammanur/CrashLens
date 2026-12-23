@@ -19,11 +19,11 @@ interface Clip { id: string; name: string; date: string; thumb: string; result: 
 interface SampleCard { slug: string; title: string; result: string; poster: string }
 
 /** Your earlier clips (this browser's uploads still on this computer), newest first, with their results. */
-function useClips(): Clip[] {
+function useClips(): { clips: Clip[]; down: string | null } {
   const [clips, setClips] = useState<Clip[]>([])
+  const [down, setDown] = useState<string | null>(null)
   useEffect(() => {
     const mine = new Set(myUploads())
-    if (mine.size === 0) return
     let alive = true
     api.listCases().then(async (cases) => {
       const own = cases.filter((c) => mine.has(c.case_id)).sort((a, b) => b.received_at.localeCompare(a.received_at))
@@ -33,10 +33,10 @@ function useClips(): Clip[] {
                  thumb: `/api/cases/${encodeURIComponent(c.case_id)}/thumbs/0`, result: v ? shortResult(v.split, v.split_range) : 'Not finished' }
       }))
       if (alive) setClips(rows)
-    }).catch(() => undefined)
+    }).catch((e: unknown) => { if (alive) setDown(plainError(e)) }) // the API isn't answering: say how to start it
     return () => { alive = false }
   }, [])
-  return clips
+  return { clips, down }
 }
 
 /** The samples to try, with their results read from the data. */
@@ -174,7 +174,7 @@ export function LocalHome({ initialFile = null, onUploaded, onOpen }: { initialF
   const [fileError, setFileError] = useState<string | null>(() => (initialFile ? validateFile(initialFile) : null))
   const [over, setOver] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
-  const clips = useClips()
+  const { clips, down } = useClips()
   const samples = useSamples()
   const choose = (f: File | undefined) => {
     if (!f) return
@@ -195,6 +195,7 @@ export function LocalHome({ initialFile = null, onUploaded, onOpen }: { initialF
   const dashes = 'repeating-linear-gradient(90deg,#6E5524 0 30px,transparent 30px 60px)'
   return (
     <main className="mx-auto max-w-[1200px] px-5 pb-24">
+      {down && <p role="alert" className="mb-6 text-[17px] text-bad">{down}</p>}
       <section aria-label="Drop a clip" className={`relative bg-panel ${over ? 'outline outline-2 outline-accent' : ''}`}
                style={{ backgroundImage: `${dashes}, ${dashes}`, backgroundPosition: '0 0, 0 100%', backgroundSize: '100% 2px, 100% 2px', backgroundRepeat: 'no-repeat' }}>
         <div className="flex min-h-[420px] flex-col items-center justify-center px-6 py-16 text-center">

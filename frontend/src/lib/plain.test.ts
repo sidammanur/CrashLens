@@ -87,7 +87,7 @@ describe('plainError and plainText', () => {
   it('drops status codes and request paths', () => {
     expect(plainError(new Error("400 This file couldn't be opened as a video. (POST /cases)")))
       .toBe("This file couldn't be opened as a video.")
-    expect(plainError(new Error('Failed to fetch'))).toMatch(/can't reach the CrashLens server/)
+    expect(plainError(new Error('Failed to fetch'))).toBe("CrashLens isn't running. Start it with make dev, then reload.")
   })
   it('replaces field names with words', () => {
     expect(plainText('speed_over_limit based on a photo')).toBe('speed over the limit based on a photo')

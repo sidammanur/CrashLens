@@ -205,7 +205,7 @@ export function reconLines(r: ReconReport, fps = 10): [string, string][] {
 export function plainError(e: unknown): string {
   const raw = e instanceof Error ? e.message : String(e)
   if (/failed to fetch|networkerror|load failed/i.test(raw))
-    return "The app can't reach the CrashLens server on this computer. Start it (make dev or make demo), then try again."
+    return "CrashLens isn't running. Start it with make dev, then reload."
   return plainText(raw.replace(/^\d{3}\s+/, '').replace(/\s*\((GET|POST|PUT|PATCH|DELETE) [^)]*\)\s*$/, '').trim())
 }
 

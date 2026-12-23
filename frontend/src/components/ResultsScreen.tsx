@@ -146,13 +146,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   if (error)
     return (
       <div className="py-6">
-        <p role="alert" className="max-w-xl rounded border border-bad bg-bad/50 p-4 text-bad">
-          Couldn&apos;t open case “{caseId}”: {error}
-          <span className="mt-1 block text-sm text-bad/80">
-            Check that CrashLens is running on this computer (make dev, or make demo for the sample case), then reload
-            the page.
-          </span>
-        </p>
+        <p role="alert" className="max-w-xl text-[17px] text-bad">{error}</p>
       </div>
     )
   if (!meta || !scene || !verdict)

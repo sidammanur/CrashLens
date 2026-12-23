@@ -83,7 +83,7 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   const stage = status?.stage
   const calibrationStage = stage === 'awaiting_calibration' || ((stage === 'done' || failed) && recalibrating)
   let body
-  if (error) body = <p role="alert" className="text-bad">Lost contact with CrashLens on this computer: {plainError(error)} Check that it is still running, then reload the page.</p>
+  if (error) body = <p role="alert" className="text-[17px] text-bad">{plainError(error)}</p>
   else if (adjusting && (stage === 'awaiting_calibration' || stage === 'done' || failed))
     body = <ConfirmImpactScreen caseId={caseId} onConfirmed={confirmed} />
   else if (failed && !recalibrating)
