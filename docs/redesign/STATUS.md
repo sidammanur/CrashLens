@@ -46,7 +46,8 @@ Open for Sid:
 - The mockup shows footage in gray; the app keeps it in colour so the lights stay readable (evidence).
 - B at the turn is 14 mph in the data (13.55); the mockup said 13.
 - Only left-turn is on the public site (B within 1 m); red-light 1.26 m, rear-end 1.40 m, lane-change 5.19 m off.
-- Unused old landing code (components/Landing.tsx, components/road/ hero parts) is left in place: delete on your OK.
+- Unused old code left in place, to delete on your OK: components/Landing.tsx, road/RoadHero.tsx, road/HeroStage.tsx,
+  road/RoadVerdict.tsx (and their tests).
 - README: the "why I built it" paragraph is yours to write.
 
 Brief: `docs/redesign/BRIEF.md`. Branch: `redesign/road`, cut from `origin/main` at `61c02b2`. Nothing pushed.
