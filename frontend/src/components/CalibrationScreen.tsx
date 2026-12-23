@@ -259,15 +259,20 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
                   <g key={`${o.track}-${o.bbox[0]}`}>
                     <rect
                       x={o.bbox[0]} y={o.bbox[1]} width={o.bbox[2] - o.bbox[0]} height={o.bbox[3] - o.bbox[1]}
-                      fill={sel ? 'rgba(239,68,68,0.18)' : 'rgba(148,163,184,0.06)'}
-                      stroke={sel ? '#ef4444' : '#94a3b8'} strokeWidth={sel ? 3 : 1.5} vectorEffect="non-scaling-stroke"
-                      className="cursor-pointer"
-                      role="button"
+                      fill={sel ? 'rgba(240,165,50,0.18)' : 'rgba(232,235,229,0.05)'}
+                      stroke={sel ? '#F0A532' : '#8B948C'} strokeWidth={sel ? 3 : 1.5} vectorEffect="non-scaling-stroke"
+                      className="cursor-pointer focus:outline-none focus-visible:stroke-[#F5B955]"
+                      role="button" tabIndex={0} aria-pressed={!!sel}
                       aria-label={`Vehicle ${n + 1} (${o.cls}): this is the other car`}
                       strokeDasharray={!sel && plausible.has(o.track) ? '8 5' : undefined}
                       onClick={() => { setPick({ frame, u: (o.bbox[0] + o.bbox[2]) / 2, v: (o.bbox[1] + o.bbox[3]) / 2 }); setAutoPicked(false) }}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return
+                        e.preventDefault()
+                        setPick({ frame, u: (o.bbox[0] + o.bbox[2]) / 2, v: (o.bbox[1] + o.bbox[3]) / 2 }); setAutoPicked(false)
+                      }}
                     />
-                    <text x={o.bbox[0] + 4} y={o.bbox[1] - 6} fill={sel ? '#fca5a5' : plausible.has(o.track) ? '#fde68a' : '#cbd5e1'} fontSize={dets.height / 36}
+                    <text x={o.bbox[0] + 4} y={o.bbox[1] - 6} fill={sel ? '#F5B955' : plausible.has(o.track) ? '#E8EBE5' : '#A9B1AA'} fontSize={dets.height / 36}
                           className="pointer-events-none font-sans">{sel ? 'B' : plausible.has(o.track) ? `${n + 1}, suggested` : `${n + 1}`}</text>
                   </g>
                 )

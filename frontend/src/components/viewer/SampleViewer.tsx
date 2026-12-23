@@ -70,6 +70,12 @@ export function SyncedVideo({ src, poster, offset, onAspect }: { src: string; po
              v.playbackRate = api.getState().speed
              if (api.getState().playing) void v.play?.()?.catch(() => undefined)
            }}
+           // a play() started before a pause can resolve after it: the clock is stopped, so stop the video on the playhead
+           onPlay={(e) => { if (!api.getState().playing) { e.currentTarget.pause?.(); e.currentTarget.currentTime = api.getState().t + offset } }}
+           onTimeUpdate={(e) => {
+             const v = e.currentTarget, s = api.getState()
+             if (!s.playing && Math.abs(v.currentTime - (s.t + offset)) > 0.04) { v.pause?.(); v.currentTime = s.t + offset }
+           }}
            className="absolute inset-0 h-full w-full bg-black object-contain" />
   )
 }

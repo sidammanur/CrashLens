@@ -200,7 +200,7 @@ export function LocalHome({ initialFile = null, onUploaded, onOpen }: { initialF
                style={{ backgroundImage: `${dashes}, ${dashes}`, backgroundPosition: '0 0, 0 100%', backgroundSize: '100% 2px, 100% 2px', backgroundRepeat: 'no-repeat' }}>
         <div className="flex min-h-[420px] flex-col items-center justify-center px-6 py-16 text-center">
           <h1 className="font-serif text-[clamp(44px,6vw,80px)] font-[350] leading-none tracking-[-0.03em] text-ink">Drop a <span className="text-accent">clip</span> here</h1>
-          <input ref={picker} id="video-file" type="file" accept={ACCEPT} className="sr-only" onChange={(e) => choose(e.target.files?.[0])} aria-label="Pick a file" />
+          <input ref={picker} id="video-file" type="file" accept={ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => choose(e.target.files?.[0])} />
           <button type="button" onClick={() => picker.current?.click()} className="mt-8 min-h-[44px] rounded bg-ink px-5 text-[15px] font-medium text-page hover:bg-white">Pick a file</button>
           <p className="mt-5 text-[15px] text-ink2">mp4 or mov, up to 2 GB. It stays on this computer.</p>
           {fileError && <p role="alert" className="mt-3 text-[15px] text-bad">{fileError}</p>}
