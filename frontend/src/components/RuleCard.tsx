@@ -34,7 +34,7 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
     >
       <header className="min-w-0">
         <p className="flex flex-wrap items-center gap-3">
-          <span className={`rounded-sm px-2 py-0.5 font-mono text-xs text-white ${rule.charges === 'A' ? 'bg-car-a' : 'bg-car-b'}`}>
+          <span className={`rounded-sm px-2 py-0.5 font-mono text-xs text-page ${rule.charges === 'A' ? 'bg-car-a' : 'bg-car-b'}`}>
             Charged to {rule.charges}
           </span>
           <a href={rule.statute_url} target="_blank" rel="noopener noreferrer"

@@ -23,7 +23,7 @@ export function ViewerStrip({ scene, inferred, a, b, impact }: {
       ))}
       {a !== null && <span className="t-value">A {fmt(a)}</span>}
       {b !== null && <span className="t-value">B {fmt(b)}</span>}
-      {impact && <span className="t-label rounded bg-car-b px-2 text-white">Impact</span>}
+      {impact && <span className="t-label rounded bg-car-b px-2 text-page">Impact</span>}
     </div>
   )
 }

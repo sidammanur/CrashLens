@@ -77,7 +77,7 @@ export function SectionHeading({ eyebrow, title, accent, sub, className = '', id
 export function MeasureChip({ label, value, tone = 'dark', className = '' }: { label: string; value: string; tone?: 'dark' | 'A' | 'B'; className?: string }) {
   const bg = tone === 'A' ? 'bg-car-a' : tone === 'B' ? 'bg-car-b' : 'bg-panel/80'
   return (
-    <span aria-label={`${label} ${value}`} className={`inline-flex items-center gap-2 rounded-sm py-1 pl-2 pr-1 font-mono text-xs text-white backdrop-blur ${bg} ${className}`}>
+    <span aria-label={`${label} ${value}`} className={`inline-flex items-center gap-2 rounded-sm py-1 pl-2 pr-1 font-mono text-xs ${tone === 'A' || tone === 'B' ? 'text-page' : 'text-white'} backdrop-blur ${bg} ${className}`}>
       <span aria-hidden="true" className="uppercase tracking-wider opacity-80">{label}</span>
       <span aria-hidden="true" className="rounded-sm bg-white px-2 py-0.5 text-ink">{value}</span>
     </span>

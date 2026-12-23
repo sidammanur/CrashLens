@@ -83,7 +83,7 @@ export function SyncedVideo({ src, poster, offset, onAspect }: { src: string; po
 export function Chip({ children, tone = 'dark' }: { children: ReactNode; tone?: 'dark' | 'impact' }) {
   return (
     <span className={`t-value rounded px-2 py-1 ${
-      tone === 'impact' ? 'bg-car-b text-white' : 'bg-panel text-ink'}`}>{children}</span>
+      tone === 'impact' ? 'bg-car-b text-page' : 'bg-panel text-ink'}`}>{children}</span>
   )
 }
 
@@ -110,7 +110,7 @@ function BoxOverlay({ box }: { box: [number, number, number, number] | null }) {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute rounded-sm border-2 border-car-b"
          style={{ left: `${x0 * 100}%`, top: `${y0 * 100}%`, width: `${(x1 - x0) * 100}%`, height: `${(y1 - y0) * 100}%` }}>
-      <span className="absolute -top-5 left-0 rounded-sm bg-car-b px-1 font-mono text-[10px] text-white">B</span>
+      <span className="absolute -top-5 left-0 rounded-sm bg-car-b px-1 font-mono text-[10px] text-page">B</span>
     </div>
   )
 }

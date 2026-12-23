@@ -19,9 +19,11 @@ describe('LaneScrubber: the timeline as a dashed center line', () => {
   })
   it('draws a dash for every slot, assumed ones faint rather than missing', () => {
     const { container } = render(<LaneScrubber t={0} duration={6} impactT={5} dashes={['measured', 'interpolated', 'assumed']} onSeek={() => {}} />)
-    const r = [...container.querySelectorAll('rect')]
+    const r = [...container.querySelectorAll('rect[data-kind]')]
     expect(r.map((x) => x.getAttribute('data-kind'))).toEqual(['measured', 'interpolated', 'assumed'])
-    expect(r[2]).toHaveAttribute('fill-opacity', '0.22')
+    expect(r[2]).toHaveAttribute('fill-opacity', '0.3')
     expect(r[1]).toHaveAttribute('fill', 'none')
+    // the key keeps measured / filled in / assumed readable without decoding the dashes
+    expect(container.querySelector('[data-testid=lane-key]')).toHaveTextContent(/measured.*filled in.*assumed/)
   })
 })

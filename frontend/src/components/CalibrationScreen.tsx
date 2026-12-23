@@ -27,12 +27,13 @@ const VEHICLES = new Set(['car', 'truck', 'bus', 'motorcycle'])
 type Pt = [number, number]
 type CornerState = 'pending' | 'snapped' | 'kept' | 'missed'
 
-// How each corner is drawn and described: on the paint (dark ring), kept by the user (amber), not on paint (red).
-const MARK: Record<CornerState, { stroke: string; width: number; ring: string; text: string; label: string }> = {
-  pending: { stroke: '#111827', width: 2, ring: 'border-line2', text: 'text-ink2', label: 'checking' },
-  snapped: { stroke: '#111827', width: 2, ring: 'border-panel', text: 'text-ink2', label: 'on the paint' },
-  kept: { stroke: '#d97706', width: 4, ring: 'border-accent', text: 'text-accent-text', label: 'kept your click' },
-  missed: { stroke: '#ef4444', width: 4, ring: 'border-bad', text: 'text-bad', label: 'not on the paint' },
+// How each corner handle is drawn (docs/redesign/kit/mockup/local-lane.html: a dark disc, an amber ring, a light cross)
+// and described. Off the paint: a dashed red ring, so it isn't told by colour alone; the instruction says so too.
+const MARK: Record<CornerState, { stroke: string; width: number; dash?: string; ring: string; text: string; label: string }> = {
+  pending: { stroke: '#F0A532', width: 1.5, ring: 'border-line2', text: 'text-ink2', label: 'checking' },
+  snapped: { stroke: '#F0A532', width: 1.5, ring: 'border-panel', text: 'text-ink2', label: 'on the paint' },
+  kept: { stroke: '#F0A532', width: 2.5, ring: 'border-accent', text: 'text-accent-text', label: 'kept your click' },
+  missed: { stroke: '#F0766A', width: 2.5, dash: '4 3', ring: 'border-bad', text: 'text-bad', label: 'not on the paint' },
 }
 
 /** A collapsible group of the calibration panel. */
@@ -283,15 +284,16 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
                   <text x={8} y={dets.hood_row + dets.height / 24} fill="#f6f3ec" fontSize={dets.height / 30}>your hood: not road</text>
                 </g>
               )}
-              {step === 'lane' && <polygon points={points.map((p) => p.join(',')).join(' ')} fill="rgba(240,165,50,0.16)" stroke="#F0A532"
-                       strokeWidth={2} vectorEffect="non-scaling-stroke" className="pointer-events-none" />}
+              {step === 'lane' && <polygon points={points.map((p) => p.join(',')).join(' ')} fill="rgba(110,85,36,0.45)" stroke="#F0A532"
+                       strokeWidth={1.5} vectorEffect="non-scaling-stroke" className="pointer-events-none" />}
               {step === 'lane' && points.map((p, k) => {
                 const st = status(k)
                 return (
                   <g key={CORNERS[k]}>
                     <circle
-                      cx={p[0]} cy={p[1]} r={dets.height / 55}
-                      fill="rgba(11,12,11,0.45)" stroke={MARK[st].stroke} strokeWidth={MARK[st].width} vectorEffect="non-scaling-stroke"
+                      cx={p[0]} cy={p[1]} r={dets.height / 42}
+                      fill="rgba(11,12,11,0.7)" stroke={MARK[st].stroke} strokeWidth={MARK[st].width} strokeDasharray={MARK[st].dash}
+                      vectorEffect="non-scaling-stroke"
                       className="cursor-grab focus:outline-none"
                       tabIndex={0}
                       role="slider"
@@ -301,14 +303,9 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
                       onPointerDown={(e) => { drag.current = k; setZoom(k); (e.target as Element).setPointerCapture?.(e.pointerId) }}
                       onKeyDown={onKey(k)}
                     />
-                    {/* a precise reticle: crosshair ticks through the exact point */}
-                    {[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => (
-                      <line key={`${dx}${dy}`} className="pointer-events-none" stroke="#ffffff" strokeWidth={1.5} vectorEffect="non-scaling-stroke"
-                            x1={p[0] + dx * dets.height / 90} y1={p[1] + dy * dets.height / 90}
-                            x2={p[0] + dx * dets.height / 36} y2={p[1] + dy * dets.height / 36} />
-                    ))}
-                    <text x={p[0] + dets.height / 34} y={p[1] - dets.height / 40} fill="#ffffff" stroke="#111318" strokeWidth={3}
-                          paintOrder="stroke" fontSize={dets.height / 38} className="pointer-events-none font-mono">{`0${k + 1}`}</text>
+                    {/* the light cross marks the exact point */}
+                    <path className="pointer-events-none" stroke="#E8EBE5" strokeWidth={1.5} vectorEffect="non-scaling-stroke"
+                          d={`M${p[0] - dets.height / 110} ${p[1]}H${p[0] + dets.height / 110}M${p[0]} ${p[1] - dets.height / 110}V${p[1] + dets.height / 110}`} />
                   </g>
                 )
               })}
@@ -328,7 +325,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
             <label className="flex flex-1 items-center gap-2">
               <span className="shrink-0 text-ink2">Frame</span>
               <input type="range" min={0} max={n - 1} value={frame} onChange={(e) => setFrame(Number(e.target.value))}
-                     aria-label="Frame" className="flex-1 accent-accent" />
+                     aria-label="Frame" className="lane-slider flex-1" />
               <span className="w-28 shrink-0 font-mono tabular-nums text-ink2">{frame}, t={(frame / m.fps).toFixed(1)} s</span>
             </label>
             <button type="button" onClick={() => setFrame(0)} className={btn('secondary', 'sm')}>First</button>
