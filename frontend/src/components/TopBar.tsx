@@ -18,7 +18,7 @@ export function TopBar({ onHome, onPick, hideAction = false }: { onHome: () => v
   const [open, setOpen] = useState(false)
   // The static site has no server to upload to: the button goes to the "run it locally" page instead.
   const analyze = STATIC ? (
-    <a href="?page=analyze" className={action}>Analyze a video</a>
+    <a href="?page=analyze" className={action}>Run it on your computer</a>
   ) : (
     <button type="button" onClick={() => picker.current?.click()} className={action}>Analyze a video</button>
   )
