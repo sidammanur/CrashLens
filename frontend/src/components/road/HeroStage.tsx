@@ -6,6 +6,7 @@ import { createReplayStore, ReplayContext } from '../../store'
 import { poseAt, toThree } from '../../lib/track'
 import type { Scene } from '../../types'
 import { ReplayCanvas } from '../ReplayCanvas'
+import { EDGE, EDGE_PHONE } from '../../lib/heroLayout'
 
 /** The part of the stage the cars must fit in, as insets in px from the canvas edges (the headline band above, the
  * controls band below). */
@@ -37,6 +38,7 @@ function HeroCamera({ scene, t, insets, frozen }: { scene: Scene; t: number; ins
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const controls = useThree((s) => s.controls) as { enabled: boolean; target: Vector3; update: () => void } | null
   const size = useThree((s) => s.size)
+  const fog = useThree((s) => s.scene.fog) as { near: number; far: number } | null
   useLayoutEffect(() => {
     if (frozen) return
     const pts = corners(scene, t, [0, 1.5]) // the bodies: they set the width
@@ -47,31 +49,45 @@ function HeroCamera({ scene, t, insets, frozen }: { scene: Scene; t: number; ins
     const c = pts.reduce((m, p) => m.add(p), new Vector3()).multiplyScalar(1 / pts.length)
     const pa = poseAt(a.track, t), pb = poseAt(b.track, t)
     const [ax, , az] = toThree(pa.x, pa.y), [bx, , bz] = toThree(pb.x, pb.y)
-    // perpendicular to the A-B line, on the side that puts A on the left of the screen
-    let nx = -(bz - az), nz = bx - ax
-    const n = Math.hypot(nx, nz) || 1
-    nx /= n; nz /= n
-    const dir = new Vector3(nx * Math.cos(ELEVATION), Math.sin(ELEVATION), nz * Math.cos(ELEVATION))
     const W = size.width, H = size.height
     const rw = Math.max(50, W - insets.left - insets.right), rh = Math.max(50, H - insets.top - insets.bottom)
-    camera.clearViewOffset()
-    const fit = (d: number) => {
-      camera.position.copy(c).addScaledVector(dir, d)
-      camera.lookAt(c)
-      camera.updateMatrixWorld()
-      const on = (p: Vector3) => { const q = p.clone().project(camera); return [((q.x + 1) / 2) * W, ((1 - q.y) / 2) * H, q.z] as const }
+    const ends = (v: typeof a, p: typeof pa) => { // the car's front and back, at mid height
+      const h = v.size[0] / 2
+      return [new Vector3(...toThree(p.x + h * Math.cos(p.heading), p.y + h * Math.sin(p.heading), 0.75)),
+              new Vector3(...toThree(p.x - h * Math.cos(p.heading), p.y - h * Math.sin(p.heading), 0.75))]
+    }
+    const carEnds = [ends(a, pa), ends(b, pb)]
+    const on = (p: Vector3) => { const q = p.clone().project(camera); return [((q.x + 1) / 2) * W, ((1 - q.y) / 2) * H, q.z] as const }
+    const place = (dir: Vector3, d: number) => { camera.position.copy(c).addScaledVector(dir, d); camera.lookAt(c); camera.updateMatrixWorld() }
+    const fits = () => {
       const px = pts.map(on), all = [...px, ...tall.map(on)]
       const xs = px.map((p) => p[0]), ys = all.map((p) => p[1])
-      const ok = all.every((p) => p[2] < 1) && Math.max(...xs) - Math.min(...xs) <= rw && Math.max(...ys) - Math.min(...ys) <= rh * 0.95
-      return { ok, cx: (Math.max(...xs) + Math.min(...xs)) / 2, cy: (Math.max(...ys) + Math.min(...ys)) / 2 }
+      return { ok: all.every((p) => p[2] < 1) && Math.max(...xs) - Math.min(...xs) <= rw && Math.max(...ys) - Math.min(...ys) <= rh * 0.95,
+               cx: (Math.max(...xs) + Math.min(...xs)) / 2, cy: (Math.max(...ys) + Math.min(...ys)) / 2 }
     }
-    let lo = 4, hi = 600
-    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (fit(mid).ok) hi = mid; else lo = mid }
-    const { cx, cy } = fit(hi)
+    camera.clearViewOffset()
+    // Look across the A-B line (A on the left), then try turning around the cars by up to 40 degrees either way and
+    // keep the view where the smaller of the two cars is longest on screen.
+    const base = Math.atan2(bx - ax, -(bz - az))
+    let best = { score: -1, dir: new Vector3(), d: 0 }
+    for (let deg = -40; deg <= 40; deg += 5) {
+      const th = base + (deg * Math.PI) / 180
+      const dir = new Vector3(Math.cos(th) * Math.cos(ELEVATION), Math.sin(ELEVATION), Math.sin(th) * Math.cos(ELEVATION))
+      let lo = 4, hi = 600
+      for (let k = 0; k < 32; k++) { const mid = (lo + hi) / 2; place(dir, mid); if (fits().ok) hi = mid; else lo = mid }
+      place(dir, hi)
+      const len = carEnds.map(([f, r]) => { const p = on(f), q = on(r); return Math.hypot(p[0] - q[0], p[1] - q[1]) })
+      const score = Math.min(...len)
+      if (score > best.score) best = { score, dir, d: hi }
+    }
+    place(best.dir, best.d)
+    const { cx, cy } = fits()
     camera.setViewOffset(W, H, cx - (insets.left + rw / 2), cy - (insets.top + rh / 2), W, H)
     camera.updateProjectionMatrix()
+    // the far road fades into the asphalt instead of stopping at an edge
+    if (fog) { fog.near = best.d * 1.15; fog.far = best.d * 2.2 }
     if (controls) { controls.enabled = false; controls.target.copy(c) }
-  }, [camera, controls, scene, t, insets, frozen, size.width, size.height])
+  }, [camera, controls, fog, scene, t, insets, frozen, size.width, size.height])
   useEffect(() => () => camera.clearViewOffset(), [camera])
   return null
 }
@@ -88,7 +104,7 @@ function LabelProjector({ pts, els }: { pts: Record<'a' | 'b' | 'gap', [number, 
       const el = els.current[key]
       if (!el) continue
       proj.set(...pts[key]).project(camera)
-      const half = el.offsetWidth / 2 + 4 // keep the whole label inside the stage
+      const half = el.offsetWidth / 2 + (size.width >= 768 ? EDGE : EDGE_PHONE) // the whole label stays inside the margin
       const x = Math.min(size.width - half, Math.max(half, ((proj.x + 1) / 2) * size.width)), y = ((1 - proj.y) / 2) * size.height
       el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`
       el.style.visibility = proj.z < 1 ? 'visible' : 'hidden'

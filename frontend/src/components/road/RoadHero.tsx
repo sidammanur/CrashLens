@@ -4,6 +4,7 @@ import { heroReason } from '../../lib/heroReason'
 import { shiftAlong } from '../../lib/shiftAlong'
 import { verdictSentence } from '../../lib/verdictSentence'
 import type { Scene, Split, SplitRange } from '../../types'
+import { EDGE, EDGE_PHONE } from '../../lib/heroLayout'
 import type { Insets } from './HeroStage'
 
 const HeroStage = lazy(() => import('./HeroStage'))
@@ -47,8 +48,8 @@ export function RoadHero() {
     const measure = () => {
       const wide = window.matchMedia?.('(min-width: 1024px)').matches ?? false
       setInsets(wide
-        ? { top: (top.current?.offsetHeight ?? 0) + 8, bottom: (bottom.current?.offsetHeight ?? 0) + 8, left: 4, right: 4 }
-        : { top: 12, bottom: 12, left: 12, right: 12 })
+        ? { top: (top.current?.offsetHeight ?? 0) + 8, bottom: (bottom.current?.offsetHeight ?? 0) + 8, left: EDGE, right: EDGE }
+        : { top: 12, bottom: 12, left: window.innerWidth >= 768 ? EDGE : EDGE_PHONE, right: window.innerWidth >= 768 ? EDGE : EDGE_PHONE })
     }
     measure()
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
@@ -102,28 +103,28 @@ export function RoadHero() {
 
       <div ref={bottom} className="relative z-10 mx-auto max-w-[1200px] px-4 pb-10 pt-6 lg:absolute lg:inset-x-0 lg:bottom-0 lg:px-8 lg:pb-10 lg:pt-0">
         {step && verdict && sweep && (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end lg:gap-10">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-start lg:gap-10">
             <div>
               <div className="flex items-baseline justify-between gap-4">
                 <label htmlFor="hero-gap" className="road-label">Gap to the oncoming car</label>
                 <span className="road-value">{gapText} s, {step.measured ? 'measured' : 'what if'}</span>
               </div>
-              <div className="relative mt-2">
+              <div className="relative mt-2 flex items-center">
                 <input id="hero-gap" type="range" min={0} max={n - 1} step={1} value={i}
                        onChange={(e) => setK(Number(e.target.value))}
                        aria-valuetext={`${gapText} seconds, ${step.measured ? 'measured' : 'what if'}. Left-turn rule ${applies ? 'applies' : 'does not apply'}.`}
                        className="road-focus w-full accent-road-yellow" />
                 {stopAt > 0 && (
                   <span aria-hidden="true" data-testid="rule-limit"
-                        className="absolute top-full mt-1 h-3 w-px bg-road-page"
-                        style={{ left: `${((stopAt - 0.5) / (n - 1)) * 100}%` }} />
+                        className="pointer-events-none absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-road-page"
+                        style={{ left: `calc(8px + (100% - 16px) * ${((stopAt - 0.5) / (n - 1)).toFixed(4)})` }} />
                 )}
               </div>
               {lastOn !== null && (
                 <p className="road-small mt-4 text-road-line">The left-turn rule stops applying past {lastOn.toFixed(1)} s.</p>
               )}
             </div>
-            <div aria-live="polite">
+            <div aria-live="polite" className="lg:h-[136px]">
               <p className="road-body">Left-turn rule (§ 545.152) {applies ? 'applies' : 'does not apply'}.</p>
               {reason
                 ? <p className="road-small mt-1 text-road-line">{reason}</p>
