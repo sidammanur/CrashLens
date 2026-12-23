@@ -32,6 +32,13 @@ Plan and progress (tick as done):
   panel-right layout; While it works (car along the lane, tied to the real percent, one line per stage, evidence
   line); Result (headline by outcome, range, footage beside 3D replay, reason, four numbers, three closed sections);
   backend-down message. make demo -> the exact-click left-turn run.
+- [~] P4 progress: lib/steps.ts (5 steps), components/local/{StepBar,LocalHeader,LocalHome}.tsx, lib/headline.ts
+  (+tests), lib/myCases.ts names; App.tsx: localhost opens on LocalHome, cases wrapped in LocalHeader + StepBar
+  (finished steps clickable), blocking evidence step removed, ProcessingScreen rewritten (stage line, percent,
+  evidence line). Still to do: Moment (ConfirmImpactScreen) and Lane/Other car (CalibrationScreen) in the mockup's
+  video-left/panel-right layout with "That's it" / "Is this the other car?" Yes / Pick another / "Work it out";
+  Result page top (headline, range, footage beside 3D replay, reason with Show me / That's wrong, four numbers,
+  closed: Add evidence, Every rule it checked, Fix something); backend-down message; make demo; tests; e2e.
 - [ ] P4 local app: drop screen, 5 steps (Clip, Moment, Lane, Other car, Result), result page layout
 - [ ] P5 words: mockup copy, copy.md, README < 600 words with `<!-- Sid: why I built it -->`
 - [ ] P6 real-browser checks, fresh clone, Lighthouse, recordings in ~/CrashLens-backups/redesign-final-<date>/

@@ -87,24 +87,26 @@ describe('opening the site', () => {
 describe('screen selection by status', () => {
   it('?page=analyze shows the upload screen and this browser’s earlier cases, never the demo', async () => {
     window.localStorage.setItem('crashlens.myCases', JSON.stringify(['old1'])) // uploaded from this browser
+    window.localStorage.setItem('crashlens.myCaseNames', JSON.stringify({ old1: 'crash.mp4' }))
     window.history.replaceState({}, '', '/?page=analyze')
     render(<App />)
-    expect(await screen.findByRole('form', { name: 'Upload dashcam video' })).toBeInTheDocument() // the screen loads on demand
-    expect(await screen.findByText('old1')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Drop a clip here') // localhost opens here
+    window.localStorage.setItem('crashlens.myCaseNames', JSON.stringify({ old1: 'crash.mp4' }))
+    expect(await screen.findByRole('region', { name: 'Your clips' })).toBeInTheDocument()
     expect(calls.some((c) => c.url.includes('demo-left-turn'))).toBe(false)
   })
 
   it('queued says the case is waiting its turn and how many are ahead', async () => {
     stage = st('queued', 0, 'Waiting for 1 earlier case to finish')
     render(<App />)
-    expect(await screen.findByText(/Waiting for the case ahead to finish/)).toBeInTheDocument()
+    expect(await screen.findByText(/Waiting for the clip ahead to finish/)).toBeInTheDocument()
     expect(screen.getByText(/Waiting for 1 earlier case to finish/)).toBeInTheDocument()
   })
 
   it('analyzing shows progress with the stage name', async () => {
     render(<App />)
-    expect(await screen.findByRole('progressbar', { name: 'Stage progress' })).toHaveAttribute('aria-valuenow', '50')
-    expect(screen.getByText('Reading the video…')).toBeInTheDocument()
+    expect(await screen.findByRole('progressbar', { name: 'Progress' })).toHaveAttribute('aria-valuenow', '50')
+    expect(screen.getByText('Reading the clip')).toBeInTheDocument()
     expect(screen.queryByText(SHA)).toBeNull() // the hash is in Technical details and the export, not every screen's header
   })
 
@@ -142,11 +144,9 @@ describe('screen selection by status', () => {
     fireEvent.click(screen.getByRole('button', { name: /Vehicle 1 \(car\)/ }))
     expect(screen.getByText('Tapped on frame 0.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
-    // the optional evidence step comes next, while the analysis runs; skipping it shows the progress
-    expect(await screen.findByRole('heading', { name: 'Add evidence before the verdict' })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('Measuring the road')
-    fireEvent.click(screen.getByRole('button', { name: 'Skip this step' }))
-    expect(await screen.findByText('Measuring the road…')).toBeInTheDocument()
+    // straight on to the analysis; evidence is offered there as one line, never in the way
+    expect(await screen.findByText('Measuring the road')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Got a police report or photos/ })).toBeInTheDocument()
     const post = calls.find((c) => c.method === 'POST' && c.url.endsWith('/calibration'))!
     const body = JSON.parse(post.body!)
     expect(body.points).toHaveLength(4)
@@ -199,12 +199,12 @@ describe('screen selection by status', () => {
     for (const name of ['Lane lines', 'Road setup']) expect(screen.getByRole('group', { name })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Other vehicle (B)' })).toBeNull() // the lane first, then the vehicle
     const steps = screen.getByRole('navigation', { name: 'Steps' })
-    expect(steps).toHaveTextContent(/Video.*About the crash.*Impact.*Calibrate.*Other vehicle.*Results & evidence/)
-    const lit = (name: string) => within(steps).getByText(name).closest('[aria-current="step"]') !== null
-    expect([lit('Calibrate'), lit('Other vehicle')]).toEqual([true, false]) // only the current step is lit
+    expect(steps).toHaveTextContent(/Clip.*Moment.*Lane.*Other car.*Result/)
+    const lit = (name: string) => within(steps).getByText(name).closest('li')?.getAttribute('aria-current') === 'step'
+    expect([lit('Lane'), lit('Other car')]).toEqual([true, false]) // only the current step is lit
     fireEvent.click(screen.getByRole('button', { name: 'Next: the other vehicle' })) // step 2 of 2: the other vehicle
     expect(screen.getByRole('group', { name: 'Other vehicle (B)' })).toBeInTheDocument()
-    expect([lit('Calibrate'), lit('Other vehicle')]).toEqual([false, true])
+    expect([lit('Lane'), lit('Other car')]).toEqual([false, true])
   })
 
   it('with several plausible other vehicles, a tap is required and the suggestions are listed', async () => {
@@ -275,7 +275,7 @@ describe('long recordings', () => {
     fireEvent.click(screen.getByRole('button', { name: '1:01.5' }))
     expect(document.querySelector('video')).toHaveAttribute('src', '/api/cases/abc123/video')
     fireEvent.click(screen.getByRole('button', { name: /Use detected impact \(t = 2:14\.2\)/ }))
-    expect(await screen.findByText('Preparing the frames around the crash…')).toBeInTheDocument()
+    expect(await screen.findByText('Cutting out the seconds around the crash')).toBeInTheDocument()
     expect(JSON.parse(calls.find((c) => c.method === 'POST')!.body!)).toEqual({ t: 134.2 })
   })
 })
@@ -287,7 +287,7 @@ describe('failed recovery', () => {
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Pick the impact time again' }))
     fireEvent.click(await screen.findByRole('button', { name: /Use detected impact/ }))
-    expect(await screen.findByText('Preparing the frames around the crash…')).toBeInTheDocument()
+    expect(await screen.findByText('Cutting out the seconds around the crash')).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'POST')!.url).toBe('/api/cases/abc123/impact')
   })
 
@@ -297,7 +297,7 @@ describe('failed recovery', () => {
     hasDetections = false
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Retry analysis' }))
-    expect(await screen.findByText('Reading the video…')).toBeInTheDocument()
+    expect(await screen.findByText('Reading the clip')).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'POST')!.url).toBe('/api/cases/abc123/reingest')
   })
 })
@@ -307,7 +307,7 @@ describe('impact confirmation', () => {
     stage = st('awaiting_impact', 100)
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: /Use detected impact/ }))
-    expect(await screen.findByText('Preparing the frames around the crash…')).toBeInTheDocument()
+    expect(await screen.findByText('Cutting out the seconds around the crash')).toBeInTheDocument()
     expect(screen.queryByText(/frames are ready/)).not.toBeInTheDocument()
     const post = calls.find((c) => c.method === 'POST')!
     expect(post.url).toBe('/api/cases/abc123/impact')
