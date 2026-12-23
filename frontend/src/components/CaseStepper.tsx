@@ -5,12 +5,12 @@ import { STEPS } from '../lib/steps'
 export function CaseStepper({ current }: { current: [number, number] }) {
   const [from, to] = current
   return (
-    <nav aria-label="Steps" className="relative z-20 md:sticky md:top-16 -mx-4 border-b border-slate-800 bg-slate-900 px-4 py-3 lg:-mx-8 lg:px-8">
-      <ol className="road-small flex flex-wrap items-center gap-x-6 gap-y-2 font-road">
+    <nav aria-label="Steps" className="relative z-20 md:sticky md:top-16 -mx-4 border-b border-line bg-panel px-4 py-3 lg:-mx-8 lg:px-8">
+      <ol className="t-small flex flex-wrap items-center gap-x-6 gap-y-2 font-sans">
         {STEPS.map((s, k) => (
           <li key={s} className="flex items-center gap-2" aria-current={k >= from && k <= to ? 'step' : undefined}>
-            <span className={k >= from && k <= to ? 'road-label text-slate-100' : 'text-slate-500'}>{k < from ? '✓' : String(k + 1)}</span>
-            <span className={k >= from && k <= to ? 'road-label border-b-2 border-road-yellow pb-1 text-slate-100' : k < from ? 'text-slate-300' : 'text-slate-500'}>{s}</span>
+            <span className={k >= from && k <= to ? 't-label text-ink' : 'text-ink3'}>{k < from ? '✓' : String(k + 1)}</span>
+            <span className={k >= from && k <= to ? 't-label border-b-2 border-accent pb-1 text-ink' : k < from ? 'text-ink2' : 'text-ink3'}>{s}</span>
 
           </li>
         ))}

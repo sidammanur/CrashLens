@@ -60,21 +60,21 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
   return (
     <div className="space-y-3">
       {gap && (
-        <p role="note" data-testid="impact-gap" className="rounded-lg bg-warn-soft px-4 py-2 text-xs text-warn-ink">
+        <p role="note" data-testid="impact-gap" className="rounded-lg bg-panel px-4 py-2 text-xs text-accent-text">
           At the impact the two footprints are still <span className="font-mono">{gap.distance.toFixed(1)} m</span> apart (dashed line):
           the measured positions disagree by about that much.
         </p>
       )}
-      <div className="relative overflow-hidden rounded-road bg-road-asphalt" style={{ aspectRatio: String(Math.max(aspect, 4 / 3)) }}>
+      <div className="relative overflow-hidden rounded bg-panel" style={{ aspectRatio: String(Math.max(aspect, 4 / 3)) }}>
         {mode === 'compare' && footage
           ? <SplitFrame split={split} onSplit={setSplit} left={footage} right={replay} />
           : mode === 'footage' ? footage : <div className="absolute inset-0">{replay}</div>}
         {modes.length > 1 && (
           <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-3">
-            <div role="radiogroup" aria-label="View" className="pointer-events-auto flex rounded-road bg-road-asphalt p-1 font-road">
+            <div role="radiogroup" aria-label="View" className="pointer-events-auto flex rounded bg-panel p-1 font-sans">
               {modes.map((m) => (
                 <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
-                        className={`road-focus road-label rounded-road px-3 py-1.5 ${mode === m ? 'bg-road-page text-road-ink' : 'text-road-page'}`}>
+                        className={`focus-ring t-label rounded px-3 py-1.5 ${mode === m ? 'bg-page text-ink' : 'text-ink'}`}>
                   {LABEL[m]}
                 </button>
               ))}
@@ -83,27 +83,27 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
         )}
       </div>
       <ViewerStrip scene={scene} inferred={inferred} a={a} b={b} impact={atImpact} />
-      <div className="flex items-center gap-4 font-road">
+      <div className="flex items-center gap-4 font-sans">
         <button type="button" onClick={() => toggle()} aria-label={playing ? 'Pause' : 'Play'}
-                className="road-focus flex h-10 w-10 shrink-0 items-center justify-center rounded-road bg-road-asphalt text-road-page">
-          <span aria-hidden="true" className="road-body">{playing ? '❚❚' : '▶'}</span>
+                className="focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded bg-panel text-ink">
+          <span aria-hidden="true" className="t-body">{playing ? '❚❚' : '▶'}</span>
         </button>
-        <div className="min-w-0 flex-1 rounded-road bg-road-asphalt px-3">
+        <div className="min-w-0 flex-1 rounded bg-panel px-3">
           <LaneScrubber t={t} duration={scene.duration_s} impactT={scene.impact.t} dashes={dashes} onSeek={jumpTo} />
         </div>
         <details data-options className="relative shrink-0">
-          <summary className="road-focus road-label cursor-pointer list-none rounded-road border border-road-line px-3 py-2 text-road-ink">Options</summary>
-          <div className="absolute right-0 z-30 mt-2 w-72 space-y-4 rounded-road border border-road-line bg-white p-4 text-road-ink">
+          <summary className="focus-ring t-label cursor-pointer list-none rounded border border-line2 px-3 py-2 text-ink">Options</summary>
+          <div className="absolute right-0 z-30 mt-2 w-72 space-y-4 rounded border border-line2 bg-white p-4 text-ink">
             <div role="radiogroup" aria-label="Playback speed" className="flex gap-2">
               {SPEEDS.map((sp) => (
                 <button key={sp} type="button" role="radio" aria-checked={speed === sp} onClick={() => setSpeed(sp)}
-                        className={`road-focus road-value rounded-road border px-2 py-1 ${speed === sp ? 'border-road-ink' : 'border-road-line text-road-ink2'}`}>{sp}×</button>
+                        className={`focus-ring t-value rounded border px-2 py-1 ${speed === sp ? 'border-ink' : 'border-line2 text-ink2'}`}>{sp}×</button>
               ))}
             </div>
             {mode === 'reconstruction' && <CameraTabs />}
             {truth && (
-              <label className="road-small flex items-start gap-2">
-                <input type="checkbox" checked={showTruth} className="mt-1 accent-road-ink"
+              <label className="t-small flex items-start gap-2">
+                <input type="checkbox" checked={showTruth} className="mt-1 accent-ink"
                        onChange={(e) => { setShowTruth(e.target.checked); if (e.target.checked) { setMode('reconstruction'); setCamera('top') } }} />
                 <span>
                   Truth: show where car B really was (dashed){truth.error ? `; off by ${truth.error.b_rel_m.toFixed(1)} m ${(scene.impact.t - truth.error.t).toFixed(1)} s before impact` : ''}
@@ -111,11 +111,11 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
               </label>
             )}
             {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend onLight />}
-            <a href="?page=how-it-works" className="road-small block text-road-ink2 underline underline-offset-4">How the reconstruction is made</a>
+            <a href="?page=how-it-works" className="t-small block text-ink2 underline underline-offset-4">How the reconstruction is made</a>
           </div>
         </details>
       </div>
-      {inferredRedNote(scene, inferred) && <p className="road-small text-road-ink2" data-testid="inferred-note">{inferredRedNote(scene, inferred)}</p>}
+      {inferredRedNote(scene, inferred) && <p className="t-small text-ink2" data-testid="inferred-note">{inferredRedNote(scene, inferred)}</p>}
     </div>
   )
 }

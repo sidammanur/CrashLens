@@ -18,7 +18,7 @@ function Pipeline() {
   const w = 150
   return (
     <svg viewBox={`0 0 ${STEPS.length * w} 90`} role="img" aria-label="Pipeline: detect, track, calibrate, measure, smooth, judge"
-         className="w-full max-w-4xl text-slate-200">
+         className="w-full max-w-4xl text-ink">
       {STEPS.map(([name, tool], i) => (
         <g key={name} transform={`translate(${i * w},0)`}>
           <rect x={6} y={14} width={w - 30} height={60} rx={6} fill="none" stroke="currentColor" strokeOpacity={0.5} />
@@ -32,8 +32,8 @@ function Pipeline() {
 }
 
 /** A section title ("7. Outside evidence"): the steps are a real sequence, so they keep their numbers. */
-const H = ({ children }: { children: React.ReactNode }) => <h2 className="road-title pt-6 text-slate-100">{children}</h2>
-const P = ({ children }: { children: React.ReactNode }) => <p className="road-body text-slate-300">{children}</p>
+const H = ({ children }: { children: React.ReactNode }) => <h2 className="t-title pt-6 text-ink">{children}</h2>
+const P = ({ children }: { children: React.ReactNode }) => <p className="t-body text-ink2">{children}</p>
 
 /** How CrashLens works: the method, with the technical names, for curious users and reviewers. */
 export function HowItWorksPage() {
@@ -41,7 +41,7 @@ export function HowItWorksPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-12 px-4 pb-16 pt-12 lg:px-8">
       <header>
-        <h1 className="road-display mb-4 text-slate-100">How CrashLens works</h1>
+        <h1 className="t-display mb-4 text-ink">How CrashLens works</h1>
         <P>
           How one dashcam clip becomes a fault split that cites Texas law, all on your own computer. Every tool named here is listed
           with its license on the <a href="?page=credits" className="underline underline-offset-4">Credits</a> page.
@@ -144,22 +144,22 @@ export function HowItWorksPage() {
           driving data with ground truth, and the fault logic on synthetic crashes, also with the real-world measurement error injected.
         </P>
         {v.status === 'pending' || v.entries.length === 0 ? (
-          <p className="text-sm text-slate-400">The real-world results are being measured; they appear here once the runs are complete.</p>
+          <p className="text-sm text-ink2">The real-world results are being measured; they appear here once the runs are complete.</p>
         ) : (
           <div className="overflow-x-auto">
           <table className="w-full table-fixed text-left text-sm">
             <tbody>
               {v.entries.map((e) => (
-                <tr key={e.label} className="border-t border-slate-800 align-top">
-                  <td className="w-2/5 py-2 pr-3 text-slate-300">{e.label}</td>
+                <tr key={e.label} className="border-t border-line align-top">
+                  <td className="w-2/5 py-2 pr-3 text-ink2">{e.label}</td>
                   <td className="w-1/5 py-2 pr-3 font-mono">{e.value}</td>
-                  <td className="break-all py-2 text-xs text-slate-500">{e.source}</td>
+                  <td className="break-all py-2 text-xs text-ink3">{e.source}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           {v.known_limitation && (
-            <p role="note" aria-label="Known limitation" className="road-small mt-4 rounded-road border border-slate-800 px-4 py-3 text-slate-300">{v.known_limitation}</p>
+            <p role="note" aria-label="Known limitation" className="t-small mt-4 rounded border border-line px-4 py-3 text-ink2">{v.known_limitation}</p>
           )}
           </div>
         )}

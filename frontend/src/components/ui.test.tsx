@@ -9,16 +9,16 @@ describe('shared UI components', () => {
     const save = screen.getByRole('button', { name: 'Save' })
     expect(save.className).toContain(button.primary)
     expect(save.className).toContain(size.md)
-    expect(save.className).toMatch(/focus-visible:outline-road-yellow/)
+    expect(save.className).toMatch(/focus-visible:outline-accent/)
     expect(save).toHaveAttribute('type', 'button') // never submits a form by accident
     const cancel = screen.getByRole('button', { name: 'Cancel' })
     expect(cancel.className).toContain(button.secondary)
     expect(cancel).toBeDisabled()
   })
 
-  it('Card is the one surface style; Badge says its state in words', () => {
+  it('Card is a hairline group (no card); Badge says its state in words', () => {
     render(<><Card data-testid="c">x</Card><Badge tone="warn">filled in</Badge></>)
-    expect(screen.getByTestId('c').className).toMatch(/rounded-xl border border-slate-800/)
+    expect(screen.getByTestId('c').className).toMatch(/border-t border-line/) // no cards: a hairline above the group
     expect(screen.getByText('filled in')).toBeInTheDocument()
   })
 

@@ -14,16 +14,16 @@ export function ViewerStrip({ scene, inferred, a, b, impact }: {
   const fmt = (v: number) => `${Math.round(v)} mph`
   if (rows.length === 0 && a === null && b === null && !impact) return null
   return (
-    <div data-testid="viewer-strip" className="road-small flex flex-wrap items-center gap-x-5 gap-y-1 rounded-road bg-road-asphalt px-3 py-2 font-road text-road-page">
+    <div data-testid="viewer-strip" className="t-small flex flex-wrap items-center gap-x-5 gap-y-1 rounded bg-panel px-3 py-2 font-sans text-ink">
       {rows.map((r) => (
         <span key={r.id} className="flex items-center gap-2" data-testid={`light-${r.faces}`}>
-          {r.faces}&apos;s light <span className="road-label" style={{ color: STATE_TEXT[r.state] }}>{STATE_WORD[r.state] ?? r.state}</span>
-          {r.inferred && <span className="text-road-line">(inferred)</span>}
+          {r.faces}&apos;s light <span className="t-label" style={{ color: STATE_TEXT[r.state] }}>{STATE_WORD[r.state] ?? r.state}</span>
+          {r.inferred && <span className="text-ink2">(inferred)</span>}
         </span>
       ))}
-      {a !== null && <span className="road-value">A {fmt(a)}</span>}
-      {b !== null && <span className="road-value">B {fmt(b)}</span>}
-      {impact && <span className="road-label rounded-road bg-road-b px-2 text-white">Impact</span>}
+      {a !== null && <span className="t-value">A {fmt(a)}</span>}
+      {b !== null && <span className="t-value">B {fmt(b)}</span>}
+      {impact && <span className="t-label rounded bg-car-b px-2 text-white">Impact</span>}
     </div>
   )
 }

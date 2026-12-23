@@ -55,13 +55,13 @@ export function RoadSamples({ asPage = false }: { asPage?: boolean } = {}) {
   }, [slug, store, list])
   const entry = list.find((s) => s.slug === data?.slug)
   return (
-    <section aria-label="Samples" id="samples" className={`scroll-mt-20 bg-road-page font-road text-road-ink ${asPage ? 'pb-16 pt-12' : 'py-16 lg:py-20'}`}>
+    <section aria-label="Samples" id="samples" className={`scroll-mt-20 bg-page font-sans text-ink ${asPage ? 'pb-16 pt-12' : 'py-16 lg:py-20'}`}>
       <div className="mx-auto max-w-[1200px] px-4 lg:px-8">
-        {asPage ? <h1 className="h-page">Samples</h1> : <h2 className="road-title">Samples</h2>}
+        {asPage ? <h1 className="h-page">Samples</h1> : <h2 className="t-title">Samples</h2>}
         <div role="radiogroup" aria-label="Sample" className="mt-4 flex flex-wrap gap-2">
           {list.map((s) => (
             <button key={s.slug} type="button" role="radio" aria-checked={slug === s.slug} onClick={() => { setSlug(s.slug); const q = new URLSearchParams(window.location.search); q.set('sample', s.slug); window.history.replaceState(null, '', `?${q}#samples`) }}
-                    className={`road-focus road-label rounded-road border px-3 py-1.5 ${slug === s.slug ? 'border-road-ink bg-road-ink text-road-page' : 'border-road-line text-road-ink2 hover:text-road-ink'}`}>
+                    className={`focus-ring t-label rounded border px-3 py-1.5 ${slug === s.slug ? 'border-ink bg-ink text-ink' : 'border-line2 text-ink2 hover:text-ink'}`}>
               {s.title}
             </button>
           ))}
@@ -69,19 +69,19 @@ export function RoadSamples({ asPage = false }: { asPage?: boolean } = {}) {
         <div ref={box} className="mt-4">
           {data && near ? (
             <ReplayContext.Provider value={store}>
-              <Suspense fallback={<img src={asset(`/samples/${data.slug}/poster.jpg`)} alt="" className="aspect-video w-full rounded-road bg-road-asphalt object-cover" />}>
+              <Suspense fallback={<img src={asset(`/samples/${data.slug}/poster.jpg`)} alt="" className="aspect-video w-full rounded bg-panel object-cover" />}>
                 <CaseReplay key={data.slug} scene={data.scene} footageUrl={asset(`/samples/${data.slug}/footage.mp4`)}
                             inferred={inferredSignals(data.scene, data.verdict.facts ?? [])} truth={data.truth} />
               </Suspense>
             </ReplayContext.Provider>
           ) : (
-            <img src={asset(`/samples/${slug ?? 'red-light'}/poster.jpg`)} alt="" loading="lazy" className="aspect-video w-full rounded-road bg-road-asphalt object-cover" />
+            <img src={asset(`/samples/${slug ?? 'red-light'}/poster.jpg`)} alt="" loading="lazy" className="aspect-video w-full rounded bg-panel object-cover" />
           )}
         </div>
         {data && entry && (
-          <p className="road-body mt-3 text-road-ink2" data-testid="sample-outcome">
+          <p className="t-body mt-3 text-ink2" data-testid="sample-outcome">
             {sampleOutcome(entry.title, data.verdict, entry.abstain_note)}
-            {!STATIC && <>{' '}<a href={`?case=sample-${data.slug}`} onClick={() => rememberCase(`sample-${data.slug}`)} className="road-focus text-road-ink underline underline-offset-4">Open the full result</a></>}
+            {!STATIC && <>{' '}<a href={`?case=sample-${data.slug}`} onClick={() => rememberCase(`sample-${data.slug}`)} className="focus-ring text-ink underline underline-offset-4">Open the full result</a></>}
           </p>
         )}
       </div>

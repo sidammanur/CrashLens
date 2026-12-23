@@ -76,8 +76,8 @@ export function SyncedVideo({ src, poster, offset, onAspect }: { src: string; po
 
 export function Chip({ children, tone = 'dark' }: { children: ReactNode; tone?: 'dark' | 'impact' }) {
   return (
-    <span className={`road-value rounded-road px-2 py-1 ${
-      tone === 'impact' ? 'bg-road-b text-white' : 'bg-road-asphalt text-road-page'}`}>{children}</span>
+    <span className={`t-value rounded px-2 py-1 ${
+      tone === 'impact' ? 'bg-car-b text-white' : 'bg-panel text-ink'}`}>{children}</span>
   )
 }
 
@@ -102,9 +102,9 @@ function BoxOverlay({ box }: { box: [number, number, number, number] | null }) {
   if (!box) return null
   const [x0, y0, x1, y1] = box
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute rounded-sm border-2 border-driverB"
+    <div aria-hidden="true" className="pointer-events-none absolute rounded-sm border-2 border-car-b"
          style={{ left: `${x0 * 100}%`, top: `${y0 * 100}%`, width: `${(x1 - x0) * 100}%`, height: `${(y1 - y0) * 100}%` }}>
-      <span className="absolute -top-5 left-0 rounded-sm bg-driverB px-1 font-mono text-[10px] text-white">B</span>
+      <span className="absolute -top-5 left-0 rounded-sm bg-car-b px-1 font-mono text-[10px] text-white">B</span>
     </div>
   )
 }
@@ -114,17 +114,17 @@ function ReadingsPane({ a, b, t, impactT, caption }: { a: number | null; b: numb
   const fmt = (v: number | null) => (v === null ? '–' : `${Math.round(v)}`)
   const dt = t - impactT
   return (
-    <div role="group" aria-label="Readings at this moment" className="absolute inset-0 flex flex-col justify-center gap-6 bg-graphite px-6 text-white">
+    <div role="group" aria-label="Readings at this moment" className="absolute inset-0 flex flex-col justify-center gap-6 bg-panel px-6 text-white">
       <div className="grid grid-cols-3 gap-4">
         {[['A', fmt(a), 'mph'], ['B', fmt(b), 'mph'], ['Impact', `${dt <= 0 ? '−' : '+'}${Math.abs(dt).toFixed(1)}`, 's']].map(([k, v, u]) => (
           <div key={k}>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-graphite-muted">{k}</p>
-            <p className="mt-1 text-4xl font-light tracking-[-0.03em]">{v}<span className="ml-1 text-sm text-graphite-muted">{u}</span></p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink2">{k}</p>
+            <p className="mt-1 text-4xl font-light tracking-[-0.03em]">{v}<span className="ml-1 text-sm text-ink2">{u}</span></p>
           </div>
         ))}
       </div>
-      {caption && <p className="font-mono text-xs text-graphite-muted">{caption}</p>}
-      <p className="text-xs text-graphite-muted">“–”: not measured at this moment. Speeds come only from frames where the vehicle was seen.</p>
+      {caption && <p className="font-mono text-xs text-ink2">{caption}</p>}
+      <p className="text-xs text-ink2">“–”: not measured at this moment. Speeds come only from frames where the vehicle was seen.</p>
     </div>
   )
 }
@@ -141,7 +141,7 @@ function ReplayFallback({ poster }: { poster?: string }) {
 
 function pickerChip(active: boolean, small = false): string {
   return `${small ? 'h-7 px-2.5 text-[13px]' : 'h-8 px-3 text-sm'} rounded-full border ${focusRing} disabled:cursor-not-allowed disabled:opacity-50 ${
-    active ? 'border-graphite bg-graphite text-white' : 'border-slate-800 text-slate-300 hover:border-slate-600'}`
+    active ? 'border-panel bg-panel text-white' : 'border-line text-ink2 hover:border-line3'}`
 }
 
 /**
@@ -292,7 +292,7 @@ function Viewer({ initial: initialProp, initialMode: modeProp = 'compare', layou
       {/* sample picker: Real · Synthetic */}
       {!bare && <div className={`flex flex-wrap items-start ${portrait ? 'gap-x-6 gap-y-2' : 'gap-x-8 gap-y-3'}`}>
         <div role="radiogroup" aria-label="Real footage" className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">Real</span>
+          <span className="mr-1 font-mono text-[11px] uppercase tracking-[0.14em] text-ink3">Real</span>
           {realChoices.length > 0
             ? realChoices.map((s) => (
               <button key={s.slug} type="button" role="radio" aria-checked={slug === s.slug} disabled={s.ready === false}
@@ -301,10 +301,10 @@ function Viewer({ initial: initialProp, initialMode: modeProp = 'compare', layou
                 {s.title}
               </button>
             ))
-            : <span className="text-sm text-slate-400">{REAL_NOTE}</span>}
+            : <span className="text-sm text-ink2">{REAL_NOTE}</span>}
         </div>
         <div role="radiogroup" aria-label="Synthetic samples" className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">Synthetic</span>
+          <span className="mr-1 font-mono text-[11px] uppercase tracking-[0.14em] text-ink3">Synthetic</span>
           {synthetic === null
             ? <Skeleton label="Loading the samples" className="h-8 w-64" />
             : syntheticOnly.map((s) => (
@@ -317,9 +317,9 @@ function Viewer({ initial: initialProp, initialMode: modeProp = 'compare', layou
       </div>}
 
       {/* the media panel */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-graphite">
+      <div className="relative overflow-hidden rounded-2xl border border-line bg-panel">
         {stacked ? (
-          <div className="grid gap-px bg-graphite-700 pt-14">
+          <div className="grid gap-px bg-line2 pt-14">
             <div className="relative" style={frameStyle}>
               {footage}
               {measure && <Readouts a={aMph} b={bMph} impact={atImpact} side="left" />}
@@ -350,7 +350,7 @@ function Viewer({ initial: initialProp, initialMode: modeProp = 'compare', layou
             {shown === 'truth' && measure && (
               <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col items-start gap-2">
                 <Chip>{truthErr ? `B position error ${truthErr.b_rel_m.toFixed(1)} m, ${before} s before impact` : 'B position error: not measured'}</Chip>
-                <span className="rounded-full bg-graphite/80 px-2.5 py-1 text-[11px] text-white backdrop-blur">- - - B&apos;s true path, from the render</span>
+                <span className="rounded-full bg-panel/80 px-2.5 py-1 text-[11px] text-white backdrop-blur">- - - B&apos;s true path, from the render</span>
               </div>
             )}
           </div></div>
@@ -366,13 +366,13 @@ function Viewer({ initial: initialProp, initialMode: modeProp = 'compare', layou
       {/* one clock for every mode */}
       {!bare && <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <button type="button" onClick={() => replay.getState().toggle()} aria-label={playing ? 'Pause' : 'Play'}
-                className={`flex h-10 w-10 items-center justify-center rounded-full bg-graphite text-white ${focusRing}`}>
+                className={`flex h-10 w-10 items-center justify-center rounded-full bg-panel text-white ${focusRing}`}>
           <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
         </button>
-        <div role="radiogroup" aria-label="Playback speed" className="flex rounded-full border border-slate-800 p-0.5">
+        <div role="radiogroup" aria-label="Playback speed" className="flex rounded-full border border-line p-0.5">
           {SPEEDS.map((s) => (
             <button key={s} type="button" role="radio" aria-checked={speed === s} onClick={() => replay.getState().setSpeed(s)}
-                    className={`h-8 rounded-full px-2.5 font-mono text-xs ${focusRing} ${speed === s ? 'bg-slate-800 text-slate-100' : 'text-slate-400'}`}>
+                    className={`h-8 rounded-full px-2.5 font-mono text-xs ${focusRing} ${speed === s ? 'bg-line text-ink' : 'text-ink2'}`}>
               {s}×
             </button>
           ))}
@@ -381,14 +381,14 @@ function Viewer({ initial: initialProp, initialMode: modeProp = 'compare', layou
           <input type="range" min={0} max={duration || 1} step={0.01} value={t} aria-label="Time" aria-valuetext={`${t.toFixed(2)} s`}
                  onChange={(e) => replay.getState().jumpTo(Number(e.target.value))} className="w-full" />
           {duration > 0 && (
-            <span aria-hidden="true" className="pointer-events-none absolute -top-1 h-2 w-0.5 bg-driverB" style={{ left: `${(impactT / duration) * 100}%` }} />
+            <span aria-hidden="true" className="pointer-events-none absolute -top-1 h-2 w-0.5 bg-car-b" style={{ left: `${(impactT / duration) * 100}%` }} />
           )}
         </div>
-        <span className="w-14 font-mono text-xs text-slate-400">{t.toFixed(1)} s</span>
+        <span className="w-14 font-mono text-xs text-ink2">{t.toFixed(1)} s</span>
         <button type="button" onClick={() => replay.getState().jumpTo(impactT)} disabled={!scene}
-                className={`h-8 rounded-full border border-slate-800 px-3 text-sm text-slate-100 disabled:opacity-50 ${focusRing}`}>Jump to impact</button>
+                className={`h-8 rounded-full border border-line px-3 text-sm text-ink disabled:opacity-50 ${focusRing}`}>Jump to impact</button>
         <button type="button" aria-pressed={measure} onClick={() => setMeasure((m) => !m)}
-                className={`h-8 rounded-full border px-3 text-sm ${focusRing} ${measure ? 'border-accent bg-accent-soft text-accent' : 'border-slate-800 text-slate-400'}`}>
+                className={`h-8 rounded-full border px-3 text-sm ${focusRing} ${measure ? 'border-accent bg-panel text-accent-text' : 'border-line text-ink2'}`}>
           Measurements
         </button>
       </div>}
@@ -396,23 +396,23 @@ function Viewer({ initial: initialProp, initialMode: modeProp = 'compare', layou
       {/* one line per sample: what the verdict is, and where the full case is */}
       {sample && !bare && (
         <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
-          <span className="font-medium text-slate-100">{sample.title}</span>
-          <span className="font-mono text-xs uppercase tracking-[0.1em] text-slate-500">
+          <span className="font-medium text-ink">{sample.title}</span>
+          <span className="font-mono text-xs uppercase tracking-[0.1em] text-ink3">
             {sample.kind === 'synthetic' ? `Rendered, simulated clicks ±${sample.run?.click_noise_px ?? 1.5} px`
               : sample.footage === false ? 'Real footage, reconstruction only' : 'Real footage, local only'}
           </span>
-          <span className={sample.demo ? 'text-slate-300' : 'font-mono text-slate-300'}>{sample.demo === 'measurement' ? MEASUREMENT_DEMO : sample.caption ?? ''}</span>
-          {sample.abstain_note && <span className="text-slate-400">{sample.abstain_note}</span>}
+          <span className={sample.demo ? 'text-ink2' : 'font-mono text-ink2'}>{sample.demo === 'measurement' ? MEASUREMENT_DEMO : sample.caption ?? ''}</span>
+          {sample.abstain_note && <span className="text-ink2">{sample.abstain_note}</span>}
           {sample.credit && (
-            <span className="text-slate-500">
+            <span className="text-ink3">
               Video by <a href={sample.credit.creator_url} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-4 ${focusRing}`}>{sample.credit.creator}</a>
               {' '}on Pexels ·{' '}
-              <a href={sample.credit.url} target="_blank" rel="noopener noreferrer" className={`text-accent underline-offset-4 hover:underline ${focusRing}`}>Watch the original on Pexels ↗</a>
+              <a href={sample.credit.url} target="_blank" rel="noopener noreferrer" className={`text-accent-text underline-offset-4 hover:underline ${focusRing}`}>Watch the original on Pexels ↗</a>
             </span>
           )}
-          <a href="?page=how-it-works" className={`text-slate-500 underline-offset-4 hover:underline ${focusRing}`}>Reconstruction, not a recording</a>
+          <a href="?page=how-it-works" className={`text-ink3 underline-offset-4 hover:underline ${focusRing}`}>Reconstruction, not a recording</a>
           {caseOpen && sample.case_id && (
-            <a href={`?case=${sample.case_id}`} onClick={() => rememberCase(sample.case_id!)} className={`text-accent underline-offset-4 hover:underline ${focusRing}`}>
+            <a href={`?case=${sample.case_id}`} onClick={() => rememberCase(sample.case_id!)} className={`text-accent-text underline-offset-4 hover:underline ${focusRing}`}>
               Open the full case →
             </a>
           )}

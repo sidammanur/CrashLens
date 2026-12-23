@@ -18,9 +18,9 @@ describe('TopBar (announcement + header)', () => {
   it('the nav is in Overpass, sentence case, on a solid page-colored header with a hairline', () => {
     render(<TopBar onHome={() => {}} onPick={() => {}} />)
     const link = within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'How it works' })
-    expect(link).toHaveClass('road-label')
+    expect(link).toHaveClass('t-label')
     expect(link).not.toHaveClass('uppercase')
-    expect(screen.getByRole('banner')).toHaveClass('border-b', 'bg-road-page')
+    expect(screen.getByRole('banner')).toHaveClass('border-b', 'bg-page')
   })
 
   it('collapses into a menu on small screens: a button that opens and closes the links', () => {

@@ -81,10 +81,10 @@ export function RoadHero() {
   const lastOn = stopAt > 0 && sweep ? sweep.steps[stopAt - 1].gap_s : null
 
   return (
-    <section aria-label="CrashLens" className="relative bg-road-asphalt text-road-page lg:h-[760px]">
+    <section aria-label="CrashLens" className="relative bg-panel text-ink lg:h-[760px]">
       <div ref={top} className="relative z-10 mx-auto max-w-[1200px] px-4 pt-10 lg:pointer-events-none lg:px-8 lg:pt-12">
-        <h1 className="road-display">Dashcam footage, quantified</h1>
-        <p className="road-body mt-3 max-w-2xl text-road-line">
+        <h1 className="t-display">Dashcam footage, quantified</h1>
+        <p className="t-body mt-3 max-w-2xl text-ink2">
           CrashLens takes a crash video from one dashcam, works out where both cars were and how fast they were going,
           and checks that against Texas traffic law.
         </p>
@@ -112,44 +112,44 @@ export function RoadHero() {
           {step && verdict && sweep ? (<>
             <div>
               <div className="flex items-baseline justify-between gap-4">
-                <label htmlFor="hero-gap" className="road-label">Gap to the oncoming car</label>
-                <span className="road-value">{gapText} s, {step.measured ? 'measured' : 'what if'}</span>
+                <label htmlFor="hero-gap" className="t-label">Gap to the oncoming car</label>
+                <span className="t-value">{gapText} s, {step.measured ? 'measured' : 'what if'}</span>
               </div>
               <div className="relative mt-2 flex items-center">
                 <input id="hero-gap" type="range" min={0} max={n - 1} step={1} value={i}
                        onChange={(e) => setK(Number(e.target.value))}
                        aria-valuetext={`${gapText} seconds, ${step.measured ? 'measured' : 'what if'}. Left-turn rule ${applies ? 'applies' : 'does not apply'}.`}
-                       className="road-focus w-full accent-road-yellow" />
+                       className="focus-ring w-full accent-accent" />
                 {stopAt > 0 && (
                   <span aria-hidden="true" data-testid="rule-limit"
-                        className="pointer-events-none absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-road-page"
+                        className="pointer-events-none absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-page"
                         style={{ left: `calc(8px + (100% - 16px) * ${((stopAt - 0.5) / (n - 1)).toFixed(4)})` }} />
                 )}
               </div>
               {lastOn !== null && (
-                <p className="road-small mt-4 text-road-line">
+                <p className="t-small mt-4 text-ink2">
                   The left-turn sample, measured with exact calibration clicks. The rule stops applying past {lastOn.toFixed(1)} s.
                 </p>
               )}
             </div>
             <div aria-live="polite" className="lg:h-[136px]">
-              <p className="road-body">Left-turn rule (§ 545.152) {applies ? 'applies' : 'does not apply'}.</p>
+              <p className="t-body">Left-turn rule (§ 545.152) {applies ? 'applies' : 'does not apply'}.</p>
               {reason
-                ? <p className="road-small mt-1 text-road-line">{reason}</p>
+                ? <p className="t-small mt-1 text-ink2">{reason}</p>
                 : (
-                  <p className="road-body text-road-line">
-                    {verdict.sentence}{verdict.range && <span className="road-value ml-2 text-road-page">{verdict.range}</span>}
+                  <p className="t-body text-ink2">
+                    {verdict.sentence}{verdict.range && <span className="t-value ml-2 text-ink">{verdict.range}</span>}
                   </p>
                 )}
               {!step.measured && (
-                <button type="button" onClick={() => setK(null)} className="road-focus road-small mt-2 underline underline-offset-4">
+                <button type="button" onClick={() => setK(null)} className="focus-ring t-small mt-2 underline underline-offset-4">
                   Back to the measured case
                 </button>
               )}
             </div>
           </>) : <div className="lg:col-span-2" />}
             <a href={HAS_API ? '?page=analyze' : home('#samples')}
-               className="road-focus road-label inline-flex h-11 items-center justify-self-start rounded-road bg-road-yellow px-5 text-road-ink">
+               className="focus-ring t-label inline-flex h-11 items-center justify-self-start rounded bg-accent px-5 text-ink">
               {HAS_API ? 'Analyze a video' : 'Watch a sample'}
             </a>
         </div>

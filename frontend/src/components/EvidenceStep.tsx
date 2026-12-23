@@ -12,15 +12,15 @@ export function EvidenceStep({ caseId, status, onNext }: { caseId: string; statu
   return (
     <section aria-label="Add evidence" className="space-y-6 pt-4">
       <div className="max-w-2xl space-y-2">
-        <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">Optional</p>
-        <h2 className="text-2xl font-semibold text-slate-100">Add evidence before the verdict</h2>
-        <p className="text-slate-300">
+        <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink3">Optional</p>
+        <h2 className="text-2xl font-semibold text-ink">Add evidence before the verdict</h2>
+        <p className="text-ink2">
           A police report, photos or a witness statement added now is part of the first verdict. The analysis keeps running
           meanwhile. You can skip this and add evidence later on the results page.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-4">
-        <p role="status" className="text-sm text-slate-400">
+        <p role="status" className="text-sm text-ink2">
           {done ? 'The analysis is done.' : `Analyzing: ${status?.message ? plainText(status.message) : 'starting'}, ${pct}%`}
         </p>
         <button type="button" className={btn(done ? 'primary' : 'secondary')} onClick={onNext}>

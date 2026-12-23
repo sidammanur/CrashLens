@@ -29,13 +29,13 @@ type Draft = Record<string, unknown>
 function Editor({ name, value, draft, set }: { name: string; value: unknown; draft: Draft; set: (k: string, v: unknown) => void }) {
   const id = useId()
   const cur = draft[name]
-  const label = <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-300">{fieldLabel(name)}</label>
+  const label = <label htmlFor={id} className="mb-1 block text-xs font-medium text-ink2">{fieldLabel(name)}</label>
   const field = `${input} font-mono`
   if (typeof value === 'boolean')
     return (
       <div className="flex items-center gap-2">
-        <input id={id} type="checkbox" checked={Boolean(cur)} onChange={(e) => set(name, e.target.checked)} className="h-4 w-4 accent-amber-400" />
-        <label htmlFor={id} className="text-sm text-slate-200">{fieldLabel(name)}</label>
+        <input id={id} type="checkbox" checked={Boolean(cur)} onChange={(e) => set(name, e.target.checked)} className="h-4 w-4 accent-accent" />
+        <label htmlFor={id} className="text-sm text-ink">{fieldLabel(name)}</label>
       </div>
     )
   if (typeof value === 'number')
@@ -66,8 +66,8 @@ function Editor({ name, value, draft, set }: { name: string; value: unknown; dra
     )
   return (
     <div>
-      <span className="mb-1 block text-xs font-medium text-slate-300">{fieldLabel(name)}</span>
-      <p className="text-xs text-slate-500">{plainValue(value)} (not editable)</p>
+      <span className="mb-1 block text-xs font-medium text-ink2">{fieldLabel(name)}</span>
+      <p className="text-xs text-ink3">{plainValue(value)} (not editable)</p>
     </div>
   )
 }
@@ -148,43 +148,43 @@ export function DisputeDialog({ fact, onClose, onSubmit, withEvidence }: Props) 
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={onKeyDown}
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 p-5"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-lg border border-line2 bg-panel p-5"
       >
         <h2 id={titleId} className="text-lg font-semibold">Dispute: {FACT_LABEL[fact.type] ?? 'this fact'}</h2>
-        <div className="mt-2 rounded bg-slate-950 p-3 text-sm">
+        <div className="mt-2 rounded bg-page p-3 text-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400">Driver {fact.actor}, at {fact.t.toFixed(1)} s in the clip</span>
+            <span className="text-xs text-ink2">Driver {fact.actor}, at {fact.t.toFixed(1)} s in the clip</span>
             <StatusBadge status={fact.status} />
           </div>
-          <div className="mt-1 text-slate-200">Currently: {factSentence(fact)}</div>
+          <div className="mt-1 text-ink">Currently: {factSentence(fact)}</div>
           <div className="mt-2"><ConfidenceBar value={fact.confidence} label="How sure, currently" /></div>
         </div>
 
         <form onSubmit={submit} className="mt-4 space-y-3">
           <fieldset className="space-y-3">
-            <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">What was it really?</legend>
+            <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink2">What was it really?</legend>
             {Object.entries(fact.value).map(([k, v]) => (
               <Editor key={k} name={k} value={v} draft={draft} set={(key, val) => setDraft((d) => ({ ...d, [key]: val }))} />
             ))}
           </fieldset>
           <div>
-            <label htmlFor="evidence-type" className="mb-1 block text-xs font-medium text-slate-300">Evidence you have</label>
+            <label htmlFor="evidence-type" className="mb-1 block text-xs font-medium text-ink2">Evidence you have</label>
             <select id="evidence-type" value={evidence} onChange={(e) => setEvidence(e.target.value as EvidenceType)} className={input}>
               {EVIDENCE.map((x) => (
                 <option key={x.id} value={x.id}>{x.label} ({pct(x.confidence)}% confidence)</option>
               ))}
             </select>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-ink3">
               Only evidence stronger than the original video measurement
               {fact.status === 'measured' ? ` (${pct(fact.confidence)}%)` : ''} overturns the fact; weaker evidence
               contests it and lowers its weight.
 </p>
           </div>
           <div>
-            <label htmlFor="dispute-note" className="mb-1 block text-xs font-medium text-slate-300">Note (optional)</label>
+            <label htmlFor="dispute-note" className="mb-1 block text-xs font-medium text-ink2">Note (optional)</label>
             <textarea id="dispute-note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className={textarea} />
           </div>
-          {error && <p role="alert" className="rounded border border-red-800 bg-red-950/50 p-2 text-sm text-red-200">{error}</p>}
+          {error && <p role="alert" className="rounded border border-bad bg-bad/50 p-2 text-sm text-bad">{error}</p>}
           <div className="flex justify-end gap-2 pt-1">
             <button type="button" onClick={onClose} className={btn('secondary')}>Cancel</button>
             <button type="submit" disabled={busy} className={btn('primary')}>

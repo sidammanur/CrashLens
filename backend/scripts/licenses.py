@@ -65,8 +65,9 @@ PURPOSE = {
     "@fontsource/ibm-plex-mono": "The IBM Plex Mono typeface (numbers and hashes), bundled.",
     "@fontsource/newsreader": "The Newsreader serif typeface (display headings), bundled.",
     "@fontsource/manrope": "The Manrope typeface (interface and body text), bundled.",
-    "@fontsource/overpass": "The Overpass typeface (all text; based on US highway sign lettering), bundled.",
-    "@fontsource/overpass-mono": "The Overpass Mono typeface (measured values and code), bundled.",
+    "@fontsource-variable/geist": "The Geist typeface (interface and body text), bundled.",
+    "@fontsource-variable/geist-mono": "The Geist Mono typeface (measured numbers and code), bundled.",
+    "@fontsource-variable/source-serif-4": "The Source Serif 4 typeface (headlines), bundled.",
     "@playwright/test": "Browser automation for the end-to-end test and the screenshot scripts (development only).",
     "@fontsource/public-sans": (
         "The Public Sans typeface (all text in the interface), bundled so the app loads no outside fonts."

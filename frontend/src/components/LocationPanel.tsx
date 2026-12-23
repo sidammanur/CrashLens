@@ -18,15 +18,15 @@ export interface Correction {
 export function LocationPanel({ current, busy, onRerun }: { current: string; busy: boolean; onRerun: (location: string) => void }) {
   const [value, setValue] = useState(current)
   return (
-    <section aria-label="Where it happened" className="rounded-xl border border-slate-800 bg-slate-900 p-6">
-      <h3 className="text-base font-semibold text-slate-100">Where it happened</h3>
+    <section aria-label="Where it happened" className="rounded-xl border border-line bg-panel p-6">
+      <h3 className="text-base font-semibold text-ink">Where it happened</h3>
       <label className="mt-4 block max-w-sm space-y-1">
         <span className="text-sm font-medium">Location type</span>
         <select aria-label="Location type" className={input} value={value} onChange={(e) => setValue(e.target.value)} disabled={busy}>
           {Object.entries(LOCATION_LABEL).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
         </select>
       </label>
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-2 text-xs text-ink3">
         Sets the road layout and which rules can apply. Changing it re-runs the reconstruction, facts and verdict from the
         saved detections and calibration (no re-detection), and is recorded with the verdict before and after.
       </p>
@@ -44,14 +44,14 @@ const verdictText = (v: VerdictSummary | null) =>
 export function CorrectionsLog({ corrections }: { corrections: readonly Correction[] }) {
   if (corrections.length === 0) return null
   return (
-    <section aria-label="Corrections" className="rounded-xl border border-slate-800 bg-slate-900">
-      <h3 className="border-b border-slate-800 px-6 py-3 font-mono text-xs uppercase tracking-[0.14em] text-slate-500">Corrections</h3>
-      <ol className="divide-y divide-slate-800">
+    <section aria-label="Corrections" className="rounded-xl border border-line bg-panel">
+      <h3 className="border-b border-line px-6 py-3 font-mono text-xs uppercase tracking-[0.14em] text-ink3">Corrections</h3>
+      <ol className="divide-y divide-line">
         {corrections.map((c) => (
           <li key={c.at} className="px-6 py-4 text-sm">
-            <p className="font-medium text-slate-100">{c.label}</p>
-            <p className="mt-1 font-mono text-xs text-slate-500">{c.at}</p>
-            <p className="mt-2 font-mono text-xs text-slate-300">Before: {verdictText(c.before)} → After: {verdictText(c.after)}</p>
+            <p className="font-medium text-ink">{c.label}</p>
+            <p className="mt-1 font-mono text-xs text-ink3">{c.at}</p>
+            <p className="mt-2 font-mono text-xs text-ink2">Before: {verdictText(c.before)} → After: {verdictText(c.after)}</p>
           </li>
         ))}
       </ol>

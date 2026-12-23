@@ -174,7 +174,7 @@ export default function HeroStage({ scene, t, insets, gapText, onDrag, onDragEnd
   const [store] = useState(createReplayStore)
   const [dragging, setDragging] = useState(false)
   const els: LabelEls = useRef({})
-  const chip = 'road-label pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-road px-2 py-1 font-road'
+  const chip = 't-label pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded px-2 py-1 font-sans'
   useEffect(() => {
     store.getState().setDuration(scene.duration_s)
     store.getState().setCamera('orbit')
@@ -190,9 +190,9 @@ export default function HeroStage({ scene, t, insets, gapText, onDrag, onDragEnd
                      onDragging={(on) => { setDragging(on); if (!on) onDragEnd() }} />
           </>
         )} />
-        <span ref={(e) => { els.current.a = e }} className={`${chip} bg-road-a text-white`} style={{ visibility: 'hidden' }}>A, oncoming</span>
-        <span ref={(e) => { els.current.b = e }} className={`${chip} bg-road-b text-white`} style={{ visibility: 'hidden' }}>B, turning left</span>
-        <span ref={(e) => { els.current.gap = e }} className={`${chip} bg-road-page text-road-ink`} style={{ visibility: 'hidden' }}>{gapText}</span>
+        <span ref={(e) => { els.current.a = e }} className={`${chip} bg-car-a text-white`} style={{ visibility: 'hidden' }}>A, oncoming</span>
+        <span ref={(e) => { els.current.b = e }} className={`${chip} bg-car-b text-white`} style={{ visibility: 'hidden' }}>B, turning left</span>
+        <span ref={(e) => { els.current.gap = e }} className={`${chip} bg-page text-ink`} style={{ visibility: 'hidden' }}>{gapText}</span>
       </div>
     </ReplayContext.Provider>
   )

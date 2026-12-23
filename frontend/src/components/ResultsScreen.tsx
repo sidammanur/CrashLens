@@ -159,9 +159,9 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   if (error)
     return (
       <main className="p-6">
-        <p role="alert" className="max-w-xl rounded border border-red-800 bg-red-950/50 p-4 text-red-200">
+        <p role="alert" className="max-w-xl rounded border border-bad bg-bad/50 p-4 text-bad">
           Couldn&apos;t open case “{caseId}”: {error}
-          <span className="mt-1 block text-sm text-red-300/80">
+          <span className="mt-1 block text-sm text-bad/80">
             Check that CrashLens is running on this computer (make dev, or make demo for the sample case), then reload
             the page.
           </span>
@@ -196,12 +196,12 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
             <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery}
                       lowConfidence={verdict.confidence_level === 'low' ? verdict.confidence_reasons ?? [] : []} />
             {scene.vehicles.length > 0 && (
-              <div className="text-sm text-slate-200" aria-label="Speeds just before impact">
+              <div className="text-sm text-ink" aria-label="Speeds just before impact">
                 <p className="font-semibold">Speeds just before impact</p>
                 <ul className="mt-1 font-mono">
                   {speedSummary(scene.vehicles, scene.impact.t).map((line) => <li key={line}>{line}</li>)}
                 </ul>
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-ink3">
                   Each is the last speed seen at least 0.3 s before contact. A speed CrashLens had to assume is never shown here.
                   After contact, the cars&apos; slide to rest is modeled, not measured.
                 </p>
@@ -228,10 +228,10 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
               <ul className="grid gap-x-8 gap-y-4 pb-6 md:grid-cols-2">
                 {diag.checked.map((d) => (
                   <li key={`${d.rule_id}-${d.driver}`}>
-                    <p className={d.fired ? 'font-semibold text-amber-200' : 'text-slate-200'}>
+                    <p className={d.fired ? 'font-semibold text-accent-text' : 'text-ink'}>
                       {d.title} ({d.driver === 'A' ? 'Vehicle A' : 'Vehicle B'}): {d.fired ? 'applies' : 'does not apply'}
                     </p>
-                    <ul className="ml-4 mt-1 list-disc text-xs text-slate-400">
+                    <ul className="ml-4 mt-1 list-disc text-xs text-ink2">
                       {d.reasons.map((r) => <li key={r}>{diagnosticReason(r)}</li>)}
                     </ul>
                   </li>
@@ -240,7 +240,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
               {diag.notApplicable.length > 0 && (
                 <details className="acc mb-6">
                   <summary>Not applicable here ({diag.notApplicable.length})</summary>
-                  <ul className="space-y-1 pb-6 text-slate-400">
+                  <ul className="space-y-1 pb-6 text-ink2">
                     {diag.notApplicable.map(({ d, why }) => (
                       <li key={`${d.rule_id}-${d.driver}`}>
                         {d.title} ({d.driver === 'A' ? 'Vehicle A' : 'Vehicle B'}): {why}
@@ -258,7 +258,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
         <summary>Facts, disputes and corrections</summary>
         <div className="space-y-4 pb-6">
           <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={dispute} />
-          {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
+          {actionError && <p role="alert" className="text-sm text-bad">{actionError}</p>}
           <DisputeLog disputes={verdict.disputes} onReset={reset} busy={resetting} />
           <CorrectionsLog corrections={corrections} />
         </div>

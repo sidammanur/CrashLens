@@ -49,7 +49,7 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
     return () => { alive = false }
   }, [caseId])
 
-  if (loadError) return <p role="alert" className="text-red-300">Could not load the analysis: {loadError}</p>
+  if (loadError) return <p role="alert" className="text-bad">Could not load the analysis: {loadError}</p>
   if (!info) return <Skeleton label="Loading the analysis" className="aspect-video max-w-4xl" />
 
   const long = info.duration_s > LONG_S
@@ -95,7 +95,7 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
     <section aria-label="Confirm impact" className="max-w-4xl space-y-4">
       <div>
         <h2 className="text-lg font-semibold">When did the crash happen?</h2>
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-ink2">
           {auto === null
             ? 'No clear impact was detected automatically. Scrub to the moment of contact and set it manually.'
             : long && crop
@@ -106,10 +106,10 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
 
       {cands.length > 1 && (
         <div aria-label="Possible crash moments" className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-slate-400">Possible crash moments:</span>
+          <span className="text-ink2">Possible crash moments:</span>
           {cands.map((c, k) => (
             <button key={c.t} type="button" onClick={() => seek(c.t)}
-                    className={`rounded border px-2 py-1 font-mono ${Math.abs(now - c.t) < 0.5 ? 'border-amber-400 text-amber-200' : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}>
+                    className={`rounded border px-2 py-1 font-mono ${Math.abs(now - c.t) < 0.5 ? 'border-accent text-accent-text' : 'border-line2 text-ink2 hover:bg-line'}`}>
               {fmt(c.t)}{k === 0 ? ' · strongest' : ''}
             </button>
           ))}
@@ -129,10 +129,10 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
         className="aspect-video max-h-[60vh] w-full rounded bg-black"
       />
       {crop && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-ink3">
           {source === 'crop'
-            ? <>Showing the cropped excerpt. <button type="button" className="text-amber-300 underline underline-offset-2" onClick={() => { pendingSeek.current = now; setSource('full') }}>Show the full recording</button></>
-            : <>Showing the full recording. <button type="button" className="text-amber-300 underline underline-offset-2" onClick={() => { pendingSeek.current = inCrop(now) ? now : crop.around_t; setSource('crop') }}>Back to the excerpt</button></>}
+            ? <>Showing the cropped excerpt. <button type="button" className="text-accent-text underline underline-offset-2" onClick={() => { pendingSeek.current = now; setSource('full') }}>Show the full recording</button></>
+            : <>Showing the full recording. <button type="button" className="text-accent-text underline underline-offset-2" onClick={() => { pendingSeek.current = inCrop(now) ? now : crop.around_t; setSource('crop') }}>Back to the excerpt</button></>}
           {' '}The original file is kept untouched as evidence.
         </p>
       )}
@@ -145,11 +145,11 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
             return (
               <button
                 key={n} type="button" onClick={() => seek(t)} aria-label={`Jump to ${fmt(t)}`}
-                className={`relative shrink-0 ${active ? 'outline outline-2 outline-amber-400' : 'opacity-80 hover:opacity-100'}`}
+                className={`relative shrink-0 ${active ? 'outline outline-2 outline-accent' : 'opacity-80 hover:opacity-100'}`}
               >
                 <img src={`${BASE}/cases/${caseId}/thumbs/${n}`} alt="" loading="lazy" className="h-14 w-auto" />
                 {auto !== null && auto >= t && auto < t + step && (
-                  <span data-testid="auto-marker" className="absolute inset-x-0 bottom-0 bg-driverB px-1 text-center text-xs font-semibold text-white">
+                  <span data-testid="auto-marker" className="absolute inset-x-0 bottom-0 bg-car-b px-1 text-center text-xs font-semibold text-white">
                     detected
                   </span>
                 )}
@@ -158,18 +158,18 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
           })}
         </div>
         {long && (
-          <button type="button" onClick={() => setWholeStrip((w) => !w)} className="mt-1 text-xs text-slate-400 underline underline-offset-2">
+          <button type="button" onClick={() => setWholeStrip((w) => !w)} className="mt-1 text-xs text-ink2 underline underline-offset-2">
             {wholeStrip ? 'Show only around the current moment' : `Show the whole recording (${info.thumbs.length} thumbnails)`}
           </button>
         )}
       </div>
 
       {needsView && view && (
-        <section aria-label="Road camera view" className="space-y-2 rounded border border-amber-700/60 bg-slate-900 p-3">
-          <h3 className="font-semibold text-amber-200">
+        <section aria-label="Road camera view" className="space-y-2 rounded border border-accent/60 bg-panel p-3">
+          <h3 className="font-semibold text-accent-text">
             {layout?.kind === 'multi_view' ? 'This looks like an edited or broadcast video with several views' : 'This video has black bars'}
           </h3>
-          <p className="text-sm text-slate-300">
+          <p className="text-sm text-ink2">
             {layout?.kind === 'multi_view'
               ? 'Only the road-facing camera can be analysed. Drag the box around the view that looks out of the windshield at the road; interior or cab views are never used.'
               : 'Drag the box around the picture itself, without the bars.'}
@@ -196,12 +196,12 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
           {busy ? 'Confirming…' : <>Set impact to current time ({fmt(now)})</>}
         </button>
         {auto !== null && (
-          <button type="button" onClick={() => seek(auto)} className="text-sm text-amber-300 underline underline-offset-2">
+          <button type="button" onClick={() => seek(auto)} className="text-sm text-accent-text underline underline-offset-2">
             Jump to detected moment
           </button>
         )}
       </div>
-      {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+      {error && <p role="alert" className="text-sm text-bad">{error}</p>}
     </section>
   )
 }

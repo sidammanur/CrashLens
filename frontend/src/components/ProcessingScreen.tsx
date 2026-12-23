@@ -31,11 +31,11 @@ export function ProcessingScreen({ status }: { status: Status | null }) {
       <p className="text-lg font-medium" role="status">{label}…</p>
       <div
         role="progressbar" aria-label="Stage progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
-        className="h-2 overflow-hidden rounded-sm bg-slate-800"
+        className="h-2 overflow-hidden rounded-sm bg-line"
       >
-        <div className="h-full bg-amber-400" style={{ width: `${pct}%` }} />
+        <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
       </div>
-      <p className="text-sm text-slate-400">{status?.message ? plainText(status.message) : 'Waiting for the server'}, {pct}%</p>
+      <p className="text-sm text-ink2">{status?.message ? plainText(status.message) : 'Waiting for the server'}, {pct}%</p>
     </section>
   )
 }

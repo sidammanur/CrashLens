@@ -1,8 +1,8 @@
 /** How the samples behind a fact were known: square mono badges (measured, filled in over a short gap, assumed). */
 const KINDS = [
-  ['measured', 'MEASURED', 'border-accent text-accent'],
-  ['interpolated', 'FILLED IN', 'border-slate-600 text-slate-400'],
-  ['assumed', 'ASSUMED', 'border-warn-line text-warn-ink'],
+  ['measured', 'MEASURED', 'border-accent text-accent-text'],
+  ['interpolated', 'FILLED IN', 'border-line3 text-ink2'],
+  ['assumed', 'ASSUMED', 'border-line2 text-accent-text'],
 ] as const
 
 export function SampleBadges({ evidence }: { evidence: Record<string, unknown> }) {

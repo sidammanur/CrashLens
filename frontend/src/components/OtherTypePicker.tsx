@@ -17,19 +17,19 @@ export function OtherTypePicker({ types, suggestion, value, source, onChange }: 
   return (
     <div className="space-y-1 text-xs">
       <label className="block space-y-1">
-        <span className="font-medium text-slate-200">Other vehicle&apos;s type</span>
+        <span className="font-medium text-ink">Other vehicle&apos;s type</span>
         <select aria-label="Other vehicle's type" value={value}
-                className="w-full rounded-sm border border-slate-700 bg-slate-900 px-2 py-1 text-sm focus:border-amber-400 focus:outline-none"
+                className="w-full rounded-sm border border-line2 bg-panel px-2 py-1 text-sm focus:border-accent focus:outline-none"
                 onChange={(e) => onChange(e.target.value, 'user')}>
           {types.length === 0 && <option value={value}>{value}</option>}
           {types.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
       </label>
       {source === 'user' ? (
-        <p className="text-emerald-300">Confirmed by you. Sets B&apos;s size and 3D model.</p>
+        <p className="text-ink2">Confirmed by you. Sets B&apos;s size and 3D model.</p>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-slate-400">
+          <p className="text-ink2">
             Suggested{suggestion ? ` (detected as a ${suggestion.cls})` : ''}. Check it: it sets B&apos;s size.
           </p>
           <button type="button" onClick={() => onChange(value, 'user')}

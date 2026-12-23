@@ -167,20 +167,28 @@
  ],
  "frontend": [
   {
-   "name": "@fontsource/overpass",
+   "name": "@fontsource-variable/geist",
    "range": "5.3.1",
    "version": "5.3.1",
    "license": "OFL-1.1",
-   "url": "https://fontsource.org/fonts/overpass",
-   "purpose": "The Overpass typeface (all text; based on US highway sign lettering), bundled."
+   "url": "https://fontsource.org/fonts/geist",
+   "purpose": "The Geist typeface (interface and body text), bundled."
   },
   {
-   "name": "@fontsource/overpass-mono",
+   "name": "@fontsource-variable/geist-mono",
    "range": "5.3.1",
    "version": "5.3.1",
    "license": "OFL-1.1",
-   "url": "https://fontsource.org/fonts/overpass-mono",
-   "purpose": "The Overpass Mono typeface (measured values and code), bundled."
+   "url": "https://fontsource.org/fonts/geist-mono",
+   "purpose": "The Geist Mono typeface (measured numbers and code), bundled."
+  },
+  {
+   "name": "@fontsource-variable/source-serif-4",
+   "range": "5.3.2",
+   "version": "5.3.2",
+   "license": "OFL-1.1",
+   "url": "https://fontsource.org/fonts/source-serif-4",
+   "purpose": "The Source Serif 4 typeface (headlines), bundled."
   },
   {
    "name": "@react-three/drei",
@@ -656,13 +664,18 @@
    "license": "MIT"
   },
   {
-   "name": "@fontsource/overpass",
+   "name": "@fontsource-variable/geist",
    "version": "5.3.1",
    "license": "OFL-1.1"
   },
   {
-   "name": "@fontsource/overpass-mono",
+   "name": "@fontsource-variable/geist-mono",
    "version": "5.3.1",
+   "license": "OFL-1.1"
+  },
+  {
+   "name": "@fontsource-variable/source-serif-4",
+   "version": "5.3.2",
    "license": "OFL-1.1"
   },
   {

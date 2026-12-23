@@ -29,14 +29,14 @@ function SignalHud({ scene, inferred, boxed = false }: { scene: Scene; inferred:
   const rows = seenHudSignals(scene.signals, inferred, t)
   if (rows.length === 0) return null
   return (
-    <div aria-label="Traffic signals" className={`road-small flex flex-wrap items-center gap-x-4 gap-y-1 font-road ${
-      boxed ? 'pointer-events-none absolute right-3 top-16 rounded-road bg-road-asphalt px-3 py-2 font-road' : ''}`}>
+    <div aria-label="Traffic signals" className={`t-small flex flex-wrap items-center gap-x-4 gap-y-1 font-sans ${
+      boxed ? 'pointer-events-none absolute right-3 top-16 rounded bg-panel px-3 py-2 font-sans' : ''}`}>
       {rows.map((r) => (
         <p key={r.id} className="flex items-center gap-2" data-testid={`hud-${r.faces}`}>
           <span className="inline-block h-3 w-3 rounded-full" style={{ background: STATE_COLOR[r.state] }} aria-hidden="true" />
-          <span className="text-road-page">{r.faces}&apos;s light</span>
-          <span className="road-label" style={{ color: STATE_TEXT[r.state] }}>{STATE_LABEL[r.state]}</span>
-          {r.inferred && <span className="text-road-line">(inferred)</span>}
+          <span className="text-ink">{r.faces}&apos;s light</span>
+          <span className="t-label" style={{ color: STATE_TEXT[r.state] }}>{STATE_LABEL[r.state]}</span>
+          {r.inferred && <span className="text-ink2">(inferred)</span>}
         </p>
       ))}
     </div>
@@ -91,9 +91,9 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = 
   const gap = useMemo(() => impactGap(scene.vehicles, scene.impact.t), [scene])
   const heights = Object.fromEntries(scene.vehicles.map((v) => [v.id, types.find((x) => x.id === normalizeType(v.type))?.height_m ?? 1.5]))
   return (
-    <div className={`overflow-hidden bg-graphite text-graphite-ink ${compact ? 'h-full' : ''}`}>
+    <div className={`overflow-hidden bg-panel text-ink ${compact ? 'h-full' : ''}`}>
       {gap && !compact && (
-        <p role="note" data-testid="impact-gap" className="bg-warn-soft px-4 py-2 text-xs text-warn-ink">
+        <p role="note" data-testid="impact-gap" className="bg-panel px-4 py-2 text-xs text-accent-text">
           At the impact the two footprints are still <span className="font-mono">{gap.distance.toFixed(1)} m</span> apart (dashed line):
           the measured positions disagree by about that much.
         </p>
@@ -164,12 +164,12 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = 
           <SignalHud scene={scene} inferred={inferred} boxed />
         )}
         {!compact && <a href="?page=how-it-works"
-           className="absolute bottom-4 left-4 rounded-full bg-graphite/80 px-3 py-1 text-xs text-white backdrop-blur hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+           className="absolute bottom-4 left-4 rounded-full bg-panel/80 px-3 py-1 text-xs text-white backdrop-blur hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
           How the reconstruction is made
         </a>}
       </div>
       {!compact && (
-        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-graphite-700 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-line2 px-4 py-3">
           <SignalHud scene={scene} inferred={inferred} />
           {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend />}
         </div>

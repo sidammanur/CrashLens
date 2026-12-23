@@ -20,14 +20,14 @@ export function RuleCards({ rules, facts, onJump, onDispute }: Props) {
   }, [rules])
 
   return (
-    <section aria-label="Rules that fired" className="border-t border-slate-800">
+    <section aria-label="Rules that fired" className="border-t border-line">
       {rules.length === 0 && (
-        <p className="border-b border-slate-800 py-6 text-slate-500">
+        <p className="border-b border-line py-6 text-ink3">
           Nothing in the evidence triggered a Texas rule. That is not the same as "nobody was at fault".
         </p>
       )}
       {dropped.length > 0 && (
-        <p role="status" className="mt-4 rounded-lg border border-emerald-700 bg-emerald-950 p-3 text-sm text-emerald-200">
+        <p role="status" className="mt-4 rounded-lg border border-ink2 bg-ink2 p-3 text-sm text-ink2">
           No longer firing after your dispute: {dropped.map((d) => `${d.title} (${d.charges})`).join(', ')}
         </p>
       )}

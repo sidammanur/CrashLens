@@ -1,10 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 // Fonts are bundled with the app (SIL OFL 1.1, licence texts in public/fonts/): opening it contacts no outside server.
-import '@fontsource/overpass/latin-400.css'
-import '@fontsource/overpass/latin-600.css'
-import '@fontsource/overpass/latin-700.css'
-import '@fontsource/overpass-mono/latin-500.css'
+import '@fontsource-variable/geist'
+import '@fontsource-variable/geist-mono'
+import '@fontsource-variable/source-serif-4/opsz.css'
 import './index.css'
 import App from './App.tsx'
 

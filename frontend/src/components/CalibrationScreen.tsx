@@ -29,10 +29,10 @@ type CornerState = 'pending' | 'snapped' | 'kept' | 'missed'
 
 // How each corner is drawn and described: on the paint (dark ring), kept by the user (amber), not on paint (red).
 const MARK: Record<CornerState, { stroke: string; width: number; ring: string; text: string; label: string }> = {
-  pending: { stroke: '#111827', width: 2, ring: 'border-slate-700', text: 'text-slate-400', label: 'checking' },
-  snapped: { stroke: '#111827', width: 2, ring: 'border-slate-900', text: 'text-emerald-300', label: 'on the paint' },
-  kept: { stroke: '#d97706', width: 4, ring: 'border-amber-600', text: 'text-amber-200', label: 'kept your click' },
-  missed: { stroke: '#ef4444', width: 4, ring: 'border-red-500', text: 'text-red-300', label: 'not on the paint' },
+  pending: { stroke: '#111827', width: 2, ring: 'border-line2', text: 'text-ink2', label: 'checking' },
+  snapped: { stroke: '#111827', width: 2, ring: 'border-panel', text: 'text-ink2', label: 'on the paint' },
+  kept: { stroke: '#d97706', width: 4, ring: 'border-accent', text: 'text-accent-text', label: 'kept your click' },
+  missed: { stroke: '#ef4444', width: 4, ring: 'border-bad', text: 'text-bad', label: 'not on the paint' },
 }
 
 /** A collapsible group of the calibration panel. */
@@ -177,7 +177,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
     return (dets.frames[frame]?.objects ?? []).filter((o) => VEHICLES.has(o.cls) && tracked.has(o.track))
   }, [dets, frame])
 
-  if (error) return <p role="alert" className="text-red-300">Could not load the frames: {error}</p>
+  if (error) return <p role="alert" className="text-bad">Could not load the frames: {error}</p>
   if (!m || !dets || !points)
     return (
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -234,12 +234,12 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
     <section aria-label="Calibrate the road" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6">
         <h2 className="h-page">{step === 'lane' ? 'Mark your lane' : 'Pick the other vehicle'}</h2>
-        <p className="text-xs text-slate-500">Case <span className="font-mono text-slate-300">{caseId}</span></p>
+        <p className="text-xs text-ink3">Case <span className="font-mono text-ink2">{caseId}</span></p>
       </div>
-      <p role="status" aria-live="polite" data-testid="calibration-instruction" className="road-body text-slate-100">{instruction}</p>
+      <p role="status" aria-live="polite" data-testid="calibration-instruction" className="t-body text-ink">{instruction}</p>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
         <div className="min-w-0 space-y-2 lg:sticky lg:top-[100px]">
-          <div className="relative overflow-hidden rounded-lg border border-slate-800 bg-black"
+          <div className="relative overflow-hidden rounded-lg border border-line bg-black"
                style={{ aspectRatio: `${dets.width} / ${dets.height}`, width: videoWidth }}>
             <img src={`${BASE}/cases/${caseId}/frames/${frame}`} alt={`Frame ${frame}`} className="absolute inset-0 h-full w-full select-none" draggable={false} />
             <svg
@@ -271,7 +271,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
                       onClick={() => { setPick({ frame, u: (o.bbox[0] + o.bbox[2]) / 2, v: (o.bbox[1] + o.bbox[3]) / 2 }); setAutoPicked(false) }}
                     />
                     <text x={o.bbox[0] + 4} y={o.bbox[1] - 6} fill={sel ? '#fca5a5' : plausible.has(o.track) ? '#fde68a' : '#cbd5e1'} fontSize={dets.height / 36}
-                          className="pointer-events-none font-road">{sel ? 'B' : plausible.has(o.track) ? `${n + 1}, suggested` : `${n + 1}`}</text>
+                          className="pointer-events-none font-sans">{sel ? 'B' : plausible.has(o.track) ? `${n + 1}, suggested` : `${n + 1}`}</text>
                   </g>
                 )
               })}
@@ -314,25 +314,25 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm" style={{ width: videoWidth }}>
             <label className="flex flex-1 items-center gap-2">
-              <span className="shrink-0 text-slate-400">Frame</span>
+              <span className="shrink-0 text-ink2">Frame</span>
               <input type="range" min={0} max={n - 1} value={frame} onChange={(e) => setFrame(Number(e.target.value))}
-                     aria-label="Frame" className="flex-1 accent-amber-400" />
-              <span className="w-28 shrink-0 font-mono tabular-nums text-slate-300">{frame}, t={(frame / m.fps).toFixed(1)} s</span>
+                     aria-label="Frame" className="flex-1 accent-accent" />
+              <span className="w-28 shrink-0 font-mono tabular-nums text-ink2">{frame}, t={(frame / m.fps).toFixed(1)} s</span>
             </label>
             <button type="button" onClick={() => setFrame(0)} className={btn('secondary', 'sm')}>First</button>
             <button type="button" onClick={() => setFrame(impactIdx)} className={btn('secondary', 'sm')}>Impact</button>
           </div>
-          {afterCrash && <p role="alert" className="text-sm text-red-300">This frame is at or after the crash. Pick an earlier one where the lane is clear.</p>}
+          {afterCrash && <p role="alert" className="text-sm text-bad">This frame is at or after the crash. Pick an earlier one where the lane is clear.</p>}
         </div>
 
         <aside className="text-sm lg:sticky lg:top-[100px] lg:flex lg:max-h-[calc(100vh-160px)] lg:flex-col" aria-label="Calibration settings">
           <div className="space-y-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2">
             {step === 'lane' && <>
             <Section title="Lane lines">
-              <details className="text-slate-300">
-                <summary className="cursor-pointer text-slate-400">How to place the corners</summary>
+              <details className="text-ink2">
+                <summary className="cursor-pointer text-ink2">How to place the corners</summary>
                 <div className="mt-2 flex gap-3">
-                  <svg viewBox="0 0 120 90" className="h-20 w-24 shrink-0 border border-slate-800 bg-slate-900" aria-hidden="true">
+                  <svg viewBox="0 0 120 90" className="h-20 w-24 shrink-0 border border-line bg-panel" aria-hidden="true">
                     <path d="M18 88 L52 8" stroke="#3b3832" strokeWidth="2" />
                     <path d="M102 88 L68 8" stroke="#3b3832" strokeWidth="2" strokeDasharray="9 7" />
                     <path d="M27 66 L93 66 L80 34 L41 34 Z" fill="rgba(163,90,12,0.18)" stroke="#a35a0c" strokeWidth="1.2" />
@@ -352,38 +352,38 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
                 </div>
               </details>
               <fieldset className="space-y-1">
-                <legend className="text-slate-300">Your lane's lines</legend>
+                <legend className="text-ink2">Your lane's lines</legend>
                 <label className="flex items-center gap-2"><input type="radio" name="mode" checked={mode === 'dashes'} onChange={() => setMode('dashes')} />
                   At least one is dashed</label>
                 <label className="flex items-center gap-2"><input type="radio" name="mode" checked={mode === 'width_only'} onChange={() => setMode('width_only')} />
                   Solid lines or a curb (no dashes)</label>
               </fieldset>
-              <details className="text-slate-300" open={false}>
-              <summary className="cursor-pointer text-slate-400">Corner details</summary>
+              <details className="text-ink2" open={false}>
+              <summary className="cursor-pointer text-ink2">Corner details</summary>
               <ul aria-label="Calibration corners" className="mt-2 space-y-2">
                 {CORNERS.map((name, k) => {
                   const st = status(k)
                   const c = check?.corners[k]
                   return (
                     <li key={name} aria-label={`Corner ${k + 1} (${name})`} className="flex items-start gap-2">
-                      <span aria-hidden="true" className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 bg-amber-300 text-xs font-semibold text-slate-950 ${MARK[st].ring}`}>{k + 1}</span>
+                      <span aria-hidden="true" className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 bg-accent text-xs font-semibold text-page ${MARK[st].ring}`}>{k + 1}</span>
                       <div className="min-w-0 flex-1">
-                        <span className="text-slate-300">{name}: </span>
+                        <span className="text-ink2">{name}: </span>
                         <span className={MARK[st].text}>
                           {st === 'snapped' ? 'On the paint' : st === 'kept' ? 'Kept your click (not on detected paint)'
                             : st === 'missed' ? `Not on the paint: ${c?.reason ?? 'no paint found'}.` : 'Checking…'}
                         </span>
-                        {onHood(k) && <span className="block text-red-300">This corner is on your hood. Move it up onto the road.</span>}
+                        {onHood(k) && <span className="block text-bad">This corner is on your hood. Move it up onto the road.</span>}
                         {st === 'missed' && (
                           <button type="button" onClick={() => setKept((ks) => ks.map((x, i) => (i === k ? true : x)))}
                                   aria-label={`Keep my click for corner ${k + 1}`}
-                                  className="mt-1 block rounded border border-amber-600 px-2 py-1 text-xs text-amber-200 hover:bg-amber-900/30">
+                                  className="mt-1 block rounded border border-accent px-2 py-1 text-xs text-accent-text hover:bg-accent/30">
                             Keep my click
                           </button>
                         )}
                         {st === 'kept' && (
                           <button type="button" onClick={() => setKept((ks) => ks.map((x, i) => (i === k ? false : x)))}
-                                  className="mt-1 block text-xs text-slate-400 underline underline-offset-2">Undo</button>
+                                  className="mt-1 block text-xs text-ink2 underline underline-offset-2">Undo</button>
                         )}
                       </div>
                     </li>
@@ -391,68 +391,68 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
                 })}
               </ul>
               {anyOff && (
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-ink2">
                   A kept click isn't refined onto the paint, so it counts half as much as a corner on the paint toward the two
                   needed for full accuracy; with fewer, the result is marked lower confidence.
                 </p>
               )}
               </details>
               {check && check.problems.length > 0 && (
-                <ul aria-label="Shape problems" className="space-y-1 text-amber-200">{check.problems.map((t) => <li key={t}>{t}</li>)}</ul>
+                <ul aria-label="Shape problems" className="space-y-1 text-accent-text">{check.problems.map((t) => <li key={t}>{t}</li>)}</ul>
               )}
             </Section>
 
             <Section title="Road setup" open={false}>
               <fieldset className="space-y-1">
-                <legend className="text-slate-300">The left line of your lane (corners 1 and 4) is</legend>
+                <legend className="text-ink2">The left line of your lane (corners 1 and 4) is</legend>
                 <label className="flex items-center gap-2"><input type="radio" name="left_line" checked={leftLine === 'centre'} onChange={() => setLeftLine('centre')} />
                   the center line: traffic beyond it comes the other way</label>
                 <label className="flex items-center gap-2"><input type="radio" name="left_line" checked={leftLine === 'lane'} onChange={() => setLeftLine('lane')} />
                   a lane line: traffic beyond it goes my way</label>
                 <label className="flex items-center gap-2"><input type="radio" name="left_line" checked={leftLine === 'unknown'} onChange={() => setLeftLine('unknown')} />
                   not sure</label>
-                <span className="block text-xs text-slate-500">Needed to tell whether a vehicle crossed into oncoming traffic.</span>
+                <span className="block text-xs text-ink3">Needed to tell whether a vehicle crossed into oncoming traffic.</span>
               </fieldset>
               {lanes !== null && (
                 <LanesField value={lanes} suggestion={check?.lanes ?? null} onChange={(n) => { setLanes(n); setLanesPicked(true) }} />
               )}
               <label className="block space-y-1">
-                <span className="text-slate-300">Lane width (between the two lines)</span>
+                <span className="text-ink2">Lane width (between the two lines)</span>
                 <select value={WIDTHS.some((w) => w.m === width) ? width : ''} onChange={(e) => e.target.value && setWidth(Number(e.target.value))}
-                        aria-label="Lane width" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-2">
+                        aria-label="Lane width" className="w-full rounded border border-line2 bg-panel px-2 py-2">
                   {WIDTHS.map((w) => <option key={w.m} value={w.m}>{w.label}</option>)}
                   <option value="">Other (type it below)</option>
                 </select>
                 <input type="number" step="0.05" min={2} max={5} value={width} onChange={(e) => setWidth(Number(e.target.value))}
-                       aria-label="Lane width in meters" className="w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1" /> m
+                       aria-label="Lane width in meters" className="w-28 rounded border border-line2 bg-panel px-2 py-1" /> m
               </label>
               {mode === 'dashes' ? (
                 <label className="block space-y-1">
-                  <span className="text-slate-300">Distance from 1/2 to 3/4 along the lane</span>
+                  <span className="text-ink2">Distance from 1/2 to 3/4 along the lane</span>
                   <select value={LENGTHS.some((l) => l.m === length) ? length : ''} onChange={(e) => e.target.value && setLength(Number(e.target.value))}
-                          aria-label="Rectangle length" className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-2">
+                          aria-label="Rectangle length" className="w-full rounded border border-line2 bg-panel px-2 py-2">
                     {LENGTHS.map((l) => <option key={l.m} value={l.m}>{l.label}</option>)}
                     <option value="">Other (type it below)</option>
                   </select>
                   <input type="number" step="0.1" min={1} max={60} value={length} onChange={(e) => setLength(Number(e.target.value))}
-                         aria-label="Rectangle length in meters" className="w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1" /> m
+                         aria-label="Rectangle length in meters" className="w-28 rounded border border-line2 bg-panel px-2 py-1" /> m
                 </label>
               ) : (
                 <label className="block space-y-1">
-                  <span className="text-slate-300">Lens angle (check the camera's box or manual)</span>
+                  <span className="text-ink2">Lens angle (check the camera's box or manual)</span>
                   <select value={hfov ?? ''} onChange={(e) => setHfov(e.target.value === '' ? null : Number(e.target.value))} aria-label="Lens angle"
-                          className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-2">
+                          className="w-full rounded border border-line2 bg-panel px-2 py-2">
                     <option value="">Not sure: use the usual lens for the camera type you chose</option>
                     {LENSES.map((l) => <option key={l} value={l}>{l}° wide</option>)}
                   </select>
-                  <span className="block text-xs text-slate-500">Without dashes, distances along the road rest on this. Positions across the road don't.</span>
+                  <span className="block text-xs text-ink3">Without dashes, distances along the road rest on this. Positions across the road don't.</span>
                 </label>
               )}
               <label className="flex items-start gap-2">
                 <input type="checkbox" checked={scaleFromOverlay} onChange={(e) => setScaleFromOverlay(e.target.checked)} className="mt-1" />
                 <span>
-                  <span className="text-slate-300">Scale distances from the video's own speed display</span>
-                  <span className="block text-xs text-slate-500">Only if the dashcam shows its speed on screen. Distances are then
+                  <span className="text-ink2">Scale distances from the video's own speed display</span>
+                  <span className="block text-xs text-ink3">Only if the dashcam shows its speed on screen. Distances are then
                     calibrated from it (labelled in the report), and that speed is no longer an independent check.</span>
                 </span>
               </label>
@@ -460,7 +460,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
 
             </>}
             {step === 'other' && <Section title="Other vehicle (B)">
-              <p className="text-slate-400" aria-live="polite">
+              <p className="text-ink2" aria-live="polite">
                 {pick
                   ? autoPicked
                     ? `Suggested: the only vehicle approaching yours, boxed on this frame. Confirm it, or tap another vehicle.`
@@ -475,7 +475,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
                 <ul className="space-y-1">
                   {cands.candidates.filter((c) => c.plausible).slice(0, 4).map((c, k) => (
                     <li key={c.track}>
-                      <button type="button" onClick={() => setFrame(c.last_frame)} className="text-amber-300 underline underline-offset-2">
+                      <button type="button" onClick={() => setFrame(c.last_frame)} className="text-accent-text underline underline-offset-2">
                         Show suggestion {k + 1} ({c.cls}{c.time_to_contact_s != null ? `, contact in about ${c.time_to_contact_s.toFixed(1)} s` : ''})
                       </button>
                     </li>
@@ -496,8 +496,8 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
               )}
             </Section>}
           </div>
-          <div className="space-y-2 border-t border-slate-800 pt-3 lg:mt-2">
-            {submitError && <p role="alert" className="text-red-300">{submitError}</p>}
+          <div className="space-y-2 border-t border-line pt-3 lg:mt-2">
+            {submitError && <p role="alert" className="text-bad">{submitError}</p>}
             {step === 'lane' ? (
               <button type="button" onClick={() => { setStep('other'); const best = pick ?? (cands?.candidates.find((c) => c.plausible) ? { frame: cands.candidates.find((c) => c.plausible)!.last_frame } : null); if (best) setFrame(best.frame) }} disabled={afterCrash}
                       className={`${btn('primary', 'lg')} w-full`}>
@@ -508,9 +508,9 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
                       className={`${btn('primary', 'lg')} w-full`}>
                 {busy ? 'Starting…' : 'Reconstruct the crash'}
               </button>
-              <button type="button" onClick={() => setStep('lane')} className="road-small underline underline-offset-4">Back to the lane</button>
+              <button type="button" onClick={() => setStep('lane')} className="t-small underline underline-offset-4">Back to the lane</button>
             </>)}
-            <button type="button" onClick={onAdjustImpact} className="road-small block underline underline-offset-4">
+            <button type="button" onClick={onAdjustImpact} className="t-small block underline underline-offset-4">
               Change the impact time
             </button>
           </div>

@@ -13,9 +13,9 @@ export function AnalyzePage({ initialFile, onUploaded, onOpen }: {
   useEffect(() => { heading.current?.focus() }, [])
   if (STATIC) return <RunLocally heading={heading} />
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-16 pt-12 font-road lg:px-8">
+    <main className="mx-auto max-w-3xl px-4 pb-16 pt-12 font-sans lg:px-8">
       <h1 ref={heading} tabIndex={-1} className="h-page focus:outline-none">Analyze a video</h1>
-      <p className="road-body mb-8 mt-3 text-road-ink2">The video stays on this computer.</p>
+      <p className="t-body mb-8 mt-3 text-ink2">The video stays on this computer.</p>
       <UploadScreen key={initialFile ? `${initialFile.name}-${initialFile.size}` : 'empty'} initialFile={initialFile}
                     onUploaded={onUploaded} onOpen={onOpen} />
     </main>

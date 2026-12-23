@@ -46,7 +46,7 @@ export function Badge({ tone = 'neutral', className = '', children }: { tone?: B
 /** A small rounded tag with a leading dot ("Runs on" facts). */
 export function Pill({ children, dot = 'bg-accent', className = '' }: { children: ReactNode; dot?: string; className?: string }) {
   return (
-    <span className={`inline-flex h-8 items-center gap-2 rounded-full border border-slate-800 bg-slate-900 px-3 text-sm text-slate-300 ${className}`}>
+    <span className={`inline-flex h-8 items-center gap-2 rounded-full border border-line bg-panel px-3 text-sm text-ink2 ${className}`}>
       <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dot}`} />
       {children}
     </span>
@@ -63,23 +63,23 @@ export function SectionHeading({ eyebrow, title, accent, sub, className = '', id
 }) {
   return (
     <div className={className}>
-      {eyebrow && <Eyebrow className={light ? 'text-graphite-muted' : ''}>{eyebrow}</Eyebrow>}
+      {eyebrow && <Eyebrow className={light ? 'text-ink2' : ''}>{eyebrow}</Eyebrow>}
       <h2 id={id} className={`h-section mt-4 ${light ? 'text-white' : ''}`}>
         {title}
-        {accent && <> <span className={`accent-italic ${light ? 'text-accent-bright' : ''}`}>{accent}</span></>}
+        {accent && <> <span className={`accent-italic ${light ? 'text-accent' : ''}`}>{accent}</span></>}
       </h2>
-      {sub && <p className={`mt-4 max-w-xl text-lg ${light ? 'text-graphite-muted' : 'text-slate-500'}`}>{sub}</p>}
+      {sub && <p className={`mt-4 max-w-xl text-lg ${light ? 'text-ink2' : 'text-ink3'}`}>{sub}</p>}
     </div>
   )
 }
 
 /** A measurement readout over video or the replay: mono label, value in a box ("B · 35 mph", "GAP 1.8 s"). */
 export function MeasureChip({ label, value, tone = 'dark', className = '' }: { label: string; value: string; tone?: 'dark' | 'A' | 'B'; className?: string }) {
-  const bg = tone === 'A' ? 'bg-driverA' : tone === 'B' ? 'bg-driverB' : 'bg-graphite/80'
+  const bg = tone === 'A' ? 'bg-car-a' : tone === 'B' ? 'bg-car-b' : 'bg-panel/80'
   return (
     <span aria-label={`${label} ${value}`} className={`inline-flex items-center gap-2 rounded-sm py-1 pl-2 pr-1 font-mono text-xs text-white backdrop-blur ${bg} ${className}`}>
       <span aria-hidden="true" className="uppercase tracking-wider opacity-80">{label}</span>
-      <span aria-hidden="true" className="rounded-sm bg-white px-2 py-0.5 text-slate-100">{value}</span>
+      <span aria-hidden="true" className="rounded-sm bg-white px-2 py-0.5 text-ink">{value}</span>
     </span>
   )
 }
@@ -102,7 +102,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
   }
   return (
     <div role="radiogroup" aria-label={label}
-         className={`inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-white/20 bg-graphite/55 p-1 text-sm font-medium text-white backdrop-blur-md ${className}`}>
+         className={`inline-flex max-w-full gap-1 overflow-x-auto rounded-full border border-white/20 bg-panel/55 p-1 text-sm font-medium text-white backdrop-blur-md ${className}`}>
       {options.map((o, k) => (
         <button key={o.id} ref={(el) => { refs.current[k] = el }} type="button" role="radio" aria-checked={value === o.id}
                 tabIndex={value === o.id ? 0 : -1} onClick={() => onChange(o.id)} onKeyDown={(e) => onKey(e, k)}
@@ -119,21 +119,21 @@ export function Accordion({ items, className = '' }: { items: readonly { q: stri
   const [open, setOpen] = useState<number | null>(null)
   const id = useId()
   return (
-    <div className={`border-t border-slate-800 ${className}`}>
+    <div className={`border-t border-line ${className}`}>
       {items.map((it, k) => {
         const isOpen = open === k
         return (
-          <div key={it.q} className="border-b border-slate-800">
+          <div key={it.q} className="border-b border-line">
             <h3 className="m-0">
               <button type="button" aria-expanded={isOpen} aria-controls={`${id}-${k}`} onClick={() => setOpen(isOpen ? null : k)}
-                      className={`flex w-full items-center justify-between gap-6 py-6 text-left text-lg font-medium text-slate-100 ${focusRing}`}>
+                      className={`flex w-full items-center justify-between gap-6 py-6 text-left text-lg font-medium text-ink ${focusRing}`}>
                 {it.q}
-                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-road border border-slate-800 text-[17px] text-slate-100">
+                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-line text-[17px] text-ink">
                   {isOpen ? '×' : '+'}
                 </span>
               </button>
             </h3>
-            <div id={`${id}-${k}`} hidden={!isOpen} className="max-w-3xl pb-6 text-slate-500">{it.a}</div>
+            <div id={`${id}-${k}`} hidden={!isOpen} className="max-w-3xl pb-6 text-ink3">{it.a}</div>
           </div>
         )
       })}
@@ -147,14 +147,14 @@ export function NumberedRow({ index, category, title, line, active = false, onSe
 }) {
   return (
     <button type="button" aria-pressed={active} onClick={onSelect}
-            className={`group relative grid w-full grid-cols-[48px_1fr_24px] items-start gap-4 border-b border-slate-800 py-6 text-left ${focusRing}`}>
-      <span className={`font-mono text-sm ${active ? 'text-accent' : 'text-slate-500'}`}>{String(index).padStart(2, '0')}</span>
+            className={`group relative grid w-full grid-cols-[48px_1fr_24px] items-start gap-4 border-b border-line py-6 text-left ${focusRing}`}>
+      <span className={`font-mono text-sm ${active ? 'text-accent-text' : 'text-ink3'}`}>{String(index).padStart(2, '0')}</span>
       <span>
         <span className="eyebrow block">{category}</span>
-        <span className="mt-1 block font-serif text-2xl leading-tight text-slate-100">{title}</span>
-        {line && <span className="mt-2 block text-sm text-slate-500">{line}</span>}
+        <span className="mt-1 block font-serif text-2xl leading-tight text-ink">{title}</span>
+        {line && <span className="mt-2 block text-sm text-ink3">{line}</span>}
       </span>
-      <span aria-hidden="true" className={`pt-6 text-lg ${active ? 'text-accent' : 'text-slate-500 group-hover:text-slate-400'}`}>→</span>
+      <span aria-hidden="true" className={`pt-6 text-lg ${active ? 'text-accent-text' : 'text-ink3 group-hover:text-ink2'}`}>→</span>
       {active && <span aria-hidden="true" className="absolute -bottom-px left-0 h-0.5 w-1/3 bg-accent" />}
     </button>
   )
@@ -163,7 +163,7 @@ export function NumberedRow({ index, category, title, line, active = false, onSe
 /** A graphite panel with a soft glow of the accent behind its content. */
 export function DarkPanel({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`relative overflow-hidden rounded-2xl bg-graphite text-graphite-ink ${className}`}>
+    <div className={`relative overflow-hidden rounded-2xl bg-panel text-ink ${className}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0"
            style={{ background: 'radial-gradient(ellipse 50% 60% at 50% 40%, rgba(11,101,96,0.55), transparent 70%)' }} />
       <div className="relative">{children}</div>
@@ -188,13 +188,13 @@ export function Reveal({ children, className = '', as: Tag = 'div' }: { children
 
 /** A loading placeholder in the shape of what is coming; announced once by its label. */
 export function Skeleton({ label, className = '' }: { label: string; className?: string }) {
-  return <div role="status" aria-label={label} className={`animate-pulse rounded-xl bg-slate-800 ${className}`} />
+  return <div role="status" aria-label={label} className={`animate-pulse rounded-xl bg-line ${className}`} />
 }
 
 /** Something went wrong: say what, and what to do next. Announced to screen readers. */
 export function ErrorState({ title, next, children }: { title: string; next: string; children?: ReactNode }) {
   return (
-    <div role="alert" className="rounded-xl border border-red-800 bg-red-950 p-4 text-sm text-red-200">
+    <div role="alert" className="rounded-xl border border-bad bg-bad p-4 text-sm text-bad">
       <p className="font-semibold">{title}</p>
       <p className="mt-1">{next}</p>
       {children}
@@ -205,9 +205,9 @@ export function ErrorState({ title, next, children }: { title: string; next: str
 /** Nothing here yet: say why, and how to fill it. */
 export function EmptyState({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-sm">
-      <p className="font-semibold text-slate-200">{title}</p>
-      <p className="mt-1 text-slate-400">{body}</p>
+    <div className="rounded-xl border border-dashed border-line2 p-6 text-center text-sm">
+      <p className="font-semibold text-ink">{title}</p>
+      <p className="mt-1 text-ink2">{body}</p>
       {children}
     </div>
   )

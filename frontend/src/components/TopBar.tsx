@@ -10,7 +10,7 @@ const LINKS = [
 ] as const
 
 // the one header button: outlined, so the hero's yellow button stays the only filled one on the page
-const action = 'road-focus road-label inline-flex h-10 items-center rounded-road border border-road-ink px-4 text-road-ink hover:bg-road-ink hover:text-road-page'
+const action = 'focus-ring t-label inline-flex h-10 items-center rounded border border-ink px-4 text-ink hover:bg-ink hover:text-ink'
 
 /** `hideAction`: on the local landing page, whose hero already has the same button. The sticky header on every page: wordmark, the site links (centred; a menu on small screens) and the main action. */
 export function TopBar({ onHome, onPick, hideAction = false }: { onHome: () => void; onPick: (file: File) => void; hideAction?: boolean }) {
@@ -23,16 +23,16 @@ export function TopBar({ onHome, onPick, hideAction = false }: { onHome: () => v
     <button type="button" onClick={() => picker.current?.click()} className={action}>Analyze a video</button>
   )
   const link = (l: (typeof LINKS)[number], extra = '') => (
-    <a key={l.label} href={l.href} className={`road-focus road-label rounded-road text-road-ink2 hover:text-road-ink ${extra}`}
+    <a key={l.label} href={l.href} className={`focus-ring t-label rounded text-ink2 hover:text-ink ${extra}`}
        {...('external' in l ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
       {l.label}
     </a>
   )
   return (
     <div className="relative">
-      <header className="sticky top-0 z-30 border-b border-road-line bg-road-page font-road">
+      <header className="sticky top-0 z-30 border-b border-line2 bg-page font-sans">
         <div className="relative mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-6 px-4 lg:px-8">
-          <button type="button" onClick={onHome} className="road-focus road-title rounded-road text-road-ink">
+          <button type="button" onClick={onHome} className="focus-ring t-title rounded text-ink">
             CrashLens
           </button>
           <nav aria-label="Site" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 lg:flex">{LINKS.map((l) => link(l))}</nav>
@@ -41,13 +41,13 @@ export function TopBar({ onHome, onPick, hideAction = false }: { onHome: () => v
                    onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); e.target.value = '' }} />
             {!hideAction && <span className="hidden sm:block">{analyze}</span>}
             <button type="button" aria-label="Menu" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen(!open)}
-                    className="road-focus flex h-10 w-10 items-center justify-center rounded-road border border-road-line text-road-ink lg:hidden">
-              <span aria-hidden="true" className="road-body">{open ? '×' : '≡'}</span>
+                    className="focus-ring flex h-10 w-10 items-center justify-center rounded border border-line2 text-ink lg:hidden">
+              <span aria-hidden="true" className="t-body">{open ? '×' : '≡'}</span>
             </button>
           </div>
         </div>
         {open && (
-          <nav id="site-menu" aria-label="Menu" className="border-t border-road-line bg-road-page px-4 py-4 lg:hidden">
+          <nav id="site-menu" aria-label="Menu" className="border-t border-line2 bg-page px-4 py-4 lg:hidden">
             <div className="flex flex-col gap-4">{LINKS.map((l) => link(l, 'py-1 text-base'))}</div>
             {!hideAction && <div className="mt-4 sm:hidden">{analyze}</div>}
           </nav>

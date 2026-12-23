@@ -11,7 +11,7 @@ function SignalStrip({ signal, duration }: { signal: Signal; duration: number })
     return { s: p.s, left: (Math.max(0, p.t) / duration) * 100, width: (Math.max(0, Math.min(duration, end) - p.t) / duration) * 100 }
   })
   return (
-    <div aria-label={`${signal.faces}'s light over time`} className="absolute -top-2.5 left-0 right-0 h-1.5 overflow-hidden rounded-sm bg-slate-800">
+    <div aria-label={`${signal.faces}'s light over time`} className="absolute -top-2.5 left-0 right-0 h-1.5 overflow-hidden rounded-sm bg-line">
       {segs.map((g) => (
         <span key={`${g.left}-${g.s}`} title={`${signal.faces}'s light: ${g.s}`} className="absolute top-0 h-full"
               style={{ left: `${g.left}%`, width: `${g.width}%`, background: STATE_COLOR[g.s], opacity: g.s === 'unknown' ? 0.35 : 0.9 }} />
@@ -29,11 +29,11 @@ export function Timeline({ impactT, signal }: { impactT: number; signal?: Signal
   const impactPct = duration > 0 ? (impactT / duration) * 100 : 0
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-8 rounded-lg border border-slate-800 bg-slate-900 px-4 pb-8 pt-4 sm:flex-nowrap sm:py-4">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-8 rounded-lg border border-line bg-panel px-4 pb-8 pt-4 sm:flex-nowrap sm:py-4">
       <button
         onClick={toggle}
         aria-label={playing ? 'Pause' : 'Play'}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-panel focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       >
         {playing ? (
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
@@ -57,7 +57,7 @@ export function Timeline({ impactT, signal }: { impactT: number; signal?: Signal
           step={0.05}
           value={t}
           onChange={(e) => seek(Number(e.target.value))}
-          className="relative z-10 h-2 w-full cursor-pointer accent-slate-100"
+          className="relative z-10 h-2 w-full cursor-pointer accent-ink"
         />
         <div
           data-testid="impact-tick"
@@ -65,8 +65,8 @@ export function Timeline({ impactT, signal }: { impactT: number; signal?: Signal
           className="pointer-events-none absolute -bottom-4 flex -translate-x-1/2 flex-col items-center"
           style={{ left: `${impactPct}%` }}
         >
-          <span className="h-2 w-0.5 bg-amber-400" />
-          <span className="text-xs uppercase tracking-wide text-amber-400">impact</span>
+          <span className="h-2 w-0.5 bg-accent" />
+          <span className="text-xs uppercase tracking-wide text-accent-text">impact</span>
         </div>
       </div>
 
@@ -74,15 +74,15 @@ export function Timeline({ impactT, signal }: { impactT: number; signal?: Signal
         t = {t.toFixed(2)} s
       </output>
 
-      <div role="radiogroup" aria-label="Playback speed" className="flex overflow-hidden rounded-md border border-slate-700 text-xs">
+      <div role="radiogroup" aria-label="Playback speed" className="flex overflow-hidden rounded-md border border-line2 text-xs">
         {SPEEDS.map((s) => (
           <button
             key={s}
             role="radio"
             aria-checked={speed === s}
             onClick={() => setSpeed(s)}
-            className={`px-3 py-2 font-mono focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 ${
-              speed === s ? 'bg-slate-100 text-slate-900' : 'text-slate-300 hover:bg-slate-800'
+            className={`px-3 py-2 font-mono focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+              speed === s ? 'bg-ink text-panel' : 'text-ink2 hover:bg-line'
             }`}
           >
             {s}×

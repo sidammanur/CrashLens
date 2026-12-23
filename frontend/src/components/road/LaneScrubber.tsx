@@ -19,8 +19,8 @@ export function LaneScrubber({ t, duration, impactT, dashes, onSeek }: {
                 stroke="#F3F4F4" strokeWidth={k === 'interpolated' ? 1 : 0} vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
-      {duration > 0 && <span aria-hidden="true" className="absolute top-1 h-6 w-px bg-road-page" style={{ left: `${(impactT / duration) * 100}%` }} />}
-      <span aria-hidden="true" className="absolute top-0 h-8 w-1 -translate-x-1/2 rounded-road bg-road-yellow" style={{ left: `${pos}%` }} />
+      {duration > 0 && <span aria-hidden="true" className="absolute top-1 h-6 w-px bg-page" style={{ left: `${(impactT / duration) * 100}%` }} />}
+      <span aria-hidden="true" className="absolute top-0 h-8 w-1 -translate-x-1/2 rounded bg-accent" style={{ left: `${pos}%` }} />
       <input type="range" min={0} max={duration || 1} step={0.01} value={t} aria-label="Time"
              aria-valuetext={`${t.toFixed(1)} seconds, impact at ${impactT.toFixed(1)} seconds`}
              onChange={(e) => onSeek(Number(e.target.value))}

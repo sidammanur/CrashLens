@@ -21,22 +21,22 @@ export function VehicleTypesPanel({ types, current, busy, onRerun }: {
   const changedB = b !== normalizeType(current.B)
   const select = (id: 'A' | 'B', value: string, set: (v: string) => void) => (
     <label className="block space-y-1">
-      <span className="text-xs text-slate-400">Vehicle {id}</span>
+      <span className="text-xs text-ink2">Vehicle {id}</span>
       <select aria-label={`Vehicle ${id} type`} value={value} onChange={(e) => set(e.target.value)}
-              className="w-full rounded-sm border border-slate-700 bg-slate-900 px-2 py-1 text-sm focus:border-amber-400 focus:outline-none">
+              className="w-full rounded-sm border border-line2 bg-panel px-2 py-1 text-sm focus:border-accent focus:outline-none">
         {!types.some((t) => t.id === value) && <option value={value}>{value}</option>}
         {types.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
       </select>
     </label>
   )
   return (
-    <section aria-label="Vehicle types" className="space-y-2 rounded-lg border border-slate-800 bg-slate-900 p-4">
+    <section aria-label="Vehicle types" className="space-y-2 rounded-lg border border-line bg-panel p-4">
       <h3 className="text-sm font-semibold">Vehicle types</h3>
       <div className="grid grid-cols-2 gap-2">
         {select('A', a, setA)}
         {select('B', b, setB)}
       </div>
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-ink2">
         A type sets the vehicle&apos;s size, camera-height prior (A) and braking. Changing it re-runs the
         reconstruction, facts and verdict from the saved detections and calibration (no re-detection).
       </p>
@@ -60,7 +60,7 @@ function verdictText(v: VerdictSummary | null): string {
 export function TypeChangeSummary({ change, types }: { change: TypeChange; types: VehicleTypeInfo[] }) {
   const rows = (['A', 'B'] as const).filter((k) => change.changed[k][0] !== change.changed[k][1])
   return (
-    <section aria-label="Vehicle type change" className="space-y-1 rounded-lg border border-amber-700/60 bg-amber-950/30 p-3 text-sm">
+    <section aria-label="Vehicle type change" className="space-y-1 rounded-lg border border-accent/60 bg-accent/30 p-3 text-sm">
       <h3 className="font-semibold">Vehicle types changed</h3>
       {rows.map((k) => (
         <p key={k}>{k}: {labelOf(types, change.changed[k][0])} → {labelOf(types, change.changed[k][1])}</p>

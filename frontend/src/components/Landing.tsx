@@ -24,39 +24,39 @@ const FRAMES = [
 export function Landing() {
   usePageMeta('CrashLens', 'CrashLens turns one dashcam video into a 3D reconstruction and checks it against Texas traffic law.')
   return (
-    <main className="font-road text-road-ink">
+    <main className="font-sans text-ink">
       <RoadHero />
       <RoadSamples />
 
       <section aria-label="How it works" id="how-it-works" className="scroll-mt-20 py-16 lg:py-20">
         <div className="mx-auto max-w-[1200px] px-4 lg:px-8">
-          <h2 className="road-title">How it works</h2>
+          <h2 className="t-title">How it works</h2>
           <div className="mt-6 grid gap-8 md:grid-cols-3">
             {FRAMES.map((f) => (
               <figure key={f.title}>
-                <img src={asset(f.src)} alt={f.alt} loading="lazy" width={903} height={540} className="aspect-[903/540] w-full rounded-road bg-road-asphalt object-cover" />
+                <img src={asset(f.src)} alt={f.alt} loading="lazy" width={903} height={540} className="aspect-[903/540] w-full rounded bg-panel object-cover" />
                 <figcaption className="mt-3">
-                  <span className="road-label block">{f.title}</span>
-                  <span className="road-small mt-1 block text-road-ink2">{f.text}</span>
+                  <span className="t-label block">{f.title}</span>
+                  <span className="t-small mt-1 block text-ink2">{f.text}</span>
                 </figcaption>
               </figure>
             ))}
           </div>
-          <p className="road-small mt-6 text-road-ink2">
-            <a href="?page=how-it-works" className="road-focus text-road-ink underline underline-offset-4">The method and its limits</a>
+          <p className="t-small mt-6 text-ink2">
+            <a href="?page=how-it-works" className="focus-ring text-ink underline underline-offset-4">The method and its limits</a>
           </p>
         </div>
       </section>
 
-      <section aria-label="How accurate it is" id="accuracy" className="scroll-mt-20 border-t border-road-line py-16 lg:py-20">
+      <section aria-label="How accurate it is" id="accuracy" className="scroll-mt-20 border-t border-line2 py-16 lg:py-20">
         <div className="mx-auto max-w-[1200px] px-4 lg:px-8">
-          <h2 className="road-title">How accurate it is</h2>
-          <p className="road-body mt-4 max-w-3xl">
+          <h2 className="t-title">How accurate it is</h2>
+          <p className="t-body mt-4 max-w-3xl">
             With lane corners clicked by hand, the camera car&apos;s speed is typically off by about 16 %; with corners found
             automatically, 20 to 36 %. The clicks were simulated on real driving video. The fault test ran 3,200 trials: 16
             rendered crashes, 200 noise variations each. CrashLens gave no verdict in 2,461, where the evidence was weak, and
             named the wrong driver in 6.{' '}
-            <a href={RESULTS_URL} className="road-focus underline underline-offset-4">Full results</a>
+            <a href={RESULTS_URL} className="focus-ring underline underline-offset-4">Full results</a>
           </p>
         </div>
       </section>

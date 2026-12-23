@@ -75,7 +75,7 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   const stage = status?.stage
   const calibrationStage = stage === 'awaiting_calibration' || ((stage === 'done' || failed) && recalibrating)
   let body
-  if (error) body = <p role="alert" className="text-red-300">Lost contact with CrashLens on this computer: {plainError(error)} Check that it is still running, then reload the page.</p>
+  if (error) body = <p role="alert" className="text-bad">Lost contact with CrashLens on this computer: {plainError(error)} Check that it is still running, then reload the page.</p>
   else if (adjusting && (stage === 'awaiting_calibration' || stage === 'done' || failed))
     body = <ConfirmImpactScreen caseId={caseId} onConfirmed={confirmed} />
   else if (failed && !recalibrating)
@@ -157,7 +157,7 @@ export default function App() {
         <TopBar onHome={home} onPick={startUpload} />
         <Suspense fallback={<Wait />}><CaseRouter key={caseId} caseId={caseId} onHome={home} /></Suspense>
         {dropping && (
-          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center border-4 border-dashed border-accent bg-slate-950/90 text-lg font-semibold text-accent">
+          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center border-4 border-dashed border-accent bg-page/90 text-lg font-semibold text-accent-text">
             Drop the video to start a new case
           </div>
         )}
