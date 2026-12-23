@@ -6,7 +6,6 @@ import { shortResult } from '../../lib/headline'
 import { myUploads, rememberName, rememberUpload, uploadName } from '../../lib/myCases'
 import { plainError } from '../../lib/plain'
 import { rememberCase } from '../../lib/route'
-import { onSite } from '../../lib/sampleOutcome'
 import { ACCEPT, validateFile } from '../../lib/upload'
 import { useVehicleTypes } from '../../lib/vehicleTypes'
 import type { CaseMeta } from '../../types'
@@ -14,6 +13,9 @@ import { StepBar } from './StepBar'
 
 const field = 'min-h-[44px] w-full rounded border border-line2 bg-page px-3 text-[15px] text-ink focus:border-accent focus:outline-none'
 const label = 'block space-y-1.5 text-[15px] text-ink2'
+
+/** The samples' names on this screen, as the mockup gives them (docs/redesign/kit/mockup/local-home.html). */
+const SHORT: Record<string, string> = { 'left-turn': 'Left turn', 'red-light': 'Red light', 'rear-end': 'Rear-end', 'lane-change': 'Lane change' }
 
 interface Clip { id: string; name: string; date: string; thumb: string; result: string }
 interface SampleCard { slug: string; title: string; result: string; poster: string }
@@ -45,10 +47,11 @@ function useSamples(): SampleCard[] {
   useEffect(() => {
     let alive = true
     fetch(asset('/samples/index.json')).then((r) => r.json()).then(async (d: { samples: { slug: string; title: string; kind: string; error?: { b_rel_m: number; t: number } | null }[] }) => {
-      const shown = d.samples.filter((s) => onSite(s))
+      // this computer shows every sample (the public site keeps only those with B within 1 m: onSite)
+      const shown = d.samples
       const rows = await Promise.all(shown.map(async (s) => {
         const v = await fetch(asset(`/samples/${s.slug}/verdict.json`)).then((r) => r.json()).catch(() => null)
-        return { slug: s.slug, title: s.title, result: v ? shortResult(v.split, v.split_range) : '', poster: asset(`/samples/${s.slug}/poster.jpg`) }
+        return { slug: s.slug, title: SHORT[s.slug] ?? s.title, result: v ? shortResult(v.split, v.split_range) : '', poster: asset(`/samples/${s.slug}/poster.jpg`) }
       }))
       if (alive) setCards(rows)
     }).catch(() => undefined)
@@ -191,12 +194,12 @@ export function LocalHome({ initialFile = null, onUploaded, onOpen }: { initialF
     window.addEventListener('drop', drop)
     return () => { window.removeEventListener('dragover', dragover); window.removeEventListener('dragleave', leave); window.removeEventListener('drop', drop) }
   }, [])
-  if (file) return <main className="mx-auto max-w-[1200px] px-5 pb-24"><StepBar current={0} /><ClipForm file={file} onCancel={() => setFile(null)} onUploaded={onUploaded} /></main>
+  if (file) return <main className="mx-auto max-w-[1240px] px-5 pb-24"><StepBar current={0} /><ClipForm file={file} onCancel={() => setFile(null)} onUploaded={onUploaded} /></main>
   const dashes = 'repeating-linear-gradient(90deg,#6E5524 0 30px,transparent 30px 60px)'
   return (
-    <main className="mx-auto max-w-[1200px] px-5 pb-24">
+    <main className="mx-auto max-w-[1240px] px-5 pb-24">
       {down && <p role="alert" className="mb-6 text-[17px] text-bad">{down}</p>}
-      <section aria-label="Drop a clip" className={`relative bg-panel ${over ? 'outline outline-2 outline-accent' : ''}`}
+      <section aria-label="Drop a clip" className={`relative mt-6 bg-panel ${over ? 'outline outline-2 outline-accent' : ''}`}
                style={{ backgroundImage: `${dashes}, ${dashes}`, backgroundPosition: '0 0, 0 100%', backgroundSize: '100% 2px, 100% 2px', backgroundRepeat: 'no-repeat' }}>
         <div className="flex min-h-[420px] flex-col items-center justify-center px-6 py-16 text-center">
           <h1 className="font-serif text-[clamp(44px,6vw,80px)] font-[350] leading-none tracking-[-0.03em] text-ink">Drop a <span className="text-accent">clip</span> here</h1>

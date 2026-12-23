@@ -69,7 +69,7 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   const shell = (step: StepIndex, inner: React.ReactNode, progress = 0) => (
     <>
       <LocalHeader onHome={onHome} inCase />
-      <main className="mx-auto min-h-screen max-w-[1200px] px-5 pb-16">
+      <main className="mx-auto min-h-screen max-w-[1240px] px-5 pb-16">
         <StepBar current={step} progress={progress} onBack={onBack} />
         <div className="mt-8">{inner}</div>
       </main>

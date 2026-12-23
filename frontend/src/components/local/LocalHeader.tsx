@@ -13,7 +13,7 @@ export function Mark() {
 /** The local app's header: the wordmark home; on the first screen Samples and GitHub, in a case "Start over". */
 export function LocalHeader({ onHome, inCase }: { onHome: () => void; inCase: boolean }) {
   return (
-    <header className="mx-auto flex h-[72px] max-w-[1200px] items-center justify-between gap-6 px-5">
+    <header className="mx-auto flex h-[88px] max-w-[1240px] items-center justify-between gap-6 px-5">
       <button type="button" onClick={onHome} className="flex min-h-[44px] items-center gap-3 text-[19px] font-semibold tracking-[-0.02em] text-ink">
         <Mark />CrashLens
       </button>

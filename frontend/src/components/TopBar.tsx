@@ -13,7 +13,7 @@ const LINKS = [
  * On phones only the mark and the button show, as on the landing. */
 export function TopBar({ onHome }: { onHome: () => void }) {
   return (
-    <header className="mx-auto flex h-[88px] max-w-[1200px] items-center justify-between gap-6 px-5 font-sans">
+    <header className="mx-auto flex h-[88px] max-w-[1240px] items-center justify-between gap-6 px-5 font-sans">
       <button type="button" onClick={onHome} className="flex min-h-[44px] items-center gap-3 text-[21px] font-semibold tracking-[-0.02em] text-ink">
         <Mark />CrashLens
       </button>
