@@ -20,45 +20,34 @@ Plan and progress (tick as done):
 - Landing build approach: port the mockup's JS (docs/redesign/kit/mockup/website.html: FR frames, D per-frame hero
   positions [ax,ay,bx,by,bHeading,aMph,bMph], BX B boxes, TR wrong-driver rows) into React, with a script generating
   that data from real sources into frontend/public/landing/.
-- [~] P2 tokens: src/theme/tokens.json + tailwind.config.js done; old color classes codemodded (60 files);
-  index.css typography still to rewrite (t-display/t-title/t-body/t-small/t-label/t-value, focus-ring). (dark page, Source Serif 4 / Geist / Geist Mono, one tokens file), no slate/amber/teal/road colors
-- [~] P3 public site: components/site/Website.tsx + WebsiteView.tsx (converted from the mockup), data from lib/landing.ts;
-  landing drawn at 1440 and 390 like the mockup. Still: Samples/How it works/Credits restyle, 3D scene darkened, scroll rail check.
-- [ ] P3 (rest) (SVG hero, no three.js on landing), Samples/How it works/Credits restyle
-- [ ] P4 local app plan (components/local/): LocalShell (logo, Samples/GitHub on home, "Start over" in the flow) +
-  StepBar (5 steps Clip, Moment, Lane, Other car, Result: a lane line, solid behind the car, dashed ahead; finished
-  steps clickable); LocalHome (Drop a clip here, Your clips, No clip? Use one of these from data); Clip (3 questions,
-  More details closed, Start, progress on the lane line); Moment and Lane/Other car in the mockup's video-left,
-  panel-right layout; While it works (car along the lane, tied to the real percent, one line per stage, evidence
-  line); Result (headline by outcome, range, footage beside 3D replay, reason, four numbers, three closed sections);
-  backend-down message. make demo -> the exact-click left-turn run.
-- [~] P4 progress: lib/steps.ts (5 steps), components/local/{StepBar,LocalHeader,LocalHome}.tsx, lib/headline.ts
-  (+tests), lib/myCases.ts names; App.tsx: localhost opens on LocalHome, cases wrapped in LocalHeader + StepBar
-  (finished steps clickable), blocking evidence step removed, ProcessingScreen rewritten (stage line, percent,
-  evidence line). Still to do: Moment (ConfirmImpactScreen) and Lane/Other car (CalibrationScreen) in the mockup's
-  video-left/panel-right layout with "That's it" / "Is this the other car?" Yes / Pick another / "Work it out";
-  Result page top (headline, range, footage beside 3D replay, reason with Show me / That's wrong, four numbers,
-  closed: Add evidence, Every rule it checked, Fix something); backend-down message; make demo; tests; e2e.
-- [x] P4 Moment: ConfirmImpactScreen in the mockup layout (video + "Time in the clip" lane slider, other candidates as
-  small frames, thumbnail strip only for long videos, crop/full-recording and road-view tools only when needed,
-  "Is this when they hit?" / "Find the moment they hit", "That's it" confirms the frame showing).
-- [x] P4 Lane / Other car: CalibrationScreen panel from the mockup (Mark your lane, one instruction that changes with
-  what's left and says when a corner is off the paint, The lines are: Dashed / Solid, everything else under More,
-  a 2x zoomed view while dragging, Next, the other car; Is this the other car? Yes / Pick another, then its type;
-  Work it out stays off until the car is confirmed).
-- [x] P4 Result: headline by outcome (lib/headline.ts) with the range and "Not legal advice" beside it, or "No verdict"
-  with the samples export's reason; the replay; the reason (rule, explanation, statute) with Show me / That's wrong;
-  four numbers from facts and tracks (lib/keyNumbers.ts; B at the turn is 14 mph, the mockup said 13: the data wins);
-  closed: Add evidence, Every rule it checked (split, rule cards, every diagnostic, speeds, facts, disputes,
-  corrections, disclaimer), Fix something (recon quality, road type, lanes, car types, render, SHA-256).
-  Replay: opens Side by side (footage beside the 3D from above) on one timeline; Footage, Reconstruction and Compare
-  are in Options. The 3D scene uses a new 'dark' tone (Road.tsx, ReplayCanvas.tsx) from the hero's colours.
-- [x] P4 make demo opens the left-turn sample's exact-click result (/?case=sample-left-turn; a fresh visit may open a
-  public sample, never a private case). demo-left-turn stays as a backend test fixture only. Backend-down line done.
-- [ ] P4 local app: drop screen, 5 steps (Clip, Moment, Lane, Other car, Result), result page layout
-- [ ] P5 words: mockup copy, copy.md, README < 600 words with `<!-- Sid: why I built it -->`
-- [ ] P6 real-browser checks, fresh clone, Lighthouse, recordings in ~/CrashLens-backups/redesign-final-<date>/
+- [x] P2 look: one tokens file (src/theme/tokens.json -> Tailwind and the 3D scene); Source Serif 4, Geist, Geist Mono
+  self-hosted, Overpass gone, `make licenses` regenerated; no slate/amber/teal/road colors; lane-line slider; contrast
+  test. Found by the codemod check: a chip left ink on ink (fixed).
+- [x] P3 public site: the landing from website.html on real data (SVG hero, no three.js; gap-sweep verdicts; lane
+  ruler from the render camera; frame-by-frame chart; 733 / 2,461 / 6 pinned by a test); header and footer on
+  Samples, How it works (numbers removed, lane-line separators) and Credits; scroll-rail car with a JS fallback where
+  scroll-driven animations aren't supported; 3D in a 'dark' tone; samples open with both cars in view and say how the
+  lane corners were placed. Locally the landing is at ?page=site.
+- [x] P4 local app: localhost opens on Drop a clip here (drop anywhere; Your clips; all four samples, short names);
+  Clip, Moment, Lane, Other car, Result as above; While it works (stage line tied to the percent, evidence as one
+  line); "CrashLens isn't running. Start it with make dev, then reload." on every local screen; make demo opens
+  the exact-click left-turn result. Fully keyboard-operable (e2e/keyboard.spec.ts).
+- [x] P5 words: copy.md generated by backend/scripts/copy_strings.py; a test holds sources to the rules (no em dashes,
+  banned words); README 589 words with the Sid placeholder (test_readme.py); detail moved to docs/licensing.md.
+- [x] P6 proof (2026-12-23): make test green (439 backend, 323 frontend); make eval 0 wrong drivers (1 correct, 3
+  no verdict, noisy run, numbers unchanged); make check-samples 4 passed; e2e 6 passed (incl. sync in Compare for
+  all four samples, keyboard-only flow); 7 pages x 390/768/1100/1440: no console errors, no sideways scroll;
+  Lighthouse on the public build: accessibility 100 x3, performance 91 / 90 / 93; fresh clone: make setup ok, the
+  demo and dev pages load from it (run on ports 8031/5181: 8000/5173 are Sid's running servers); leak gate and
+  licence check pass. Screenshots (1440, 390) and recordings in ~/CrashLens-backups/redesign-final-2026-12-23/.
 
+Open for Sid:
+- P1.4 CI samples job stays red by design (STOP): see docs/redesign/ci-samples-investigation.md.
+- The mockup shows footage in gray; the app keeps it in colour so the lights stay readable (evidence).
+- B at the turn is 14 mph in the data (13.55); the mockup said 13.
+- Only left-turn is on the public site (B within 1 m); red-light 1.26 m, rear-end 1.40 m, lane-change 5.19 m off.
+- Unused old landing code (components/Landing.tsx, components/road/ hero parts) is left in place: delete on your OK.
+- README: the "why I built it" paragraph is yours to write.
 
 Brief: `docs/redesign/BRIEF.md`. Branch: `redesign/road`, cut from `origin/main` at `61c02b2`. Nothing pushed.
 
