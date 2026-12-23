@@ -40,6 +40,17 @@ jobs:
       - name: SPA fallback
         run: cp dist/index.html dist/404.html
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # Every video in the build is a synthetic sample's footage (from samples/index.json) or a real clip cleared by
+      # name in backend/scripts/cleared_clips.json (standard library only). When a clip is cleared there, the name
+      # check in the Leak gate below has to allow it too.
+      - name: Clip check (synthetic samples and cleared clips only)
+        working-directory: .
+        run: python backend/scripts/check_clips.py frontend/dist
+
       - name: Leak gate
         run: |
           set -e
