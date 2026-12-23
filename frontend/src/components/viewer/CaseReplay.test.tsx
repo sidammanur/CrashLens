@@ -36,6 +36,16 @@ describe('CaseReplay (results page: the same frosted control and Compare as the 
     expect(await screen.findByTestId('replay')).toBeInTheDocument()
   })
 
+  it('at most six controls show at once (the rest in one Options menu); the Compare divider belongs to the frame', () => {
+    const { container } = render(<CaseReplay scene={SCENE} footageUrl="/api/cases/c1/video" />)
+    const visible = [...container.querySelectorAll('button, input, [role=slider], [role=radio], summary')]
+      .filter((el) => !el.closest('details[data-options] > :not(summary)') && el.getAttribute('aria-label') !== 'Split between the footage and the reconstruction')
+    expect(visible.length).toBeLessThanOrEqual(6)
+    expect(screen.getByRole('slider', { name: 'Time' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+    expect(screen.getByText('Options')).toBeInTheDocument()
+  })
+
   it('without footage (a bundled results-only sample): only the reconstruction, no mode control', async () => {
     render(<CaseReplay scene={SCENE} footageUrl={null} />)
     expect(screen.queryByRole('radiogroup', { name: 'View' })).toBeNull()

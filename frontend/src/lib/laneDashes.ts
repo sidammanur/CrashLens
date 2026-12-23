@@ -1,9 +1,9 @@
 /** Which kind of dash the lane-line scrubber draws at each time (components/road/LaneScrubber.tsx). */
 export type Kind = 'measured' | 'interpolated' | 'assumed'
-export interface Sample { t: number; kind?: string }
+export interface Sample { t: number; kind?: string | null }
 
 const RANK: Record<Kind, number> = { measured: 0, interpolated: 1, assumed: 2 }
-const asKind = (k?: string): Kind => (k === 'interpolated' ? 'interpolated' : k === 'assumed' || k === 'unreliable' ? 'assumed' : 'measured')
+const asKind = (k?: string | null): Kind => (k === 'interpolated' ? 'interpolated' : k === 'assumed' || k === 'unreliable' ? 'assumed' : 'measured')
 
 function kindAt(track: Sample[], t: number): Kind {
   let best = track[0]

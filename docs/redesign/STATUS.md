@@ -23,6 +23,25 @@ Brief: `docs/redesign/BRIEF.md`. Branch: `redesign/road`, cut from `origin/main`
   - `tests/test_hero_gap_sweep.py` regenerates it.
   - Brief section 5 corrected.
 
+## Phase 1 progress (2026-12-23)
+
+- Commit `4406f60`:
+  - road tokens (Overpass and Overpass Mono, palette, 4 px radius, six text styles in `index.css` as `road-*`);
+  - car B darkened to `#BF3F19` to pass AA, enforced by `lib/roadColors.test.ts`;
+  - the landing hero (`components/road/RoadHero.tsx`, `HeroStage.tsx`) with `lib/verdictSentence.ts`,
+    `lib/shiftAlong.ts` and the lane-line scrubber (`components/road/LaneScrubber.tsx`, `lib/laneDashes.ts`).
+- Results top:
+  - the verdict as a sentence (`components/road/RoadVerdict.tsx`), with the split bar, speeds and disclaimer in one
+    closed section;
+  - the viewer's controls: modes, play, the lane-line scrubber, and an Options menu (speed, camera, legend). The old
+    Timeline row is gone from the results page; the component is kept.
+- **Still to do in Phase 1:**
+  - capture `frontend/public/landing/hero/still.jpg` from the hero stage;
+  - the checks against sections 1 and 4;
+  - design-critic (create the agent file), at most two rounds;
+  - remove one more thing;
+  - four screenshots and a 10-second drag recording.
+
 ## Next
 
 Phase 1, in progress:

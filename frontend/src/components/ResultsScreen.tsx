@@ -17,7 +17,7 @@ import { RenderPanel } from './RenderPanel'
 import { RuleCards } from './RuleCards'
 import { CaseReplay } from './viewer/CaseReplay'
 import { SplitBar } from './SplitBar'
-import { Timeline } from './Timeline'
+import { RoadVerdict } from './road/RoadVerdict'
 import { useReplay } from '../store'
 import { useVehicleTypes } from '../lib/vehicleTypes'
 import type { CaseMeta, DisputeRequest, EvidenceType, Fact, ReconReport, Scene, Status, TypeChange, Verdict } from '../types'
@@ -187,31 +187,29 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
     <main className="mx-auto max-w-[1200px] px-4 pb-8 lg:px-8">
       <CaseHeader meta={meta} />
 
-      <div className="mt-6 grid overflow-hidden rounded-lg border border-slate-800 bg-slate-900 shadow-hair lg:grid-cols-[1.2fr_1fr]">
-        <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery}
-                  lowConfidence={verdict.confidence_level === 'low' ? verdict.confidence_reasons ?? [] : []} />
-        <div className="space-y-4 border-t border-slate-800 p-6 lg:border-l lg:border-t-0 lg:p-8">
-          {scene.vehicles.length > 0 && (
-            <div className="text-sm text-slate-200" aria-label="Speeds just before impact">
-              <p className="font-semibold">Speeds just before impact</p>
-              <ul className="mt-1 font-mono">
-                {speedSummary(scene.vehicles, scene.impact.t).map((line) => <li key={line}>{line}</li>)}
-              </ul>
-              <p className="mt-2 text-xs text-slate-500">
-                Each is the last speed seen at least 0.3 s before contact. A speed CrashLens had to assume is never shown here.
-                After contact, the cars&apos; slide to rest is modelled, not measured.
-              </p>
-            </div>
-          )}
-          <p className="text-xs text-slate-500">{verdict.disclaimer}</p>
-        </div>
+      <div className="mt-6">
+        <RoadVerdict verdict={verdict} details={(
+          <>
+            <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery}
+                      lowConfidence={verdict.confidence_level === 'low' ? verdict.confidence_reasons ?? [] : []} />
+            {scene.vehicles.length > 0 && (
+              <div className="text-sm text-slate-200" aria-label="Speeds just before impact">
+                <p className="font-semibold">Speeds just before impact</p>
+                <ul className="mt-1 font-mono">
+                  {speedSummary(scene.vehicles, scene.impact.t).map((line) => <li key={line}>{line}</li>)}
+                </ul>
+                <p className="mt-2 text-xs text-slate-500">
+                  Each is the last speed seen at least 0.3 s before contact. A speed CrashLens had to assume is never shown here.
+                  After contact, the cars&apos; slide to rest is modeled, not measured.
+                </p>
+              </div>
+            )}
+          </>
+        )} />
       </div>
 
       <Section n={2} title={footageUrl ? 'Replay and the original video' : 'Replay'}>
         <CaseReplay scene={scene} footageUrl={footageUrl} inferred={recon?.signals_inferred ?? []} brakeOnset={brakeOnset} />
-        <div className="mt-4">
-          <Timeline impactT={scene.impact.t} signal={scene.signals.find((s) => s.faces === 'A')} />
-        </div>
       </Section>
 
       <Section n={3} title="Why: the rules that applied">

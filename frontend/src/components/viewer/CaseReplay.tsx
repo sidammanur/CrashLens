@@ -1,7 +1,10 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { impactGap } from '../../lib/impactGap'
 import { nearImpact, speedFromScene } from '../../lib/viewer'
-import { useReplay } from '../../store'
+import { SPEEDS, useReplay } from '../../store'
+import { usePlaybackLoop } from '../../lib/usePlaybackLoop'
+import { dashKinds } from '../../lib/laneDashes'
+import { LaneScrubber } from '../road/LaneScrubber'
 import type { Scene } from '../../types'
 import { CameraTabs } from '../CameraTabs'
 import { TrailLegend } from '../Trails'
@@ -25,6 +28,16 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {} }
   const [split, setSplit] = useState(50)
   const [aspect, setAspect] = useState(16 / 9)
   const t = useReplay((s) => s.t)
+  const playing = useReplay((s) => s.playing)
+  const speed = useReplay((s) => s.speed)
+  const toggle = useReplay((s) => s.toggle)
+  const setSpeed = useReplay((s) => s.setSpeed)
+  const jumpTo = useReplay((s) => s.jumpTo)
+  usePlaybackLoop()
+  const dashes = useMemo(() => {
+    const n = 24 // dash cycles across the clip
+    return dashKinds(scene.vehicles.map((v) => v.track), Array.from({ length: n }, (_, k) => ((k + 0.5) / n) * scene.duration_s))
+  }, [scene])
   const setCamera = useReplay((s) => s.setCamera)
   useEffect(() => { setCamera(mode === 'reconstruction' ? 'top' : 'driverA') }, [mode, setCamera]) // Compare: from A's seat
   const gap = impactGap(scene.vehicles, scene.impact.t)
@@ -60,12 +73,28 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {} }
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {mode === 'reconstruction' ? <CameraTabs /> : <span className="text-xs text-slate-500">Compare and Footage look from A’s seat, like the dashcam.</span>}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend onLight />}
-          <a href="?page=how-it-works" className="text-xs text-slate-500 underline-offset-4 hover:underline">Reconstruction, not a recording · How it works</a>
+      <div className="flex items-center gap-4 font-road">
+        <button type="button" onClick={() => toggle()} aria-label={playing ? 'Pause' : 'Play'}
+                className="road-focus flex h-10 w-10 shrink-0 items-center justify-center rounded-road bg-road-asphalt text-road-page">
+          <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
+        </button>
+        <div className="min-w-0 flex-1 rounded-road bg-road-asphalt px-3">
+          <LaneScrubber t={t} duration={scene.duration_s} impactT={scene.impact.t} dashes={dashes} onSeek={jumpTo} />
         </div>
+        <details data-options className="relative shrink-0">
+          <summary className="road-focus road-label cursor-pointer list-none rounded-road border border-road-line px-3 py-2 text-road-ink">Options</summary>
+          <div className="absolute right-0 z-30 mt-2 w-72 space-y-4 rounded-road border border-road-line bg-white p-4 text-road-ink">
+            <div role="radiogroup" aria-label="Playback speed" className="flex gap-2">
+              {SPEEDS.map((sp) => (
+                <button key={sp} type="button" role="radio" aria-checked={speed === sp} onClick={() => setSpeed(sp)}
+                        className={`road-focus road-value rounded-road border px-2 py-1 ${speed === sp ? 'border-road-ink' : 'border-road-line text-road-ink2'}`}>{sp}×</button>
+              ))}
+            </div>
+            {mode === 'reconstruction' && <CameraTabs />}
+            {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend onLight />}
+            <a href="?page=how-it-works" className="road-small block text-road-ink2 underline underline-offset-4">Reconstruction, not a recording: how it works</a>
+          </div>
+        </details>
       </div>
     </div>
   )
