@@ -13,11 +13,13 @@
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
-    borderRadius: { none: '0', sm: '6px', DEFAULT: '10px', md: '10px', lg: '12px', xl: '16px', '2xl': '24px', full: '9999px' },
+    borderRadius: { none: '0', sm: '6px', DEFAULT: '10px', md: '10px', lg: '12px', xl: '16px', '2xl': '24px', full: '9999px', road: '4px' },
     fontFamily: {
       sans: ['Manrope', '"Avenir Next"', 'system-ui', 'sans-serif'],
       serif: ['Newsreader', 'Georgia', 'serif'],
       mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+      road: ['Overpass', 'system-ui', 'sans-serif'],
+      'road-mono': ['"Overpass Mono"', 'ui-monospace', 'monospace'],
     },
     extend: {
       boxShadow: {
@@ -25,6 +27,8 @@ export default {
         lift: '0 12px 32px -12px rgba(16,24,40,.18)',
       },
       colors: {
+        // the redesign ("the road", docs/redesign/BRIEF.md section 4); WCAG AA checked in road.test.ts
+        road: { page: '#F3F4F4', ink: '#1B1D1F', ink2: '#565B60', line: '#D5D8DA', asphalt: '#2C2F32', yellow: '#F5B800', a: '#2563C9', b: '#BF3F19' },
         // two colourblind-safe vehicle colours (blue / vermillion), apart from the teal accent; always shown with A or B
         driverA: '#2a52be',
         driverB: '#b34700',

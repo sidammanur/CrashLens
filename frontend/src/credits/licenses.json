@@ -191,6 +191,22 @@
    "purpose": "The Newsreader serif typeface (display headings), bundled."
   },
   {
+   "name": "@fontsource/overpass",
+   "range": "5.3.1",
+   "version": "5.3.1",
+   "license": "OFL-1.1",
+   "url": "https://fontsource.org/fonts/overpass",
+   "purpose": "The Overpass typeface (all text; based on US highway sign lettering), bundled."
+  },
+  {
+   "name": "@fontsource/overpass-mono",
+   "range": "5.3.1",
+   "version": "5.3.1",
+   "license": "OFL-1.1",
+   "url": "https://fontsource.org/fonts/overpass-mono",
+   "purpose": "The Overpass Mono typeface (measured values and code), bundled."
+  },
+  {
    "name": "@react-three/drei",
    "range": "10.7.9",
    "version": "10.7.9",
@@ -676,6 +692,16 @@
   {
    "name": "@fontsource/newsreader",
    "version": "5.3.0",
+   "license": "OFL-1.1"
+  },
+  {
+   "name": "@fontsource/overpass",
+   "version": "5.3.1",
+   "license": "OFL-1.1"
+  },
+  {
+   "name": "@fontsource/overpass-mono",
+   "version": "5.3.1",
    "license": "OFL-1.1"
   },
   {

@@ -4,6 +4,8 @@
  "statute": "Tex. Transp. Code \u00a7 545.152",
  "measured_gap_s": 1.54,
  "gap_sigma_s": 0.28,
+ "measured_distance_m": 29.1,
+ "fact_t": 3.47,
  "steps": [
   {
    "gap_s": 0.5,

@@ -63,3 +63,15 @@ h1, h2, h3 { @apply font-semibold; letter-spacing: -0.02em; }
   details.acc[open] > summary::after { content: '×'; }
   details.acc > summary:focus-visible { @apply rounded outline outline-2 outline-offset-2 outline-accent; }
 }
+
+/* The redesign's six text styles (docs/redesign/BRIEF.md section 4): Overpass, sentence case, left-aligned. */
+@layer components {
+  .road-display { font-family: Overpass, system-ui, sans-serif; font-weight: 700; font-size: 40px; line-height: 1.1; letter-spacing: -0.01em; }
+  @media (min-width: 1024px) { .road-display { font-size: 56px; } }
+  .road-title { font-family: Overpass, system-ui, sans-serif; font-weight: 600; font-size: 22px; line-height: 1.3; }
+  .road-body { font-family: Overpass, system-ui, sans-serif; font-weight: 400; font-size: 17px; line-height: 1.55; }
+  .road-small { font-family: Overpass, system-ui, sans-serif; font-weight: 400; font-size: 14px; line-height: 1.45; }
+  .road-label { font-family: Overpass, system-ui, sans-serif; font-weight: 600; font-size: 14px; line-height: 1.3; }
+  .road-value { font-family: "Overpass Mono", ui-monospace, monospace; font-weight: 500; font-size: 15px; line-height: 1.3; }
+  .road-focus:focus-visible { outline: 3px solid #F5B800; outline-offset: 2px; }
+}

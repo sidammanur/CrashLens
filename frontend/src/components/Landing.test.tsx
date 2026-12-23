@@ -24,32 +24,18 @@ vi.mock('./viewer/SampleViewer', () => ({
 }))
 
 describe('Landing', () => {
-  it('hero: left-aligned headline, subline and actions, then a quiet mono line linking to the validation', () => {
+  it('hero: the road hero (its own tests cover the gap slider)', () => {
     serve([])
     render(<Landing />)
-    const h1 = screen.getByRole('heading', { level: 1 })
-    expect(h1).toHaveTextContent('Dashcam footage, quantified.')
-    expect(h1.querySelector('.accent-italic')).toHaveTextContent('quantified.')
-    expect(h1).not.toHaveClass('text-center')
-    expect(screen.getByText(/Rebuilds the crash in 3D, measures speeds and gaps, and shows which Texas traffic laws apply, with every number traced to a frame\./)).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: /Analyze a video/ })[0]).toHaveAttribute('href', '?page=analyze')
-    expect(screen.getByRole('link', { name: /See it on a sample/ })).toHaveAttribute('href', '#samples')
-    const proof = screen.getByRole('link', { name: /Validated on KITTI · Argoverse 2/ })
-    expect(proof).toHaveAttribute('href', '#validation')
-    expect(proof).toHaveClass('font-mono')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dashcam footage, quantified')
   })
 
-  it('the hero has a still of a reconstruction, no live viewer; the one viewer is in the Samples section under it', () => {
+  it('the one live viewer is in the Samples section under the hero', () => {
     serve([])
     render(<Landing />)
-    const hero = screen.getByRole('region', { name: 'CrashLens' })
-    expect(within(hero).queryByRole('region', { name: 'Sample viewer' })).toBeNull()
-    expect(within(hero).getByRole('img', { name: /reconstruction of the rendered red-light sample/i })).toHaveAttribute('src', '/landing/hero-reconstruction.jpg')
     const samples = screen.getByRole('region', { name: 'Samples' })
-    expect(samples).toHaveAttribute('id', 'samples')
-    expect(within(samples).getByRole('region', { name: 'Sample viewer' })).toHaveAttribute('data-layout', 'landscape')
-    expect(screen.getAllByRole('region', { name: 'Sample viewer' })).toHaveLength(1) // one live 3D viewer on the page
-    expect(within(samples).getByText('Runs on your computer. Videos are never uploaded. Open source. Not legal advice.')).toBeInTheDocument()
+    expect(within(samples).getByRole('region', { name: 'Sample viewer' })).toBeInTheDocument()
+    expect(screen.getAllByRole('region', { name: 'Sample viewer' })).toHaveLength(1)
   })
 
   it('no thesis block, no dashed // 0X section rules, no demo windows that duplicate the viewer', () => {

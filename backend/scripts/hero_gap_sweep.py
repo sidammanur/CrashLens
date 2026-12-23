@@ -75,7 +75,8 @@ def sweep() -> dict:
     steps.sort(key=lambda s: s["gap_s"])
     return {"source": "backend/fixtures/hero-left-turn (left-turn sample, exact calibration clicks)",
             "rule": RULE, "statute": "Tex. Transp. Code § 545.152", "measured_gap_s": g0["ttc_s"],
-            "gap_sigma_s": g0.get("ttc_s_sigma"), "steps": steps}  # fmt: skip
+            "gap_sigma_s": g0.get("ttc_s_sigma"), "measured_distance_m": g0.get("distance_m"),
+            "fact_t": gap_fact(facts).get("t"), "steps": steps}  # fmt: skip
 
 
 if __name__ == "__main__":

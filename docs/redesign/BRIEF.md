@@ -75,7 +75,7 @@ Take the look from the subject. Lane paint, asphalt, highway signs and survey ma
 - Text: `#1B1D1F`. Secondary text: `#565B60`.
 - Asphalt, for the 3D stage and video surroundings: `#2C2F32`.
 - Lane yellow `#F5B800`: the only accent. Use it for the primary button (dark text on it), the current position on the timeline and the focus ring. Never as text on a light background.
-- Car A blue `#2563C9` and Car B vermilion `#C8431B`: only for the two cars and their data. Always labelled as well.
+- Car A blue `#2563C9` and Car B vermilion `#C8431B` (used as `#BF3F19`: `#C8431B` is 4.46:1 as text on the page, under AA): only for the two cars and their data. Always labelled as well.
 - Red, yellow and green signal colours: only for an actual traffic light state.
 
 **Shape.** One radius (4 px). One hairline. No shadows, gradients, glass or blur. A card needs a reason: use one only for something a person can pick up, compare or act on. Group everything else with space and alignment.

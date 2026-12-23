@@ -4,6 +4,7 @@ import { focusRing } from '../lib/ui'
 import { REPO_URL } from './SiteFooter'
 import { Accordion, ButtonLink, DarkPanel, NumberedRow, Reveal, SectionHeading } from './ui'
 import { SampleViewer } from './viewer/SampleViewer'
+import { RoadHero } from './road/RoadHero'
 import { asset } from '../lib/asset'
 
 const README = `${REPO_URL}/blob/main/README.md`
@@ -142,35 +143,7 @@ export function Landing() {
 
   return (
     <main>
-      {/* hero: the claim, then a still of a reconstruction (no live 3D here: the one viewer is in Samples, below) */}
-      <section aria-label="CrashLens" className="relative overflow-hidden">
-        <div aria-hidden="true" className="hero-grid pointer-events-none absolute inset-x-0 top-0 h-[520px]" />
-        <div className="relative mx-auto max-w-[1200px] px-4 pb-16 pt-12 lg:px-8 lg:pb-20 lg:pt-20">
-          <div className="max-w-3xl">
-            <h1 className="display">Dashcam footage, <span className="accent-italic">quantified.</span></h1>
-            <p className="mt-6 max-w-xl text-lg text-slate-500 lg:text-xl">
-              Rebuilds the crash in 3D, measures speeds and gaps, and shows which Texas traffic laws apply, with every
-              number traced to a frame.
-            </p>
-            <div className="mt-10 flex flex-wrap gap-4">
-              <ButtonLink href="?page=analyze" size="lg" arrow>Analyze a video</ButtonLink>
-              <ButtonLink href="#samples" variant="secondary" size="lg" className="pr-6">See it on a sample <span aria-hidden="true">↓</span></ButtonLink>
-            </div>
-            <a href="#validation" className={`mt-8 inline-block rounded font-mono text-xs uppercase tracking-[0.16em] text-slate-500 hover:text-slate-100 ${focusRing}`}>
-              Validated on KITTI · Argoverse 2 <span aria-hidden="true">→</span>
-            </a>
-          </div>
-          <figure className="mt-14 overflow-hidden rounded-2xl border border-slate-800 bg-graphite">
-            <img src={asset('/landing/hero-reconstruction.jpg')} width={1800} height={827} fetchPriority="high"
-                 alt="CrashLens’s 3D reconstruction of the rendered red-light sample: the camera car on green, the other car entering on red"
-                 className="aspect-[1800/827] w-full object-cover" />
-            <figcaption className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-graphite-muted">
-              <span>Reconstruction of the rendered red-light sample · a still</span>
-              <a href="#samples" className={`rounded text-white hover:underline ${focusRing}`}>Play it in the viewer ↓</a>
-            </figcaption>
-          </figure>
-        </div>
-      </section>
+      <RoadHero />
 
       {/* samples: the one live viewer, full width */}
       <section aria-label="Samples" id="samples" className="scroll-mt-24 border-t border-slate-800 bg-paper py-20 lg:py-24">
