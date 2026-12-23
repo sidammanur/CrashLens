@@ -42,6 +42,10 @@ Plan and progress (tick as done):
 - [x] P4 Moment: ConfirmImpactScreen in the mockup layout (video + "Time in the clip" lane slider, other candidates as
   small frames, thumbnail strip only for long videos, crop/full-recording and road-view tools only when needed,
   "Is this when they hit?" / "Find the moment they hit", "That's it" confirms the frame showing).
+- [x] P4 Lane / Other car: CalibrationScreen panel from the mockup (Mark your lane, one instruction that changes with
+  what's left and says when a corner is off the paint, The lines are: Dashed / Solid, everything else under More,
+  a 2x zoomed view while dragging, Next, the other car; Is this the other car? Yes / Pick another, then its type;
+  Work it out stays off until the car is confirmed).
 - [ ] P4 local app: drop screen, 5 steps (Clip, Moment, Lane, Other car, Result), result page layout
 - [ ] P5 words: mockup copy, copy.md, README < 600 words with `<!-- Sid: why I built it -->`
 - [ ] P6 real-browser checks, fresh clone, Lighthouse, recordings in ~/CrashLens-backups/redesign-final-<date>/

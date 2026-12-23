@@ -139,11 +139,11 @@ describe('screen selection by status', () => {
     expect(nl.getAttribute('aria-valuetext')).not.toBe(before)
     fireEvent.change(screen.getByLabelText('Lane width'), { target: { value: '3.35' } })
     fireEvent.click(screen.getByLabelText(/the center line: traffic beyond it comes the other way/))
-    fireEvent.click(screen.getByRole('button', { name: 'Next: the other vehicle' })) // step 2 of 2: the other vehicle
+    fireEvent.click(screen.getByRole('button', { name: 'Next, the other car' })) // step 2 of 2: the other vehicle
     // the detector's box on frame 0 can be tapped as the other vehicle
     fireEvent.click(screen.getByRole('button', { name: /Vehicle 1 \(car\)/ }))
     expect(screen.getByText('Tapped on frame 0.')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Work it out' }))
     // straight on to the analysis; evidence is offered there as one line, never in the way
     expect(await screen.findByText('Measuring the road')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Got a police report or photos/ })).toBeInTheDocument()
@@ -184,9 +184,9 @@ describe('screen selection by status', () => {
     expect(row).toHaveTextContent(/Kept your click/)
     expect(screen.getByText(/counts half as much as a corner on the paint/)).toBeInTheDocument()
     expect(screen.getByRole('slider', { name: /near-left corner/ })).toHaveAttribute('data-status', 'kept')
-    fireEvent.click(screen.getByRole('button', { name: 'Next: the other vehicle' })) // step 2 of 2: the other vehicle
+    fireEvent.click(screen.getByRole('button', { name: 'Next, the other car' })) // step 2 of 2: the other vehicle
     fireEvent.click(screen.getByRole('button', { name: /Vehicle 1 \(car\)/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Work it out' }))
     await waitFor(() => expect(calls.some((x) => x.method === 'POST' && x.url.endsWith('/calibration'))).toBe(true))
     const body = JSON.parse(calls.find((x) => x.method === 'POST' && x.url.endsWith('/calibration'))!.body!)
     expect(body.confirmed).toEqual([true, false, false, false])
@@ -196,14 +196,14 @@ describe('screen selection by status', () => {
     stage = st('awaiting_calibration', 100)
     render(<App />)
     await screen.findByRole('heading', { name: /Mark your lane/ })
-    for (const name of ['Lane lines', 'Road setup']) expect(screen.getByRole('group', { name })).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Other vehicle (B)' })).toBeNull() // the lane first, then the vehicle
+    for (const name of ['More', 'Lane lines', 'Road setup']) expect(screen.getByRole('group', { name })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Other car (B)' })).toBeNull() // the lane first, then the vehicle
     const steps = screen.getByRole('navigation', { name: 'Steps' })
     expect(steps).toHaveTextContent(/Clip.*Moment.*Lane.*Other car.*Result/)
     const lit = (name: string) => within(steps).getByText(name).closest('li')?.getAttribute('aria-current') === 'step'
     expect([lit('Lane'), lit('Other car')]).toEqual([true, false]) // only the current step is lit
-    fireEvent.click(screen.getByRole('button', { name: 'Next: the other vehicle' })) // step 2 of 2: the other vehicle
-    expect(screen.getByRole('group', { name: 'Other vehicle (B)' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Next, the other car' })) // step 2 of 2: the other vehicle
+    expect(screen.getByRole('group', { name: 'Other car (B)' })).toBeInTheDocument()
     expect([lit('Lane'), lit('Other car')]).toEqual([false, true])
   })
 
@@ -213,12 +213,12 @@ describe('screen selection by status', () => {
                                      nearness: 0.8, converging_per_s: 0, last_frame: 0, bbox: [100, 80, 140, 100] })
     candidates = { impact_frame: 50, candidates: [c(7), c(9)], plausible: [7, 9], tap_required: true }
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Next: the other vehicle' }))
-    expect(await screen.findByText(/Tap the other vehicle: 2 could be it/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Reconstruct the crash' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /Show suggestion 1 \(car/ })).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Next, the other car' }))
+    expect(await screen.findByText(/Tap the other car. 2 could be it/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Work it out' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Show guess 1 \(car/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Vehicle 1 \(car\)/ }))
-    expect(screen.getByRole('button', { name: 'Reconstruct the crash' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Work it out' })).toBeEnabled()
   })
 
   it('with exactly one plausible other vehicle, it is pre-selected for confirmation', async () => {
@@ -226,12 +226,13 @@ describe('screen selection by status', () => {
     candidates = { impact_frame: 50, plausible: [7], tap_required: false, candidates: [{ track: 7, cls: 'car', plausible: true, score: 3,
                    closing_per_s: 1, time_to_contact_s: 1.2, nearness: 0.8, converging_per_s: 0, last_frame: 0, bbox: [100, 80, 140, 100] }] }
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Next: the other vehicle' }))
-    expect(await screen.findByText(/Suggested: the only vehicle approaching yours/)).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Next, the other car' }))
+    expect(await screen.findByRole('heading', { name: 'Is this the other car?' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Work it out' })).toBeDisabled() // not until the car is confirmed
     expect(screen.getByTestId('calibration-instruction')).not.toHaveTextContent('Ready') // not until it is confirmed
-    fireEvent.click(screen.getByRole('button', { name: 'Yes, this is the other vehicle' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
     expect(screen.getByTestId('calibration-instruction')).toHaveTextContent('Ready')
-    fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Work it out' }))
     await waitFor(() => expect(calls.some((x) => x.method === 'POST' && x.url.endsWith('/calibration'))).toBe(true))
     const body = JSON.parse(calls.find((x) => x.method === 'POST' && x.url.endsWith('/calibration'))!.body!)
     expect(body.other).toEqual({ frame: 0, u: 120, v: 90 })
