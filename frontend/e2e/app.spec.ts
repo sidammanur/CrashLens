@@ -142,16 +142,16 @@ test('your own video: landing, the drop area then questions, the impact, calibra
   await expect(page.getByRole('progressbar', { name: 'Upload progress' })).toBeVisible()
   await expect(page).toHaveURL(/case=/, { timeout: 60_000 })
   // the analysis runs; then the impact
-  const useDetected = page.getByRole('button', { name: /Use detected impact|Set impact to current time/ }).first()
+  const useDetected = page.getByRole('button', { name: "That's it" }).first()
   await expect(useDetected).toBeVisible({ timeout: 180_000 })
   await slow(page, '**/api/cases/*/impact')
-  if (!/Use detected impact/.test(await useDetected.innerText())) {
+  if (await page.getByRole('heading', { name: 'Find the moment they hit' }).count()) {
     // nothing detected: seek to the sample's true impact (truth.json, t = 5.0 s) rather than mark the clip's first frame
     await page.locator('video').first().evaluate((v: HTMLVideoElement) => { v.currentTime = 5.0 })
-    await expect(useDetected).toContainText('5.0')
+    await page.getByRole('slider', { name: 'Time in the clip' }).fill('5.0')
   }
   await useDetected.click()
-  await expect(page.getByRole('button', { name: 'Confirming…' }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Saving…' }).first()).toBeVisible()
   await expect(page.getByRole('slider', { name: 'near-left corner' })).toBeVisible({ timeout: 180_000 })
   await expect(page.getByRole('navigation', { name: 'Steps' })).toContainText('Calibrate')
 

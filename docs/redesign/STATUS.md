@@ -39,6 +39,9 @@ Plan and progress (tick as done):
   video-left/panel-right layout with "That's it" / "Is this the other car?" Yes / Pick another / "Work it out";
   Result page top (headline, range, footage beside 3D replay, reason with Show me / That's wrong, four numbers,
   closed: Add evidence, Every rule it checked, Fix something); backend-down message; make demo; tests; e2e.
+- [x] P4 Moment: ConfirmImpactScreen in the mockup layout (video + "Time in the clip" lane slider, other candidates as
+  small frames, thumbnail strip only for long videos, crop/full-recording and road-view tools only when needed,
+  "Is this when they hit?" / "Find the moment they hit", "That's it" confirms the frame showing).
 - [ ] P4 local app: drop screen, 5 steps (Clip, Moment, Lane, Other car, Result), result page layout
 - [ ] P5 words: mockup copy, copy.md, README < 600 words with `<!-- Sid: why I built it -->`
 - [ ] P6 real-browser checks, fresh clone, Lighthouse, recordings in ~/CrashLens-backups/redesign-final-<date>/

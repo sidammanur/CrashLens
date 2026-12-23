@@ -113,19 +113,19 @@ describe('screen selection by status', () => {
   it('awaiting_impact shows the video, scrub strip and the detected impact', async () => {
     stage = st('awaiting_impact', 100)
     render(<App />)
-    expect(await screen.findByRole('button', { name: /Use detected impact \(t = 4\.3 s\)/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: "That's it" })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Is this when they hit?' })).toBeInTheDocument()
     expect(document.querySelector('video')).toHaveAttribute('src', '/api/cases/abc123/video')
-    expect(screen.getAllByRole('button', { name: /Jump to \d/ })).toHaveLength(16)
-    expect(screen.getByTestId('auto-marker')).toBeInTheDocument()
+    expect(screen.getByRole('slider', { name: 'Time in the clip' })).toBeInTheDocument() // a short clip: no thumbnail strip
   })
 
   it('null auto_t says so and requires a manual pick', async () => {
     stage = st('awaiting_impact', 100)
     auto = null
     render(<App />)
-    expect(await screen.findByText(/No clear impact was detected/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Use detected impact/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Set impact to current time/ })).toBeInTheDocument()
+    expect(await screen.findByText(/Nothing stood out/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Find the moment they hit' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: "That's it" })).toBeInTheDocument()
   })
 
   it('awaiting_calibration shows the 4-point tool with detected boxes and posts the calibration', async () => {
@@ -266,17 +266,17 @@ describe('long recordings', () => {
       },
     }
     render(<App />)
-    expect(await screen.findByText(/cropped it to 2:04\.2–2:19\.2 around the strongest jolt \(2:14\.2\)/)).toBeInTheDocument()
+    expect(await screen.findByText(/Showing the part around the crash/)).toBeInTheDocument()
     expect(document.querySelector('video')).toHaveAttribute('src', '/api/cases/abc123/crop.mp4')
-    expect(screen.getByRole('button', { name: '2:14.2 · strongest' })).toBeInTheDocument()
+    expect(screen.getByText('2:14.2', { selector: 'p' })).toBeInTheDocument() // opens on the strongest jolt
     // the strip shows only the neighbourhood of the crash, not all 240 thumbnails
     expect(screen.getAllByRole('button', { name: /Jump to \d/ }).length).toBeLessThan(40)
     // picking a moment outside the excerpt switches to the full recording
     fireEvent.click(screen.getByRole('button', { name: '1:01.5' }))
     expect(document.querySelector('video')).toHaveAttribute('src', '/api/cases/abc123/video')
-    fireEvent.click(screen.getByRole('button', { name: /Use detected impact \(t = 2:14\.2\)/ }))
+    fireEvent.click(screen.getByRole('button', { name: "That's it" })) // confirms the moment showing
     expect(await screen.findByText('Cutting out the seconds around the crash')).toBeInTheDocument()
-    expect(JSON.parse(calls.find((c) => c.method === 'POST')!.body!)).toEqual({ t: 134.2 })
+    expect(JSON.parse(calls.find((c) => c.method === 'POST')!.body!)).toEqual({ t: 61.5 })
   })
 })
 
@@ -286,7 +286,7 @@ describe('failed recovery', () => {
     hasDetections = false
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Pick the impact time again' }))
-    fireEvent.click(await screen.findByRole('button', { name: /Use detected impact/ }))
+    fireEvent.click(await screen.findByRole('button', { name: "That's it" }))
     expect(await screen.findByText('Cutting out the seconds around the crash')).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'POST')!.url).toBe('/api/cases/abc123/impact')
   })
@@ -303,10 +303,10 @@ describe('failed recovery', () => {
 })
 
 describe('impact confirmation', () => {
-  it('"Use detected impact" posts the detected t, then goes back to processing', async () => {
+  it('"That\'s it" on the detected moment posts it, then goes back to processing', async () => {
     stage = st('awaiting_impact', 100)
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: /Use detected impact/ }))
+    fireEvent.click(await screen.findByRole('button', { name: "That's it" }))
     expect(await screen.findByText('Cutting out the seconds around the crash')).toBeInTheDocument()
     expect(screen.queryByText(/frames are ready/)).not.toBeInTheDocument()
     const post = calls.find((c) => c.method === 'POST')!
@@ -319,31 +319,32 @@ describe('impact confirmation', () => {
     layout = { evidence_sha256: SHA, kind: 'multi_view', reason: '2 sharp panel(s) and 2 blurred fill band(s) detected',
                panels: [], suggested_crop: { x: 80, y: 120, w: 160, h: 120 } }
     render(<App />)
-    expect(await screen.findByRole('heading', { name: /edited or broadcast video/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /several camera views/ })).toBeInTheDocument()
     expect(screen.getByLabelText('Road view x')).toHaveValue(80)
     fireEvent.change(screen.getByLabelText('Road view y'), { target: { value: '110' } })
-    fireEvent.click(screen.getByRole('button', { name: /Use detected impact/ }))
+    fireEvent.click(screen.getByRole('button', { name: "That's it" }))
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true))
     expect(JSON.parse(calls.find((c) => c.method === 'POST')!.body!)).toEqual({ t: 4.3, road_view: { x: 80, y: 110, w: 160, h: 120 } })
   })
 
-  it('"Set impact to current time" posts the video currentTime', async () => {
+  it('"That\'s it" posts the moment showing', async () => {
     stage = st('awaiting_impact', 100)
     render(<App />)
-    const btn = await screen.findByRole('button', { name: /Set impact to current time/ })
+    const btn = await screen.findByRole('button', { name: "That's it" })
     const video = document.querySelector('video')!
     Object.defineProperty(video, 'currentTime', { value: 2.5, writable: true })
+    fireEvent.timeUpdate(video) // the frame showing is now 2.5 s
     fireEvent.click(btn)
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true))
     expect(JSON.parse(calls.find((c) => c.method === 'POST')!.body!)).toEqual({ t: 2.5 })
   })
 
-  it('clicking a thumbnail seeks the video', async () => {
+  it('sliding the time seeks the video', async () => {
     stage = st('awaiting_impact', 100)
     render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Jump to 3.5 s' }))
+    fireEvent.change(await screen.findByRole('slider', { name: 'Time in the clip' }), { target: { value: '3.5' } })
     expect(document.querySelector('video')!.currentTime).toBe(3.5)
-    expect(screen.getByRole('button', { name: /Set impact to current time \(3\.5 s\)/ })).toBeInTheDocument()
+    expect(screen.getByText('3.5 s')).toBeInTheDocument()
   })
 })
 
