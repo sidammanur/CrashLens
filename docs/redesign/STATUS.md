@@ -25,6 +25,13 @@ Plan and progress (tick as done):
 - [~] P3 public site: components/site/Website.tsx + WebsiteView.tsx (converted from the mockup), data from lib/landing.ts;
   landing drawn at 1440 and 390 like the mockup. Still: Samples/How it works/Credits restyle, 3D scene darkened, scroll rail check.
 - [ ] P3 (rest) (SVG hero, no three.js on landing), Samples/How it works/Credits restyle
+- [ ] P4 local app plan (components/local/): LocalShell (logo, Samples/GitHub on home, "Start over" in the flow) +
+  StepBar (5 steps Clip, Moment, Lane, Other car, Result: a lane line, solid behind the car, dashed ahead; finished
+  steps clickable); LocalHome (Drop a clip here, Your clips, No clip? Use one of these from data); Clip (3 questions,
+  More details closed, Start, progress on the lane line); Moment and Lane/Other car in the mockup's video-left,
+  panel-right layout; While it works (car along the lane, tied to the real percent, one line per stage, evidence
+  line); Result (headline by outcome, range, footage beside 3D replay, reason, four numbers, three closed sections);
+  backend-down message. make demo -> the exact-click left-turn run.
 - [ ] P4 local app: drop screen, 5 steps (Clip, Moment, Lane, Other car, Result), result page layout
 - [ ] P5 words: mockup copy, copy.md, README < 600 words with `<!-- Sid: why I built it -->`
 - [ ] P6 real-browser checks, fresh clone, Lighthouse, recordings in ~/CrashLens-backups/redesign-final-<date>/
