@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { asset, STATIC } from '../../lib/asset'
 import { inferredSignals, sampleOutcome } from '../../lib/sampleOutcome'
 import { openingFrame } from '../../lib/viewer'
 import { createReplayStore, ReplayContext } from '../../store'
 import type { Scene, Verdict } from '../../types'
-import { CaseReplay } from '../viewer/CaseReplay'
+
+// the viewer (and three.js with it) loads only when the samples block nears the screen
+const CaseReplay = lazy(() => import('../viewer/CaseReplay').then((m) => ({ default: m.CaseReplay })))
 
 interface Entry { slug: string; title: string; kind: string; abstain_note?: string }
 
@@ -14,6 +16,14 @@ export function RoadSamples() {
   const [slug, setSlug] = useState<string | null>(null)
   const [data, setData] = useState<{ slug: string; scene: Scene; verdict: Verdict } | null>(null)
   const [store] = useState(createReplayStore)
+  const box = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(typeof IntersectionObserver === 'undefined') // mount the viewer when it nears the screen
+  useEffect(() => {
+    if (near || !box.current) return
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setNear(true) }, { rootMargin: '400px' })
+    io.observe(box.current)
+    return () => io.disconnect()
+  }, [near])
   useEffect(() => {
     let alive = true
     fetch(asset('/samples/index.json')).then((r) => r.json()).then((d: { samples: Entry[] }) => {
@@ -51,14 +61,16 @@ export function RoadSamples() {
             </button>
           ))}
         </div>
-        <div className="mt-4">
-          {data ? (
+        <div ref={box} className="mt-4">
+          {data && near ? (
             <ReplayContext.Provider value={store}>
-              <CaseReplay key={data.slug} scene={data.scene} footageUrl={asset(`/samples/${data.slug}/footage.mp4`)}
-                          inferred={inferredSignals(data.scene, data.verdict.facts ?? [])} />
+              <Suspense fallback={<img src={asset(`/samples/${data.slug}/poster.jpg`)} alt="" className="aspect-video w-full rounded-road bg-road-asphalt object-cover" />}>
+                <CaseReplay key={data.slug} scene={data.scene} footageUrl={asset(`/samples/${data.slug}/footage.mp4`)}
+                            inferred={inferredSignals(data.scene, data.verdict.facts ?? [])} />
+              </Suspense>
             </ReplayContext.Provider>
           ) : (
-            <div className="aspect-video rounded-road bg-road-asphalt" aria-hidden="true" />
+            <img src={asset(`/samples/${slug ?? 'red-light'}/poster.jpg`)} alt="" loading="lazy" className="aspect-video w-full rounded-road bg-road-asphalt object-cover" />
           )}
         </div>
         {data && entry && (

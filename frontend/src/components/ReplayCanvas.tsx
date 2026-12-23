@@ -11,7 +11,7 @@ import { GapMarker, ImpactMarker } from './ImpactMarker'
 import { impactGap } from '../lib/impactGap'
 import { Road, type RoadTone } from './Road'
 import { Signal, StopSign } from './Signal'
-import { seenHudSignals, STATE_COLOR } from '../lib/signals'
+import { seenHudSignals, STATE_COLOR, STATE_TEXT } from '../lib/signals'
 import { Trail, TrailLegend } from './Trails'
 import { Others } from './Others'
 import { CameraTabs } from './CameraTabs'
@@ -35,7 +35,7 @@ function SignalHud({ scene, inferred, boxed = false }: { scene: Scene; inferred:
         <p key={r.id} className="flex items-center gap-2" data-testid={`hud-${r.faces}`}>
           <span className="inline-block h-3 w-3 rounded-full" style={{ background: STATE_COLOR[r.state] }} aria-hidden="true" />
           <span className="text-road-page">{r.faces}&apos;s light</span>
-          <span className="road-label" style={{ color: STATE_COLOR[r.state] }}>{STATE_LABEL[r.state]}</span>
+          <span className="road-label" style={{ color: STATE_TEXT[r.state] }}>{STATE_LABEL[r.state]}</span>
           {r.inferred && <span className="text-road-line">(inferred)</span>}
         </p>
       ))}

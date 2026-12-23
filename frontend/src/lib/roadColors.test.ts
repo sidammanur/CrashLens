@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error: the Tailwind config is plain JS without types
 import config from '../../tailwind.config.js'
+import { STATE_TEXT } from './signals'
 
 const road = (config as { theme: { extend: { colors: { road: Record<string, string> } } } }).theme.extend.colors.road
 const lum = (hex: string) => {
@@ -18,4 +19,8 @@ describe('the road palette passes WCAG AA (4.5:1 for text)', () => {
     ['car A blue as text on the page', road.a, road.page],
     ['car B vermilion as text on the page', road.b, road.page],
   ])('%s', (_, fg, bg) => expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5))
+})
+
+describe('light states as text on the asphalt panel pass AA', () => {
+  it.each(Object.entries(STATE_TEXT))('%s', (_, c) => expect(ratio(c, road.asphalt)).toBeGreaterThanOrEqual(4.5))
 })

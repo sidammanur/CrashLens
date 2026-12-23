@@ -6,6 +6,11 @@ export const STATE_COLOR: Record<SignalState, string> = {
   red: '#c8352b', yellow: '#d9a404', green: '#1f9d55', green_arrow: '#1f9d55', unknown: '#8d877b',
 }
 
+/** The same states as text on the asphalt panel: lighter tints that pass WCAG AA there (lib/roadColors.test.ts). */
+export const STATE_TEXT: Record<SignalState, string> = {
+  red: '#FF8A80', yellow: '#FFD54F', green: '#6EE7A0', green_arrow: '#6EE7A0', unknown: '#B7BCC0',
+}
+
 export interface HudSignal { id: string; faces: string; state: SignalState; inferred: boolean }
 
 /** The signal status bar's rows: only lights that were seen at some point (a road whose lights were never readable

@@ -34,6 +34,12 @@ export function RoadHero() {
   const bottom = useRef<HTMLDivElement>(null)
   const dragFrom = useRef<number | null>(null)
   const [insets, setInsets] = useState<Insets>({ top: 0, bottom: 0, left: 16, right: 16 })
+  const [idle, setIdle] = useState(false) // the 3D starts once the page is idle; the still shows until then
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }
+    const go = () => setIdle(true)
+    if (w.requestIdleCallback) w.requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 1200)
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -85,9 +91,9 @@ export function RoadHero() {
       </div>
 
       <div className="relative mt-6 h-[300px] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
-        <img src={asset('/landing/hero/still.jpg')} alt="Car B makes a left turn across the lane of car A, which is coming the other way"
+        <img src={asset('/landing/hero/still.jpg')} fetchPriority="high" alt="Car B makes a left turn across the lane of car A, which is coming the other way"
              className="absolute inset-0 h-full w-full object-cover" />
-        {shifted && sweep && (
+        {idle && shifted && sweep && (
           <div className="absolute inset-0">
             <Suspense fallback={null}>
               <HeroStage scene={shifted} t={sweep.fact_t} insets={insets} gapText={`${gapText} s, ${feet} ft`}

@@ -1,26 +1,29 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { api } from './api'
-import { CalibrationScreen } from './components/CalibrationScreen'
 import { CaseStepper } from './components/CaseStepper'
-import { ConfirmImpactScreen } from './components/ConfirmImpactScreen'
-import { EvidenceStep } from './components/EvidenceStep'
 import { FailedPanel } from './components/FailedPanel'
 import { PipelineHeader } from './components/PipelineHeader'
 import { ProcessingScreen } from './components/ProcessingScreen'
-import { ResultsScreen } from './components/ResultsScreen'
 import { TopBar } from './components/TopBar'
 import { Landing } from './components/Landing'
-import { AnalyzePage } from './components/AnalyzePage'
 import { SiteFooter } from './components/SiteFooter'
-import { CreditsPage } from './components/pages/CreditsPage'
-import { HowItWorksPage } from './components/pages/HowItWorksPage'
-import { SamplesPage } from './components/pages/SamplesPage'
 import { caseIdFromUrl, initialCase, pushCase, pushHome, pushPage } from './lib/route'
 import { stepOf } from './lib/steps'
 import { useStatus } from './lib/useStatus'
 import type { Status } from './types'
 import { plainError } from './lib/plain'
 import { STATIC } from './lib/asset'
+
+// The landing ships alone; every other screen loads when it is opened (Lighthouse: the hero still is the LCP).
+const CalibrationScreen = lazy(() => import('./components/CalibrationScreen').then((m) => ({ default: m.CalibrationScreen })))
+const ConfirmImpactScreen = lazy(() => import('./components/ConfirmImpactScreen').then((m) => ({ default: m.ConfirmImpactScreen })))
+const EvidenceStep = lazy(() => import('./components/EvidenceStep').then((m) => ({ default: m.EvidenceStep })))
+const ResultsScreen = lazy(() => import('./components/ResultsScreen').then((m) => ({ default: m.ResultsScreen })))
+const AnalyzePage = lazy(() => import('./components/AnalyzePage').then((m) => ({ default: m.AnalyzePage })))
+const CreditsPage = lazy(() => import('./components/pages/CreditsPage').then((m) => ({ default: m.CreditsPage })))
+const HowItWorksPage = lazy(() => import('./components/pages/HowItWorksPage').then((m) => ({ default: m.HowItWorksPage })))
+const SamplesPage = lazy(() => import('./components/pages/SamplesPage').then((m) => ({ default: m.SamplesPage })))
+const Wait = () => <main aria-busy="true" className="min-h-[60vh]" />
 
 type Retry = 'calibrate' | 'impact' | 'reingest'
 
@@ -143,7 +146,7 @@ export default function App() {
     return (
       <>
         <TopBar onHome={home} onPick={startUpload} />
-        {page === 'credits' ? <CreditsPage /> : page === 'samples' ? <SamplesPage /> : <HowItWorksPage />}
+        <Suspense fallback={<Wait />}>{page === 'credits' ? <CreditsPage /> : page === 'samples' ? <SamplesPage /> : <HowItWorksPage />}</Suspense>
         <SiteFooter />
       </>
     )
@@ -151,7 +154,7 @@ export default function App() {
     return (
       <>
         <TopBar onHome={home} onPick={startUpload} />
-        <CaseRouter key={caseId} caseId={caseId} onHome={home} />
+        <Suspense fallback={<Wait />}><CaseRouter key={caseId} caseId={caseId} onHome={home} /></Suspense>
         {dropping && (
           <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center border-4 border-dashed border-accent bg-slate-950/90 text-lg font-semibold text-accent">
             Drop the video to start a new case
@@ -163,7 +166,7 @@ export default function App() {
   return (
     <>
       <TopBar onHome={home} onPick={startUpload} hideAction={!STATIC && page !== 'analyze'} />
-      {page === 'analyze' ? <AnalyzePage initialFile={pendingFile} onUploaded={open} onOpen={open} /> : <Landing />}
+      {page === 'analyze' ? <Suspense fallback={<Wait />}><AnalyzePage initialFile={pendingFile} onUploaded={open} onOpen={open} /></Suspense> : <Landing />}
       <SiteFooter />
     </>
   )

@@ -90,7 +90,7 @@ describe('screen selection by status', () => {
     window.localStorage.setItem('crashlens.myCases', JSON.stringify(['old1'])) // uploaded from this browser
     window.history.replaceState({}, '', '/?page=analyze')
     render(<App />)
-    expect(screen.getByRole('form', { name: 'Upload dashcam video' })).toBeInTheDocument()
+    expect(await screen.findByRole('form', { name: 'Upload dashcam video' })).toBeInTheDocument() // the screen loads on demand
     expect(await screen.findByText('old1')).toBeInTheDocument()
     expect(calls.some((c) => c.url.includes('demo-left-turn'))).toBe(false)
   })
