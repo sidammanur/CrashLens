@@ -1,6 +1,6 @@
 # CrashLens: one-command setup, demo, tests and evaluation.
 #   make setup   install backend (Python 3.11) and frontend dependencies
-#   make demo    run the app with the cached demo case (no GPU, no video processing, no API key)
+#   make demo    run the app on the left-turn sample's real result (no GPU, no video processing, no API key)
 #   make dev     run the app for real uploads
 #   make test    backend + frontend tests
 #   make lint    ruff (backend, blender) + eslint (frontend)
@@ -22,9 +22,9 @@ setup:
 	cd frontend && npm ci
 
 demo:
-	@echo "Open http://localhost:5173 and pick the demo case under 'Earlier cases'."
+	@echo "Opening the left-turn sample's result: http://localhost:5173/?case=sample-left-turn"
 	CRASHLENS_INCLUDE_FIXTURES=1 $(BIN)/uvicorn crashlens.api:app --app-dir backend --port 8000 & \
-	cd frontend && npx vite --port 5173; kill %1
+	cd frontend && npx vite --port 5173 --open '/?case=sample-left-turn'; kill %1
 
 dev:
 	$(BIN)/uvicorn crashlens.api:app --app-dir backend --reload --port 8000 & \

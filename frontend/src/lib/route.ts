@@ -33,7 +33,7 @@ export function rememberCase(id: string): void {
 export function initialCase(search: string): string | null {
   const id = caseIdFromUrl(search)
   if (!id) return null
-  if (openedThisVisit().includes(id)) return id
+  if (openedThisVisit().includes(id) || id.startsWith('sample-')) return id // a sample is public data: make demo links straight to one
   window.history.replaceState({}, '', window.location.pathname)
   return null
 }

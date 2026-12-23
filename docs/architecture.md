@@ -89,5 +89,6 @@ facts only use samples the tracker is confident about.
 | `backend/crashlens/evidence/` | Outside evidence: storage and hashing, CR-3 codes, annotations, facts, pre-fill, export |
 | `blender/` | Procedural vehicles/road/signals; dashcam renderer, replay renderer, glTF export |
 | `samples/` | Rendered dashcam clips with exact ground truth and accuracy scores |
-| `backend/fixtures/demo-left-turn/` | Cached demo case (shown with `make demo`) |
+| `backend/fixtures/demo-left-turn/` | Hand-made results-only case, used by the backend tests |
+| `backend/fixtures/sample-left-turn/` | The left-turn sample's exact-click run (opened by `make demo`) |
 | `frontend/` | React + Vite + TS + Tailwind + react-three-fiber |
