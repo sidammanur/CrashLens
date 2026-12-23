@@ -43,6 +43,10 @@ Detector = Callable[[list[Path]], Iterable[list[RawObject]]]
 def yolo_detector(paths: list[Path]) -> Iterable[list[RawObject]]:
     from ultralytics import YOLO
 
+    from .ultralytics_quiet import quiet_ultralytics
+
+    quiet_ultralytics()  # no analytics from this process, before the model loads
+
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     weights = MODELS_DIR / MODEL_NAME
     model = YOLO(str(weights) if weights.is_file() else MODEL_NAME)  # a fresh model = a fresh tracker per case
@@ -89,6 +93,10 @@ def _coreml_model(unit: str):
     import coremltools as ct
     from ultralytics import YOLO
 
+    from .ultralytics_quiet import quiet_ultralytics
+
+    quiet_ultralytics()  # no analytics from this process, before the model loads
+
     pkg = MODELS_DIR / "yolo11s.mlpackage"
     if not pkg.exists():
         raise FileNotFoundError(f"{pkg} is missing: run `make coreml-export` first")
@@ -120,6 +128,10 @@ def _batched_single_pass(model, sources, args: dict, batch: int) -> Iterable[lis
     straight into a ByteTrack instance configured exactly like Ultralytics' own (bytetrack.yaml, frame_rate=30,
     no update on frames without detections)."""
     from ultralytics.trackers.byte_tracker import BYTETracker
+
+    from .ultralytics_quiet import quiet_ultralytics
+
+    quiet_ultralytics()
     from ultralytics.utils import IterableSimpleNamespace, yaml_load
     from ultralytics.utils.checks import check_yaml
 
