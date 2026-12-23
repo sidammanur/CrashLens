@@ -1,7 +1,7 @@
 """The landing hero's "what if" slider, precomputed by the real fault engine.
 
-Source: the left-turn sample reconstructed with exact calibration clicks (backend/fixtures/hero-left-turn; the run with
-±1.5 px clicks produces no turning or gap facts). For each gap to the oncoming car from 0.5 s to 6.0 s in 0.1 s steps,
+Source: the left-turn sample (the demo clip, samples/demo/left-turn) reconstructed with exact calibration clicks
+(backend/fixtures/sample-left-turn). For each gap to the oncoming car from 0.5 s to 6.0 s in 0.1 s steps,
 plus the measured gap, only the gap fact's value (oncoming_ttc_s.ttc_s) changes; its measured uncertainty stays. The
 engine (crashlens.fault.engine.evaluate, as the app's verdict uses it) gives the verdict, range, confidence and whether
 the left-turn rule (§ 545.152) applies. tests/test_hero_gap_sweep.py regenerates it and fails if it differs.
@@ -23,7 +23,7 @@ from crashlens.fault.engine import MARGIN_SIGMA, evaluate  # noqa: E402
 from crashlens.fault.rules import load_rules  # noqa: E402
 from crashlens.schemas import Fact  # noqa: E402
 
-FIXTURE = ROOT / "backend" / "fixtures" / "hero-left-turn"
+FIXTURE = ROOT / "backend" / "fixtures" / "sample-left-turn"
 OUT = ROOT / "frontend" / "public" / "landing" / "hero" / "gap-sweep.json"
 RULE = "left_turn_yield"
 GAPS = [round(0.5 + 0.1 * k, 1) for k in range(36)]  # 0.5 ... 4.0 s: just past where the verdict changes (3.5 s)
@@ -81,7 +81,7 @@ def sweep() -> dict:
     steps = [_step(with_gap(facts, g), g, False, user) for g in GAPS if abs(g - g0["ttc_s"]) > 1e-9]
     steps.append(_step(facts, g0["ttc_s"], True, user))
     steps.sort(key=lambda s: s["gap_s"])
-    return {"source": "backend/fixtures/hero-left-turn (left-turn sample, exact calibration clicks)",
+    return {"source": "backend/fixtures/sample-left-turn (the left-turn demo clip, exact calibration clicks)",
             "rule": RULE, "statute": "Tex. Transp. Code § 545.152", "measured_gap_s": g0["ttc_s"],
             "gap_sigma_s": g0.get("ttc_s_sigma"), "measured_distance_m": g0.get("distance_m"),
             "fact_t": gap_fact(facts).get("t"), "rule_threshold_s": gap_threshold(), "margin_sigma": MARGIN_SIGMA,

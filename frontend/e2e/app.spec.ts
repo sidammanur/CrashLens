@@ -69,11 +69,11 @@ test('landing: the hero gap, then the samples page (side by side first, Compare 
   await page.goto('/?page=site') // the public landing, previewed locally
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Dashcam footage')
   const gap = page.getByRole('slider', { name: 'Time gap between the cars' }).first()
-  await expect(gap).toHaveAttribute('aria-valuetext', /1\.54 seconds\. B had to yield/)
+  await expect(gap).toHaveAttribute('aria-valuetext', /1\.76 seconds\. B had to yield/)
   await gap.focus()
   await page.keyboard.press('End') // 4 s, past where the left-turn rule stops
   await expect(gap).toHaveAttribute('aria-valuetext', /No verdict/)
-  await expect(page.getByText('The left-turn rule stops at 3.4 s').first()).toBeVisible()
+  await expect(page.getByText('The left-turn rule stops at 3.3 s').first()).toBeVisible()
   await expect(page.getByRole('link', { name: 'Analyze a video' })).toHaveAttribute('href', '#run')
 
   await page.goto('/?page=samples')

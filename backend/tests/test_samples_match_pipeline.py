@@ -71,7 +71,9 @@ def test_the_committed_sample_matches_a_fresh_run(item, fresh_data):
     from crashlens.api import app
     from crashlens.samples import abstain_note, caption
 
-    res = es.evaluate(item["slug"], item["run"]["click_noise_px"], item["run"]["seed"])
+    from crashlens.samples import source
+
+    res = es.evaluate(source(item["slug"]), item["run"]["click_noise_px"], item["run"]["seed"])
     keep = os.environ.get("CRASHLENS_SAMPLE_KEEP")  # CI: keep the fresh run's case files to compare platforms
     if keep and res.get("case_id"):
         shutil.copytree(fresh_data / "cases" / res["case_id"], Path(keep) / item["slug"], dirs_exist_ok=True,
@@ -91,7 +93,7 @@ def test_the_committed_sample_matches_a_fresh_run(item, fresh_data):
     assert _tracks_close(committed_scene["vehicles"], scene["vehicles"]) is None, \
         f"the shipped reconstruction: {_tracks_close(committed_scene['vehicles'], scene['vehicles'])}"
     assert abs(committed_scene["impact"]["t"] - scene["impact"]["t"]) <= T_TOL_S, "the shipped impact time"
-    truth = json.loads((ROOT / "samples" / item["slug"] / "truth.json").read_text())
+    truth = json.loads((ROOT / "samples" / source(item["slug"]) / "truth.json").read_text())
     fresh_err = sv.truth_overlay(scene, truth)["error"]
     assert (item["error"] is None) == (fresh_err is None), "the measured error chip"
     if fresh_err:

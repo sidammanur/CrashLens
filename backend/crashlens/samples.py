@@ -45,6 +45,15 @@ _ENTRY_NOTES = {
 }
 
 
+# Which rendered clip each site sample is made from (samples/<source>/): the left-turn sample is the demo clip, hit
+# later in B's turn (scripts/scenarios.py left_turn_demo); samples/left-turn itself stays in the test set only.
+SOURCES = {"left-turn": "demo/left-turn"}
+
+
+def source(slug: str) -> str:
+    return SOURCES.get(slug, slug)
+
+
 def abstain_note(verdict: dict) -> str | None:
     """One plain line saying why a verdict abstained, derived from its facts; None when it didn't abstain."""
     if verdict.get("status") == "ok" and verdict.get("split"):

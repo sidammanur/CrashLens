@@ -1,11 +1,11 @@
 {
- "source": "backend/fixtures/hero-left-turn (left-turn sample, exact calibration clicks)",
+ "source": "backend/fixtures/sample-left-turn (the left-turn demo clip, exact calibration clicks)",
  "rule": "left_turn_yield",
  "statute": "Tex. Transp. Code \u00a7 545.152",
- "measured_gap_s": 1.54,
- "gap_sigma_s": 0.28,
- "measured_distance_m": 29.1,
- "fact_t": 3.47,
+ "measured_gap_s": 1.76,
+ "gap_sigma_s": 0.32,
+ "measured_distance_m": 30.5,
+ "fact_t": 3.4,
  "rule_threshold_s": 4.0,
  "margin_sigma": 2.0,
  "steps": [
@@ -285,31 +285,6 @@
    ]
   },
   {
-   "gap_s": 1.54,
-   "measured": true,
-   "status": "ok",
-   "split": {
-    "A": 0.0,
-    "B": 1.0
-   },
-   "split_range": {
-    "A": [
-     0.0,
-     0.20179372197309417
-    ],
-    "B": [
-     0.7982062780269058,
-     1.0
-    ]
-   },
-   "confidence": "normal",
-   "confidence_reasons": [],
-   "left_turn_rule": "applies",
-   "fired": [
-    "left_turn_yield"
-   ]
-  },
-  {
    "gap_s": 1.6,
    "measured": false,
    "status": "ok",
@@ -337,6 +312,31 @@
   {
    "gap_s": 1.7,
    "measured": false,
+   "status": "ok",
+   "split": {
+    "A": 0.0,
+    "B": 1.0
+   },
+   "split_range": {
+    "A": [
+     0.0,
+     0.20179372197309417
+    ],
+    "B": [
+     0.7982062780269058,
+     1.0
+    ]
+   },
+   "confidence": "normal",
+   "confidence_reasons": [],
+   "left_turn_rule": "applies",
+   "fired": [
+    "left_turn_yield"
+   ]
+  },
+  {
+   "gap_s": 1.76,
+   "measured": true,
    "status": "ok",
    "split": {
     "A": 0.0,
@@ -762,27 +762,13 @@
   {
    "gap_s": 3.4,
    "measured": false,
-   "status": "ok",
-   "split": {
-    "A": 0.0,
-    "B": 1.0
-   },
-   "split_range": {
-    "A": [
-     0.0,
-     0.20179372197309417
-    ],
-    "B": [
-     0.7982062780269058,
-     1.0
-    ]
-   },
+   "status": "insufficient_evidence",
+   "split": null,
+   "split_range": null,
    "confidence": "normal",
    "confidence_reasons": [],
-   "left_turn_rule": "applies",
-   "fired": [
-    "left_turn_yield"
-   ]
+   "left_turn_rule": "does not apply",
+   "fired": []
   },
   {
    "gap_s": 3.5,

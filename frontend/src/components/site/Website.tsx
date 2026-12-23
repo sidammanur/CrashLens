@@ -13,7 +13,7 @@ export function Website() {
   const [data, setData] = useState<LandingData | null>(null)
   const [sweep, setSweep] = useState<Sweep | null>(null)
   const [onSite, setOnSite] = useState(0)
-  const [st, setSt] = useState<LandingState>({ gap: 1.54, t: null, hit: 0, ruler: 64, clip: 4.2 })
+  const [st, setSt] = useState<LandingState>({ gap: 0, t: null, hit: 0, ruler: 64, clip: 4.2 })
   const raf = useRef(0)
   const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => {

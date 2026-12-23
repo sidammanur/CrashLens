@@ -23,7 +23,7 @@ from crashlens.pipeline import facts as F  # noqa: E402
 
 def perfect(scene: dict, truth: dict) -> dict:
     s = copy.deepcopy(scene)
-    off = float(truth.get("clip_offset_s") or 0.0) - float(scene.get("clip_offset_s") or 0.0)
+    off = float(scene.get("clip_offset_s") or 0.0) - float(truth.get("clip_offset_s") or 0.0)  # truth t = scene t + off
     for v in s["vehicles"]:
         tv = next(x for x in truth["vehicles"] if x["id"] == v["id"])
         tt = np.array([p["t"] for p in tv["track"]])

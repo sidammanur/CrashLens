@@ -9,14 +9,14 @@ const DATA = { 'left-turn': { 'verdict.json': ltVerdict, 'scene.json': ltScene }
 const load = (slug: keyof typeof DATA, f: 'verdict.json' | 'scene.json') => DATA[slug][f] as never
 
 describe('the four numbers under the result', () => {
-  it('left turn: the gap with its error, the distance, both speeds as B turned (the mockup, on the real sample)', () => {
+  it('left turn: the gap with its error, the distance, both speeds as B turned (the demo clip, real run)', () => {
     const v = load('left-turn', 'verdict.json'), s = load('left-turn', 'scene.json')
-    expect(resultMoment(v, s)).toEqual({ t: 3.47, factId: 'F6' })
+    expect(resultMoment(v, s)).toEqual({ t: 3.4, factId: 'F6' })
     expect(keyNumbers(v, s)).toEqual([
-      { value: '1.54 s', label: 'Gap when B turned', sub: 'give or take 0.28' },
-      { value: '95 ft', label: 'How far off A was', sub: 'at that moment' },
-      { value: '42 mph', label: 'Driver A', sub: 'as B turned' },
-      { value: '14 mph', label: 'Driver B', sub: 'as B turned' },
+      { value: '1.76 s', label: 'Gap when B turned', sub: 'give or take 0.32' },
+      { value: '100 ft', label: 'How far off A was', sub: 'at that moment' },
+      { value: '39 mph', label: 'Driver A', sub: 'as B turned' },
+      { value: '11 mph', label: 'Driver B', sub: 'as B turned' },
     ])
   })
   it('no verdict: speeds just before the crash and the closing speed', () => {
