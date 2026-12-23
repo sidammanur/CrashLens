@@ -390,8 +390,8 @@ function Viewer({ initial: initialProp, initialMode: modeProp = 'compare', layou
         <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
           <span className="font-medium text-slate-100">{sample.title}</span>
           <span className="font-mono text-xs uppercase tracking-[0.1em] text-slate-500">
-            {sample.kind === 'synthetic' ? `Rendered · simulated clicks ±${sample.run?.click_noise_px ?? 1.5} px`
-              : sample.footage === false ? 'Real footage · reconstruction only' : 'Real footage · local only'}
+            {sample.kind === 'synthetic' ? `Rendered, simulated clicks ±${sample.run?.click_noise_px ?? 1.5} px`
+              : sample.footage === false ? 'Real footage, reconstruction only' : 'Real footage, local only'}
           </span>
           <span className={sample.demo ? 'text-slate-300' : 'font-mono text-slate-300'}>{sample.demo === 'measurement' ? MEASUREMENT_DEMO : sample.caption ?? ''}</span>
           {sample.abstain_note && <span className="text-slate-400">{sample.abstain_note}</span>}

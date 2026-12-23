@@ -310,7 +310,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
               <span className="shrink-0 text-slate-400">Frame</span>
               <input type="range" min={0} max={n - 1} value={frame} onChange={(e) => setFrame(Number(e.target.value))}
                      aria-label="Frame" className="flex-1 accent-amber-400" />
-              <span className="w-28 shrink-0 font-mono tabular-nums text-slate-300">{frame} · t={(frame / m.fps).toFixed(1)} s</span>
+              <span className="w-28 shrink-0 font-mono tabular-nums text-slate-300">{frame}, t={(frame / m.fps).toFixed(1)} s</span>
             </label>
             <button type="button" onClick={() => setFrame(0)} className={btn('secondary', 'sm')}>First</button>
             <button type="button" onClick={() => setFrame(impactIdx)} className={btn('secondary', 'sm')}>Impact</button>
@@ -416,7 +416,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                   <option value="">Other (type it below)</option>
                 </select>
                 <input type="number" step="0.05" min={2} max={5} value={width} onChange={(e) => setWidth(Number(e.target.value))}
-                       aria-label="Lane width in metres" className="w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1" /> m
+                       aria-label="Lane width in meters" className="w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1" /> m
               </label>
               {mode === 'dashes' ? (
                 <label className="block space-y-1">
@@ -427,7 +427,7 @@ export function CalibrationScreen({ caseId, sha, onSubmitted, onAdjustImpact }: 
                     <option value="">Other (type it below)</option>
                   </select>
                   <input type="number" step="0.1" min={1} max={60} value={length} onChange={(e) => setLength(Number(e.target.value))}
-                         aria-label="Rectangle length in metres" className="w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1" /> m
+                         aria-label="Rectangle length in meters" className="w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1" /> m
                 </label>
               ) : (
                 <label className="block space-y-1">

@@ -49,7 +49,7 @@ export function PoliceReportForm({ caseId, itemId, initial, onSave, onCancel }: 
     <label className="block text-xs">{label}
       <select aria-label={label} className={field} value={form[key] ?? ''}
               onChange={(e) => setForm({ ...form, [key]: e.target.value === '' ? null : Number(e.target.value) })}>
-        <option value="">—</option>
+        <option value="">Not stated</option>
         {Object.entries(list ?? {}).map(([c, t]) => <option key={c} value={c}>{c} = {t}</option>)}
       </select>
     </label>

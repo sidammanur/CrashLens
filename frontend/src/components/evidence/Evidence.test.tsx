@@ -129,7 +129,7 @@ describe('EvidenceNotes', () => {
     const onDispute = vi.fn()
     render(<EvidenceNotes verdict={VERDICT_PART} onDisputeWith={onDispute} />)
     expect(screen.getByText(/Video alone: insufficient evidence/)).toBeInTheDocument()
-    expect(screen.getByText(/With the evidence: A 20% · B 80%/)).toBeInTheDocument()
+    expect(screen.getByText(/With the evidence: A 20%, B 80%/)).toBeInTheDocument()
     expect(screen.getByText(/Ran a red light \(B\)/)).toBeInTheDocument()
     const c = screen.getByRole('listitem', { name: /Conflict about where the damage is, driver A/ })
     expect(within(c).getByText(/photo says rear/)).toBeInTheDocument()

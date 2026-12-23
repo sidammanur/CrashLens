@@ -1,0 +1,89 @@
+# Limitations
+
+Moved here from the README on 2026-12-23 (redesign Phase 3), unchanged.
+
+## Limitations
+
+Every known edge case with its severity, current tested behaviour and status: [docs/edge-cases.md](docs/edge-cases.md).
+
+- **Self-calibration is the main error source.** With the true camera calibration the own speed is ~13 % off on KITTI
+  and Argoverse 2; with corners placed automatically, 20–36 %; with the user's clicks on painted lines (AV2 ideal
+  clicks ±3 px) ~16 %. Margins follow the calibration source, so poor calibrations mostly abstain.
+- **Known wrong-driver rate under measured noise** (`results/fault_noise_45e2753.json`, 16 synthetic scenarios ×
+  200 trials; see [Known limitation](#known-limitation)): 0.19 % with clicked calibration, 0.94 % with automatic
+  corners (smooth noise, 1×). Where: (a) rear-ends
+  (`rear-end`, `-weave`, `-drift`, `-longer-gap`): world-coordinate noise makes the car ahead appear to leave and
+  re-enter the camera car's lane just before the impact, and the unsafe-lane-change rule charges it; the lane-paint
+  position that would reject this is built but off (paint found on 3.7 % of Argoverse 2 frames, too few to measure
+  its error). (b) `left-turn-camera-car` with automatic corners: the camera car's own turn isn't recovered (its
+  heading stays straight), so a red light it sees after turning is credited to the oncoming car. How the app words
+  these: a lane change from world coordinates is shown with lower confidence (x0.7) and the method "lateral move > 60% of a
+  lane by 2 sigma in world coordinates (no lane paint: lower confidence)"; the oncoming car's light is shown as "inferred from A's light: same
+  phase on the same axis, opposite across" with confidence 0.55 (a light read directly gets 0.55–0.95). A light
+  inferred this way is never firm on its own: when it is the only violation charged to a driver, the verdict is
+  labelled low confidence, its range reaches 50 %, and the app says "Driver B's light wasn't seen in the video: it was
+  worked out from driver A's light, and oncoming traffic can run on a different phase (for example a protected left
+  arrow)." Measured (`fault_noise_45e2753`, all levels): every `left-turn-camera-car` wrong-driver trial is labelled low
+  confidence with that reason (27/27 auto smooth 1×, 38/38 harsh, 43/43 smooth 2×, 1/1 oracle). None of the rear-end
+  wrong-driver trials is (0 of 6 clicked, 0 of 3 auto, smooth 1×): those read as a normal-confidence verdict with the
+  lane change listed at lower fact confidence. That is the residual risk: 0.19 % (clicked, 6/3,200) and 0.09 % (auto,
+  3/3,200) of trials give a wrong driver without a low-confidence label.
+- **Texas statutes only; two vehicles only** (a third vehicle in or near contact is refused); **one forward-facing
+  camera in an involved vehicle** (rear-facing cameras and bystander footage are refused).
+
+- One forward camera; the other car must be visible and on the same flat road plane.
+- Daylight, dry, rendered clips only for measured accuracy; night, rain glare and heavy occlusion are untested.
+- Needs visible lane markings for calibration; roads without dashes fall back to an assumed lens angle.
+- Light colour is reported only when the lamp is large enough to read; otherwise "not seen".
+- Edited or broadcast videos with several views must be cropped to the road camera (suggested automatically from
+  panel edges and blurred side-fill); a top/bottom split-screen with no blur and no vertical border is not detected.
+- When more than one vehicle could be the other party, the user must tap it; it is auto-selected only when exactly
+  one is plausibly approaching.
+- The left-of-centre rule needs the user to say the lane's left line is the centre line; passing and obstructions
+  can't be seen in a two-vehicle reconstruction and only lower its confidence.
+- The line-scan speed cue ignores motion slower than ~7 mph (it can't tell it from image-fixed structure); slower
+  speeds come from feature tracking.
+- Burned-in speed / limit overlays are read with Apple Vision (macOS only); elsewhere they are ignored.
+- The camera-height prior depends on the camera vehicle's type, which the user states at upload; a wrong type can
+  reject the true camera height (the bridge clip uploaded as a car: 4.04 m rejected; as a semi: 3.55 m accepted).
+- Vehicle sizes are typical values per type, not the actual vehicles'. A box's bottom edge is taken as the vehicle's
+  nearest end at road level (contact-to-centre = half the length); the real contact is often a tyre, closer to the
+  centre. On the synthetic clips, giving B its true (longer) size raised B's median position error by 0.15 m in
+  every distance bin (1.13 -> 1.28 m at 0-10 m), so this offset is part of that error (docs/edge-cases.md V-02).
+- B's suggested type comes from its detector class and a height measured from its boxes; the height can misread
+  (on the bridge clip a car measured 2.9-3.3 m and was suggested as a van). It is a suggestion the user confirms.
+- A semi with trailer is one rectangle; the trailer's swing in a turn isn't modelled (its facts lose confidence).
+- Outside evidence is never interpreted automatically: photos are tagged by the user, and pre-fill only suggests.
+  The pre-fill parser looks for CR-3 field labels and misses fields on layouts it doesn't recognise; scanned PDFs
+  without a text layer aren't OCR'd (upload a photo of the page instead). HEIC and OCR need macOS.
+- Police contributing-factor codes and cited statutes map to a rule only where the code names the same duty
+  (`evidence/cr3.py`); other codes are shown but change nothing. Snow, slush and ice use the wet friction (an
+  over-estimate): the stopping-distance model has only dry and wet.
+- Refused for now, with a reason: rear-facing cameras, footage from a camera car that wasn't in the crash, crashes
+  with a third vehicle in or near contact, and a suspected track swap near the impact that the user hasn't confirmed.
+- One case is analysed at a time; others wait with a "queued" status.
+- Facts use only what was measured: samples are typed measured / interpolated (gap <= 0.3 s) / assumed, and a fact
+  whose window needs an assumed sample is not produced. Before a vehicle is first seen, or when the camera car's own
+  motion can't be measured, the replay shows a labelled ghost on a lane-following prior; on clips where own motion
+  is measured on few frames (the bridge clip: 15 of 69), fewer facts are available and verdicts are more often low
+  confidence or abstentions.
+- A verdict resting on one weak primary rule (evidence < 0.30) or on a fact that stops holding within 2 sigma is
+  labelled low confidence with a widened range; the 0.30 threshold comes from 3 synthetic clips only.
+
+## Future work
+
+**Second-video analysis.** A second video is stored, hashed and listed, but not analysed: reconstructing from two
+unsynchronised cameras needs time alignment and a shared ground plane.
+
+**AI photo interpretation.** Photos are tagged by the user; nothing reads damage, signs or road conditions from the
+pixels.
+
+**Articulated tractor-trailer.** A semi with trailer is one long rectangle; modelling the tractor and trailer as two
+linked bodies would follow the trailer's swing in a turn instead of only lowering confidence.
+
+**Rear-facing cameras and witness footage (refused today).** A rear camera reverses the geometry (the scene recedes
+from the camera, the camera car is the one being approached); witness footage needs both drivers to be other
+vehicles, with the camera car's own motion only as the viewpoint. Both are refused at upload until that is built.
+
+**Multi-vehicle crashes (refused today).** Facts and rules are written for two drivers; a third vehicle in contact
+needs per-pair facts and a split across three or more parties.

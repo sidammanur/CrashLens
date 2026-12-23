@@ -12,13 +12,13 @@ export const RESULTS_URL = `${REPO_URL}/blob/main/docs/results.md`
 const FRAMES = [
   { src: 'landing/how/recorded.jpg', title: 'As recorded',
     alt: 'A frame of the red-light sample from the dashcam: an intersection ahead, a white van entering from the left',
-    text: 'One frame from the dashcam, 4.4 seconds in. The video is all CrashLens gets.' },
+    text: 'One dashcam frame, 4.4 seconds in.' },
   { src: 'landing/how/marked.jpg', title: 'Measured',
     alt: 'The same frame with two yellow lane lines through four clicked points, and a box around the van',
-    text: 'Four clicks on the lane and its standard width give the scale. The box is car B where the tracker found it.' },
+    text: 'Four clicks on the lane give the scale. The box is car B, as tracked.' },
   { src: 'landing/how/scene.jpg', title: 'Rebuilt in 3D',
     alt: 'The same moment as a 3D scene from driver A’s seat: the intersection, its lights, and car B entering from the left',
-    text: 'The same moment rebuilt from those measurements. The positions and speeds are then checked against Texas law.' },
+    text: 'The same moment, rebuilt from those measurements.' },
 ] as const
 
 export function Landing() {
@@ -43,7 +43,7 @@ export function Landing() {
             ))}
           </div>
           <p className="road-small mt-6 text-road-ink2">
-            <a href="?page=how-it-works" className="road-focus text-road-ink underline underline-offset-4">The full method, limits and questions</a>
+            <a href="?page=how-it-works" className="road-focus text-road-ink underline underline-offset-4">The method and its limits</a>
           </p>
         </div>
       </section>

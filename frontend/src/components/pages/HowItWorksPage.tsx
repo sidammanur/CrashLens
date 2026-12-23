@@ -1,6 +1,5 @@
 import validation from '../../credits/validation.json'
 import { usePageMeta } from '../../lib/pageMeta'
-import { SectionMarker } from '../system'
 
 type Entry = { label: string; value: string; source: string }
 const v = validation as unknown as { status: string; entries: Entry[]; known_limitation?: string }
@@ -32,20 +31,9 @@ function Pipeline() {
   )
 }
 
-/** A section title ("7. Outside evidence"): the numbered mono marker (// 07 · OUTSIDE EVIDENCE), then the serif title. */
-const H = ({ children }: { children: React.ReactNode }) => {
-  const text = String(children)
-  const m = text.match(/^(\d+)\. (.*)$/)
-  const n = m ? Number(m[1]) : 0
-  const title = m ? m[2] : text
-  return (
-    <div className="pt-8">
-      <SectionMarker n={n} label={title} />
-      <h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">{title}</h2>
-    </div>
-  )
-}
-const P = ({ children }: { children: React.ReactNode }) => <p className="text-sm leading-relaxed text-slate-300">{children}</p>
+/** A section title ("7. Outside evidence"): the steps are a real sequence, so they keep their numbers. */
+const H = ({ children }: { children: React.ReactNode }) => <h2 className="road-title pt-6 text-slate-100">{children}</h2>
+const P = ({ children }: { children: React.ReactNode }) => <p className="road-body text-slate-300">{children}</p>
 
 /** How CrashLens works: the method, with the technical names, for curious users and reviewers. */
 export function HowItWorksPage() {
@@ -53,11 +41,10 @@ export function HowItWorksPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-12 px-4 pb-16 pt-12 lg:px-8">
       <header>
-        <p className="eyebrow">How it works</p>
-        <h1 className="h-section mt-4">From one video <span className="accent-italic">to a cited answer.</span></h1>
+        <h1 className="road-display mb-4 text-slate-100">How CrashLens works</h1>
         <P>
-          From one dashcam clip to a fault split that cites Texas law, entirely on your own computer. Every tool named here is listed
-          with its license on the <a href="?page=credits" className="text-amber-300 underline">Credits &amp; licenses</a> page.
+          How one dashcam clip becomes a fault split that cites Texas law, all on your own computer. Every tool named here is listed
+          with its license on the <a href="?page=credits" className="underline underline-offset-4">Credits</a> page.
         </P>
       </header>
       <Pipeline />
@@ -68,7 +55,7 @@ export function HowItWorksPage() {
           Each frame (resampled to 10 per second around the impact) goes through a YOLO11 object detector pretrained on COCO, which finds
           cars, trucks, buses, motorcycles and traffic lights. ByteTrack links the boxes into tracks across frames; CrashLens then merges
           fragments of the same vehicle, drops boxes that never move with the scene (the hood, overlays), and reads each traffic light&apos;s
-          colour from its pixels, voting along the light&apos;s track.
+          color from its pixels, voting along the light&apos;s track.
         </P>
       </section>
 
@@ -76,8 +63,8 @@ export function HowItWorksPage() {
         <H>2. Lane-line calibration and the ground plane</H>
         <P>
           You place four corners on your own lane&apos;s two lines. CrashLens snaps each corner onto the painted line (white or yellow, found
-          by colour and stripe shape; a corner you keep where you clicked counts half as much as one on the paint), and with the lane
-          width (and either a dash cycle or an assumed lens angle) computes a homography: the mapping from image pixels to metres on a flat
+          by color and stripe shape; a corner you keep where you clicked counts half as much as one on the paint), and with the lane
+          width (and either a dash cycle or an assumed lens angle) computes a homography: the mapping from image pixels to meters on a flat
           road. From it the camera&apos;s focal length, height and tilt are recovered, and checked against what is plausible for your
           vehicle type. A vehicle&apos;s position is the point where the bottom of its box meets the road, pushed back to its center by half
           its length.
@@ -134,6 +121,22 @@ export function HowItWorksPage() {
         </P>
       </section>
 
+      <section aria-label="Limits and questions" id="limits" className="scroll-mt-24 space-y-2">
+        <H>Limits and questions</H>
+        <P>
+          CrashLens handles two vehicles, one forward-facing camera in a car that was in the crash, and Texas statutes. It checks red
+          lights, stop signs, left turns, following distance, lane changes, the center line, unsafe speed and failure to avoid. A third
+          vehicle in or near contact, a rear-facing camera, or footage from a car that wasn&apos;t in the crash is refused with a reason.
+        </P>
+        <P>
+          Your video doesn&apos;t leave your computer: the analysis runs locally, uploads stay on this machine, and the fonts and 3D models
+          are bundled, so opening the app contacts no outside server.
+        </P>
+        <P>
+          The result is an evidence summary. It isn&apos;t legal advice, a substitute for an attorney, or an official fault determination.
+        </P>
+      </section>
+
       <section aria-label="Validation" className="space-y-2">
         <H>8. Validation</H>
         <P>
@@ -156,7 +159,7 @@ export function HowItWorksPage() {
             </tbody>
           </table>
           {v.known_limitation && (
-            <p role="note" aria-label="Known limitation" className="mt-4 rounded-lg bg-warn-soft px-4 py-3 text-sm text-warn-ink">{v.known_limitation}</p>
+            <p role="note" aria-label="Known limitation" className="road-small mt-4 rounded-road border border-slate-800 px-4 py-3 text-slate-300">{v.known_limitation}</p>
           )}
           </div>
         )}

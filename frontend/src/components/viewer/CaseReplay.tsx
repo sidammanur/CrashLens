@@ -98,7 +98,7 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {} }
             </div>
             {mode === 'reconstruction' && <CameraTabs />}
             {scene.vehicles.some((v) => v.track.some((p) => p.kind)) && <TrailLegend onLight />}
-            <a href="?page=how-it-works" className="road-small block text-road-ink2 underline underline-offset-4">Reconstruction, not a recording: how it works</a>
+            <a href="?page=how-it-works" className="road-small block text-road-ink2 underline underline-offset-4">How the reconstruction is made</a>
           </div>
         </details>
       </div>

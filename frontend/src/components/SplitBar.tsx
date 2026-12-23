@@ -36,10 +36,10 @@ export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
   const view = verdictDisplay(split, range, (lowConfidence ?? []).map(confidenceReason))
   return (
     <section aria-label="Fault split" className="p-6 lg:p-8">
-      <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">Fault split · from the measured facts</p>
+      <p className="font-mono text-xs uppercase tracking-[0.14em] text-slate-500">Fault split from the measured facts</p>
       <h2 aria-label={view.aria} className="mt-4 flex flex-wrap items-baseline gap-2 text-slate-100">
         <span className={`font-mono text-2xl ${view.lead === 'A' ? 'text-driverA' : view.lead === 'B' ? 'text-driverB' : 'text-slate-500'}`}>
-          {view.lead ? `${view.lead} · ` : 'A = B · '}
+          {view.lead ? `${view.lead}, ` : 'A = B, '}
         </span>
         <span data-numeral className={`font-sans font-extralight leading-none tracking-[-0.04em] ${view.kind === 'likely' ? 'text-5xl lg:text-6xl' : 'text-7xl lg:text-8xl'}`}>
           {view.big}
@@ -85,7 +85,7 @@ export function SplitBar({ split, range, recovery, lowConfidence }: Props) {
       </div>
       {range && (
         <p className="mt-2 font-mono text-sm text-slate-400">
-          Plausible range given evidence uncertainty: A {pct(range.A[0])}–{pct(range.A[1])}% · B {pct(range.B[0])}–
+          Plausible range given evidence uncertainty: A {pct(range.A[0])}–{pct(range.A[1])}%, B {pct(range.B[0])}–
           {pct(range.B[1])}%
         </p>
       )}

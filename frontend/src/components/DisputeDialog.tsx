@@ -153,7 +153,7 @@ export function DisputeDialog({ fact, onClose, onSubmit, withEvidence }: Props) 
         <h2 id={titleId} className="text-lg font-semibold">Dispute: {FACT_LABEL[fact.type] ?? 'this fact'}</h2>
         <div className="mt-2 rounded bg-slate-950 p-3 text-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400">Driver {fact.actor} · at {fact.t.toFixed(1)} s in the clip</span>
+            <span className="text-xs text-slate-400">Driver {fact.actor}, at {fact.t.toFixed(1)} s in the clip</span>
             <StatusBadge status={fact.status} />
           </div>
           <div className="mt-1 text-slate-200">Currently: {factSentence(fact)}</div>

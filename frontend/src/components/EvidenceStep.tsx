@@ -21,7 +21,7 @@ export function EvidenceStep({ caseId, status, onNext }: { caseId: string; statu
       </div>
       <div className="flex flex-wrap items-center gap-4">
         <p role="status" className="text-sm text-slate-400">
-          {done ? 'The analysis is done.' : `Analysing: ${status?.message ? plainText(status.message) : 'starting'} · ${pct}%`}
+          {done ? 'The analysis is done.' : `Analyzing: ${status?.message ? plainText(status.message) : 'starting'}, ${pct}%`}
         </p>
         <button type="button" className={btn(done ? 'primary' : 'secondary')} onClick={onNext}>
           {done ? 'See the results' : 'Skip this step'}

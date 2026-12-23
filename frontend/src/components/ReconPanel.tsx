@@ -25,12 +25,12 @@ export function ReconPanel({ report, onRecalibrate }: { report: ReconReport; onR
             <dd data-testid="overlay-check" className={report.overlay_check.flagged ? 'text-red-300' : undefined}>
               {report.overlay_check.compared === false ? <span className="text-warn-ink">not compared: {plainText(report.overlay_check.reason ?? '')}</span> : <>
               {cmp('clip', report.overlay_check)}
-              {report.overlay_check.near_impact && <> · {cmp('last 2 s before impact', report.overlay_check.near_impact)}</>}
+              {report.overlay_check.near_impact && <>; {cmp('last 2 s before impact', report.overlay_check.near_impact)}</>}
               {report.overlay_check.used_for_calibration
-                ? ' · used to set the distances, so not a check'
+                ? '; used to set the distances, so it is no check'
                 : report.overlay_check.flagged
                   ? ` · over ${Math.round(report.overlay_check.max_disagreement * 100)} %: flagged`
-                  : ' · agrees'}
+                  : '; agrees'}
               </>}
             </dd>
           </>

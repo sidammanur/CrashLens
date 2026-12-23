@@ -98,8 +98,8 @@ export function EvidencePanel({ caseId, onChanged }: { caseId: string; onChanged
             <div className="flex items-start gap-2">
               {it.preview && <img src={evidenceUrl(caseId, it.id, true)} alt={`Preview of ${it.id}`} className="h-16 w-24 rounded object-cover" />}
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{it.id} · {KINDS.find((k) => k[0] === it.kind)?.[1]} {it.annotation ? '· annotated' : '· not annotated yet'}</p>
-                <p className="text-slate-400">{it.filename ?? 'typed statement'} · received {it.received_at}</p>
+                <p className="font-medium">{it.id}, {KINDS.find((k) => k[0] === it.kind)?.[1]} {it.annotation ? ', annotated' : '· not annotated yet'}</p>
+                <p className="text-slate-400">{it.filename ?? 'typed statement'}, received {it.received_at}</p>
                 <p className="break-all font-mono text-xs text-slate-500" title="SHA-256">{it.sha256}</p>
                 {it.note && <p>Note: {it.note}</p>}
                 {it.status_note && <p className="text-slate-400">{it.status_note}</p>}

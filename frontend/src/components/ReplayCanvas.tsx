@@ -165,7 +165,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = 
         )}
         {!compact && <a href="?page=how-it-works"
            className="absolute bottom-4 left-4 rounded-full bg-graphite/80 px-3 py-1 text-xs text-white backdrop-blur hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-          Reconstruction, not a recording · How it works
+          How the reconstruction is made
         </a>}
       </div>
       {!compact && (

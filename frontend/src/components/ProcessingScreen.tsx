@@ -35,7 +35,7 @@ export function ProcessingScreen({ status }: { status: Status | null }) {
       >
         <div className="h-full bg-amber-400" style={{ width: `${pct}%` }} />
       </div>
-      <p className="text-sm text-slate-400">{status?.message ? plainText(status.message) : 'Waiting for the server'} · {pct}%</p>
+      <p className="text-sm text-slate-400">{status?.message ? plainText(status.message) : 'Waiting for the server'}, {pct}%</p>
     </section>
   )
 }

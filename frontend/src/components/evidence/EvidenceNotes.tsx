@@ -6,7 +6,7 @@ const label = (type: string) => FACT_LABEL[type] ?? plainText(type)
 
 const pct = (x: number) => `${Math.round(100 * x)}%`
 const splitText = (s: { A: number; B: number } | null | undefined, status?: string) =>
-  s ? `A ${pct(s.A)} · B ${pct(s.B)}` : (status ?? 'no split').replace(/_/g, ' ')
+  s ? `A ${pct(s.A)}, B ${pct(s.B)}` : (status ?? 'no split').replace(/_/g, ' ')
 
 /** What the outside evidence changed (video alone vs with it), where it disagrees with the video (both values; the
  * video's stands unless disputed with that evidence) and where it agrees. */

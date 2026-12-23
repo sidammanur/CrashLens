@@ -49,7 +49,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   onRerun?: (s: Status) => void
 }) {
   const [meta, setMeta] = useState<CaseMeta | null>(null)
-  usePageMeta(meta ? `Results · ${meta.location_type.replace(/_/g, ' ')}` : 'Results', 'The fault split, the 3D replay beside the original video, the rules that applied and the measured evidence.')
+  usePageMeta(meta ? `Results: ${meta.location_type.replace(/_/g, ' ')}` : 'Results', 'The fault split, the 3D replay beside the original video, the rules that applied and the measured evidence.')
   const [scene, setScene] = useState<Scene | null>(null)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [recon, setRecon] = useState<ReconReport | null>(null)

@@ -29,8 +29,8 @@ export function DisputeLog({ disputes, onReset, busy }: Props) {
       </header>
       {disputes.length === 0 ? (
         <p className="px-4 py-6 text-sm text-slate-400">
-          No disputes yet. Think the machine got a fact wrong? Open a rule card and press Dispute: the verdict
-          recomputes immediately, and nothing the video said is ever overwritten.
+          No disputes yet. If a fact is wrong, press Dispute beside it: the verdict is recomputed from your value, and what
+          the video measured is kept alongside it.
         </p>
       ) : (
         <ol className="divide-y divide-slate-800">
@@ -40,7 +40,7 @@ export function DisputeLog({ disputes, onReset, busy }: Props) {
               <div>
                 <span className="text-xs">{change(d.old_value)} → {change(d.new_value)}</span>
                 <div className="text-xs text-slate-400">
-                  {plainValue(d.evidence_type)} ({pct(d.evidence_confidence)}%){d.note ? ` · “${d.note}”` : ''}
+                  {plainValue(d.evidence_type)} ({pct(d.evidence_confidence)}%){d.note ? `, “${d.note}”` : ''}
                 </div>
               </div>
               <div className="text-right">
