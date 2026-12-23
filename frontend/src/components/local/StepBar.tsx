@@ -8,7 +8,7 @@ export function StepBar({ current, progress = 0, onBack }: { current: StepIndex;
   return (
     <nav aria-label="Steps" className="relative mt-2">
       <div className="relative h-6" aria-hidden="true">
-        <div className="absolute left-0 top-1/2 h-0.5 -translate-y-1/2 bg-ink2" style={{ width: `${pos}%` }} />
+        <div className="absolute left-0 top-1/2 h-0.5 -translate-y-1/2 bg-accent/70" style={{ width: `${pos}%` }} />
         <div className="absolute right-0 top-1/2 h-0.5 -translate-y-1/2"
              style={{ left: `${pos}%`, background: 'repeating-linear-gradient(90deg, #4A514B 0 16px, transparent 16px 30px)' }} />
         <svg className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-500" style={{ left: `${pos}%` }}

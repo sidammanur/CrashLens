@@ -6,6 +6,7 @@
    tailwind.config.js; this file only sets the base and the handful of text styles every screen shares. */
 
 html, body, #root { min-height: 100%; }
+html { background: theme('colors.page'); }
 body { @apply bg-page font-sans text-ink antialiased; font-size: 17px; line-height: 1.6; }
 :root { color-scheme: dark; scroll-padding-top: 96px; accent-color: #F0A532; }
 /* measured numbers line up in columns */

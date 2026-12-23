@@ -13,3 +13,12 @@ describe('the result headline, by outcome', () => {
     expect(shortResult(null, null)).toBe('No verdict')
   })
 })
+
+describe('why there is no verdict', () => {
+  it('reads like the samples export', async () => {
+    const { noVerdictReason } = await import('./headline')
+    expect(noVerdictReason([])).toBe('No rule had enough measured evidence to apply.')
+    expect(noVerdictReason([{ type: 'lane_change', value: { entry_note: "never fully inside the other car's lane (x)" } }]))
+      .toBe("B was never measured fully inside A's lane, so the cut-in couldn't be established.")
+  })
+})

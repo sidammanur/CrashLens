@@ -26,3 +26,18 @@ export function shortResult(split: Split | null, range: SplitRange | null): stri
   const r = range?.[who]
   return `${who}, ${r ? `${p(r[0])}–${p(r[1])}%` : `${p(split[who])}%`}`
 }
+
+const ENTRY_NOTES: Record<string, string> = { // backend/crashlens/samples.py _ENTRY_NOTES, same wording
+  'already in the lane when first measured': "B already looked inside A's lane when first seen",
+  "never fully inside the other car's lane": "B was never measured fully inside A's lane",
+}
+
+/** Why there's no verdict, in one line: the same reason samples.abstain_note gives, from the verdict's facts. */
+export function noVerdictReason(facts: readonly { type: string; value: Record<string, unknown> }[]): string {
+  for (const f of facts) {
+    const note = f.type === 'lane_change' ? f.value.entry_note : null
+    if (typeof note !== 'string') continue
+    for (const [key, text] of Object.entries(ENTRY_NOTES)) if (note.startsWith(key)) return `${text}, so the cut-in couldn't be established.`
+  }
+  return 'No rule had enough measured evidence to apply.'
+}

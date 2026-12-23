@@ -75,7 +75,7 @@ describe('Results screen', () => {
     render(<App />)
     expect(await screen.findByText('B 91%')).toBeInTheDocument()
     expect(screen.getAllByText('abc123').length).toBeGreaterThan(0)
-    const link = screen.getByRole('link', { name: 'Tex. Transp. Code § 545.152' })
+    const link = screen.getAllByRole('link', { name: 'Tex. Transp. Code § 545.152' })[0] // in the reason, and in every rule it checked
     expect(link).toHaveAttribute('href', 'https://example.test/545.152')
     expect(link).toHaveAttribute('target', '_blank')
     expect(screen.queryByText(/^\+[0-9.]+ to [AB]$/)).toBeNull() // no per-rule weight like '+0.68 to B' (Sid, Phase 1 review)
@@ -102,8 +102,8 @@ describe('Results screen', () => {
         reasons: ['missing: speed_over_limit for B was not extracted; it is produced only when a posted limit is known'] },
     ] })
     render(<App />)
-    expect(await screen.findByText('Why no rule applied')).toBeInTheDocument()
-    expect(screen.getByText('Unsafe speed (Vehicle B): does not apply')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: "Why there's no verdict" })).toBeInTheDocument()
+    expect(screen.getByText("Unsafe speed (driver B): doesn't apply")).toBeInTheDocument()
     expect(screen.getByText("Speed over the limit wasn't measured for driver B: it is worked out only when a posted limit is known.")).toBeInTheDocument()
   })
 

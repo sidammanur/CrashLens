@@ -46,6 +46,12 @@ Plan and progress (tick as done):
   what's left and says when a corner is off the paint, The lines are: Dashed / Solid, everything else under More,
   a 2x zoomed view while dragging, Next, the other car; Is this the other car? Yes / Pick another, then its type;
   Work it out stays off until the car is confirmed).
+- [x] P4 Result: headline by outcome (lib/headline.ts) with the range and "Not legal advice" beside it, or "No verdict"
+  with the samples export's reason; the replay; the reason (rule, explanation, statute) with Show me / That's wrong;
+  four numbers from facts and tracks (lib/keyNumbers.ts; B at the turn is 14 mph, the mockup said 13: the data wins);
+  closed: Add evidence, Every rule it checked (split, rule cards, every diagnostic, speeds, facts, disputes,
+  corrections, disclaimer), Fix something (recon quality, road type, lanes, car types, render, SHA-256).
+  Still to do: the replay in the mockup's side-by-side (footage beside 3D from above, dark road).
 - [ ] P4 local app: drop screen, 5 steps (Clip, Moment, Lane, Other car, Result), result page layout
 - [ ] P5 words: mockup copy, copy.md, README < 600 words with `<!-- Sid: why I built it -->`
 - [ ] P6 real-browser checks, fresh clone, Lighthouse, recordings in ~/CrashLens-backups/redesign-final-<date>/
