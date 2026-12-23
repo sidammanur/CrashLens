@@ -22,7 +22,6 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from .decode import open_video
 
 SAMPLES = 8
 EDGE_PEAK = 4.0  # an edge column/row must be this many times the median edge strength ...
@@ -35,7 +34,7 @@ MIN_PANEL = 0.12  # panels narrower/shorter than this share of the frame are ign
 
 
 def _sample(path: Path, n: int = SAMPLES) -> list[np.ndarray]:
-    cap = open_video(str(path))
+    cap = cv2.VideoCapture(str(path))
     try:
         total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 0
         idx = np.linspace(0, max(0, total - 1), n).astype(int) if total else range(n)

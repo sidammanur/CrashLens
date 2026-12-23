@@ -14,7 +14,6 @@ import numpy as np
 
 from ..pipeline import reconstruct as rc
 from ..schemas import DetFrame, Detections
-from ..pipeline.decode import open_video
 
 
 def ego_speed_series(
@@ -29,7 +28,7 @@ def ego_speed_series(
     hood_row: int | None = None,
 ) -> dict:
     """Returns {"t": video times (s), "speed": m/s, "tracked_fraction": share of video steps measured directly}."""
-    cap = open_video(str(video_path))
+    cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         raise FileNotFoundError(video_path)
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0

@@ -16,7 +16,6 @@ from . import frames as frames_stage
 from . import perception
 from .reconstruct import ReconstructionError, reconstruct
 from .status import timed, write_json_atomic, write_status
-from .decode import open_video
 
 log = logging.getLogger(__name__)
 
@@ -259,7 +258,7 @@ def original_frames(case_dir: Path, times: list[tuple[float, float]], fps: float
     src = _original(case_dir)
     if src is None or not fps:
         return []
-    cap = open_video(str(src))
+    cap = cv2.VideoCapture(str(src))
     out = []
     try:
         for t, st in times:

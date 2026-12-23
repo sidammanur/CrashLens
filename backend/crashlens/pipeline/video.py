@@ -11,7 +11,6 @@ from typing import Callable
 
 import cv2
 import numpy as np
-from .decode import open_video
 
 JOLT_WIDTH = 160
 THUMB_WIDTH = 320
@@ -42,7 +41,7 @@ class Probe:
 
 def probe(path: Path) -> Probe:
     """Container metadata, verified by actually decoding the first frame."""
-    cap = open_video(str(path))
+    cap = cv2.VideoCapture(str(path))
     try:
         if not cap.isOpened():
             raise VideoError(
@@ -100,7 +99,7 @@ def scan(
     """One decoding pass: jolt series between consecutive *sampled* frames (every frame up to SCAN_FPS; longer
     gaps are skipped with grab(), which doesn't decode the picture) and a JPEG scrub strip at `thumb_fps`."""
     thumbs_dir.mkdir(parents=True, exist_ok=True)
-    cap = open_video(str(path))
+    cap = cv2.VideoCapture(str(path))
     step = max(1, round(fps / SCAN_FPS))
     times: list[float] = []
     vals: list[float] = []
@@ -247,7 +246,7 @@ def extract(
     `crop` = (x, y, w, h): only the road camera's panel of an edited / broadcast video is kept."""
     out_dir.mkdir(parents=True, exist_ok=True)
     wanted = [min(frame_count - 1, max(0, round(t * fps))) for t in src_times]
-    cap = open_video(str(path))
+    cap = cv2.VideoCapture(str(path))
     try:
         cap.set(cv2.CAP_PROP_POS_FRAMES, wanted[0])
         pos = wanted[0]
