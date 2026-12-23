@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { asset, STATIC } from '../../lib/asset'
+import { rememberCase } from '../../lib/route' // a case opened from a link here is a real visit, not a stale address
 import { inferredSignals, sampleOutcome } from '../../lib/sampleOutcome'
 import { openingFrame, type TruthOverlay } from '../../lib/viewer'
 import { createReplayStore, ReplayContext } from '../../store'
@@ -79,7 +80,7 @@ export function RoadSamples({ asPage = false }: { asPage?: boolean } = {}) {
         {data && entry && (
           <p className="road-body mt-3 text-road-ink2" data-testid="sample-outcome">
             {sampleOutcome(entry.title, data.verdict, entry.abstain_note)}
-            {!STATIC && <>{' '}<a href={`?case=sample-${data.slug}`} className="road-focus text-road-ink underline underline-offset-4">Open the full result</a></>}
+            {!STATIC && <>{' '}<a href={`?case=sample-${data.slug}`} onClick={() => rememberCase(`sample-${data.slug}`)} className="road-focus text-road-ink underline underline-offset-4">Open the full result</a></>}
           </p>
         )}
       </div>
