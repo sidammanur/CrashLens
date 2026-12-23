@@ -5,40 +5,26 @@ checks that against Texas traffic law.
 
 ![The red-light sample in Compare mode: the dashcam footage on the left, the 3D reconstruction from the same seat on the right](docs/img/compare.png)
 
-Try it in the browser at [sidammanur.github.io/CrashLens](https://sidammanur.github.io/CrashLens/). The public site
-plays the bundled samples; analyzing your own video needs the local app below.
+The public site at [sidammanur.github.io/CrashLens](https://sidammanur.github.io/CrashLens/) plays the samples.
+Analyzing your own video needs the local app below, and the clip never leaves your computer.
 
 > An evidence summary for one crash. It isn't legal advice or an official fault determination.
 
+<!-- Sid: why I built it -->
+
 ## How it works
 
-You upload one clip and confirm the moment of impact. CrashLens crops the video to the seconds around the crash and
-runs a vehicle detector and tracker on every frame.
+You drop in one clip and confirm the moment the cars hit. CrashLens finds and follows both cars in the seconds
+around the crash. You drag four corners onto your own lane's paint, and since a lane's width and dash length are
+standard, that turns pixels into distances on the road. Each car's positions over time give its path and speed.
 
-You then drag four points onto the edges of your own lane. With the lane's standard width and dash length, those four
-points give the ground plane, so pixels become distances on the road. Each tracked box becomes a position on that
-plane, and the positions over time become a path and a speed for both cars.
+From the paths it measures facts, each with its error: speed against the limit, the light at the stop line, how far
+off the oncoming car was during a left turn, the following gap. Rules, each citing a Texas Transportation Code
+section, read those facts. A rule only applies if it still holds with the fact moved by twice
+its error. If no rule applies, you get "no verdict" instead of a guess. You can dispute any
+fact and the split is worked out again.
 
-From the paths, CrashLens measures facts: the speed against the limit, the light each driver had at the stop line, a
-left turn and how far away the oncoming car was, the following gap, a lane change. Every fact carries its measured
-error, taken from tests on real driving video.
-
-A fixed set of rules, each citing a Texas Transportation Code section, reads those facts. A rule only applies if its
-condition still holds when the fact is moved by twice its error. If no rule applies, the result is "no verdict"
-rather than a guessed split. You can dispute any fact, and the split is recomputed from the corrected value.
-
-```mermaid
-flowchart LR
-  V[Dashcam video] --> T[Detect and track cars]
-  C[Four clicks on your lane] --> G[Ground plane]
-  T --> P[Paths and speeds]
-  G --> P
-  P --> F[Facts with measured error]
-  F --> R[Texas rules, applied at 2 sigma]
-  R --> S[Verdict or no verdict, 3D replay]
-```
-
-The full pipeline, the rule list and the code layout are in [docs/architecture.md](docs/architecture.md).
+The pipeline, rules and code layout are in [docs/architecture.md](docs/architecture.md).
 
 ## How accurate it is
 
@@ -50,9 +36,8 @@ The full pipeline, the rule list and the code layout are in [docs/architecture.m
 | Wrong driver named, 3,200 trials: 16 rendered crashes, 200 noise variations each, clicked calibration (`results/fault_noise_45e2753.md`) | 6 (0.19 %) |
 | No verdict given in the same 3,200 trials | 2,461 |
 
-The clicks were simulated from map data on real driving video, and the crashes in the fault test were rendered in
-Blender, so none of these numbers comes from a real crash with a known outcome. The calibration is the main source of
-error, and in rear-end crashes the car ahead is sometimes wrongly charged with an unsafe lane change
+The clicks were simulated on real driving video and the crashes were rendered in Blender, so none of these numbers
+comes from a real crash with a known outcome. Rear-ends sometimes charge the car ahead with an unsafe lane change
 ([known limitation](docs/results.md#known-limitation)). Every number, with its command and results file, is in
 [docs/results.md](docs/results.md).
 
@@ -60,43 +45,26 @@ error, and in rear-end crashes the car ahead is sometimes wrongly charged with a
 
 ```bash
 make setup   # Python 3.11 venv and npm install
-make demo    # a cached demo case: no GPU, no video processing, no API key
-make dev     # the full app with real uploads
+make demo    # opens the left-turn sample's result: no GPU, no video processing, no API key
+make dev     # the full app: localhost:5173 opens on "Drop a clip here"
 ```
 
-Open http://localhost:5173. `make test` runs the backend and frontend tests and `make eval` the end-to-end accuracy
-check on the rendered samples. More in [docs/development.md](docs/development.md).
+`make test` runs the tests and `make eval` the accuracy check. More in [docs/development.md](docs/development.md).
 
 ## What it can't do
 
-- It handles two vehicles, one forward-facing camera, and Texas statutes only.
-- It needs visible lane markings to calibrate; without them it falls back to an assumed lens angle and says so.
-- Accuracy was measured in daylight on dry roads; night, rain and heavy occlusion are untested.
-- It reads a light's color only when the lamp is large enough in the frame; otherwise the light is "not seen".
-- Rear-facing cameras and footage from a car that wasn't in the crash are refused for now.
-
-The full list is in [docs/limitations.md](docs/limitations.md).
+It handles two vehicles, one forward-facing camera and Texas statutes. It needs visible lane markings, and accuracy
+was measured in daylight on dry roads. Rear-facing cameras and footage from a car that wasn't in the crash are
+refused. The full list is in [docs/limitations.md](docs/limitations.md).
 
 ## Team and contributions
 
 Done by Sidd Ammanur(continuation of project): validation and accuracy evaluation, performance work (`docs/perf-notes.md`), vehicle types,
 external evidence.
 
-## Disclaimer
-
-An engineering project. The fault split is not legal advice, not a substitute for an attorney, and not an
-official fault determination.
-
 ## Data and licenses
 
-The rendered samples in `samples/{left-turn,red-light,rear-end}` are generated by this repo's Blender scripts.
-YOLO11 weights are from Ultralytics (AGPL-3.0) and are downloaded, not redistributed.
-The 3D vehicle models the replay draws (`frontend/public/models/crashlens/`) are this project's own, built by
-`blender/build_replay_models.py`; sources and licences for every model file are in `frontend/public/models/LICENSES.md`. The CR-3 code lists in `backend/crashlens/evidence/cr3.py` are copied
-from TxDOT's CR-3 code sheet (4/1/2023). Evidence test fixtures are generated in code and marked "SAMPLE: NOT A REAL
-REPORT / NOT A REAL PHOTO"; no real document or photo is committed.
-Every library, model, asset, font, dataset and legal source is credited, with its licence, on the app's
-**Credits & licenses** page (footer of every screen, or `?page=credits`; regenerated from the manifests by
-`make licenses`, checked in CI). The licence audit, including what Ultralytics' AGPL-3.0 means for this repo and the
-options, is in [docs/licensing.md](docs/licensing.md).
-Project license: see [LICENSE](LICENSE) (PLACEHOLDER until the team picks one).
+Every library, model, font, dataset and legal source is credited with its licence on the Credits page
+(`?page=credits`). YOLO11 weights come from Ultralytics (AGPL-3.0) and are downloaded, not redistributed. The
+licence audit and data notes are in [docs/licensing.md](docs/licensing.md). Project license: see [LICENSE](LICENSE)
+(PLACEHOLDER until the team picks one).
