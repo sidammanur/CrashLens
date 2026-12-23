@@ -60,10 +60,10 @@ describe('confidenceReason', () => {
   })
   it("says when the only violation rests on a light worked out from the other driver's light", () => {
     const s = confidenceReason(
-      "the only violation charged to B rests on a light state inferred from A's light, not seen in the video; a light worked out from another approach can be wrong (for example during an all-red interval or a protected left-arrow phase)",
+      "the only violation charged to B rests on a light state inferred from A's light, not read from the video; a light worked out from another approach can be wrong (for example during an all-red interval or a protected left-arrow phase)",
     )
     expect(s).toBe(
-      "Driver B's light wasn't seen in the video. It was worked out from driver A's light, which can be wrong (for example during an all-red interval or a protected left-arrow phase).",
+      "CrashLens reads only driver A's light and works out driver B's from it, which can be wrong (for example during an all-red interval or a protected left-arrow phase).",
     )
   })
 })
@@ -99,7 +99,7 @@ describe('plainError and plainText', () => {
   it('an inferred light says so, wherever the fact is shown (red-light sample F4)', () => {
     const f = { id: 'F4', type: 'signal_state_at_entry', actor: 'B', t: 0, value: { signal_state: 'red', crossed_stop_line: true },
       evidence: { inferred: true, method: "inferred from A's light: same phase on the same axis, opposite across" } }
-    expect(factSentence(f as never)).toBe('Driver B’s light was probably red when driver B entered the intersection (inferred from driver A’s light, not seen).'.replace(/’/g, "'"))
-    expect(inferredNote(f as never)).toBe("Inferred from driver A's light, not seen in the video.")
+    expect(factSentence(f as never)).toBe('Driver B’s light was probably red when driver B entered the intersection (worked out from driver A’s light).'.replace(/’/g, "'"))
+    expect(inferredNote(f as never)).toBe("Worked out from driver A's light, not read from the video.")
   })
 })

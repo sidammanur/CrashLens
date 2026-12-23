@@ -77,9 +77,9 @@ const initialQuality = (): Quality =>
 
 /** `compact`: fills its parent (the sample viewer's frame) without the camera tabs, the gap note and the legend row;
  * the signal states stay on screen as an overlay. `extras`: more 3D content (the viewer's ground-truth ghost path). */
-export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = false, extras, tone = 'light' }: {
+export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = false, extras, tone = 'light', hud = true }: {
   scene: Scene; inferred?: string[]; brakeOnset?: Partial<Record<'A' | 'B', number>>; compact?: boolean; extras?: ReactNode
-  tone?: RoadTone
+  tone?: RoadTone; hud?: boolean // hud: false when the viewer shows the lights below the video instead
 }) {
   const sky = tone === 'asphalt' ? '#2C2F32' : SKY
   const types = useVehicleTypes()
@@ -160,7 +160,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = 
             <CameraTabs className="pointer-events-auto min-w-0" />
           </div>
         )}
-        {compact && scene.signals.length > 0 && (
+        {compact && hud && scene.signals.length > 0 && (
           <SignalHud scene={scene} inferred={inferred} boxed />
         )}
         {!compact && <a href="?page=how-it-works"

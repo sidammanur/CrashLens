@@ -54,11 +54,13 @@ interface Props {
   sha: string | null
   onSubmitted: (s: Status) => void
   onAdjustImpact: () => void
+  /** which of the two steps shows: the lane, then the other vehicle (the step bar lights only that one) */
+  onStep?: (step: 'lane' | 'other') => void
 }
 
 /** Step 2 of the plan's UI: a 4-point road rectangle (the homography) plus a tap on the other vehicle. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the hash is shown in Technical details, not here
-export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpact }: Props) {
+export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpact, onStep }: Props) {
   const [m, setM] = useState<FramesManifest | null>(null)
   usePageMeta('Mark your lane', 'Place four corners on your lane’s painted lines, then pick the other vehicle.')
   const [dets, setDets] = useState<Detections | null>(null)
@@ -70,6 +72,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
   const [mode, setMode] = useState<'dashes' | 'width_only'>('dashes')
   const [hfov, setHfov] = useState<number | null>(null) // null: from the camera type chosen at upload
   const [step, setStep] = useState<'lane' | 'other'>('lane') // two steps: the lane first, then the other vehicle
+  useEffect(() => { onStep?.(step) }, [step, onStep])
   const [leftLine, setLeftLine] = useState<'lane' | 'centre' | 'unknown'>('unknown')
   const [scaleFromOverlay, setScaleFromOverlay] = useState(false)
   const [pick, setPick] = useState<OtherVehiclePick | null>(null)
@@ -217,7 +220,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
   const SIDE = ['left', 'right', 'right', 'left'] as const
   const nextCorner = [0, 1, 2, 3].find((k) => onHood(k) || status(k) === 'missed')
   const instruction = afterCrash ? 'Pick a frame before the crash where your lane is clear.'
-    : step === 'other' ? (!pick ? "Tap the other vehicle's box on any frame." : 'Ready. Reconstruct the crash when you are.')
+    : step === 'other' ? (!pick ? "Tap the other vehicle's box on any frame." : autoPicked ? 'Is the boxed vehicle the other one? Confirm it, or tap another.' : 'Ready. Reconstruct the crash when you are.')
     : nextCorner !== undefined
       ? (onHood(nextCorner) ? `Move ${nextCorner + 1} up off your hood onto the road.`
         : nextCorner < 2 ? `Drag ${nextCorner + 1} onto the ${SIDE[nextCorner]} line of your lane, just above your hood.`
@@ -460,7 +463,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
               <p className="text-slate-400" aria-live="polite">
                 {pick
                   ? autoPicked
-                    ? `Suggested: the only vehicle approaching yours (frame ${pick.frame}). Confirm it, or tap another vehicle.`
+                    ? `Suggested: the only vehicle approaching yours, boxed on this frame. Confirm it, or tap another vehicle.`
                     : `Tapped on frame ${pick.frame}.`
                   : cands?.tap_required
                     ? (cands.plausible.length
@@ -479,8 +482,13 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
                   ))}
                 </ul>
               )}
+              {pick && autoPicked && (
+                <button type="button" onClick={() => { setAutoPicked(false); setFrame(pick.frame) }} className={`${btn('secondary', 'sm')}`}>
+                  Yes, this is the other vehicle
+                </button>
+              )}
               {pick && (
-                <button type="button" onClick={() => { setPick(null); setAutoPicked(false) }} className="underline underline-offset-4">Clear</button>
+                <button type="button" onClick={() => { setPick(null); setAutoPicked(false) }} className="block underline underline-offset-4">Clear</button>
               )}
               {pick && otherType && (
                 <OtherTypePicker types={types} suggestion={suggestion} value={otherType.type} source={otherType.source}
@@ -491,7 +499,7 @@ export function CalibrationScreen({ caseId, sha: _sha, onSubmitted, onAdjustImpa
           <div className="space-y-2 border-t border-slate-800 pt-3 lg:mt-2">
             {submitError && <p role="alert" className="text-red-300">{submitError}</p>}
             {step === 'lane' ? (
-              <button type="button" onClick={() => setStep('other')} disabled={afterCrash}
+              <button type="button" onClick={() => { setStep('other'); const best = pick ?? (cands?.candidates.find((c) => c.plausible) ? { frame: cands.candidates.find((c) => c.plausible)!.last_frame } : null); if (best) setFrame(best.frame) }} disabled={afterCrash}
                       className={`${btn('primary', 'lg')} w-full`}>
                 Next: the other vehicle
               </button>

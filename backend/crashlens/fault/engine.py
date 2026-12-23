@@ -496,7 +496,7 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
             "a measurement from the video"
         )
         lo, hi = min(lo, 0.5), max(hi, 0.5)
-    # A light state inferred from the other approach's light (not seen) is never enough on its own: lights on
+    # A light state inferred from the other approach's light (not read from the video) is never enough on its own: lights on
     # different approaches don't always change together (an all-red interval, a protected left-arrow phase), whether
     # the other driver is oncoming or crossing. If it is the only primary violation charging a driver, the range spans
     # 50% and the verdict is low confidence.
@@ -505,7 +505,7 @@ def evaluate(facts: Sequence[Fact], rules: Sequence[Rule], user_vehicle: Actor) 
         if mine and all(h.confidence_facts_inferred for h in mine):
             reasons.append(
                 f"the only violation charged to {d} rests on a light state inferred from {other_of(d)}'s light, not "
-                "seen in the video; a light worked out from another approach can be wrong (for example during an "
+                "read from the video; a light worked out from another approach can be wrong (for example during an "
                 "all-red interval or a protected left-arrow phase)"
             )
             lo, hi = min(lo, 0.5), max(hi, 0.5)

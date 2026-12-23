@@ -82,3 +82,8 @@ h1, h2, h3 { @apply font-semibold; letter-spacing: -0.02em; }
   .uppercase { text-transform: none; }
   [class*="tracking-[0.1"], [class*="tracking-[0.08"], [class*="tracking-[0.5"], .tracking-wide, .tracking-wider, .tracking-widest { letter-spacing: normal; }
 }
+
+/* Radios and checkboxes in the road palette (no browser-default blue or teal left on any screen). */
+@layer base {
+  input[type='radio'], input[type='checkbox'] { accent-color: #1B1D1F; }
+}

@@ -28,6 +28,7 @@ const Wait = () => <main aria-busy="true" className="min-h-[60vh]" />
 type Retry = 'calibrate' | 'impact' | 'reingest'
 
 function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) {
+  const [calStep, setCalStep] = useState<'lane' | 'other'>('lane')
   const { status, missing, error, apply } = useStatus(caseId)
   const [sha, setSha] = useState<string | null>(null)
   const [adjusting, setAdjusting] = useState(false) // re-picking the impact time
@@ -86,7 +87,7 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
     )
   else if (stage === 'awaiting_impact') body = <ConfirmImpactScreen caseId={caseId} onConfirmed={confirmed} />
   else if (calibrationStage)
-    body = <CalibrationScreen caseId={caseId} sha={sha} onSubmitted={calibrated} onAdjustImpact={() => setAdjusting(true)} />
+    body = <CalibrationScreen caseId={caseId} sha={sha} onSubmitted={calibrated} onAdjustImpact={() => setAdjusting(true)} onStep={setCalStep} />
   else if (evidenceStep) body = <EvidenceStep caseId={caseId} status={status} onNext={() => setOfferEvidence(false)} />
   else body = <ProcessingScreen status={status} />
 
@@ -94,7 +95,7 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
     // At least a screen tall: before the case's status arrives this is nearly empty, and the footer must not start on
     // screen and then jump (layout shift).
     <main className="mx-auto min-h-screen max-w-[1200px] space-y-4 px-4 pb-4 lg:px-8 lg:pb-6">
-      <CaseStepper current={stepOf(stage, { adjusting, calibrating: calibrationStage && !adjusting, evidence: evidenceStep && !calibrationStage })} />
+      <CaseStepper current={stepOf(stage, { adjusting, calibrating: calibrationStage && !adjusting, evidence: evidenceStep && !calibrationStage, calStep })} />
       {!(calibrationStage && !adjusting && !error && !(failed && !recalibrating)) && <PipelineHeader caseId={caseId} sha={sha} />}
       {body}
     </main>

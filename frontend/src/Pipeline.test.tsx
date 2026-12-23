@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { rememberCase } from './lib/route'
@@ -199,12 +199,13 @@ describe('screen selection by status', () => {
     await screen.findByRole('heading', { name: /Mark your lane/ })
     for (const name of ['Lane lines', 'Road setup']) expect(screen.getByRole('group', { name })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Other vehicle (B)' })).toBeNull() // the lane first, then the vehicle
-    fireEvent.click(screen.getByRole('button', { name: 'Next: the other vehicle' })) // step 2 of 2: the other vehicle
-    expect(screen.getByRole('group', { name: 'Other vehicle (B)' })).toBeInTheDocument()
     const steps = screen.getByRole('navigation', { name: 'Steps' })
     expect(steps).toHaveTextContent(/Video.*About the crash.*Impact.*Calibrate.*Other vehicle.*Results & evidence/)
-    expect(screen.getByText('Calibrate').closest('[aria-current="step"]')).not.toBeNull()
-    expect(screen.getByText('Other vehicle').closest('[aria-current="step"]')).not.toBeNull() // one screen, two steps
+    const lit = (name: string) => within(steps).getByText(name).closest('[aria-current="step"]') !== null
+    expect([lit('Calibrate'), lit('Other vehicle')]).toEqual([true, false]) // only the current step is lit
+    fireEvent.click(screen.getByRole('button', { name: 'Next: the other vehicle' })) // step 2 of 2: the other vehicle
+    expect(screen.getByRole('group', { name: 'Other vehicle (B)' })).toBeInTheDocument()
+    expect([lit('Calibrate'), lit('Other vehicle')]).toEqual([false, true])
   })
 
   it('with several plausible other vehicles, a tap is required and the suggestions are listed', async () => {
@@ -228,6 +229,9 @@ describe('screen selection by status', () => {
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Next: the other vehicle' }))
     expect(await screen.findByText(/Suggested: the only vehicle approaching yours/)).toBeInTheDocument()
+    expect(screen.getByTestId('calibration-instruction')).not.toHaveTextContent('Ready') // not until it is confirmed
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, this is the other vehicle' }))
+    expect(screen.getByTestId('calibration-instruction')).toHaveTextContent('Ready')
     fireEvent.click(screen.getByRole('button', { name: 'Reconstruct the crash' }))
     await waitFor(() => expect(calls.some((x) => x.method === 'POST' && x.url.endsWith('/calibration'))).toBe(true))
     const body = JSON.parse(calls.find((x) => x.method === 'POST' && x.url.endsWith('/calibration'))!.body!)

@@ -16,7 +16,7 @@ const ft = (m: unknown) => (typeof m === 'number' ? `${Math.round(m * 3.28084)} 
 /** A measured difference counts only if it holds at twice its own error, the same margin the rules engine uses. */
 const MARGIN_SIGMA = 2
 
-/** A fact whose value was worked out from another fact, not seen in the video (driver B's light from A's). */
+/** A fact whose value was worked out from another fact rather than read from the video (driver B's light from A's). */
 export const isInferred = (f: Pick<Fact, 'evidence'>) => f.evidence?.inferred === true
 /** Which driver's light an inferred light was worked out from ("A"), if the method says. */
 export const inferredFrom = (f: Pick<Fact, 'evidence'>): string | null =>
@@ -24,7 +24,7 @@ export const inferredFrom = (f: Pick<Fact, 'evidence'>): string | null =>
 /** The line under an inferred fact, in place of the video window it doesn't have. */
 export const inferredNote = (f: Pick<Fact, 'evidence'>) => {
   const src = inferredFrom(f)
-  return `Inferred${src ? ` from ${D(src)}'s light` : ''}, not seen in the video.`
+  return `Worked out${src ? ` from ${D(src)}'s light` : ''}, not read from the video.`
 }
 
 /** What each kind of fact is about, as a phrase ("speed over the limit"). */
@@ -98,7 +98,7 @@ export function factSentence(f: Fact): string {
       return `When ${a} turned, ${D(v.other)} was ${num(v.ttc_s)} s${v.distance_m != null ? ` (${ft(v.distance_m)})` : ''} away.`
     case 'signal_state_at_entry':
       if (isInferred(f))
-        return `${Cap(a)}'s light was probably ${plainValue(v.signal_state)} when ${a} entered the intersection (inferred${inferredFrom(f) ? ` from ${D(inferredFrom(f)!)}'s light` : ''}, not seen).`
+        return `${Cap(a)}'s light was probably ${plainValue(v.signal_state)} when ${a} entered the intersection (worked out${inferredFrom(f) ? ` from ${D(inferredFrom(f)!)}'s light` : ''}).`
       return v.crossed_stop_line === false
         ? `${Cap(a)}'s light was ${plainValue(v.signal_state)} as ${a} approached (${a} hadn't reached the stop line).`
         : `${Cap(a)}'s light was ${plainValue(v.signal_state)} when ${a} entered the intersection.`
@@ -180,7 +180,7 @@ export function confidenceReason(r: string): string {
   if (w) return `The evidence for a main violation is weak (${w[1]}, where ${w[2]} is needed for a confident split).`
   const i = r.match(/^the only violation charged to ([AB]) rests on a light state inferred from ([AB])'s light/)
   if (i)
-    return `${Cap(D(i[1]))}'s light wasn't seen in the video. It was worked out from ${D(i[2])}'s light, which can be wrong (for example during an all-red interval or a protected left-arrow phase).`
+    return `CrashLens reads only ${D(i[2])}'s light and works out ${D(i[1])}'s from it, which can be wrong (for example during an all-red interval or a protected left-arrow phase).`
   return Cap(plainText(r))
 }
 

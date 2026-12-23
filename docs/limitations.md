@@ -21,9 +21,9 @@ Every known edge case with its severity, current tested behaviour and status: [d
   lane by 2 sigma in world coordinates (no lane paint: lower confidence)"; the oncoming car's light is shown as "inferred from A's light: same
   phase on the same axis, opposite across" with confidence 0.55 (a light read directly gets 0.55–0.95). A light
   inferred this way is never firm on its own: when it is the only violation charged to a driver, the verdict is
-  labelled low confidence, its range reaches 50 %, and the app says "Driver B's light wasn't seen in the video: it was
-  worked out from driver A's light, and oncoming traffic can run on a different phase (for example a protected left
-  arrow)." Measured (`fault_noise_45e2753`, all levels): every `left-turn-camera-car` wrong-driver trial is labelled low
+  labelled low confidence, its range reaches 50 %, and the app says "CrashLens reads only driver A's light and works out driver
+  B's from it, which can be wrong (for example during an all-red interval or a protected left-arrow phase)."
+  (Reworded 2026-12-23; the earlier wording said B's light "wasn't seen", but its red heads are in view, facing B.) Measured (`fault_noise_45e2753`, all levels): every `left-turn-camera-car` wrong-driver trial is labelled low
   confidence with that reason (27/27 auto smooth 1×, 38/38 harsh, 43/43 smooth 2×, 1/1 oracle). None of the rear-end
   wrong-driver trials is (0 of 6 clicked, 0 of 3 auto, smooth 1×): those read as a normal-confidence verdict with the
   lane change listed at lower fact confidence. That is the residual risk: 0.19 % (clicked, 6/3,200) and 0.09 % (auto,
@@ -35,6 +35,12 @@ Every known edge case with its severity, current tested behaviour and status: [d
 - Daylight, dry, rendered clips only for measured accuracy; night, rain glare and heavy occlusion are untested.
 - Needs visible lane markings for calibration; roads without dashes fall back to an assumed lens angle.
 - Light colour is reported only when the lamp is large enough to read; otherwise "not seen".
+- Tracking can be sensitive to small changes in the scene. On 2026-12-23 the red-light sample was re-rendered with only
+  the traffic lights' appearance changed (lenses recessed into deeper, darker visors so the cross street's red lamps
+  couldn't be read from the camera car). The tracker then lost car B just before the impact (its track broke over
+  frames 50 to 64, and far fewer heads were detected as traffic lights: 24 against 122), so the reconstruction failed
+  and the result was no verdict. The same scene re-rendered without that change still gives the correct verdict. The
+  shipped clip keeps its original lights; details in `docs/redesign/STATUS.md`.
 - Edited or broadcast videos with several views must be cropped to the road camera (suggested automatically from
   panel edges and blurred side-fill); a top/bottom split-screen with no blur and no vertical border is not detected.
 - When more than one vehicle could be the other party, the user must tap it; it is auto-selected only when exactly

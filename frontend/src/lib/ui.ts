@@ -20,7 +20,7 @@ export const button = {
   nav: `${base} border border-road-ink text-road-ink hover:bg-road-ink hover:text-road-page`,
 } as const
 
-export const size = { sm: 'h-8 px-3 text-sm', md: 'h-10 px-4 text-sm', lg: 'h-12 pl-6 pr-2 text-base' } as const
+export const size = { sm: 'h-8 px-3 text-sm', md: 'h-10 px-4 text-sm', lg: 'h-12 px-6 text-base' } as const // even padding: centered text
 
 export type ButtonVariant = keyof typeof button
 export type ButtonSize = keyof typeof size

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inferredSignals, sampleOutcome } from './sampleOutcome'
+import { inferredRedNote, inferredSignals, sampleOutcome } from './sampleOutcome'
 
 describe('sampleOutcome: one line, never more certain than the verdict', () => {
   it('a low-confidence verdict', () => {
@@ -17,5 +17,16 @@ describe('inferredSignals', () => {
     const scene = { signals: [{ id: 'SA', faces: 'A' }, { id: 'SB', faces: 'B' }] }
     const facts = [{ type: 'signal_state_at_entry', actor: 'B', evidence: { inferred: true } }, { type: 'signal_state_at_entry', actor: 'A', evidence: {} }]
     expect(inferredSignals(scene as never, facts as never)).toEqual(['SB'])
+  })
+})
+
+describe('inferredRedNote', () => {
+  const scene = { signals: [{ id: 'SA', faces: 'A', states: [{ t: 0, s: 'green' }] }, { id: 'SB', faces: 'B', states: [{ t: 0, s: 'red' }] }] }
+  it('explains the red heads in view when B’s red light was worked out', () => {
+    expect(inferredRedNote(scene as never, ['SB'])).toBe("The red lights in view face driver B. CrashLens reads only driver A's light and works out B's from it.")
+  })
+  it('says nothing when no inferred light is red, or none is inferred', () => {
+    expect(inferredRedNote(scene as never, [])).toBeNull()
+    expect(inferredRedNote({ signals: [{ id: 'SB', faces: 'B', states: [{ t: 0, s: 'green' }] }] } as never, ['SB'])).toBeNull()
   })
 })

@@ -10,7 +10,9 @@ import type { Scene } from '../../types'
 import { CameraTabs } from '../CameraTabs'
 import { TrailLegend } from '../Trails'
 import { Skeleton } from '../ui'
-import { Readouts, SyncedVideo } from './SampleViewer'
+import { SyncedVideo } from './SampleViewer'
+import { ViewerStrip } from './ViewerStrip'
+import { inferredRedNote } from '../../lib/sampleOutcome'
 import { SplitFrame } from './SplitFrame'
 
 const ReplayCanvas = lazy(() => import('../ReplayCanvas').then((m) => ({ default: m.ReplayCanvas })))
@@ -51,7 +53,7 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
   const footage = footageUrl && <SyncedVideo src={footageUrl} offset={scene.clip_offset_s} onAspect={setAspect} />
   const replay = (
     <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center"><Skeleton label="Loading the 3D replay" className="h-10 w-56" /></div>}>
-      <ReplayCanvas scene={scene} inferred={inferred} brakeOnset={brakeOnset} compact
+      <ReplayCanvas scene={scene} inferred={inferred} brakeOnset={brakeOnset} compact hud={false}
                     extras={showTruth && truth ? <TruthGhost truth={truth} /> : null} />
     </Suspense>
   )
@@ -67,9 +69,6 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
         {mode === 'compare' && footage
           ? <SplitFrame split={split} onSplit={setSplit} left={footage} right={replay} />
           : mode === 'footage' ? footage : <div className="absolute inset-0">{replay}</div>}
-        {mode === 'compare'
-          ? <Readouts a={a} b={b} impact={atImpact} side="left" /> // once: both halves show the same moment
-          : <Readouts a={a} b={b} impact={atImpact} side={mode === 'footage' ? 'left' : 'right'} />}
         {modes.length > 1 && (
           <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-3">
             <div role="radiogroup" aria-label="View" className="pointer-events-auto flex rounded-road bg-road-asphalt p-1 font-road">
@@ -83,6 +82,7 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
           </div>
         )}
       </div>
+      <ViewerStrip scene={scene} inferred={inferred} a={a} b={b} impact={atImpact} />
       <div className="flex items-center gap-4 font-road">
         <button type="button" onClick={() => toggle()} aria-label={playing ? 'Pause' : 'Play'}
                 className="road-focus flex h-10 w-10 shrink-0 items-center justify-center rounded-road bg-road-asphalt text-road-page">
@@ -115,6 +115,7 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
           </div>
         </details>
       </div>
+      {inferredRedNote(scene, inferred) && <p className="road-small text-road-ink2" data-testid="inferred-note">{inferredRedNote(scene, inferred)}</p>}
     </div>
   )
 }
