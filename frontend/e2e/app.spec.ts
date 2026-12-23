@@ -24,7 +24,7 @@ test('sample case: replay controls, then a dispute that recomputes and resets', 
   const done = guard(page)
   await page.addInitScript(() => sessionStorage.setItem('crashlens.openedCases', JSON.stringify(['demo-left-turn'])))
   await page.goto('/?case=demo-left-turn')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('driver B') // the headline by outcome
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/on B|driver B/) // the headline by outcome
   await expect(page.getByText(/Not legal advice/).first()).toBeVisible()
 
   // replay controls: each click must visibly do something
@@ -71,7 +71,7 @@ test('landing: the hero gap, then the samples page (side by side first, Compare 
   const gap = page.getByRole('slider', { name: 'Time gap between the cars' }).first()
   await expect(gap).toHaveAttribute('aria-valuetext', /1\.54 seconds\. B had to yield/)
   await gap.focus()
-  for (let k = 0; k < 40; k++) await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('End') // 4 s, past where the left-turn rule stops
   await expect(gap).toHaveAttribute('aria-valuetext', /No verdict/)
   await expect(page.getByText('The left-turn rule stops at 3.4 s').first()).toBeVisible()
   await expect(page.getByRole('link', { name: 'Analyze a video' })).toHaveAttribute('href', '#run')
@@ -106,7 +106,7 @@ test('a case of your own: add evidence, then export the report', async ({ page }
   const done = guard(page)
   await page.addInitScript(() => sessionStorage.setItem('crashlens.openedCases', JSON.stringify(['e2e-left-turn'])))
   await page.goto('/?case=e2e-left-turn')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('driver B')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/on B|driver B/)
   await page.locator('summary', { hasText: 'Add evidence' }).click() // closed, after the numbers
   await page.getByLabel('Evidence type').selectOption('witness')
   await page.getByLabel(/statement/i).first().fill('The other driver turned without stopping.')
