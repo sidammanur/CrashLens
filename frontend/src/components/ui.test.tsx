@@ -9,7 +9,7 @@ describe('shared UI components', () => {
     const save = screen.getByRole('button', { name: 'Save' })
     expect(save.className).toContain(button.primary)
     expect(save.className).toContain(size.md)
-    expect(save.className).toMatch(/focus-visible:outline-accent/)
+    expect(save.className).toMatch(/focus-visible:outline-road-yellow/)
     expect(save).toHaveAttribute('type', 'button') // never submits a form by accident
     const cancel = screen.getByRole('button', { name: 'Cancel' })
     expect(cancel.className).toContain(button.secondary)

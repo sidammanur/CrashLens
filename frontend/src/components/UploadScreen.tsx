@@ -10,18 +10,16 @@ import { LOCATION_LABEL } from '../lib/format'
 
 const LOCATIONS = Object.entries(LOCATION_LABEL).map(([value, label]) => ({ value: value as CaseMeta['location_type'], label }))
 
-const field = 'h-10 w-full rounded border border-slate-700 bg-slate-900 px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft'
-const area = 'w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft'
-const card = 'space-y-4 rounded-lg border border-slate-800 bg-slate-900 p-6 shadow-hair'
+const field = 'road-small h-10 w-full rounded-road border border-road-line bg-white px-3 focus:border-road-ink focus:outline-none focus-visible:outline-[3px] focus-visible:outline-road-yellow'
+const area = 'road-small w-full rounded-road border border-road-line bg-white px-3 py-2 focus:border-road-ink focus:outline-none focus-visible:outline-[3px] focus-visible:outline-road-yellow'
+const GROUPS = ['About the crash', 'The camera car', 'Last details'] as const
 
-/** A numbered step of the upload form (a fieldset: screen readers announce "Step n of 3"). */
-function Step({ n, title, busy, children }: { n: number; title: string; busy: boolean; children: ReactNode }) {
+/** One group of two or three questions (a fieldset, so screen readers announce it); only the current one shows. */
+function Group({ k, at, busy, children }: { k: number; at: number; busy: boolean; children: ReactNode }) {
   return (
-    <fieldset disabled={busy} aria-label={`Step ${n} of 3: ${title}`} className={card}>
-      <legend className="float-left mb-6 w-full">
-        <span className="eyebrow block text-accent">0{n} · {title}</span>
-      </legend>
-      <div className="clear-both space-y-4">{children}</div>
+    <fieldset disabled={busy} hidden={k !== at} aria-label={`Questions ${k + 1} of ${GROUPS.length}: ${GROUPS[k]}`} className="space-y-4">
+      <legend className="road-title mb-4">{GROUPS[k]}</legend>
+      {children}
     </fieldset>
   )
 }
@@ -52,6 +50,7 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
   const [done, setDone] = useState<UploadResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const picker = useRef<HTMLInputElement>(null)
+  const [at, setAt] = useState(0) // which group of questions shows, once a video is chosen
 
   const choose = (f: File | undefined) => {
     if (!f) return
@@ -84,135 +83,150 @@ export function UploadScreen({ onUploaded, onOpen, initialFile = null }: Props) 
   }
 
   const busy = progress !== null
+  const label = 'road-label block space-y-1'
+  const help = 'road-small block text-road-ink2'
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 font-road text-road-ink">
       <form onSubmit={submit} className="space-y-6" aria-label="Upload dashcam video">
-        <Step n={1} title="Video" busy={busy}>
-        <div
+        {/* Step 1: the drop area and nothing else */}
+        <div hidden={!!file}
           onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
-          className={`rounded-lg border-2 border-dashed p-8 text-center ${dragging ? 'border-accent bg-accent-soft' : 'border-slate-700 bg-slate-950'}`}
+          className={`rounded-road border-2 border-dashed px-6 py-16 text-center ${dragging ? 'border-road-ink bg-white' : 'border-road-line bg-white'}`}
         >
           <input
             ref={picker} id="video-file" type="file" accept={ACCEPT} className="sr-only" disabled={busy}
             onChange={(e) => choose(e.target.files?.[0])}
           />
-          {file ? (
-            <p className="text-sm"><span className="font-mono">{file.name}</span> · {(file.size / 1024 / 1024).toFixed(1)} MB</p>
-          ) : (
-            <>
-              <p className="text-lg font-semibold">Drop your dashcam video here</p>
-              <p className="mt-1 text-sm text-slate-400">.mp4 or .mov, up to 2 GB and 30 minutes. A long recording is cropped to the crash automatically.</p>
-            </>
-          )}
-          <label
-            htmlFor="video-file"
-            className="mt-4 inline-flex h-10 cursor-pointer items-center rounded border border-slate-700 bg-slate-900 px-4 text-sm font-semibold text-slate-100 shadow-hair hover:bg-slate-950 focus-within:ring-2 focus-within:ring-accent"
-          >
-            {file ? 'Choose a different file' : 'Choose a file'}
+          <p className="road-title">Drop your dashcam video here</p>
+          <p className="road-small mt-1 text-road-ink2">.mp4 or .mov, up to 2 GB and 30 minutes. A long recording is cropped to the crash automatically.</p>
+          <label htmlFor="video-file"
+                 className="road-label mt-6 inline-flex h-11 cursor-pointer items-center rounded-road bg-road-yellow px-5 text-road-ink focus-within:outline focus-within:outline-[3px] focus-within:outline-road-yellow">
+            Choose a file
           </label>
-          {fileError && <p role="alert" className="mt-3 text-sm text-red-300">{fileError}</p>}
+          {fileError && <p role="alert" className="road-small mt-3 text-red-300">{fileError}</p>}
         </div>
-        </Step>
 
-        <Step n={2} title="About the crash" busy={busy}>
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">Where did it happen?</span>
-            <select className={field} value={location} onChange={(e) => setLocation(e.target.value as CaseMeta['location_type'])}>
-              {LOCATIONS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
-            </select>
-          </label>
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">What happened, in your words?</span>
-            <textarea className={area} rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
-          </label>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <label className="block space-y-1">
-              <span className="text-sm font-medium">Posted limit (mph) <span className="font-normal text-slate-500">optional</span></span>
-              <input className={field} type="number" min={5} max={85} value={limit} onChange={(e) => setLimit(e.target.value)} />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium">Weather <span className="font-normal text-slate-500">optional</span></span>
-              <input className={field} maxLength={40} value={weather} onChange={(e) => setWeather(e.target.value)} />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-sm font-medium">Road surface <span className="font-normal text-slate-500">optional</span></span>
-              <select className={field} value={surface} onChange={(e) => setSurface(e.target.value as 'dry' | 'wet' | '')}>
-                <option value="">Not sure</option>
-                <option value="dry">Dry</option>
-                <option value="wet">Wet</option>
-              </select>
-            </label>
-          </div>
-        </Step>
-
-        <Step n={3} title="The camera car" busy={busy}>
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">Which vehicle is yours?</span>
-            <select className={field} value={vehicle} onChange={(e) => setVehicle(e.target.value as 'A' | 'B')}>
-              <option value="A">The one with the camera (Vehicle A)</option>
-              <option value="B">The other vehicle (Vehicle B)</option>
-            </select>
-          </label>
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">What is the vehicle with the camera?</span>
-            <select className={field} value={vehicleType} aria-label="Camera vehicle type"
-                    onChange={(e) => setVehicleType(e.target.value)}>
-              {types.length === 0 && <option value="compact_sedan">Compact / sedan</option>}
-              {types.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-            </select>
-            <span className="block text-xs text-slate-500">Sets its size and how high the camera can be (up to about 4 m in a truck cab).</span>
-          </label>
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">What recorded the video?</span>
-            <select className={field} value={cameraType} onChange={(e) => setCameraType(e.target.value as 'dashcam' | 'phone' | 'other')}>
-              <option value="dashcam">A dashcam</option>
-              <option value="phone">A phone</option>
-              <option value="other">Something else, or not sure</option>
-            </select>
-            <span className="block text-xs text-slate-500">Sets how wide the lens is assumed to be when the road gives no way to measure it.</span>
-          </label>
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">Which way does the camera face?</span>
-            <select className={field} value={facing} onChange={(e) => setFacing(e.target.value as 'front' | 'rear')}>
-              <option value="front">Forward, through the windshield</option>
-              <option value="rear">Backward, through the rear window (not supported yet)</option>
-            </select>
-          </label>
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">Was the camera car involved in the crash?</span>
-            <select className={field} value={involved} onChange={(e) => setInvolved(e.target.value as 'yes' | 'no')}>
-              <option value="yes">Yes</option>
-              <option value="no">No, it only filmed it (not supported yet)</option>
-            </select>
-          </label>
-        </Step>
-
-        {busy && (
-          <div className="space-y-1">
-            <div
-              role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100}
-              aria-valuenow={Math.round(progress * 100)} className="h-2 overflow-hidden rounded-full bg-slate-800"
-            >
-              <div className="h-full bg-accent" style={{ width: `${progress * 100}%` }} />
-            </div>
-            <p className="text-xs text-slate-400">{done ? 'Uploaded.' : `Uploading… ${Math.round(progress * 100)}%`}</p>
-          </div>
-        )}
-        {done && (
-          <p className="break-all text-xs text-slate-300" role="status">
-            Evidence fingerprint (SHA-256): <span className="font-mono">{done.evidence_sha256}</span>
+        {file && (
+          <p className="road-small text-road-ink2">
+            <span className="road-value text-road-ink">{file.name}</span>, {(file.size / 1024 / 1024).toFixed(1)} MB.{' '}
+            <label htmlFor="video-file" className="cursor-pointer text-road-ink underline underline-offset-4">Choose a different file</label>
           </p>
         )}
-        {error && <p role="alert" className="rounded border border-red-800 bg-red-950/50 p-3 text-sm text-red-200">{error}</p>}
 
-        <button
-          type="submit" disabled={!file || busy}
-          className="h-12 rounded bg-accent px-6 text-base font-semibold text-white hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-300"
-        >
-          Upload and analyze
-        </button>
+        <div hidden={!file} className="space-y-6 rounded-road border border-road-line bg-white p-6">
+          <p className="road-small text-road-ink2">Every answer is filled in already; change any that are wrong.</p>
+          <Group k={0} at={at} busy={busy}>
+            <label className={label}>
+              <span>Where did it happen?</span>
+              <select className={field} value={location} onChange={(e) => setLocation(e.target.value as CaseMeta['location_type'])}>
+                {LOCATIONS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+              </select>
+            </label>
+            <label className={label}>
+              <span>Which vehicle is yours?</span>
+              <select className={field} value={vehicle} onChange={(e) => setVehicle(e.target.value as 'A' | 'B')}>
+                <option value="A">The one with the camera (Vehicle A)</option>
+                <option value="B">The other vehicle (Vehicle B)</option>
+              </select>
+            </label>
+            <label className={label}>
+              <span>What happened, in your words? <span className="font-normal text-road-ink2">Optional</span></span>
+              <textarea className={area} rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
+            </label>
+          </Group>
+          <Group k={1} at={at} busy={busy}>
+            <label className={label}>
+              <span>What is the vehicle with the camera?</span>
+              <select className={field} value={vehicleType} aria-label="Camera vehicle type" onChange={(e) => setVehicleType(e.target.value)}>
+                {types.length === 0 && <option value="compact_sedan">Compact / sedan</option>}
+                {types.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+              <span className={help}>Sets its size and how high the camera can be (up to about 13 ft in a truck cab).</span>
+            </label>
+            <label className={label}>
+              <span>What recorded the video?</span>
+              <select className={field} value={cameraType} onChange={(e) => setCameraType(e.target.value as 'dashcam' | 'phone' | 'other')}>
+                <option value="dashcam">A dashcam</option>
+                <option value="phone">A phone</option>
+                <option value="other">Something else, or not sure</option>
+              </select>
+              <span className={help}>Sets how wide the lens is assumed to be when the road gives no way to measure it.</span>
+            </label>
+            <label className={label}>
+              <span>Which way does the camera face?</span>
+              <select className={field} value={facing} onChange={(e) => setFacing(e.target.value as 'front' | 'rear')}>
+                <option value="front">Forward, through the windshield</option>
+                <option value="rear">Backward, through the rear window (not supported yet)</option>
+              </select>
+            </label>
+          </Group>
+          <Group k={2} at={at} busy={busy}>
+            <label className={label}>
+              <span>Was the camera car involved in the crash?</span>
+              <select className={field} value={involved} onChange={(e) => setInvolved(e.target.value as 'yes' | 'no')}>
+                <option value="yes">Yes</option>
+                <option value="no">No, it only filmed it (not supported yet)</option>
+              </select>
+            </label>
+            <details className="road-small">
+              <summary className="road-label cursor-pointer">Speed limit, weather and road surface (optional)</summary>
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                <label className={label}>
+                  <span>Posted limit (mph)</span>
+                  <input className={field} type="number" min={5} max={85} value={limit} onChange={(e) => setLimit(e.target.value)} />
+                </label>
+                <label className={label}>
+                  <span>Weather</span>
+                  <input className={field} maxLength={40} value={weather} onChange={(e) => setWeather(e.target.value)} />
+                </label>
+                <label className={label}>
+                  <span>Road surface</span>
+                  <select className={field} value={surface} onChange={(e) => setSurface(e.target.value as 'dry' | 'wet' | '')}>
+                    <option value="">Not sure</option>
+                    <option value="dry">Dry</option>
+                    <option value="wet">Wet</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+          </Group>
+
+          {busy && (
+            <div className="space-y-1">
+              <div role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100}
+                   aria-valuenow={Math.round(progress * 100)} className="h-2 overflow-hidden rounded-road bg-road-line">
+                <div className="h-full bg-road-ink" style={{ width: `${progress * 100}%` }} />
+              </div>
+              <p className="road-small text-road-ink2">{done ? 'Uploaded.' : `Uploading… ${Math.round(progress * 100)}%`}</p>
+            </div>
+          )}
+          {done && (
+            <p className="road-small break-all text-road-ink2" role="status">
+              Evidence fingerprint (SHA-256): <span className="road-value">{done.evidence_sha256}</span>
+            </p>
+          )}
+          {error && <p role="alert" className="road-small rounded-road border border-red-800 bg-red-950/50 p-3 text-red-200">{error}</p>}
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="submit" disabled={!file || busy}
+                    className="road-label h-11 rounded-road bg-road-yellow px-5 text-road-ink focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-road-yellow disabled:cursor-not-allowed disabled:bg-road-line disabled:text-road-ink2">
+              Upload and analyze
+            </button>
+            {at < GROUPS.length - 1 && (
+              <button type="button" onClick={() => setAt(at + 1)} disabled={busy}
+                      className="road-label road-focus h-11 rounded-road border border-road-ink px-4 text-road-ink">
+                More questions
+              </button>
+            )}
+            {at > 0 && (
+              <button type="button" onClick={() => setAt(at - 1)} disabled={busy} className="road-small road-focus px-2 text-road-ink2 underline underline-offset-4">
+                Back
+              </button>
+            )}
+          </div>
+        </div>
       </form>
       <RecentCases onOpen={onOpen} />
     </div>

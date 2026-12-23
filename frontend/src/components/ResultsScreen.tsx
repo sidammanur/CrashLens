@@ -214,7 +214,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
         <CaseReplay scene={scene} footageUrl={footageUrl} inferred={recon?.signals_inferred ?? []} brakeOnset={brakeOnset} />
       </section>
 
-      <Section n={3} title="Why: the rules that applied">
+      <Section n={3} title="The rules that applied">
         <div className="space-y-4">
           <EvidenceNotes verdict={verdict} onDisputeWith={(f, e) => void disputeWithEvidence(f, e)} />
           <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={dispute} />
@@ -252,23 +252,26 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
         </div>
       </Section>
 
-      <Section n={4} title="What the evidence shows">
-        <div className="space-y-4">
+      <details className="acc mt-12">
+        <summary>Facts, disputes and corrections</summary>
+        <div className="space-y-4 pb-6">
           <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={dispute} />
           {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
           <DisputeLog disputes={verdict.disputes} onReset={reset} busy={resetting} />
           <CorrectionsLog corrections={corrections} />
         </div>
-      </Section>
+      </details>
 
       {!meta.sample && (
-        <Section n={5} title="Add evidence and export">
-          <EvidencePanel caseId={caseId} onChanged={refreshVerdict} />
-        </Section>
+        <details className="acc">
+          <summary>Add evidence and export</summary>
+          <div className="pb-6"><EvidencePanel caseId={caseId} onChanged={refreshVerdict} /></div>
+        </details>
       )}
 
-      <Section n={meta.sample ? 5 : 6} title="Reconstruction details">
-        <div className="space-y-4">
+      <details className="acc">
+        <summary>Reconstruction quality and settings</summary>
+        <div className="space-y-4 pb-6">
           {typeChange && <TypeChangeSummary change={typeChange} types={types} />}
           {recon && <ReconPanel report={recon} onRecalibrate={onRecalibrate} />}
           {recon && onRerun && <LocationPanel current={meta.location_type} busy={rerunning} onRerun={(l) => void rerunWithLocation(l)} />}
@@ -280,7 +283,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
           {recon && <RenderPanel caseId={caseId} />}
           <TechnicalDetails verdict={verdict} recon={recon} receivedAt={meta.received_at} />
         </div>
-      </Section>
+      </details>
 
       {disputing && (
         <DisputeDialog

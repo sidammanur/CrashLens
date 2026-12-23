@@ -128,7 +128,7 @@ export function Accordion({ items, className = '' }: { items: readonly { q: stri
               <button type="button" aria-expanded={isOpen} aria-controls={`${id}-${k}`} onClick={() => setOpen(isOpen ? null : k)}
                       className={`flex w-full items-center justify-between gap-6 py-6 text-left text-lg font-medium text-slate-100 ${focusRing}`}>
                 {it.q}
-                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-700 text-lg text-accent">
+                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-road border border-slate-800 text-[17px] text-slate-100">
                   {isOpen ? '×' : '+'}
                 </span>
               </button>

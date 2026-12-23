@@ -12,23 +12,23 @@ h1, h2, h3 { @apply font-semibold; letter-spacing: -0.02em; }
 
 @layer components {
   /* small uppercase mono label above a section: "HOW IT WORKS" */
-  .eyebrow { @apply font-mono text-xs font-normal uppercase text-slate-500; letter-spacing: 0.14em; }
+  /* no letter-spaced caps labels (brief section 4): the old eyebrow is a plain small label now */
+  .eyebrow { @apply font-road text-sm font-semibold text-slate-500; }
   /* serif display headline (landing hero, landing section titles, the closing panel) */
-  .display { @apply font-serif font-normal text-slate-100; font-size: 44px; line-height: 1.04; letter-spacing: -0.025em; }
-  @media (min-width: 768px) { .display { font-size: 64px; } }
-  @media (min-width: 1200px) { .display { font-size: 80px; letter-spacing: -0.03em; } }
+  .display { @apply font-road font-bold text-slate-100; font-size: 40px; line-height: 1.1; letter-spacing: -0.01em; }
+  @media (min-width: 1024px) { .display { font-size: 56px; } }
   /* the key phrase of a headline: italic serif in the accent, on its own line */
   /* the split hero's headline: one line for "Dashcam footage," beside the viewer */
   @media (min-width: 1024px) { .display-split { font-size: 68px; } }
   @media (min-width: 1200px) { .display-split { font-size: 76px; } }
-  .accent-italic { @apply block font-serif font-normal italic text-accent; letter-spacing: -0.03em; }
+  .accent-italic { @apply block font-road font-semibold text-slate-100; } /* no italic accents (brief section 4) */
   /* section H2: Manrope 500, tight */
-  .h-section { @apply font-sans font-medium text-slate-100; font-size: 36px; line-height: 1.06; letter-spacing: -0.045em; }
+  .h-section { @apply font-road font-semibold text-slate-100; font-size: 22px; line-height: 1.3; }
   @media (min-width: 768px) { .h-section { font-size: 46px; } }
   @media (min-width: 1200px) { .h-section { font-size: 54px; } }
   .h-section .accent-italic { letter-spacing: -0.035em; }
   /* calmer heading for app screens */
-  .h-page { @apply font-sans font-semibold text-slate-100; font-size: 28px; line-height: 1.15; letter-spacing: -0.03em; }
+  .h-page { @apply font-road font-semibold text-slate-100; font-size: 28px; line-height: 1.2; }
   @media (min-width: 768px) { .h-page { font-size: 36px; } }
   /* faint square grid behind the landing hero only */
   .hero-grid {
@@ -54,14 +54,14 @@ h1, h2, h3 { @apply font-semibold; letter-spacing: -0.02em; }
 @layer components {
   details.acc { @apply border-y border-slate-800; }
   details.acc + details.acc { @apply border-t-0; }
-  details.acc > summary { @apply flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-lg font-medium text-slate-100; }
+  details.acc > summary { @apply flex cursor-pointer list-none items-center justify-between gap-6 py-4 font-road text-[17px] font-semibold text-slate-100; }
   details.acc > summary::-webkit-details-marker { display: none; }
   details.acc > summary::after {
     content: '+';
-    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-700 text-lg text-accent;
+    @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-road border border-slate-800 text-[17px] text-slate-100;
   }
   details.acc[open] > summary::after { content: '×'; }
-  details.acc > summary:focus-visible { @apply rounded outline outline-2 outline-offset-2 outline-accent; }
+  details.acc > summary:focus-visible { @apply rounded-road outline outline-[3px] outline-offset-2 outline-road-yellow; }
 }
 
 /* The redesign's six text styles (docs/redesign/BRIEF.md section 4): Overpass, sentence case, left-aligned. */
@@ -74,4 +74,11 @@ h1, h2, h3 { @apply font-semibold; letter-spacing: -0.02em; }
   .road-label { font-family: Overpass, system-ui, sans-serif; font-weight: 600; font-size: 14px; line-height: 1.3; }
   .road-value { font-family: "Overpass Mono", ui-monospace, monospace; font-weight: 500; font-size: 15px; line-height: 1.3; }
   .road-focus:focus-visible { outline: 3px solid #F5B800; outline-offset: 2px; }
+}
+
+/* Brief section 4: sentence case, no letter-spaced caps. Older components still carry `uppercase` and wide tracking;
+   neutralise them in one place rather than leave caps labels on any screen. */
+@layer utilities {
+  .uppercase { text-transform: none; }
+  [class*="tracking-[0.1"], [class*="tracking-[0.08"], [class*="tracking-[0.5"], .tracking-wide, .tracking-wider, .tracking-widest { letter-spacing: normal; }
 }

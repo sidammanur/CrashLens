@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { btn } from '../lib/ui'
 import { plainWindow } from '../lib/format'
-import { factSentence, FACT_LABEL, inferredNote, isInferred, plainText } from '../lib/plain'
+import { factSentence, FACT_LABEL, isInferred, plainText } from '../lib/plain'
 import type { Fact, FiredRule } from '../types'
 import { ConfidenceBar } from './ConfidenceBar'
 import { StatusBadge } from './StatusBadge'
@@ -42,7 +42,7 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
             {rule.statute}
           </a>
         </p>
-        <h3 className="mt-2 font-serif text-2xl font-normal leading-snug text-slate-100">{rule.title}</h3>
+        <h3 className="road-title mt-2 text-slate-100">{rule.title}</h3>
       </header>
       <div>
       <p className="mt-2 text-sm text-slate-300">{rule.explanation}</p>
@@ -58,9 +58,7 @@ export function RuleCard({ rule, facts, onJump, onDispute }: Props) {
               <p className="text-sm text-slate-200">{factSentence(f)}</p>
               <StatusBadge status={f.status} />
             </div>
-            {isInferred(f)
-              ? <div className="mt-1 text-xs text-warn-ink" data-testid="fact-inferred">{inferredNote(f)}</div>
-              : plainWindow(f.evidence) && <div className="mt-1 text-xs text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
+            {!isInferred(f) && plainWindow(f.evidence) && <div className="mt-1 text-xs text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
             {f.alternative && (
               <div className="mt-1 text-warn-ink">
                 {f.status === 'corrected' ? 'Previously' : 'Alternative'}:{' '}

@@ -13,44 +13,49 @@
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
-    borderRadius: { none: '0', sm: '6px', DEFAULT: '10px', md: '10px', lg: '12px', xl: '16px', '2xl': '24px', full: '9999px', road: '4px' },
+    // one radius (brief section 4): every named size is 4 px; `full` stays for dots and round markers only
+    borderRadius: { none: '0', sm: '4px', DEFAULT: '4px', md: '4px', lg: '4px', xl: '4px', '2xl': '4px', full: '9999px', road: '4px' },
     fontFamily: {
-      sans: ['Manrope', '"Avenir Next"', 'system-ui', 'sans-serif'],
-      serif: ['Newsreader', 'Georgia', 'serif'],
-      mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
+      // Overpass for everything, Overpass Mono for measured values and code (brief section 4); the old names map here
+      sans: ['Overpass', 'system-ui', 'sans-serif'],
+      serif: ['Overpass', 'system-ui', 'sans-serif'],
+      mono: ['"Overpass Mono"', 'ui-monospace', 'monospace'],
       road: ['Overpass', 'system-ui', 'sans-serif'],
       'road-mono': ['"Overpass Mono"', 'ui-monospace', 'monospace'],
     },
     extend: {
       boxShadow: {
-        hair: '0 1px 2px rgba(16,24,40,.04)',
-        lift: '0 12px 32px -12px rgba(16,24,40,.18)',
+        hair: 'none', // no shadows (brief section 4)
+        lift: 'none',
       },
       colors: {
         // the redesign ("the road", docs/redesign/BRIEF.md section 4); WCAG AA checked in road.test.ts
         road: { page: '#F3F4F4', ink: '#1B1D1F', ink2: '#565B60', line: '#D5D8DA', asphalt: '#2C2F32', yellow: '#F5B800', a: '#2563C9', b: '#BF3F19' },
         // two colourblind-safe vehicle colours (blue / vermillion), apart from the teal accent; always shown with A or B
-        driverA: '#2a52be',
-        driverB: '#b34700',
+        driverA: '#2563C9', // the road palette's car colours (passes AA as text; lib/roadColors.test.ts)
+        driverB: '#BF3F19',
         topbar: { DEFAULT: '#ffffff', ink: '#101828' },
-        graphite: { DEFAULT: '#111318', 800: '#1b1e25', 700: '#2a2e37', ink: '#f2f3f5', muted: '#a3a9b5' },
-        paper: '#fcfbf8',
+        graphite: { DEFAULT: '#2C2F32', 800: '#25282B', 700: '#3A3E42', ink: '#F3F4F4', muted: '#B7BCC0' }, // asphalt
+        paper: '#F3F4F4',
         slate: {
-          50: '#0b111c', 100: '#101828', 200: '#1d2939', 300: '#3a4356', 400: '#4a5365', 500: '#5f687a',
-          600: '#98a2b3', 700: '#d0d5dd', 800: '#e5e7eb', 900: '#ffffff', 950: '#fcfbf8',
+          // the road palette: 950 page, 900 surface, 800 hairline, 500 secondary text (AA), 100 text
+          50: '#111315', 100: '#1B1D1F', 200: '#26292C', 300: '#3F4448', 400: '#4D5257', 500: '#565B60',
+          600: '#8A9096', 700: '#C4C8CB', 800: '#D5D8DA', 900: '#FFFFFF', 950: '#F3F4F4',
         },
         amber: {
-          100: '#4f3400', 200: '#6e4800', 300: '#095853', 400: '#0b6560', 500: '#0b6560', 600: '#074944',
+          100: '#4f3400', 200: '#6e4800', 300: '#1B1D1F', 400: '#1B1D1F', 500: '#1B1D1F', 600: '#000000',
           700: '#e3c58a', 900: '#f3dfb5', 950: '#fbf1dd',
         },
         warn: { DEFAULT: '#8a5a00', ink: '#6e4800', soft: '#fbf1dd', line: '#e3c58a' },
-        accent: { DEFAULT: '#0b6560', hover: '#095853', soft: '#e8f3f1', line: '#9ccfca', bright: '#5fc4b8' },
+        // the old teal accent is retired: links and outlines are ink; the one accent is lane yellow (bright, focus ring)
+        accent: { DEFAULT: '#1B1D1F', hover: '#000000', soft: '#E9EBEC', line: '#C4C8CB', bright: '#F5B800' },
         red: {
           200: '#7f1f16', 300: '#a3281d', 500: '#a3281d', 700: '#e3a59e', 800: '#efc6c1', 900: '#f6e3e1', 950: '#fbf0ef',
         },
         emerald: {
-          100: '#123f22', 200: '#17552e', 300: '#1f6b3a', 400: '#1f6b3a', 500: '#2c7a48', 700: '#a7cdb3',
-          800: '#c9e0d0', 950: '#e6f0e9',
+          // no green tags: green is only for a traffic light's state (brief section 4); these read as neutral
+          100: '#1B1D1F', 200: '#26292C', 300: '#3F4448', 400: '#3F4448', 500: '#565B60', 700: '#C4C8CB',
+          800: '#D5D8DA', 950: '#E9EBEC',
         },
       },
     },

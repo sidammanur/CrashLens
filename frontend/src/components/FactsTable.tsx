@@ -1,9 +1,8 @@
 import { plainWindow } from '../lib/format'
 import { btn } from '../lib/ui'
-import { FACT_LABEL, factSentence, inferredNote, isInferred, plainText } from '../lib/plain'
+import { FACT_LABEL, factSentence, isInferred, plainText } from '../lib/plain'
 import type { Fact } from '../types'
 import { ConfidenceBar } from './ConfidenceBar'
-import { SampleBadges } from './SampleBadges'
 import { StatusBadge } from './StatusBadge'
 
 /** Facts from the video (or a user's correction of one); the rest come from outside evidence. */
@@ -37,10 +36,8 @@ export function FactsTable({ facts, onJump, onDispute }: Props) {
                 <td className={`row-span-4 px-4 py-2 font-semibold md:table-cell ${f.actor === 'A' ? 'text-driverA' : 'text-driverB'}`}>{f.actor}</td>
                 <td className="px-4 py-2 text-slate-200 md:table-cell">
                   {factSentence(f)}
-                  {isInferred(f)
-                    ? <div className="mt-1 text-xs text-warn-ink" data-testid="fact-inferred">{inferredNote(f)}</div>
-                    : plainWindow(f.evidence) && <div className="mt-1 text-xs text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
-                  <SampleBadges evidence={f.evidence} />
+                  {/* the sentence already says when a fact is inferred; the window line already counts its moments */}
+                  {!isInferred(f) && plainWindow(f.evidence) && <div className="mt-1 text-xs text-slate-500" data-testid="fact-window">{plainWindow(f.evidence)}</div>}
                   {!fromVideo(f) && (
                     <div className="mt-1 text-xs text-warn-ink">
                       {plainText(String(f.evidence.label ?? 'based on outside evidence, not measured from video'))}

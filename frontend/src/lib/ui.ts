@@ -1,13 +1,13 @@
 /** Shared class recipes: every button, card, field and badge in the app is built from these, so there is one radius
  * scale (tailwind.config.js), one border style and one focus ring. Spacing is the 8-point rhythm. */
 
-export const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+export const focusRing = 'focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-road-yellow'
 
 const base = `inline-flex items-center justify-center gap-3 whitespace-nowrap rounded font-semibold ${focusRing} disabled:cursor-not-allowed`
 
 export const button = {
   /** accent fill, white text (the main action) */
-  primary: `${base} bg-accent text-white hover:bg-accent-hover disabled:bg-slate-700 disabled:text-slate-300`,
+  primary: `${base} bg-road-yellow text-road-ink hover:brightness-95 disabled:bg-slate-700 disabled:text-slate-300`, // the one yellow button
   /** white, 1 px border */
   secondary: `${base} border border-slate-700 bg-slate-900 text-slate-100 hover:border-slate-600 hover:bg-slate-950 disabled:text-slate-500`,
   ghost: `${base} text-accent underline-offset-4 hover:underline disabled:text-slate-500`,
@@ -17,7 +17,7 @@ export const button = {
   /** on a dark panel: outlined */
   outlineLight: `${base} border border-white/30 text-white hover:border-white/60`,
   /** the header's call to action: a graphite pill */
-  nav: `${base} rounded-full bg-graphite text-white hover:bg-graphite-700`,
+  nav: `${base} border border-road-ink text-road-ink hover:bg-road-ink hover:text-road-page`,
 } as const
 
 export const size = { sm: 'h-8 px-3 text-sm', md: 'h-10 px-4 text-sm', lg: 'h-12 pl-6 pr-2 text-base' } as const
@@ -29,7 +29,7 @@ export const btn = (variant: ButtonVariant = 'primary', s: ButtonSize = 'md'): s
 
 /** the square arrow chip inside a button, coloured for the button it sits in */
 export const arrowChip: Record<ButtonVariant, string> = {
-  primary: 'bg-white/15 text-white',
+  primary: 'text-road-ink',
   secondary: 'text-slate-400',
   ghost: '',
   danger: '',
