@@ -526,6 +526,21 @@ def centre_line_barely() -> Scenario:
                      "borderline")  # fmt: skip
 
 
+def left_turn_demo() -> Scenario:
+    """The site's left-turn demo (samples/demo/left-turn/): the core left turn hit later in B's turn. Chosen from the
+    truth alone, before any pipeline run: with perfect tracks every left_turn() check clears by at least 0.5 m
+    (tests/test_left_turn_demo.py). The core clip is hit so early in the turn that perfect tracks fail the half-lane
+    check by 0.43 m. A demo only: never in make eval or the fault trials (they read samples/<name> and expanded/)."""
+    sc = left_turn()
+    sc.name, sc.title = "left-turn-demo", "Left turn across oncoming traffic, both on green"
+    sc.t_impact, sc.duration = 5.6, 8.6
+    sc.variant = "demo"
+    return sc
+
+
+DEMOS = {"left-turn": left_turn_demo}  # written to samples/demo/<name>/truth.json by --demo
+
+
 SCENARIOS = {
     "left-turn": left_turn,
     "red-light": red_light,
@@ -562,5 +577,17 @@ def main(out_dir: Path, names: list[str] | None = None) -> None:
         )
 
 
+def write_demos(out_dir: Path) -> None:
+    for name, make in DEMOS.items():
+        d = out_dir / name
+        d.mkdir(parents=True, exist_ok=True)
+        truth = simulate(make())
+        (d / "truth.json").write_text(json.dumps(truth, indent=1))
+        print(f"demo/{name}: impact t={truth['impact']['t']} at {truth['impact']['pos']}")
+
+
 if __name__ == "__main__":
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "samples", sys.argv[2:] or None)
+    if sys.argv[1:2] == ["--demo"]:
+        write_demos(ROOT / "samples" / "demo")
+    else:
+        main(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "samples", sys.argv[2:] or None)
