@@ -32,6 +32,16 @@ describe('CaseReplay (results page: the same frosted control and Compare as the 
     expect(useReplay.getState().camera).toBe('driverA')
   })
 
+  it('footage that arrives after the scene opens side by side, unless a view was already picked', () => {
+    const { rerender } = render(<CaseReplay scene={SCENE} footageUrl={null} />)
+    expect(screen.queryByRole('group', { name: 'Reconstruction, from above' })).toBeNull()
+    rerender(<CaseReplay scene={SCENE} footageUrl="/api/cases/c1/video" />)
+    expect(screen.getByRole('group', { name: 'Reconstruction, from above' })).toBeInTheDocument()
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Compare' }))
+    rerender(<CaseReplay scene={SCENE} footageUrl="/api/cases/c1/video?v=2" />) // a new URL never overrides the choice
+    expect(within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Compare' })).toBeChecked()
+  })
+
   it('Reconstruction keeps the camera choice', async () => {
     render(<CaseReplay scene={SCENE} footageUrl="/api/cases/c1/video" />)
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Reconstruction' }))

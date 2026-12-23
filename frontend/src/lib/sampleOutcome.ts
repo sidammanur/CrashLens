@@ -62,6 +62,6 @@ export function redLightsNote(scene: Pick<Scene, 'signals' | 'vehicles'>): strin
   if (axis(hA) === axis(hB) && !red('A') && !red('B'))
     return 'The red lights in view face the cross street, not either driver. Both drivers had green.'
   if (axis(hA) !== axis(hB) && red('B') && !red('A'))
-    return "The red lights in view face the other driver: B's light was red. A's was green."
+    return "The red lights in view face driver B. CrashLens reads only A's light and works out B's from it."
   return null
 }

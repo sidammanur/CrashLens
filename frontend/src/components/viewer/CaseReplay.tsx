@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { impactGap } from '../../lib/impactGap'
 import { nearImpact, speedFromScene, type TruthOverlay } from '../../lib/viewer'
 import { SPEEDS, useReplay } from '../../store'
@@ -30,7 +30,11 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
 }) {
   const modes: Mode[] = footageUrl ? ['side', 'footage', 'reconstruction', 'compare'] : ['reconstruction']
   // the result opens on the footage beside the 3D from above (docs/redesign/kit/mockup/local-result.html)
-  const [mode, setMode] = useState<Mode>(footageUrl ? 'side' : 'reconstruction')
+  const [mode, setModeState] = useState<Mode>(footageUrl ? 'side' : 'reconstruction')
+  const picked = useRef(false) // the person chose a view: never change it under them
+  const setMode = (m: Mode) => { picked.current = true; setModeState(m) }
+  // the footage often arrives after the scene (an uploaded clip's recon loads second): open side by side then
+  useEffect(() => { if (footageUrl && !picked.current) setModeState('side') }, [footageUrl])
   const [showTruth, setShowTruth] = useState(false)
   const [split, setSplit] = useState(50)
   const [aspect, setAspect] = useState(16 / 9)
@@ -125,7 +129,7 @@ export function CaseReplay({ scene, footageUrl, inferred = [], brakeOnset = {}, 
         </details>
       </div>
       {lightsNote && <p className="text-[15px] text-ink2" data-testid="lights-note">{lightsNote}</p>}
-      {inferredRedNote(scene, inferred) && <p className="t-small text-ink2" data-testid="inferred-note">{inferredRedNote(scene, inferred)}</p>}
+      {!lightsNote && inferredRedNote(scene, inferred) && <p className="t-small text-ink2" data-testid="inferred-note">{inferredRedNote(scene, inferred)}</p>}
     </div>
   )
 }

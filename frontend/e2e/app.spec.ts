@@ -84,7 +84,7 @@ test('landing: the hero gap, then the samples page (side by side first, Compare 
   await expect(samples.getByTestId('sample-outcome')).toContainText('Driver B is probably mostly at fault')
   await expect(samples.getByTestId('error-note')).toHaveText('Car B is 4.1 ft from where it really was, 0.3 s before the impact.')
   await expect(samples.getByTestId('corners-note')).toContainText('Lane corners placed exactly')
-  await expect(samples.getByTestId('lights-note')).toHaveText("The red lights in view face the other driver: B's light was red. A's was green.")
+  await expect(samples.getByTestId('lights-note')).toHaveText("The red lights in view face driver B. CrashLens reads only A's light and works out B's from it.")
   await expect(samples.getByRole('group', { name: 'Reconstruction, from above' })).toBeVisible()
   await samples.getByText('Options', { exact: true }).click()
   await samples.getByRole('radio', { name: 'Compare' }).click()
@@ -181,6 +181,9 @@ test('your own video: drop a clip, the Clip questions, Moment, Lane, Other car, 
   // the result (give the analysis time)
   await expect(page.locator('summary', { hasText: 'Every rule it checked' })).toBeVisible({ timeout: 300_000 })
   await expect(page.getByText(/Not legal advice/).first()).toBeVisible()
+  // the uploaded clip's footage arrives after the scene: the replay still opens side by side, video playing in it
+  await expect(page.getByRole('group', { name: 'Reconstruction, from above' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Footage' }).locator('video')).toHaveAttribute('src', /\/api\/cases\/.+\/video/)
   await page.locator('summary', { hasText: 'Add evidence' }).click()
   await expect(page.getByRole('listitem', { name: /^Evidence / }).filter({ hasText: 'Witness statement' })).toHaveCount(1)
   done()

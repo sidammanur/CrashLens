@@ -54,7 +54,7 @@ describe('which way the red lights in view face', () => {
   it('red light: B from the cross street on red, so the reds face B', async () => {
     const { redLightsNote } = await import('./sampleOutcome')
     const scene = (await import('../../public/samples/red-light/scene.json')).default as never
-    expect(redLightsNote(scene)).toBe("The red lights in view face the other driver: B's light was red. A's was green.")
+    expect(redLightsNote(scene)).toBe("The red lights in view face driver B. CrashLens reads only A's light and works out B's from it.")
   })
   it('no lights: nothing to say', async () => {
     const { redLightsNote } = await import('./sampleOutcome')
