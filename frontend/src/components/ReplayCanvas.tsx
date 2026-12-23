@@ -1,3 +1,4 @@
+import { crossingMarks } from '../lib/road'
 import { Environment, PerformanceMonitor, SoftShadows } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { EffectComposer, N8AO, SMAA } from '@react-three/postprocessing'
@@ -46,7 +47,7 @@ function SignalHud({ scene, inferred, boxed = false }: { scene: Scene; inferred:
 function stopSigns(scene: Scene): { pos: [number, number]; heading: number }[] {
   if (scene.road.template !== 'intersection_stop_4way') return []
   const half = scene.road.lanes_per_dir * scene.road.lane_width_m
-  const off = scene.road.stop_line_offset_m
+  const off = crossingMarks(scene.road).stop // beside the drawn stop line
   const d = half + 1.0
   return [
     { pos: [d, -off], heading: Math.PI / 2 },

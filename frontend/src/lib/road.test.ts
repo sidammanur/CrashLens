@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Road, Vehicle } from '../types'
-import { crossingMarks, roadExtent, sidewalkSlabs, type Rect } from '../lib/road'
+import { crossingMarks, roadExtent, sidewalkSlabs, stopBandCentre, type Rect } from '../lib/road'
 
 const road: Road = { template: 'straight_multilane', lanes_per_dir: 1, lane_width_m: 3.6, stop_line_offset_m: 7.5 } as Road
 const veh = (pts: [number, number][]): Vehicle => ({ track: pts.map(([x, y], i) => ({ t: i, x, y, heading: 0, speed: 0, sigma: 0 })) }) as unknown as Vehicle
@@ -58,5 +58,15 @@ describe('crosswalks and stop lines', () => {
     const { walk, stop } = at(2)
     expect(walk - 1.3).toBeGreaterThan(7.32) // the crosswalk's near edge is outside the box
     expect(stop).toBeGreaterThan(walk + 1.3) // and the stop line is behind it
+  })
+})
+
+describe('the stop-line band (the light shown from above)', () => {
+  it('two lanes each way: just before the stop line, outside the intersection box', () => {
+    const road2 = { template: 'intersection_signal_4way', lanes_per_dir: 2, lane_width_m: 3.66, stop_line_offset_m: 7.5 } as Road
+    const [x, y] = stopBandCentre(road2, Math.PI / 2) // a northbound approach: band south of the box
+    expect(y).toBeLessThan(-crossingMarks(road2).stop)
+    expect(Math.abs(y)).toBeGreaterThan(7.32)
+    expect(x).toBeCloseTo(3.66, 1) // across the approach's two lanes
   })
 })

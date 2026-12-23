@@ -1,3 +1,4 @@
+import { stopBandCentre } from '../lib/road'
 import { signalStateAt, signalYaw, toThree } from '../lib/track'
 import { useReplay } from '../store'
 import { STATE_COLOR } from '../lib/signals'
@@ -81,11 +82,7 @@ export function Signal({ signal, approachHeading, road }: { signal: SignalSpec; 
   const [ax, , az] = toThree(hx, hy)
 
   // Stop-line band for this approach: across the approach lanes, just before its stop line.
-  const fwd: [number, number] = [Math.cos(approachHeading), Math.sin(approachHeading)]
-  const right: [number, number] = [fwd[1], -fwd[0]]
-  const off = road.stop_line_offset_m
-  const bx = -fwd[0] * (off + 1.2) + right[0] * (half / 2)
-  const by = -fwd[1] * (off + 1.2) + right[1] * (half / 2)
+  const [bx, by] = stopBandCentre(road, approachHeading) // with the drawn stop line, outside the intersection
   const [gx, , gz] = toThree(bx, by)
 
   return (

@@ -69,3 +69,13 @@ export function crossingMarks(road: RoadSpec): { walk: number; stop: number } {
   const walk = Math.max(road.stop_line_offset_m - 2.2, half + WALK_GAP + WALK_DEPTH / 2)
   return { walk, stop: Math.max(road.stop_line_offset_m, walk + WALK_DEPTH / 2 + STOP_GAP) }
 }
+
+/** The centre of an approach's stop-line band (the patch that shows its light from above): across the approach's
+ * lanes, just before the drawn stop line, so it is outside the intersection like the stop line itself. */
+export function stopBandCentre(road: RoadSpec, approachHeading: number): [number, number] {
+  const half = road.lanes_per_dir * road.lane_width_m
+  const fwd = [Math.cos(approachHeading), Math.sin(approachHeading)]
+  const right = [fwd[1], -fwd[0]]
+  const off = crossingMarks(road).stop + 1.2
+  return [-fwd[0] * off + right[0] * (half / 2), -fwd[1] * off + right[1] * (half / 2)]
+}
