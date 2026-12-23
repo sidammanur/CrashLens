@@ -1,5 +1,23 @@
 # Redesign status
 
+## CURRENT RUN: build the new design (2026-12-23), from `docs/redesign/kit/MASTER_PROMPT.md`
+
+The mockup (`docs/redesign/kit/mockup/`) replaces BRIEF.md for anything visual. Stay on `redesign/road`, PR #4, no merge.
+STOP cases: pipeline/fact/rule/threshold/scoring change needed; lane-change fix needs pipeline code; CI samples shows a
+verdict, caption, fired rule or driver difference.
+
+Plan and progress (tick as done):
+- [ ] P1.1 SyncedVideo re-seek on loadedmetadata + e2e sync test (4 samples, Compare, paused/scrub/replay, 0.1 s)
+- [ ] P1.2 ship exact-click (--noise 0) runs as the samples, "Lane corners placed exactly"; hero agrees with left-turn
+- [ ] P1.3 samples with B > 1 m off leave the site; lane change 4.3 m: find why, report, STOP before pipeline code
+- [ ] P1.4 CI samples job: first differing frame Linux vs Mac; pin or loosen only that numeric check, with numbers
+- [ ] P2 tokens (dark page, Source Serif 4 / Geist / Geist Mono, one tokens file), no slate/amber/teal/road colors
+- [ ] P3 public site from mockup/website.html (SVG hero, no three.js on landing), Samples/How it works/Credits restyle
+- [ ] P4 local app: drop screen, 5 steps (Clip, Moment, Lane, Other car, Result), result page layout
+- [ ] P5 words: mockup copy, copy.md, README < 600 words with `<!-- Sid: why I built it -->`
+- [ ] P6 real-browser checks, fresh clone, Lighthouse, recordings in ~/CrashLens-backups/redesign-final-<date>/
+
+
 Brief: `docs/redesign/BRIEF.md`. Branch: `redesign/road`, cut from `origin/main` at `61c02b2`. Nothing pushed.
 
 ## Done
