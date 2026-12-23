@@ -18,3 +18,8 @@ export function hudSignals(signals: readonly Signal[], inferred: readonly string
       return { id: s.id, faces: s.faces, state, inferred: state !== 'unknown' && inferred.includes(s.id) }
     })
 }
+
+/** The rows the viewer's overlay shows: a light appears only once it has been seen (brief sections 1 and 5). */
+export function seenHudSignals(signals: readonly Signal[], inferred: readonly string[], t: number): HudSignal[] {
+  return hudSignals(signals, inferred, t).filter((r) => r.state !== 'unknown')
+}

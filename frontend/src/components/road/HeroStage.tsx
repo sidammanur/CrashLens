@@ -14,9 +14,9 @@ function HeroCamera({ scene, t, farY }: { scene: Scene; t: number; farY: number 
     const b = scene.vehicles.find((v) => v.id === 'B')
     if (!b) return
     const pb = poseAt(b.track, t)
-    const cy = pb.y * 0.6 + farY * 0.4 // a little nearer B, so the turning car is not at the edge
+    const cy = (pb.y + farY) / 2
     const [tx, , tz] = toThree(pb.x, cy)
-    const span = Math.abs(pb.y - farY)
+    const span = Math.abs(pb.y - farY) * 1.15 // a margin, so car A at the farthest applying gap stays in frame
     camera.position.set(tx + span * 0.75, span * 0.7, tz + span * 0.35)
     camera.lookAt(tx, 0, tz)
     if (controls) { controls.enabled = false; controls.target.set(tx, 0, tz); controls.update() }

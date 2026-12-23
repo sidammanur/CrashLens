@@ -35,21 +35,30 @@ Brief: `docs/redesign/BRIEF.md`. Branch: `redesign/road`, cut from `origin/main`
     closed section;
   - the viewer's controls: modes, play, the lane-line scrubber, and an Options menu (speed, camera, legend). The old
     Timeline row is gone from the results page; the component is kept.
-- **Still to do in Phase 1:**
-  - capture `frontend/public/landing/hero/still.jpg` from the hero stage;
-  - the checks against sections 1 and 4;
-  - design-critic (create the agent file), at most two rounds;
-  - remove one more thing;
-  - four screenshots and a 10-second drag recording.
+- Commit `8609307`, design-critic round 1 (REVISE: put the results chrome on the road system). Done: the header
+  (Samples, How it works, GitHub, one outlined button); the case title as one context line under a single h1; solid
+  asphalt mode tabs; sentence-case light states; a 4 px frame; a square split handle; one speed readout in Compare;
+  the `#F3F4F4` page; the stage above the slider on phones. Removed one more thing: the "02" heading above the
+  viewer.
+- Round 2 (REVISE: no signal chip until a light is seen). Done: `lib/signals.ts` `seenHudSignals`, with its own
+  test; the overlay box draws only when there are rows; the scrubber's impact tick is white, not car B's colour.
+  Hero camera reframed so car A stays in view up to 3.4 s.
+- `.claude/agents/design-critic.md` created as written. It loads at the next session start, so both rounds ran
+  its exact text in a general-purpose agent limited to Read and Glob.
+- Deliverables: `~/CrashLens-backups/redesign-phase1-20261223/` (four full-page screenshots and `hero-drag.mp4`,
+  10 s). They are not committed.
+- Counts (1440, header and hero): 63 words, 8 controls, 6 text styles. The whole landing is still 7,709 px, 760
+  words and 48 controls, because the old sections below the hero are Phase 2.
+- **Not done, open for Phase 2:**
+  - critic points left: the 3D ground is pale, not asphalt (the shared renderer); the header and hero buttons both
+    say "Analyze a video" locally; the "Measured" label; the SHA and Received line (kept: it is the evidence
+    record, so removing it is Sid's call); the lane line reads as a progress bar at 390;
+  - `frontend-developer` and `Code Reviewer` from subagents.cc are not installed; Phase 1 didn't use them;
+  - `make eval` not run yet (at the end of the redesign).
 
 ## Next
 
-Phase 1, in progress:
-1. Overpass fonts.
-2. The landing hero: asphalt stage, the still, then the 3D, and the slider over the sweep.
-3. The top of the results page: the verdict sentence and range, then the viewer, with at most 6 controls visible.
-4. The checks against sections 1 and 4, design-critic (two rounds at most), and removing one more thing.
-5. Four screenshots and a 10-second drag recording. Then stop.
+Phase 1 is done and waiting for Sid's review. Phase 2 (the rest of the landing and results) starts only after that.
 
 ## Phase 0 findings
 

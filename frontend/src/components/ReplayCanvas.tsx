@@ -11,7 +11,7 @@ import { GapMarker, ImpactMarker } from './ImpactMarker'
 import { impactGap } from '../lib/impactGap'
 import { Road } from './Road'
 import { Signal, StopSign } from './Signal'
-import { hudSignals, STATE_COLOR } from '../lib/signals'
+import { seenHudSignals, STATE_COLOR } from '../lib/signals'
 import { Trail, TrailLegend } from './Trails'
 import { Others } from './Others'
 import { CameraTabs } from './CameraTabs'
@@ -24,12 +24,13 @@ const STATE_LABEL: Record<SignalState, string> = {
 }
 
 /** Who had which light right now, in words: legible in every camera view, including inside a car. */
-function SignalHud({ scene, inferred }: { scene: Scene; inferred: string[] }) {
+function SignalHud({ scene, inferred, boxed = false }: { scene: Scene; inferred: string[]; boxed?: boolean }) {
   const t = useReplay((s) => s.t)
-  const rows = hudSignals(scene.signals, inferred, t)
+  const rows = seenHudSignals(scene.signals, inferred, t)
   if (rows.length === 0) return null
   return (
-    <div aria-label="Traffic signals" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+    <div aria-label="Traffic signals" className={`flex flex-wrap items-center gap-x-4 gap-y-1 text-xs ${
+      boxed ? 'pointer-events-none absolute right-3 top-16 rounded-road bg-road-asphalt px-3 py-2 font-road' : ''}`}>
       {rows.map((r) => (
         <p key={r.id} className="flex items-center gap-2" data-testid={`hud-${r.faces}`}>
           <span className="inline-block h-3 w-3 rounded-full" style={{ background: STATE_COLOR[r.state] }} aria-hidden="true" />
@@ -158,9 +159,7 @@ export function ReplayCanvas({ scene, inferred = [], brakeOnset = {}, compact = 
           </div>
         )}
         {compact && scene.signals.length > 0 && (
-          <div className="pointer-events-none absolute right-3 top-16 rounded-road bg-road-asphalt px-3 py-2 font-road">
-            <SignalHud scene={scene} inferred={inferred} />
-          </div>
+          <SignalHud scene={scene} inferred={inferred} boxed />
         )}
         {!compact && <a href="?page=how-it-works"
            className="absolute bottom-4 left-4 rounded-full bg-graphite/80 px-3 py-1 text-xs text-white backdrop-blur hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
