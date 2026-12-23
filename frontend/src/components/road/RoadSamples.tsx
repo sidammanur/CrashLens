@@ -45,7 +45,7 @@ export function RoadSamples() {
         <h2 className="road-title">Samples</h2>
         <div role="radiogroup" aria-label="Sample" className="mt-4 flex flex-wrap gap-2">
           {list.map((s) => (
-            <button key={s.slug} type="button" role="radio" aria-checked={slug === s.slug} onClick={() => setSlug(s.slug)}
+            <button key={s.slug} type="button" role="radio" aria-checked={slug === s.slug} onClick={() => { setSlug(s.slug); const q = new URLSearchParams(window.location.search); q.set('sample', s.slug); window.history.replaceState(null, '', `?${q}#samples`) }}
                     className={`road-focus road-label rounded-road border px-3 py-1.5 ${slug === s.slug ? 'border-road-ink bg-road-ink text-road-page' : 'border-road-line text-road-ink2 hover:text-road-ink'}`}>
               {s.title}
             </button>

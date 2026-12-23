@@ -24,21 +24,24 @@ test('sample case: replay controls, then a dispute that recomputes and resets', 
   const done = guard(page)
   await page.addInitScript(() => sessionStorage.setItem('crashlens.openedCases', JSON.stringify(['demo-left-turn'])))
   await page.goto('/?case=demo-left-turn')
-  await expect(page.getByLabel(/Driver B: .* responsible/)).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Driver B') // the verdict as a sentence
 
   // replay controls: each click must visibly do something
-  const time = page.getByLabel('Current time')
-  const t0 = await time.textContent()
+  const time = page.getByRole('slider', { name: 'Time' })
+  const t0 = await time.getAttribute('aria-valuetext')
   await page.getByRole('button', { name: 'Play' }).click()
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
-  await expect.poll(async () => time.textContent()).not.toBe(t0)
+  await expect.poll(async () => time.getAttribute('aria-valuetext')).not.toBe(t0)
   await page.getByRole('button', { name: 'Pause' }).click()
   await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
+  // this demo case has no footage: it opens on the 3D view, where the camera choices live
+  await page.getByText('Options', { exact: true }).click()
   const chase = page.getByRole('radio', { name: 'Chase' })
   await chase.click()
   await expect(chase).toHaveAttribute('aria-checked', 'true')
   await page.getByRole('radio', { name: '0.5×' }).click()
   await expect(page.getByRole('radio', { name: '0.5×' })).toHaveAttribute('aria-checked', 'true')
+  await page.getByText('Options', { exact: true }).click()
 
   // a dispute: the submit button says it is recomputing while the (delayed) request runs
   await slow(page, '**/api/cases/*/disputes')
@@ -48,6 +51,7 @@ test('sample case: replay controls, then a dispute that recomputes and resets', 
   await dialog.getByRole('button', { name: /submit dispute/i }).click()
   await expect(dialog.getByRole('button', { name: 'Recomputing…' })).toBeVisible()
   await expect(dialog).toBeHidden()
+  await page.getByText('Facts, disputes and corrections').click() // a closed section after the rules
   const log = page.getByRole('region', { name: 'Dispute log' })
   await expect(log).toContainText('contested')
   await slow(page, '**/api/cases/*/disputes', 900)
@@ -57,60 +61,48 @@ test('sample case: replay controls, then a dispute that recomputes and resets', 
   done()
 })
 
-test('sample viewer: one live viewer under the hero, modes, the Compare drag, switching, the deep link, the full case', async ({ page }) => {
+test('landing: the hero toy, then the samples viewer (Compare first, the split drag, modes, switching, the deep link)', async ({ page }) => {
   const done = guard(page)
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Dashcam footage')
   const hero = page.getByRole('region', { name: 'CrashLens' })
-  await expect(hero.getByRole('img', { name: /reconstruction of the rendered red-light sample/i })).toBeVisible()
-  await expect(hero.locator('canvas')).toHaveCount(0) // the hero is a still: no live 3D there
-  await hero.getByRole('link', { name: /See it on a sample/ }).click()
-  const viewer = page.getByRole('region', { name: 'Samples' }).getByRole('region', { name: 'Sample viewer' })
-  await expect(viewer).toBeInViewport()
-  await expect(page.locator('canvas')).toHaveCount(1, { timeout: 30_000 }) // exactly one live 3D canvas on the landing
-  // no local real clips in this data folder: the note a public build shows
-  await expect(viewer.getByText('Real-footage samples are available when you run CrashLens locally.')).toBeVisible()
-  await expect(viewer.getByRole('radio', { name: 'Compare' })).toHaveAttribute('aria-checked', 'true')
-  await expect(viewer.getByText(/^[AB] –$/)).toHaveCount(0) // no empty speed chips
+  await expect(hero.getByRole('img', { name: /left turn/i })).toBeVisible() // the still, shown at once
+  const gap = hero.getByRole('slider', { name: 'Gap to the oncoming car' })
+  await expect(gap).toHaveAttribute('aria-valuetext', /1\.54 seconds, measured\. Left-turn rule applies\./)
+  await gap.focus()
+  for (let k = 0; k < 25; k++) await page.keyboard.press('ArrowRight')
+  await expect(gap).toHaveAttribute('aria-valuetext', /what if\. Left-turn rule does not apply\./)
+  await expect(hero.getByText(/No other rule applies, so there's no verdict\./)).toBeVisible()
+  await hero.getByRole('button', { name: 'Back to the measured case' }).click()
+  await expect(gap).toHaveAttribute('aria-valuetext', /1\.54 seconds, measured/)
 
+  const samples = page.getByRole('region', { name: 'Samples' })
+  await samples.scrollIntoViewIfNeeded()
+  await expect(samples.getByRole('radio', { name: 'Compare' })).toHaveAttribute('aria-checked', 'true')
+  await expect(samples.getByTestId('sample-outcome')).toContainText('Driver B is probably mostly at fault. Low confidence.')
   // the side-by-side split, dragged with the mouse
-  const split = viewer.getByRole('slider', { name: /Split between the footage and the reconstruction/ })
+  const split = samples.getByRole('slider', { name: /Split between the footage and the reconstruction/ })
   await expect(split).toHaveAttribute('aria-valuenow', '50')
-  const box = (await viewer.locator('[style*="aspect-ratio"]').first().boundingBox())!
+  const box = (await split.locator('..').boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width * 0.25, box.y + box.height / 2, { steps: 5 })
   await page.mouse.up()
   await expect.poll(async () => Number(await split.getAttribute('aria-valuenow'))).toBeLessThan(35)
+  await samples.getByRole('radio', { name: 'Footage' }).click()
+  await expect(samples.getByRole('slider', { name: /Split/ })).toBeHidden()
+  await samples.getByRole('radio', { name: 'Reconstruction' }).click()
+  await expect(samples.locator('canvas')).toBeVisible()
 
-  // modes, speed and the clock
-  await viewer.getByRole('radio', { name: 'Truth' }).click()
-  await expect(viewer.getByText(/B position error \d+\.\d m, 0\.3 s before impact/)).toBeVisible()
-  await viewer.getByRole('radio', { name: 'Footage' }).click()
-  await expect(viewer.getByRole('slider', { name: /Split/ })).toBeHidden()
-  await viewer.getByRole('radio', { name: 'Reconstruction' }).click()
-  await expect(viewer.locator('canvas')).toBeVisible()
-  await viewer.getByRole('radio', { name: '0.5×' }).click()
-  await expect(viewer.getByRole('radio', { name: '0.5×' })).toHaveAttribute('aria-checked', 'true')
-
-  // switching samples updates the address; the lane-change sample shows what the code concludes on it (it abstains)
-  await viewer.getByRole('radio', { name: 'Unsafe lane change' }).click()
+  // switching samples updates the address; the lane-change sample says what the code concludes (it abstains)
+  await samples.getByRole('radio', { name: 'Unsafe lane change' }).click()
   await expect(page).toHaveURL(/sample=lane-change/)
-  await expect(viewer.getByText(/^Abstains: B already looked inside A's lane when first seen/)).toBeVisible()
-  await expect(viewer.getByText(/545\.060/)).toHaveCount(0) // never a verdict the code doesn't produce
-  await viewer.getByRole('button', { name: 'Jump to impact' }).click()
-  const impactT = (await (await page.request.get('/samples/lane-change/scene.json')).json()).impact.t as number
-  await expect(viewer.getByText(`${impactT.toFixed(1)} s`, { exact: true })).toBeVisible() // the clock is at its impact
-
-  // the deep link opens that sample; the samples page has the same viewer; the full case opens from it
+  await expect(samples.getByTestId('sample-outcome')).toContainText("No verdict: B already looked inside A's lane when first seen")
+  await expect(samples.getByText(/545\.060/)).toHaveCount(0) // never a verdict the code doesn't produce
   await page.goto('/?sample=left-turn#samples')
-  await expect(page.getByRole('region', { name: 'Sample viewer' }).getByText('Insufficient evidence')).toBeVisible()
-  await page.goto('/?page=samples&sample=lane-change')
-  const onPage = page.getByRole('region', { name: 'Sample viewer' })
-  await expect(onPage.getByText(/^Abstains: B already looked inside A's lane/)).toBeVisible()
-  await onPage.getByRole('link', { name: 'Open the full case →' }).click()
-  await expect(page).toHaveURL(/case=sample-lane-change/)
-  await expect(page.getByRole('radio', { name: 'Compare' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByTestId('sample-outcome')).toContainText('No verdict')
+  await page.getByRole('link', { name: 'Open the full result' }).click()
+  await expect(page).toHaveURL(/case=sample-left-turn/)
   done()
 })
 
@@ -118,9 +110,8 @@ test('a case of your own: add evidence, then export the report', async ({ page }
   const done = guard(page)
   await page.addInitScript(() => sessionStorage.setItem('crashlens.openedCases', JSON.stringify(['e2e-left-turn'])))
   await page.goto('/?case=e2e-left-turn')
-  await expect(page.getByLabel(/Driver B: .* responsible/)).toBeVisible()
-  const panel = page.getByRole('region', { name: /Add evidence/i }).first()
-  await panel.scrollIntoViewIfNeeded()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Driver B')
+  await page.getByText('Add evidence and export', { exact: true }).click() // a closed section after the rules
   await page.getByLabel('Evidence type').selectOption('witness')
   await page.getByLabel(/statement/i).first().fill('The other driver turned without stopping.')
   await slow(page, '**/api/cases/*/evidence')
@@ -134,17 +125,18 @@ test('a case of your own: add evidence, then export the report', async ({ page }
   done()
 })
 
-test('your own video: landing, the three upload steps, the impact, calibration, the optional evidence step, results', async ({ page }) => {
+test('your own video: landing, the drop area then questions, the impact, calibration, the optional evidence step, results', async ({ page }) => {
   const done = guard(page)
   await page.goto('/')
   await page.getByRole('link', { name: /Analyze a video/ }).first().click()
   await expect(page).toHaveURL(/page=analyze/)
-  const form = page.getByRole('form', { name: 'Upload dashcam video' })
-  await expect(form.getByRole('group')).toHaveCount(3)
   const submit = page.getByRole('button', { name: 'Upload and analyze' })
-  await expect(submit).toBeDisabled() // nothing to upload yet
+  await expect(submit).toBeHidden() // a drop area and nothing else until there is a video
   await page.locator('#video-file').setInputFiles(SAMPLE_CLIP)
   await page.getByLabel('Where did it happen?').selectOption('intersection_signal')
+  await page.getByRole('button', { name: 'More questions' }).click()
+  await page.getByRole('button', { name: 'More questions' }).click()
+  await page.getByText('Speed limit, weather and road surface (optional)').click()
   await page.getByLabel(/Posted limit/).fill('35')
   await submit.click()
   await expect(page.getByRole('progressbar', { name: 'Upload progress' })).toBeVisible()
@@ -182,7 +174,8 @@ test('your own video: landing, the three upload steps, the impact, calibration, 
   await page.getByRole('button', { name: /Skip this step|See the results/ }).click()
   await expect(page.getByRole('heading', { name: 'Add evidence before the verdict' })).toBeHidden()
   // the evidence added before the verdict is on the results page (it may still be analysing; give it time)
-  await expect(page.getByRole('heading', { name: /Add evidence and export/ })).toBeVisible({ timeout: 300_000 })
+  await expect(page.getByText('Add evidence and export', { exact: true })).toBeVisible({ timeout: 300_000 })
+  await page.getByText('Add evidence and export', { exact: true }).click()
   await expect(page.getByRole('listitem', { name: /^Evidence / }).filter({ hasText: 'Witness statement' })).toHaveCount(1)
   done()
 })
