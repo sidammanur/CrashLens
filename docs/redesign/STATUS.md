@@ -134,6 +134,20 @@ model, because only 1 of 4 simulated clicks snapped to paint; not a code bug; no
 - Pushing the branch and opening the PR; merging deploys Pages.
 - Observation: in the red-light footage the lamps facing car A look red-lit while the facts say A had green.
 
+**Review fixes (2026-12-23, `933806f`)**
+- Red-light signal heads: truth.json has A green (head SA faces A) and B red (SB faces B), so the facts are right. The
+  render showed B's red lenses from A's seat because each lens stuck out of its housing with only a top visor. A fix
+  (thin flush lens, deep tunnel visors, matte visor) hides them, but every re-render with it makes the pipeline lose
+  car B: lights detected fall from 122 to 24 and B's track breaks at frames 50-64, so the sample fails ("the other
+  vehicle wasn't seen clearly"). Controls: the unpatched 417cabf scene re-rendered today still gives the correct
+  verdict, so the visors alone cause it. The original clip is kept, the fix is saved as
+  `~/CrashLens-backups/signal-visors-20261223.patch` and not committed. Needs Sid's decision.
+- make eval at 933806f: wrong driver 0/4, correct 1, abstained 3 (unchanged).
+- Fresh clone: make setup (30 s), make demo's commands on spare ports (site 200, all 8 bundled cases), make test pass.
+  make demo itself wasn't run on 8000/5173 because Sid's own servers were using them.
+- Done: 3,200 wording, phone hero, inferred everywhere, made-up demo label, Argoverse 2 credit, Samples page on the
+  landing viewer with Truth in Options, calibrate in two steps, README models and TODO, old font licences deleted.
+
 **Progress:** Phases 2, 3 and 4 done (`1d1d3fc`..`e237ee0`). Deliverables: `~/CrashLens-backups/redesign-phases-2-4-20261223/`.
 
 ## Phase 0 findings
