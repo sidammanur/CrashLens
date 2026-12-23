@@ -1,5 +1,5 @@
 import { CanvasTexture, RepeatWrapping } from 'three'
-import { roadExtent, sidewalkSlabs } from '../lib/road'
+import { crossingMarks, roadExtent, sidewalkSlabs } from '../lib/road'
 import type { Road as RoadSpec, Vehicle } from '../types'
 
 // Design B's scene palette: graphite asphalt, light concrete kerbs, a pale neutral ground fading into the sky.
@@ -81,7 +81,7 @@ export function Road({ road, vehicles, tone = 'dark' }: Props & { tone?: RoadTon
   const { extent: EXTENT, shoulder } = roadExtent(road, vehicles)
   const half = road.lanes_per_dir * road.lane_width_m // half of the total road width
   const full = half * 2
-  const off = road.stop_line_offset_m
+  const { walk, stop: off } = crossingMarks(road) // drawn outside the intersection box, whatever the lane count
   const isIntersection = road.template.startsWith('intersection') || road.template === 't_junction'
 
   return (
@@ -129,10 +129,10 @@ export function Road({ road, vehicles, tone = 'dark' }: Props & { tone?: RoadTon
           {/* zebra crosswalks on each arm */}
           {Array.from({ length: Math.floor(full / 0.9) }, (_, k) => -half + 0.45 + k * 0.9).map((p) => (
             <group key={`cw${p}`}>
-              <Slab cx={p} cy={off - 2.2} sx={0.5} sy={2.6} h={0.02} lift={0.05} color={LINE} />
-              <Slab cx={p} cy={-(off - 2.2)} sx={0.5} sy={2.6} h={0.02} lift={0.05} color={LINE} />
-              <Slab cx={off - 2.2} cy={p} sx={2.6} sy={0.5} h={0.02} lift={0.05} color={LINE} />
-              <Slab cx={-(off - 2.2)} cy={p} sx={2.6} sy={0.5} h={0.02} lift={0.05} color={LINE} />
+              <Slab cx={p} cy={walk} sx={0.5} sy={2.6} h={0.02} lift={0.05} color={LINE} />
+              <Slab cx={p} cy={-walk} sx={0.5} sy={2.6} h={0.02} lift={0.05} color={LINE} />
+              <Slab cx={walk} cy={p} sx={2.6} sy={0.5} h={0.02} lift={0.05} color={LINE} />
+              <Slab cx={-walk} cy={p} sx={2.6} sy={0.5} h={0.02} lift={0.05} color={LINE} />
             </group>
           ))}
           {/* stop lines: one per approach, across that approach's lanes */}
