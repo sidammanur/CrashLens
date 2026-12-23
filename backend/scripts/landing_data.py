@@ -1,0 +1,117 @@
+"""The public landing page's data, from real sources only (docs/redesign/kit/mockup/website.html draws from it):
+
+- the hero and "Frame by frame": both cars' measured paths and speeds from the shipped left-turn sample (exact clicks),
+  mapped onto the hero's road drawing (1 m = 9.52 px; the intersection's centre at x 960, y 200), and B's tracked box
+  per frame from its readings;
+- the dashcam frames of that sample, 1.0 to 5.0 s every 0.1 s, in gray;
+- "Wrong driver, 6 times in 3,200": one row per scenario from results/fault_noise_45e2753.json
+  (clicked/smooth, scale 1);
+- the camera the samples were rendered with (blender/render_dashcam.py), for "Measuring from the lane".
+
+    .venv/bin/python scripts/landing_data.py
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+import cv2
+
+ROOT = Path(__file__).resolve().parents[2]
+SAMPLE = ROOT / "frontend/public/samples/left-turn"
+RESULTS = ROOT / "results/fault_noise_45e2753.json"
+OUT = ROOT / "frontend/public/landing"
+PX_PER_M, X0, Y0 = 9.52, 960.0, 200.0  # the hero drawing's scale and the intersection's centre in it
+TIMES = [round(1.0 + 0.1 * k, 1) for k in range(41)]  # 1.0 ... 5.0 s
+MPH = 2.236936
+# blender/render_dashcam.py: MOUNT height, --hfov, and the 88.5 degree rotation (1.5 degrees down)
+CAMERA = {"height_m": 1.32, "hfov_deg": 110.0, "pitch_down_deg": 1.5}
+LABELS = {  # scenario -> the row's name on the page, in the page's order
+    "expanded/red-light-camera-car": "Camera car runs a red", "red-light": "Cross traffic runs a red",
+    "expanded/red-light-speeding": "Red light while speeding", "expanded/head-on": "Head-on",
+    "left-turn": "Left turn across traffic", "expanded/turn-barely-crosses": "Turn that barely crosses",
+    "expanded/left-turn-late": "Late left turn", "rear-end": "Rear-end",
+    "expanded/centre-line-barely": "Barely over the center line",
+    "expanded/lane-change-camera-car": "Lane change by the camera car",
+    "expanded/left-turn-camera-car": "Left turn by the camera car",
+    "expanded/rear-end-drift": "Rear-end while drifting",
+    "expanded/rear-end-weave": "Rear-end while weaving", "expanded/rear-end-longer-gap": "Rear-end, longer gap",
+    "expanded/stop-sign-rolling": "Rolling a stop sign", "lane-change": "Unsafe lane change",
+}
+
+
+def pose(track: list[dict], t: float) -> dict:
+    return min(track, key=lambda p: abs(p["t"] - t))
+
+
+def to_svg(x: float, y: float) -> tuple[float, float]:
+    return round(X0 + PX_PER_M * y, 1), round(Y0 + PX_PER_M * x, 1)
+
+
+def paths() -> list[dict]:
+    scene = json.loads((SAMPLE / "scene.json").read_text())
+    tracks = {v["id"]: v["track"] for v in scene["vehicles"]}
+    out = []
+    for t in TIMES:
+        a, b = pose(tracks["A"], t), pose(tracks["B"], t)
+        ax, ay = to_svg(a["x"], a["y"])
+        bx, by = to_svg(b["x"], b["y"])
+        heading = (90 - math.degrees(b["heading"])) % 360  # the drawing's angle (A drives along +x)
+        out.append({"t": t, "a": [ax, ay], "b": [bx, by], "b_deg": round(heading), "a_mph": round(a["speed"] * MPH),
+                    "b_mph": round(b["speed"] * MPH), "b_kind": b.get("kind") or "measured"})  # fmt: skip
+    return out
+
+
+def boxes() -> list[list[float] | None]:
+    frames = json.loads((SAMPLE / "readings.json").read_text())["frames"]
+    out = []
+    for t in TIMES:
+        f = min(frames, key=lambda r: abs(r["t"] - t))
+        b = f.get("b") if abs(f["t"] - t) < 0.051 else None
+        out.append([round(v * 100, 1) for v in b] if b else None)
+    return out
+
+
+def trials() -> dict:
+    data = json.loads(RESULTS.read_text())
+    rows = {r["sample"]: r for r in data["rows"] if r["model"] == "clicked/smooth" and r["scale"] == 1.0}
+    if set(rows) != set(LABELS):
+        raise SystemExit(f"scenarios differ from the page's list: {sorted(set(rows) ^ set(LABELS))}")
+    out = [{"name": LABELS[s], "right": r["correct"], "none": r["abstained"],
+            "wrong": r["wrong_driver"] + r["right_driver_wrong_rule"]} for s, r in rows.items()]  # fmt: skip
+    order = list(LABELS.values())
+    out.sort(key=lambda r: (-r["right"], order.index(r["name"])))
+    totals = {k: sum(r[k] for r in out) for k in ("right", "none", "wrong")}
+    return {"source": f"results/{RESULTS.name} (clicked/smooth, scale 1)", "rows": out, "totals": totals}
+
+
+def frames() -> list[str]:
+    cap = cv2.VideoCapture(str(SAMPLE / "footage.mp4"))
+    names = []
+    (OUT / "frames").mkdir(parents=True, exist_ok=True)
+    for t in TIMES:
+        cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
+        ok, img = cap.read()
+        if not ok:
+            raise SystemExit(f"no frame at {t} s")
+        gray = cv2.cvtColor(cv2.cvtColor(cv2.resize(img, (960, 540)), cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR)
+        name = f"f{round(t * 10):02d}.jpg"
+        cv2.imwrite(str(OUT / "frames" / name), gray, [cv2.IMWRITE_JPEG_QUALITY, 72])
+        names.append(f"landing/frames/{name}")
+    cap.release()
+    return names
+
+
+def build(write_frames: bool = True) -> dict:
+    names = frames() if write_frames else [f"landing/frames/f{round(t * 10):02d}.jpg" for t in TIMES]
+    return {"source": "frontend/public/samples/left-turn (exact clicks) and " + RESULTS.name,
+            "times": TIMES, "frames": names, "paths": paths(), "boxes": boxes(), "trials": trials(),
+            "camera": CAMERA}  # fmt: skip
+
+
+if __name__ == "__main__":
+    data = build()
+    (OUT / "data.json").write_text(json.dumps(data, indent=1) + "\n")
+    print("wrote", OUT / "data.json", "totals", data["trials"]["totals"])
