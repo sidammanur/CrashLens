@@ -101,11 +101,40 @@ Stops only for push, merge, deploy, deleting files, or changing how facts, rules
 **Report only:** `docs/redesign/speed-sigma-investigation.md` (the ±31.7 mph is 1σ from the KITTI-TEST realistic
 model, because only 1 of 4 simulated clicks snapped to paint; not a code bug; no published claim depends on it).
 
-**Progress**
-- [x] investigation, engine wording (`1d1d3fc`), hero tweaks (`1399bd1`)
-- [ ] Phase 2: landing blocks 2-4 and footer, scroll reveals removed; upload, calibrate, pick car, results restyle
-- [ ] Phase 3: site copy and README (writing + the-humanizer), docs split
-- [ ] Phase 4: make test, e2e, eval, Lighthouse, keyboard, widths, console, before/after table, deliverables folder
+**More decisions made for Sid**
+4. Landing samples block uses the road viewer (Compare first, at most 6 controls); the full SampleViewer with the true
+   path stays on the Samples page.
+5. "How it works" on the landing: one red-light frame, 4.4 s in, as recorded / measured (the real calibration clicks
+   and B's tracked box, `scripts/how_it_works_frames.py`) / rebuilt in 3D (the viewer at the same moment). The marked
+   lane lines come from the frame-0 calibration, drawn on the 4.4 s frame (straight road, camera car in its lane).
+6. The old theme tokens were remapped onto the road palette in one place (`tailwind.config.js`), so every app screen
+   moved at once; letter-spaced caps neutralised in CSS.
+7. Upload: a drop area, then pre-filled questions three at a time; "Upload and analyze" is available at every group.
+8. Calibrate: one instruction line; how-to, corner details and road setup closed.
+9. Results: facts, disputes, evidence and reconstruction in closed sections after the rules.
+10. Removed (didn't change what a person does next): the MEASURED/FILLED IN count badges (the line above says it),
+    the inferred note under a fact (the sentence says it), per-rule weights, section numbers, the evidence hash in
+    every header (it is in Technical details and the export), Credits' caps section markers.
+11. Performance: every screen but the landing loads on demand; the samples viewer loads near the screen; the hero 3D
+    starts when the page is idle. Lighthouse performance is 90 on both pages; 95 would need the hero 3D held until the
+    first touch of the slider (a behaviour change, so left for Sid).
+12. README: 888 words; the rest moved verbatim into docs/results.md, limitations.md, architecture.md,
+    development.md. The original is backed up at `~/CrashLens-backups/README.before-redesign-20261223.md`.
+13. Public header button reads "Run it on your computer".
+
+**Skipped or blocked**
+- The writing skill's mandatory references (`references/medium-routing.md`, `editing-integrity.md`,
+  `required-checks.md` under the synced `writing` skill) are not on disk; its core rules were applied.
+- "Why I built it", the writing sample and clip permissions: not supplied, so left out; real clips stay local.
+- "Run it" commands were not re-tested from a fresh clone.
+- The frontend-developer and Code Reviewer agents from subagents.cc were not installed (not needed).
+
+**Needs Sid's OK**
+- Deleting the unused `frontend/public/fonts/{Newsreader,Manrope,IBM-Plex-mono}-OFL.txt` (still bundled, unlinked).
+- Pushing the branch and opening the PR; merging deploys Pages.
+- Observation: in the red-light footage the lamps facing car A look red-lit while the facts say A had green.
+
+**Progress:** Phases 2, 3 and 4 done (`1d1d3fc`..`e237ee0`). Deliverables: `~/CrashLens-backups/redesign-phases-2-4-20261223/`.
 
 ## Phase 0 findings
 
