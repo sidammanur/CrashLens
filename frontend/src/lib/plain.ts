@@ -180,9 +180,7 @@ export function confidenceReason(r: string): string {
   if (w) return `The evidence for a main violation is weak (${w[1]}, where ${w[2]} is needed for a confident split).`
   const i = r.match(/^the only violation charged to ([AB]) rests on a light state inferred from ([AB])'s light/)
   if (i)
-    // The engine's reason goes on about oncoming traffic and protected left arrows; that holds only when the other
-    // driver is oncoming, and in the red-light sample B is cross traffic. Say only what is true in every case.
-    return `${Cap(D(i[1]))}'s light wasn't seen in the video. It was worked out from ${D(i[2])}'s light, and the only violation charged to ${D(i[1])} rests on it.`
+    return `${Cap(D(i[1]))}'s light wasn't seen in the video. It was worked out from ${D(i[2])}'s light, which can be wrong (for example during an all-red interval or a protected left-arrow phase).`
   return Cap(plainText(r))
 }
 

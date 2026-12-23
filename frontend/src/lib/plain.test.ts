@@ -60,10 +60,10 @@ describe('confidenceReason', () => {
   })
   it("says when the only violation rests on a light worked out from the other driver's light", () => {
     const s = confidenceReason(
-      "the only violation charged to B rests on a light state inferred from A's light, not seen in the video; oncoming traffic may run on a different phase (a protected left arrow)",
+      "the only violation charged to B rests on a light state inferred from A's light, not seen in the video; a light worked out from another approach can be wrong (for example during an all-red interval or a protected left-arrow phase)",
     )
     expect(s).toBe(
-      "Driver B's light wasn't seen in the video. It was worked out from driver A's light, and the only violation charged to driver B rests on it.",
+      "Driver B's light wasn't seen in the video. It was worked out from driver A's light, which can be wrong (for example during an all-red interval or a protected left-arrow phase).",
     )
   })
 })
