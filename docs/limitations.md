@@ -93,3 +93,13 @@ vehicles, with the camera car's own motion only as the viewpoint. Both are refus
 
 **Multi-vehicle crashes (refused today).** Facts and rules are written for two drivers; a third vehicle in contact
 needs per-pair facts and a split across three or more parties.
+
+## A tiny colour difference can move a reconstruction by metres
+
+The same left-turn clip, decoded by the same OpenCV version on a Mac and on Linux, gives pixels that differ by a
+level or two (their bundled FFmpeg builds convert YUV to colour differently; the decoded YUV itself is identical).
+That was enough to move car B by up to 3.2 m in the left-turn sample's reconstruction, and 5.6 m in lane-change, with
+the same verdicts. Small, invisible changes to the picture can shift where a far car is placed, so positions of a
+distant car should be read with their stated error, not as exact. A fix that makes decoding identical on every
+computer (PyAV + one fixed colour converter) is ready but held back, because it shifts the published synthetic
+numbers (docs/redesign/ci-samples-investigation.md).

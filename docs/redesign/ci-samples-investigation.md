@@ -43,3 +43,16 @@ Two ways forward, both Sid's call: pin one decoder on both platforms (a change t
 stopped here), or loosen the check to just above these gaps (about 17 m and 5.3 m/s), which would leave it unable to
 catch a real reconstruction change. The job stays red, not skipped. Note that B's error on the site (left-turn
 0.74 m) is the Mac's; on Linux the same sample's B is up to 3 m elsewhere.
+
+## Raw YUV comparison (CI run 51448674692, 2026-12-23)
+
+Per-frame md5 on the Linux runner vs the Mac, all four clips (960 frames): OpenCV's raw decoder output (Y plane,
+CAP_PROP_CONVERT_RGB off) 960/960 identical; PyAV's full YUV planes 960/960 identical; OpenCV's BGR 0/960 identical;
+BGR from PyAV YUV through one fixed integer BT.601 converter (crashlens/pipeline/decode.py) 960/960 identical. So the
+difference is the colour conversion in OpenCV's bundled FFmpeg (swscale), not decoding.
+
+With the pipeline switched to that decoder (local branch `decode/pipeline-on-pyav`, b594ff4, not pushed), `make eval`
+(noise 1.5, seed 1) changes: wrong driver 0/4 both; correct 1 -> 2 (left-turn), abstained 3 -> 2; own-speed MAE
+2.87 -> 2.24 mph, median 4.5 % -> 4.0 % (lane-change 18.9 % -> 5.0 %); other car at 20-40 m median 1.77 -> 1.23 m.
+These are published (docs/results.md), so per the instruction the change stopped there: the samples were not
+regenerated, and the KITTI / AV2 runs (which re-encode frames and read them back as video) were not rerun.
