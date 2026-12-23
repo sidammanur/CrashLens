@@ -42,12 +42,23 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - name: Install (CPU-only torch)
         run: pip install -r backend/requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Decoded-frame fingerprints of the sample videos (compare with the Mac that made the samples)
+        working-directory: backend
+        run: mkdir -p ../sample-check && python scripts/decode_fingerprint.py > ../sample-check/fingerprint.json
       - name: Shipped samples match a fresh pipeline run (YOLO11s weights download on first use)
         working-directory: backend
         env:
           CRASHLENS_SAMPLE_CHECK: "1"
           CRASHLENS_DEVICE: cpu
+          CRASHLENS_SAMPLE_KEEP: ${{ github.workspace }}/sample-check
         run: python -m pytest -q -rs tests/test_samples_match_pipeline.py
+      - name: Keep the fresh run's case files (detections, scene, verdict) for the platform comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-check
+          path: sample-check
+          retention-days: 14
 
   frontend:
     runs-on: ubuntu-latest

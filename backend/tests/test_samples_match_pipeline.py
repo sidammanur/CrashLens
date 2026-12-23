@@ -8,6 +8,7 @@ It runs the whole pipeline once per sample (about a minute each), so it is opt-i
 """
 
 import json
+import shutil
 import math
 import os
 import sys
@@ -71,6 +72,10 @@ def test_the_committed_sample_matches_a_fresh_run(item, fresh_data):
     from crashlens.samples import abstain_note, caption
 
     res = es.evaluate(item["slug"], item["run"]["click_noise_px"], item["run"]["seed"])
+    keep = os.environ.get("CRASHLENS_SAMPLE_KEEP")  # CI: keep the fresh run's case files to compare platforms
+    if keep and res.get("case_id"):
+        shutil.copytree(fresh_data / "cases" / res["case_id"], Path(keep) / item["slug"], dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("*.mp4", "frames-*", "thumbs"))
     assert res["status"]["stage"] == "done", res["status"]
     case = res["case_id"]
     c = TestClient(app)
