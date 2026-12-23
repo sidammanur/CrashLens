@@ -93,7 +93,7 @@ Take the look from the subject. Lane paint, asphalt, highway signs and survey ma
 - Headline: `Dashcam footage, quantified`
 - Under it: `CrashLens takes a crash video from one dashcam, works out where both cars were and how fast they were going, and checks that against Texas traffic law.`
 - The visitor drags the oncoming car closer or farther along its lane. The gap in seconds updates, and the left-turn rule (§ 545.152) starts or stops applying.
-- Drive it with the existing TypeScript scoring port and that sample's real facts. Do not write a separate toy formula. If the port cannot take a changed gap, stop and tell me.
+- Drive it with precomputed real engine output (corrected 2026-12-23, Sid's answer to Phase 0: there is no TypeScript scoring port). `backend/scripts/hero_gap_sweep.py` runs the Python fault engine over the left-turn sample's facts from the run with exact calibration clicks (the ±1.5 px run has no turning or gap facts; the caption says so), changing only the gap fact in 0.1 s steps plus the measured value and keeping its measured uncertainty. It saves the verdict, range, confidence and rule status per step to `frontend/public/landing/hero/gap-sweep.json`. The slider snaps to those steps. `backend/tests/test_hero_gap_sweep.py` regenerates the file and fails if it differs. No TypeScript port, no engine changes, no toy formula.
 - It opens on the measured values. Once dragged, it says `What if`, with a button to go back to the measured case.
 - Works by mouse, touch and keyboard (a real slider with a spoken value).
 - A still image of the same frame shows straight away while the 3D loads. There is never a blank or grey box.

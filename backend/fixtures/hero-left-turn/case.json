@@ -1,0 +1,14 @@
+{
+ "case_id": "hero-left-turn",
+ "evidence_sha256": "5b5a3125a724e3affa061b08cc3c35f686e91e786409ddb1bffe076c2550035a",
+ "received_at": "2026-12-23T06:12:20Z",
+ "location_type": "intersection_signal",
+ "user_vehicle": "A",
+ "description": "Synthetic sample: left turn across oncoming traffic (reconstructed from the rendered video with exact calibration clicks; the landing hero's source)",
+ "posted_limit_mph": 35.0,
+ "weather": null,
+ "surface": null,
+ "sample": true,
+ "vehicle_type": "compact_sedan",
+ "camera_type": "dashcam"
+}
