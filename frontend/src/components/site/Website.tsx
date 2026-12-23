@@ -27,6 +27,17 @@ export function Website() {
     return () => { alive = false }
   }, [])
   const stop = () => { clearTimeout(wait.current); cancelAnimationFrame(raf.current) }
+  useEffect(() => { // the scroll rail's car: CSS moves it where scroll-driven animations exist; elsewhere, this does
+    if (typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline: scroll()')) return
+    const move = () => {
+      const car = document.querySelector<SVGElement>('.site .rcar')
+      const max = document.documentElement.scrollHeight - innerHeight
+      if (car) car.style.top = `${0.5 + 98 * (max > 0 ? scrollY / max : 0)}%`
+    }
+    addEventListener('scroll', move, { passive: true })
+    move()
+    return () => removeEventListener('scroll', move)
+  }, [data])
   const play = useCallback(() => {
     stop()
     if (!sweep) return
