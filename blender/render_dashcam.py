@@ -39,16 +39,35 @@ def main(argv: list[str]) -> None:
 
     scene = json.loads(Path(a.truth).read_text())
     frames = round(scene["duration_s"] * a.fps)
+    build(scene, a.fps, a.hfov)
+    out = str(Path(a.out).resolve())
+    cl.render_settings(a.width, a.height, a.fps, frames, out, samples=a.samples)
+    sc = bpy.context.scene
+    if a.still is not None:
+        sc.frame_set(a.still)
+        sc.render.image_settings.media_type = "IMAGE"
+        sc.render.image_settings.file_format = "PNG"
+        sc.render.filepath = out
+        bpy.ops.render.render(write_still=True)
+    else:
+        bpy.ops.render.render(animation=True)
+    print(f"RENDERED {out}")
+
+
+def build(scene: dict, fps: int, hfov: float) -> dict:
+    """The scenario's road, lights, signs and vehicles, animated, with the dashcam on A. Returns the vehicle roots
+    by id and the camera (blender/render_gap_stills.py reuses this)."""
+    frames = round(scene["duration_s"] * fps)
     cl.reset()
     cl.world_and_sun()
     cl.build_road(scene["road"])
-    cl.place_signals(scene, a.fps, frames)
+    cl.place_signals(scene, fps, frames)
     cl.place_stop_signs(scene)
 
     roots = {}
     for v in scene["vehicles"]:
         root = cl.make_vehicle(v["type"], v["color"], f"veh_{v['id']}", v["size"])
-        cl.animate_vehicle(root, v["track"], a.fps, frames)
+        cl.animate_vehicle(root, v["track"], fps, frames)
         roots[v["id"]] = root
     for part in cl.vehicle_parts(roots["A"]):
         part.visible_camera = False  # we are inside A: its body would fill the frame
@@ -59,7 +78,7 @@ def main(argv: list[str]) -> None:
     mount.location = MOUNT
     cam_data = bpy.data.cameras.new("dashcam")
     cam_data.sensor_fit = "HORIZONTAL"
-    cam_data.angle = math.radians(a.hfov)
+    cam_data.angle = math.radians(hfov)
     cam_data.clip_start = 0.1
     cam_data.clip_end = 600
     cam = bpy.data.objects.new("dashcam", cam_data)
@@ -69,7 +88,7 @@ def main(argv: list[str]) -> None:
     bpy.context.scene.camera = cam
 
     # Impact jolt: a few frames of violent shake on the mount, then settle.
-    f_imp = round(scene["impact"]["t"] * a.fps) + 1
+    f_imp = round(scene["impact"]["t"] * fps) + 1
     rnd = random.Random(3)
     for f in range(f_imp - 1, f_imp + 9):
         k = f - f_imp
@@ -87,19 +106,7 @@ def main(argv: list[str]) -> None:
         )
         mount.keyframe_insert("location", frame=f)
         mount.keyframe_insert("rotation_euler", frame=f)
-
-    out = str(Path(a.out).resolve())
-    cl.render_settings(a.width, a.height, a.fps, frames, out, samples=a.samples)
-    sc = bpy.context.scene
-    if a.still is not None:
-        sc.frame_set(a.still)
-        sc.render.image_settings.media_type = "IMAGE"
-        sc.render.image_settings.file_format = "PNG"
-        sc.render.filepath = out
-        bpy.ops.render.render(write_still=True)
-    else:
-        bpy.ops.render.render(animation=True)
-    print(f"RENDERED {out}")
+    return {"roots": roots, "camera": cam}
 
 
 if __name__ == "__main__":
