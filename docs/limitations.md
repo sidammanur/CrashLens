@@ -7,8 +7,10 @@ Moved here from the README on 2026-12-23 (redesign Phase 3), unchanged.
 Every known edge case with its severity, current tested behaviour and status: [docs/edge-cases.md](docs/edge-cases.md).
 
 - **Self-calibration is the main error source.** With the true camera calibration the own speed is ~13 % off on KITTI
-  and Argoverse 2; with corners placed automatically, 20–36 %; with the user's clicks on painted lines (AV2 ideal
-  clicks ±3 px) ~16 %. Margins follow the calibration source, so poor calibrations mostly abstain.
+  and Argoverse 2; with corners placed automatically, about 30 % (29.2 % KITTI, 29.9 % Argoverse 2); with the user's
+  clicks on painted lines (AV2 ideal clicks ±3 px) ~17 %. Margins follow the calibration source, so poor calibrations
+  mostly abstain. Automatic corners are sensitive to small colour changes: when the video decoder changed, KITTI went
+  from 20.4 % to 29.2 % and Argoverse 2 from 36.4 % to 29.9 % ([docs/results.md](results.md)).
 - **Known wrong-driver rate under measured noise** (`results/fault_noise_45e2753.json`, 16 synthetic scenarios ×
   200 trials; see [Known limitation](#known-limitation)): 0.19 % with clicked calibration, 0.94 % with automatic
   corners (smooth noise, 1×). Where: (a) rear-ends
@@ -101,7 +103,18 @@ level or two (their bundled FFmpeg builds convert YUV to colour differently; the
 That was enough to move car B by up to 3.2 m in the left-turn sample's reconstruction, and 5.6 m in lane-change, with
 the same verdicts. Small, invisible changes to the picture can shift where a far car is placed, so positions of a
 distant car should be read with their stated error, not as exact. Decoding is now identical on every computer
-(crashlens/pipeline/decode.py: PyAV and one fixed colour converter), so a given clip gives the same result everywhere.
+(crashlens/pipeline/decode.py: PyAV and one fixed colour converter), so every machine starts from the same pixels.
+
+## Rounding differences alone can move a lane-change car by about 2.5 m
+
+Even with identical pixels and identical detections, two Linux machines with different CPU models placed the cars in
+the lane-change sample about 2.5 m apart (3.1 m in the first comparison; red light and left turn about 2 cm, rear-end
+8 cm), with the same verdicts. OpenCV, numpy's OpenBLAS and PyTorch each choose code paths for the CPU they run on
+(AVX2, AVX-512, FMA), and those round differently; the lane-change reconstruction amplifies that into metres.
+crashlens/cpu.py pins those code paths to one baseline on every x86 machine, so x86 machines with different CPU
+models give the same result (checked on CI's runners, listed in docs/redesign/STATUS.md). That makes the result repeatable, not more accurate: the 2.5 m shows how sensitive that reconstruction
+is, and the pinned answer is one of those nearby answers, not a better one. The Mac (ARM) is not pinned and uses its
+own code paths, so a Mac and Linux can still differ slightly: on the four samples by 3 to 16 cm, with the same verdicts.
 
 ## A left turn hit early in the turn gets no verdict, even with perfect tracks
 

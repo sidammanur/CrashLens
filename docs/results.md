@@ -1,33 +1,35 @@
 # Results
 
-Moved here from the README on 2026-12-23 (redesign Phase 3), unchanged. Every number matches `docs/resume-numbers.md` and the results file it names.
+Moved here from the README on 2026-12-23 (redesign Phase 3); synthetic and real-world numbers updated the same day after the video decoder change. Every number matches `docs/resume-numbers.md` and the results file it names.
 
 ## Results
 
 ### Synthetic rendered clips (end to end)
 
-**3 Blender-rendered clips** (left turn, red light, rear-end; `samples/`), each with 3 click-noise seeds per noise
-level, so 9 runs per row. Clean renders with exact ground truth, **not real-world accuracy**.
+**4 Blender-rendered clips** (left turn, red light, rear-end, lane change; `samples/`), each with 3 click-noise seeds
+per noise level, so 12 runs per row. Clean renders with exact ground truth, **not real-world accuracy**.
 
-Source: `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_1c85db0.json` (`make eval-sweep` at `1c85db0`, 2026-12-13,
-Apple M5, 24 GB, macOS 26.6.2). The fault rules now need every numeric fact to hold by 2 sigma of the *measured* error
-for the case's calibration source (see "Rule margins" below), so the clips abstain more often than before (18/18
-correct at `d0f7b0b`): the measured error of clicked calibration on real roads is far larger than on these renders.
+Source: `results/eval_synthetic_noise1.5_seed1_9dd5d33.json` and `results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_9dd5d33-dirty.json`
+(`make eval-sweep` at `9dd5d33`, 2026-12-23, Apple M5, 24 GB, macOS 26.6.2; the "-dirty" runs had uncommitted
+changes to samples, tests and docs only, the pipeline code is that of `9dd5d33`). These are the first runs after the
+video decoder changed (`crashlens/pipeline/decode.py`). The fault rules need every numeric fact to hold by 2 sigma of
+the *measured* error for the case's calibration source (see "Rule margins" below), so the clips abstain often: the
+measured error of clicked calibration on real roads is far larger than on these renders.
 
 | Simulated click noise | Correct | Abstained | Wrong driver | Own-speed median error per run | Own-speed MAE per run |
 |---|---|---|---|---|---|
-| ±1.5 px | 5/9 | 4/9 | **0** | 1.0–7.1 % (median 3.6 %) | 0.80–3.33 mph |
-| ±3.0 px | 3/9 | 6/9 | **0** | 1.4–14.8 % (median 8.5 %) | 0.86–5.75 mph |
+| ±1.5 px | 6/12 | 6/12 | **0** | 1.6–7.0 % (median 4.0 %) | 2.24–5.83 mph |
+| ±3.0 px | 1/12 | 11/12 | **0** | 3.9–14.4 % (median 6.3 %) | 3.09–9.25 mph |
 
-By clip: red light correct in 5/6 runs (1 abstained), left turn 3/6 (3 abstained), rear-end 0/6 (6 abstained). The red-light
-abstention (±3 px, seed 3) is the physical-plausibility check (`b62844b`, `1c85db0`): with those clicks B's track swings
-to 102 mph and 31.7 m/s² (over 3 g), impossible for its type, so those samples are unreliable and B's light fact is not
-made (it was correct at `42ace88` on that implausible track). Against `430071b`
-(8 correct, 10 abstained, 0 wrong driver), the colour-and-shape corner snapping (`c400a87`, fixed in `23d4ab2`) gains one
-left-turn verdict but makes the own speed on these renders worse (median per run 3.6 % vs 3.3 % at ±1.5 px, 8.5 % vs
-5.6 % at ±3 px): the lower, noise-relative paint bar lets corners snap on these clean renders where they used to stay
-where clicked. The other car's position error at 20–40 m is 1.49, 2.60 and 0.82 m (median per seed at ±1.5 px; was
-1.49, 2.50 and 0.68 m). `make eval` (±1.5 px, seed 1): 1 correct, 2 abstained, 0 wrong driver.
+By clip: red light correct in 4/6 runs (2 abstained), left turn 3/6 (3 abstained, all at ±3 px), rear-end 0/6 and
+lane change 0/6 (all abstained). **Red light at ±3 px, seed 2 now gives no verdict**: it was correct before the
+decoder change (`1c85db0`); with the new decoder B's light reads green and B is never placed past its stop line, so
+no rule applies. The other red-light abstention (±3 px, seed 3) is the physical-plausibility check (`b62844b`,
+`1c85db0`), as before. The other car's position error at 20–40 m is 1.23, 2.90 and 1.04 m (median per seed at
+±1.5 px). Against the published sweep at `1c85db0` (3 clips, no lane change: 5/9 and 3/9 correct, 0 wrong driver)
+three runs changed: the left turn gains a verdict at ±1.5 px, seed 1 and loses one at ±3 px, seed 2, and the red
+light loses its ±3 px, seed 2 verdict. `make eval`
+(±1.5 px, seed 1): 2 correct, 2 abstained, 0 wrong driver.
 
 ### Real-world measurement accuracy (held out)
 
@@ -44,25 +46,36 @@ Own speed: median error per analysis frame. Position: median error of the other 
 
 | Dataset · mode | Seqs | Own-speed median error | Along the road, 10–20 m | Across the road, 10–20 m | Lane accuracy | File |
 |---|---|---|---|---|---|---|
-| KITTI-TEST · oracle | 11 | 12.9 % (4,151) | 1.53 m (1,316) | 0.47 m | 0.81 | `real_kitti_test_42ace88` |
-| KITTI-TEST · realistic | 9 | 20.4 % (3,987) | 2.91 m (1,280) | 0.50 m | 0.81 | same |
-| AV2 · oracle | 25 | 13.0 % (3,768) | 0.78 m (1,980) | 0.30 m | 0.91 | `real_av2_42ace88` |
-| AV2 · ideal clicks ±3 px, painted lines | 12 | 16.2 % (1,828) | 1.75 m (1,669) | 0.59 m | 0.77 | `real_av2_ideal_jitter3_42ace88` |
-| AV2 · ideal clicks ±3 px, curb side | 10 | 30.5 % (1,492) | 2.92 m (412) | 0.70 m | 0.57 | same |
-| AV2 · realistic, painted lines | 11 | 36.4 % (1,679) | 2.24 m (1,071) | 0.74 m | 0.79 | `real_av2_42ace88` |
-| AV2 · realistic, low confidence | 13 | 33.1 % (1,939) | 3.12 m (1,043) | 0.83 m | 0.55 | same |
+| KITTI-TEST · oracle | 11 | 13.1 % (4,151) | 1.55 m (1,320) | 0.46 m | 0.82 | `real_kitti_test_9dd5d33` |
+| KITTI-TEST · realistic | 10 | 29.2 % (4,083) | 4.10 m (1,297) | 0.91 m | 0.66 | same |
+| AV2 · oracle | 25 | 12.8 % (3,768) | 0.78 m (2,042) | 0.30 m | 0.91 | `real_av2_9dd5d33` |
+| AV2 · ideal clicks ±3 px, painted lines | 12 | 16.9 % (1,828) | 1.80 m (1,608) | 0.59 m | 0.75 | `real_av2_ideal_jitter3_9dd5d33` |
+| AV2 · ideal clicks ±3 px, curb side | 10 | 30.7 % (1,492) | 2.96 m (420) | 0.66 m | 0.56 | same |
+| AV2 · realistic, painted lines | 10 | 29.9 % (1,531) | 2.12 m (1,108) | 0.88 m | 0.59 | `real_av2_9dd5d33` |
+| AV2 · realistic, low confidence | 12 | 43.7 % (1,789) | 5.67 m (886) | 1.70 m | 0.50 | same |
 
 Self-calibration is the main error source: with the true calibration the own-speed error is ~13 % on both datasets;
-with corners placed automatically it is 20–36 %. Degraded copies of KITTI-TEST (heavy H.264, down-scaling, barrel
-distortion, half frame rate, motion blur) are in the same results file.
+with corners placed automatically it is **about 30 %** (29.2 % on KITTI-TEST, 29.9 % on Argoverse 2). Degraded copies
+of KITTI-TEST (heavy H.264, down-scaling, barrel distortion, half frame rate, motion blur) are in the same results file.
+
+**These numbers changed when the video decoder changed, in both directions.** The runs above (`9dd5d33`, 2026-12-23,
+Apple M5) are the first with `crashlens/pipeline/decode.py` (PyAV and one fixed colour converter, so every machine
+reads the same pixels); nothing else in the pipeline changed and nothing was tuned. With automatic corners KITTI-TEST
+went from 20.4 % to 29.2 % own-speed error (9 sequences calibrated, now 10) and Argoverse 2 from 36.4 % to 29.9 %
+(painted lines found in 11 logs, now 10); the low-confidence Argoverse 2 corners went from 33.1 % to 43.7 %. The
+decoded colours differ from the old OpenCV conversion by a level or two, and automatic corner placement is sensitive
+to that: it finds paint by colour and contrast, so a slightly different colour moves where the corners land. With
+the true calibration (12.9 → 13.1 % KITTI, 13.0 → 12.8 % AV2) or simulated clicks (16.2 → 16.9 %), which don't
+search for paint, the numbers moved by under 1 point. The earlier runs are `real_kitti_test_42ace88`,
+`real_av2_42ace88` and `real_av2_ideal_jitter3_42ace88`.
 
 Corner snapping finds paint by colour (yellow) and stripe shape against a noise-relative contrast bar (`c400a87`).
-Against the previous runs (`1229a02`, `fd5fb0e`, `fbe51b7`): KITTI-TEST realistic improved from 29.5 % to 20.4 % own
-speed and 3.82 to 2.91 m along the road (corners on paint 35/36, was 34/36); on AV2 the finder now uses paint in 11 of
-25 logs (was 7) and fails to calibrate 1 (was 3), with own speed 36.4 % (was 38.9 %) but 2.24 m along the road (was
-1.66 m on the 7 logs then); ideal clicks are essentially unchanged (16.2 % vs 15.7 %, 1.75 m vs 1.81 m). The fault
-layer's error models still come from the earlier pairs files (`kitti_test_1229a02`, `av2_ideal_jitter3_fbe51b7`) and
-were not regenerated.
+Before the decoder change, against the runs before that (`1229a02`, `fd5fb0e`, `fbe51b7`): KITTI-TEST realistic had
+improved from 29.5 % to 20.4 % own speed and 3.82 to 2.91 m along the road (corners on paint 35/36, was 34/36); on AV2
+the finder used paint in 11 of 25 logs (was 7) and failed to calibrate 1 (was 3), with own speed 36.4 % (was 38.9 %)
+but 2.24 m along the road (was 1.66 m on the 7 logs then); ideal clicks were essentially unchanged (16.2 % vs 15.7 %,
+1.75 m vs 1.81 m). The fault layer's error models still come from the earlier pairs files (`kitti_test_1229a02`,
+`av2_ideal_jitter3_fbe51b7`) and were not regenerated, so the fault-layer table below is unchanged.
 
 ### Fault layer
 

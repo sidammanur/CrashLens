@@ -49,8 +49,19 @@ abstains (was correct; B's light read green, stop line not crossed). New numbers
 ~/CrashLens-backups/redesign-final-2026-12-23/decoder-evals/: KITTI-TEST realistic 20.4 -> 29.2 %, oracle 12.9 -> 13.1 %;
 AV2 oracle 13.0 -> 12.8 %, ideal +-3 px 16.2 -> 16.9 %, realistic 36.4 -> 29.9 %.
 
+CPU pinning and new numbers round (2026-12-24, Sid's decisions): crashlens/cpu.py pins the x86 code paths of OpenCV,
+OpenBLAS, PyTorch and oneDNN before they load (any crashlens import; fails if one loaded first; ARM untouched;
+tests/test_cpu_pin.py). Samples regenerated on CI's Linux runner with the settings on (run 51511040646, Intel Xeon
+Platinum 8573C): same verdicts (left-turn B 80-100 %, red-light B 50-100 %, rear-end and lane-change no verdict);
+lane-change moved 2.5 m, the others under 9 cm; hero gap 1.76 s. Samples job on them, run 51513091814: attempt 1
+green on AMD EPYC 9V45, attempt 2 green on AMD EPYC 9V45, attempt 3 green on AMD EPYC 7763, attempt 4 green on AMD EPYC
+9V45; no Intel runner came up for the samples job after the regeneration (the Intel run made them). Mac against them: 3-16 cm, same verdicts. The decoder-change numbers are published (they were made on the Mac,
+which the pinning doesn't touch): README, docs/results.md, docs/resume-numbers.md, the How it works page
+(frontend/src/credits/validation.json), docs/limitations.md; result files results/real_*_9dd5d33.*. make eval: 0 wrong
+driver, 2 correct, 2 abstained. docs/redesign/BRIEF.md still quotes the old 16 % and 20 to 36 % (it is the brief).
+
 Open for Sid:
-- P1.4 CI samples job stays red by design (STOP): see docs/redesign/ci-samples-investigation.md.
+- P1.4 CI samples job: green since the CPU pinning (docs/redesign/ci-samples-investigation.md).
 - The mockup shows footage in gray; the app keeps it in colour so the lights stay readable (evidence).
 - B at the turn is 14 mph in the data (13.55); the mockup said 13.
 - Only left-turn is on the public site (B within 1 m); red-light 1.26 m, rear-end 1.40 m, lane-change 5.19 m off.

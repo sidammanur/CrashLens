@@ -65,3 +65,18 @@ half a lane to the left, by 2 sigma) doesn't hold and no left-turn fact is made.
 the stop case, so the samples were not regenerated, no number was republished, and KITTI / AV2 were not rerun. The
 switch is on `decode/pipeline-on-pyav` (pushed); PR #4 carries it and its revert. The CI samples job stays red until
 this is decided.
+
+## CPU code paths pinned on x86 (2026-12-24)
+
+Linux runner against Linux runner (different CPU models) gave identical detections but tracks up to 3.1 m apart on
+lane-change. Sid traced it to OpenCV's CPU-specific code paths and approved pinning them (a pipeline change; no rule,
+fact, threshold or score changed, and the 5 cm check was not loosened). `backend/crashlens/cpu.py` sets
+OPENCV_CPU_DISABLE, OPENBLAS_CORETYPE, ATEN_CPU_CAPABILITY and ONEDNN_MAX_CPU_ISA on x86 only, when crashlens is first
+imported; if cv2, numpy or torch loaded first it raises instead. Scripts import crashlens first, and
+`tests/test_cpu_pin.py` checks that on x86 OpenCV reports AVX2 off and PyTorch runs at AVX2, that loading cv2 first
+fails, that ARM is untouched, and that no script imports numpy or cv2 before crashlens. OpenCV prints a warning that
+`AVX512_SKX` is an unknown feature name (the list carries both spellings, `AVX512-SKX` and `AVX512_SKX`); it is harmless.
+
+The samples were regenerated from the samples job's fresh run with the settings on (run 51511040646, Intel Xeon
+Platinum 8573C): same verdicts, lane-change tracks moved 2.5 m, the others under 9 cm. A Mac run against them: 3 to
+16 cm, same verdicts. Samples job runs on the regenerated samples are listed in STATUS.md with each runner's CPU model.

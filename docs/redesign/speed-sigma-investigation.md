@@ -3,6 +3,9 @@
 Asked: which error model it uses, whether that is right for simulated clicks, whether it is 1 or 2 sigma, and how it
 fits with the 16 % on the site. Nothing was changed.
 
+Later the same day the video decoder changed and the site's figure became 16.9 % (`results/real_av2_ideal_jitter3_9dd5d33.md`).
+The report below uses the earlier 16.2 % run; its conclusions don't depend on the difference.
+
 ## What it is
 
 - Fact F1, `speed_over_limit` for driver A: speed 36.6 mph, limit 35, over 1.6 mph, `over_mph_sigma` 31.73.

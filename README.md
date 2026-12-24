@@ -30,9 +30,9 @@ The pipeline, rules and code layout are in [docs/architecture.md](docs/architect
 
 | What was measured | Error |
 |---|---|
-| Camera car speed, lane corners clicked by hand (simulated clicks, Argoverse 2) | 16.2 % median |
-| Camera car speed, corners found automatically (KITTI and Argoverse 2) | 20.4 % to 36.4 % median |
-| Camera car speed, true camera calibration (best case) | 12.9 % to 13.0 % median |
+| Camera car speed, lane corners clicked by hand (simulated clicks, Argoverse 2) | 16.9 % median |
+| Camera car speed, corners found automatically | about 30 % median (KITTI 29.2 %, Argoverse 2 29.9 %) |
+| Camera car speed, true camera calibration (best case) | 12.8 % to 13.1 % median |
 | Wrong driver named, 3,200 trials: 16 rendered crashes, 200 noise variations each, clicked calibration (`results/fault_noise_45e2753.md`) | 6 (0.19 %) |
 | No verdict given in the same 3,200 trials | 2,461 |
 
