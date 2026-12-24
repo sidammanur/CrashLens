@@ -38,4 +38,4 @@ checks on `7f0db58`. Nothing has been pushed.
 2. `CrashLensPlan.pdf`: keep it public or not.
 3. `results/stall_32f3466.json`: keep or untrack.
 4. npm dev-tool advisories: upgrade vitest/postcss now, or after publishing.
-5. LICENSE: done, AGPL-3.0 (2026-12-24). Team section: Evan's line in README "Team and contributions" is still a placeholder.
+5. LICENSE: done, AGPL-3.0 (2026-12-24). Team section: done (2026-12-24), README "Team and contributions".
