@@ -37,10 +37,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
-
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
+import crashlens  # noqa: E402, F401  (sets the x86 CPU settings in crashlens/cpu.py before numpy or cv2 loads)
+import numpy as np  # noqa: E402
+
 PUBLIC = ROOT / "frontend" / "public" / "samples"
 FIXTURES = ROOT / "backend" / "fixtures"
 SAMPLES = ROOT / "samples"

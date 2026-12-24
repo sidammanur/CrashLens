@@ -27,7 +27,8 @@ jobs:
         run: python -m pytest -q -rs  # -rs: list every skip with its reason
 
   # The samples the site ships match a fresh pipeline run (make check-samples): caption, abstention note and verdict
-  # exactly, the reconstruction within 5 cm (the detector's floating point differs between a Mac and this Linux CPU).
+  # exactly, the reconstruction within 5 cm. The samples are generated on this Linux runner; crashlens/cpu.py pins the
+  # x86 code paths of OpenCV, OpenBLAS and PyTorch so runners with different CPU models give the same tracks.
   samples:
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ubuntu-latest
@@ -42,9 +43,14 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - name: Install (CPU-only torch)
         run: pip install -r backend/requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Runner CPU model (the samples must match on every model)
+        run: |
+          mkdir -p sample-check
+          lscpu | sed -n 's/^Model name: *//p' | tee sample-check/cpu.txt
+          echo "Runner CPU: $(cat sample-check/cpu.txt)" >> "$GITHUB_STEP_SUMMARY"
       - name: Decoded-frame fingerprints of the sample videos (compare with the Mac that made the samples)
         working-directory: backend
-        run: mkdir -p ../sample-check && python scripts/decode_fingerprint.py > ../sample-check/fingerprint.json
+        run: python scripts/decode_fingerprint.py > ../sample-check/fingerprint.json
       - name: Shipped samples match a fresh pipeline run (YOLO11s weights download on first use)
         working-directory: backend
         env:
