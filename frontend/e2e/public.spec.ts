@@ -60,3 +60,23 @@ for (const width of [1440, 390]) {
     })
   })
 }
+
+test.describe('public site: the hero', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+
+  test('dragging the white car swaps in a simulated dashcam still; the measured gap shows the real frame', async ({ page }) => {
+    await page.goto(HOME)
+    const cam = page.locator('.cam img'), caption = page.locator('.cam > div').last()
+    await expect(caption).toHaveText('Dashcam, as B turns')
+    await expect(page.getByRole('link', { name: 'Analyze a video' })).toHaveAttribute('href', '#run') // public: Run it yourself
+    await expect(page.locator('#run')).toBeVisible()
+    const gap = page.getByRole('slider', { name: 'Time gap between the cars' }).first()
+    await gap.focus()
+    await page.keyboard.press('End') // 4 s
+    await expect(caption).toHaveText('Simulated, 4.00 s gap') // the stills load after the page; the caption waits for them
+    await expect(cam).toHaveAttribute('src', /landing\/hero\/gap\/g400\.jpg$/)
+    await expect(cam).toHaveJSProperty('complete', true)
+    await expect(gap).toHaveAttribute('aria-valuetext', /No verdict/) // the verdict is the engine's, unchanged
+  })
+})
+

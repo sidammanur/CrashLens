@@ -3,7 +3,8 @@
 - the hero and "Frame by frame": both cars' measured paths and speeds from the shipped left-turn sample (exact clicks),
   mapped onto the hero's road drawing (1 m = 9.52 px; the intersection's centre at x 960, y 200), and B's tracked box
   per frame from its readings;
-- the dashcam frames of that sample, 1.0 to 5.0 s every 0.1 s, in gray;
+- the dashcam frames of that sample, 1.0 to 5.0 s every 0.1 s, in gray: scene time t is footage time t + the scene's
+  clip_offset_s, so each saved frame is footage frame round((t + clip_offset_s) * fps), the frame the detector saw;
 - "Wrong driver, 6 times in 3,200": one row per scenario from results/fault_noise_45e2753.json
   (clicked/smooth, scale 1);
 - the camera the samples were rendered with (blender/render_dashcam.py), for "Measuring from the lane".
@@ -15,11 +16,16 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from pathlib import Path
 
-import cv2
-
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "backend"))
+import crashlens  # noqa: E402, F401  (sets the x86 CPU settings in crashlens/cpu.py before numpy or cv2 loads)
+import cv2  # noqa: E402
+
+from crashlens.pipeline.decode import Video  # noqa: E402
+
 SAMPLE = ROOT / "frontend/public/samples/left-turn"
 RESULTS = ROOT / "results/fault_noise_45e2753.json"
 OUT = ROOT / "frontend/public/landing"
@@ -65,11 +71,17 @@ def paths() -> list[dict]:
 
 
 def boxes() -> list[list[float] | None]:
+    """B's tracked box per time, or None where B wasn't tracked or its position is only assumed (the box then
+    isn't on the car: at 5.0 s it misses its back)."""
     frames = json.loads((SAMPLE / "readings.json").read_text())["frames"]
+    scene = json.loads((SAMPLE / "scene.json").read_text())
+    track_b = next(v["track"] for v in scene["vehicles"] if v["id"] == "B")
     out = []
     for t in TIMES:
         f = min(frames, key=lambda r: abs(r["t"] - t))
         b = f.get("b") if abs(f["t"] - t) < 0.051 else None
+        if (pose(track_b, t).get("kind") or "measured") == "assumed":
+            b = None
         out.append([round(v * 100, 1) for v in b] if b else None)
     return out
 
@@ -87,20 +99,43 @@ def trials() -> dict:
     return {"source": f"results/{RESULTS.name} (clicked/smooth, scale 1)", "rows": out, "totals": totals}
 
 
+def footage_index(t: float, offset: float, fps: float) -> int:
+    """The footage frame at scene time t: the pipeline read source frame round((t + clip_offset_s) * fps)."""
+    return round((t + offset) * fps)
+
+
+def gray(img):
+    """The page's treatment: 960 x 540, gray."""
+    return cv2.cvtColor(cv2.cvtColor(cv2.resize(img, (960, 540), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY),
+                        cv2.COLOR_GRAY2BGR)  # fmt: skip
+
+
+def footage_frames(path: Path = SAMPLE / "footage.mp4") -> tuple[list, float]:
+    """Every frame of the footage, decoded frame-exactly (no seeking), and its frame rate."""
+    cap = Video(str(path))
+    fps = float(cap.get(cv2.CAP_PROP_FPS))
+    out = []
+    while True:
+        ok, img = cap.read()
+        if not ok:
+            break
+        out.append(img)
+    cap.release()
+    return out, fps
+
+
 def frames() -> list[str]:
-    cap = cv2.VideoCapture(str(SAMPLE / "footage.mp4"))
+    offset = float(json.loads((SAMPLE / "scene.json").read_text()).get("clip_offset_s") or 0.0)
+    video, fps = footage_frames()
     names = []
     (OUT / "frames").mkdir(parents=True, exist_ok=True)
     for t in TIMES:
-        cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
-        ok, img = cap.read()
-        if not ok:
-            raise SystemExit(f"no frame at {t} s")
-        gray = cv2.cvtColor(cv2.cvtColor(cv2.resize(img, (960, 540)), cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR)
+        n = footage_index(t, offset, fps)
+        if not 0 <= n < len(video):
+            raise SystemExit(f"no footage frame {n} for {t} s")
         name = f"f{round(t * 10):02d}.jpg"
-        cv2.imwrite(str(OUT / "frames" / name), gray, [cv2.IMWRITE_JPEG_QUALITY, 72])
+        cv2.imwrite(str(OUT / "frames" / name), gray(video[n]), [cv2.IMWRITE_JPEG_QUALITY, 72])
         names.append(f"landing/frames/{name}")
-    cap.release()
     return names
 
 

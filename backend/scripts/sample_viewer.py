@@ -191,8 +191,20 @@ def _encode(src: Path, mp4: Path, poster: Path, poster_t: float) -> None:
     ff = imageio_ffmpeg.get_ffmpeg_exe()
     subprocess.run([ff, "-loglevel", "error", "-i", str(src), "-vf", "scale=960:-2", "-c:v", "libx264", "-crf", "30",
                     "-preset", "slow", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", str(mp4)], check=True)
-    subprocess.run([ff, "-loglevel", "error", "-ss", f"{poster_t:.2f}", "-i", str(src), "-frames:v", "1",
-                    "-vf", "scale=960:-2", "-q:v", "5", str(poster)], check=True)
+    _poster(src, poster, poster_t)
+
+
+def _poster(src: Path, poster: Path, poster_t: float) -> None:
+    """One still of the source video at video time poster_t."""
+    import imageio_ffmpeg
+
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-ss", f"{poster_t:.2f}", "-i", str(src),
+                    "-frames:v", "1", "-vf", "scale=960:-2", "-q:v", "5", "-y", str(poster)], check=True)
+
+
+def poster_time(scene: dict) -> float:
+    """1.5 s before the impact, in video time: scene time + clip_offset_s."""
+    return max(0.0, scene["impact"]["t"] - 1.5 + float(scene.get("clip_offset_s") or 0.0))
 
 
 def export(slug: str, case_id: str, data: Path, noise: float, seed: int) -> dict:
@@ -221,8 +233,7 @@ def export(slug: str, case_id: str, data: Path, noise: float, seed: int) -> dict
     (out / "verdict.json").write_text(json.dumps(verdict, separators=(",", ":")))
     (out / "readings.json").write_text(json.dumps(readings(case), separators=(",", ":")))
     (out / "truth.json").write_text(json.dumps(overlay, separators=(",", ":")))
-    poster_t = max(0.0, scene["impact"]["t"] - 1.5)
-    _encode(SAMPLES / sample_source(slug) / "dashcam.mp4", out / "footage.mp4", out / "poster.jpg", poster_t)
+    _encode(SAMPLES / sample_source(slug) / "dashcam.mp4", out / "footage.mp4", out / "poster.jpg", poster_time(scene))
 
     fid = f"sample-{slug}"  # the same reconstruction as a bundled results-only sample case
     fixture.mkdir(parents=True)

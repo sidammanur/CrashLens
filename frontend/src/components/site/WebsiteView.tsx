@@ -9,14 +9,14 @@ export function WebsiteView({ v }: { v: any }) {
 <div className="rail" aria-hidden="true" style={{ position: 'absolute', right: '22px', top: '0', bottom: '0', width: '26px', borderLeft: '1px solid #262B27', borderRight: '1px solid #262B27', background: 'repeating-linear-gradient(180deg,#4F3E1C 0 22px,transparent 22px 44px) 50% 0/1px 100% no-repeat' }}><svg className="rcar" width="12" height="28" viewBox="0 0 12 28" style={{ position: 'absolute', left: '7px', top: '1%' }}><rect width="12" height="28" rx="2.5" fill="#E8EBE5" /><path d="M2 8H10M2 20H10" stroke="#0B0C0B" strokeWidth="2.4" /></svg></div>
 <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 20px', boxSizing: 'content-box' }}>
 <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '24px', height: '88px' }}>
-<a href="#top" style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#E8EBE5', fontSize: '21px', fontWeight: '600', letterSpacing: '-0.02em' }}>
+<a href={v.homeHref} style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#E8EBE5', fontSize: '21px', fontWeight: '600', letterSpacing: '-0.02em' }}>
 <svg aria-hidden="true" width="32" height="32" viewBox="0 0 34 34" fill="none"><path d="M2 10V2h8M24 2h8v8M32 24v8h-8M10 32H2v-8" stroke="#E8EBE5" strokeWidth="2" /><path d="M9 21h16M17 9v16" stroke="#F0A532" strokeWidth="2" /></svg>
 CrashLens</a>
 <nav className="nav" aria-label="Main" style={{ display: 'flex', alignItems: 'center', gap: '30px', fontSize: '15px', fontWeight: '500' }}>
 <a href="#clip" style={{ lineHeight: '44px' }}>Samples</a>
 <a href="#trials" style={{ lineHeight: '44px' }}>Results</a>
 <a href="https://github.com/sidammanur/CrashLens" style={{ lineHeight: '44px' }}>GitHub</a>
-<a className="pill" href="#run" style={{ padding: '0 18px', lineHeight: '44px', borderRadius: '6px', background: '#E8EBE5', color: '#0B0C0B' }}>Analyze a video</a>
+<a className="pill" href={v.analyzeHref} style={{ padding: '0 18px', lineHeight: '44px', borderRadius: '6px', background: '#E8EBE5', color: '#0B0C0B' }}>Analyze a video</a>
 </nav>
 </header>
 <section id="top" style={{ paddingTop: '30px' }}>
@@ -30,7 +30,7 @@ CrashLens</a>
 <div className="stagebox" style={{ position: 'relative', height: '556px', marginTop: '14px' }}>
 <div className="stage" style={{ position: 'absolute', left: '0', top: '0', width: '1200px', height: '556px' }}>
 <div className="cam" style={{ position: 'absolute', left: '0', top: '0', width: '288px', transform: `translateX(${v.viewX}px)`, opacity: v.viewOpacity }}>
-<div style={{ position: 'relative', border: '1px solid #5B625C' }}><img src={v.heroFrame} alt="What driver A’s dashcam sees" style={{ display: 'block', width: '100%', aspectRatio: '16 / 9' }} /><div aria-hidden="true" style={{ position: 'absolute', left: `${v.hb.x}%`, top: `${v.hb.y}%`, width: `${v.hb.w}%`, height: `${v.hb.h}%`, border: '1.5px solid #F0A532', opacity: v.hb.o }}></div></div>
+<div style={{ position: 'relative', border: '1px solid #5B625C' }}><img src={v.heroFrame} alt={v.heroAlt} style={{ display: 'block', width: '100%', aspectRatio: '16 / 9' }} /><div aria-hidden="true" style={{ position: 'absolute', left: `${v.hb.x}%`, top: `${v.hb.y}%`, width: `${v.hb.w}%`, height: `${v.hb.h}%`, border: '1.5px solid #F0A532', opacity: v.hb.o }}></div></div>
 <div style={{ marginTop: '5px', fontFamily: 'Geist Mono Variable, monospace', fontSize: '12px', lineHeight: '18px', color: '#8B948C' }}>{v.viewLabel}</div>
 </div>
 <div className="scene" style={{ position: 'absolute', left: '0', top: '54px', width: '1200px', height: '400px' }}>
@@ -50,13 +50,15 @@ CrashLens</a>
 <g transform={v.bT}><rect x="-23" y="-9" width="46" height="18" rx="3" fill="#B8791B" stroke="#F0A532" /><path d="M-9 -6V6M10 -6V6" stroke="#0B0C0B" strokeWidth="3" /></g>
 <g transform={v.aT}><rect x="-21.5" y="-8.5" width="43" height="17" rx="3" fill="#D7DBD4" stroke="#FFFFFF" /><path d="M-10 -6V6M9 -6V6" stroke="#0B0C0B" strokeWidth="3" /><path d="M-30 -5L-35 0L-30 5M30 -5L35 0L30 5" stroke="#F0A532" strokeWidth="1.5" opacity={v.dimO} /></g>
 </svg>
-<div className="wide" style={{ position: 'absolute', left: `${v.dimX}px`, top: '268px', fontFamily: 'Geist Mono Variable, monospace', fontSize: '13px', lineHeight: '20px', color: '#A9B1AA', opacity: v.dimO }}>{v.feet} ft at 42 mph</div>
+<div className="wide" data-testid="gap-feet" style={{ position: 'absolute', left: `${v.feetX}px`, top: '268px', transform: 'translateX(-100%)', whiteSpace: 'nowrap', fontFamily: 'Geist Mono Variable, monospace', fontSize: '13px', lineHeight: '20px', color: '#A9B1AA', opacity: v.dimO }}>{v.feet} ft at {v.mph} mph</div>
 <input className="gap wide" aria-label="Time gap between the cars" type="range" min="0.5" max="4" step="0.01" value={v.gap} onChange={v.move} aria-valuetext={v.spoken} style={{ position: 'absolute', left: '152px', top: '182px', width: '715px', height: '70px' }} />
 </div>
 <p className="wide" style={{ position: 'absolute', left: '0', top: '358px', width: '380px', margin: '0', fontSize: '16px', lineHeight: '25px', color: '#A9B1AA' }}>Drag the white car.</p>
 <div className="read" aria-live="off" style={{ position: 'absolute', left: '760px', top: '442px', width: '400px', textAlign: 'center' }}>
 <div style={{ fontSize: '14px', lineHeight: '20px', color: '#8B948C' }}>{v.readLabel}</div>
-<div style={{ fontFamily: 'Geist Mono Variable, monospace', fontSize: '32px', fontWeight: '500', lineHeight: '44px', color: v.tone }}>{v.readValue}</div>
+{v.live
+  ? <div data-testid="hero-speeds" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: '28px', fontFamily: 'Geist Mono Variable, monospace', fontSize: '32px', fontWeight: '500', lineHeight: '44px', whiteSpace: 'nowrap' }}><span style={{ justifySelf: 'end', color: '#E8EBE5' }}>{v.readA}</span><span style={{ justifySelf: 'start', color: '#F5B955' }}>{v.readB}</span></div>
+  : <div style={{ fontFamily: 'Geist Mono Variable, monospace', fontSize: '32px', fontWeight: '500', lineHeight: '44px', color: v.tone }}>{v.readValue}</div>}
 <div style={{ fontSize: '16px', lineHeight: '24px' }}>{v.verdict}</div>
 <div style={{ fontSize: '14px', lineHeight: '22px', color: '#A9B1AA' }}>{v.detail}</div>
 </div>
@@ -121,13 +123,13 @@ CrashLens</a>
 </div>
 <a href={v.resultsHref} style={{ display: 'inline-block', marginTop: '28px', lineHeight: '44px', fontWeight: '500', color: '#E8EBE5' }}>All the results →</a>
 </section>
-<section id="run" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '30px 56px', padding: '96px 0 104px', background: 'repeating-linear-gradient(90deg,#6E5524 0 30px,transparent 30px 60px) 0 0/100% 2px no-repeat' }}>
+{!v.local && <section id="run" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '30px 56px', padding: '96px 0 104px', background: 'repeating-linear-gradient(90deg,#6E5524 0 30px,transparent 30px 60px) 0 0/100% 2px no-repeat' }}>
 <div style={{ flex: '1 1 320px', maxWidth: '470px' }}>
 <h2 style={{ margin: '0', fontFamily: '\'Source Serif 4 Variable\', Georgia, serif', fontWeight: '400', fontSize: '42px', lineHeight: '1.12', letterSpacing: '-0.02em' }}>Run it yourself</h2>
 <p style={{ margin: '18px 0 0', color: '#A9B1AA' }}>Your clip never leaves your computer.</p>
 </div>
 <pre style={{ flex: '0 1 600px', minWidth: '0', boxSizing: 'border-box', margin: '0', padding: '24px 26px', overflowX: 'auto', border: '1px solid #3A403B', borderRadius: '6px', background: '#101210', fontFamily: 'Geist Mono Variable, monospace', fontSize: '15px', lineHeight: '27px', color: '#E8EBE5' }}><span style={{ color: '#F0A532' }}>$</span> git clone https://github.com/sidammanur/CrashLens.git{'\n'}<span style={{ color: '#F0A532' }}>$</span> cd CrashLens{'\n'}<span style={{ color: '#F0A532' }}>$</span> make setup{'\n'}<span style={{ color: '#F0A532' }}>$</span> make dev{'\n'}{'\n'}<span style={{ color: '#8B948C' }}>then open localhost:5173</span></pre>
-</section>
+</section>}
 <footer style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '4px 28px', padding: '22px 0 34px', borderTop: '1px solid #262B27', fontSize: '14px', color: '#8B948C' }}>
 <span style={{ lineHeight: '44px' }}>Not legal advice</span>
 <span style={{ display: 'flex', gap: '28px' }}><a href="https://github.com/sidammanur/CrashLens" style={{ lineHeight: '44px' }}>GitHub</a><a href={v.creditsHref} style={{ lineHeight: '44px' }}>Credits</a><a href={v.licenseHref} style={{ lineHeight: '44px' }}>License</a></span>

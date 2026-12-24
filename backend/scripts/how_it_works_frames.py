@@ -9,25 +9,29 @@ moment, is a screenshot of the app's own viewer (see docs/redesign/STATUS.md).
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
-import cv2
-
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "backend" / "scripts"))
+import crashlens  # noqa: E402, F401  (sets the x86 CPU settings in crashlens/cpu.py before numpy or cv2 loads)
+import cv2  # noqa: E402
+from landing_data import footage_frames, footage_index  # noqa: E402
+
 MARKS = ROOT / "backend/fixtures/how-it-works/marks.json"
 OUT = ROOT / "frontend/public/landing/how"
 LANE = (0, 184, 245)  # BGR of the site's lane yellow, #F5B800
 CAR_B = (25, 63, 191)  # BGR of car B, #BF3F19
 
 
-def frame_at(video: Path, t: float):
-    cap = cv2.VideoCapture(str(video))
-    cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
-    ok, img = cap.read()
-    cap.release()
-    if not ok:
+def frame_at(video: Path, t: float, offset: float):
+    """The footage frame at scene time t (footage time t + clip_offset_s), decoded frame-exactly."""
+    frames, fps = footage_frames(video)
+    n = footage_index(t, offset, fps)
+    if not 0 <= n < len(frames):
         raise SystemExit(f"no frame at {t} s in {video}")
-    return img
+    return frames[n]
 
 
 def extend(p, q, y_to):
@@ -39,7 +43,8 @@ def extend(p, q, y_to):
 def main() -> None:
     m = json.loads(MARKS.read_text())
     sample = ROOT / "frontend/public/samples" / m["sample"]
-    img = frame_at(sample / "footage.mp4", m["t"])
+    offset = float(json.loads((sample / "scene.json").read_text()).get("clip_offset_s") or 0.0)
+    img = frame_at(sample / "footage.mp4", m["t"], offset)
     h, w = img.shape[:2]
     sx, sy = w / 1280, h / 720  # the clicks are in 1280x720 pixels
     marked = img.copy()
