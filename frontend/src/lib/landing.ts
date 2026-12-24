@@ -6,6 +6,9 @@ import { REPO_URL } from '../components/SiteFooter'
 export interface LandingData {
   times: number[]; frames: string[]
   paths: { t: number; a: [number, number]; b: [number, number]; b_deg: number; a_mph: number; b_mph: number; b_kind: string }[]
+  /** where the cars really were (the clip's truth.json, same times and mapping): the hero draws these, so the drawing
+   * matches the video; speeds, gap and verdict stay as measured */
+  true_paths: { t: number; a: [number, number]; b: [number, number]; b_deg: number }[]
   boxes: ([number, number, number, number] | null)[]
   trials: { rows: { name: string; right: number; none: number; wrong: number }[]; totals: { right: number; none: number; wrong: number } }
   camera: { height_m: number; hfov_deg: number; pitch_down_deg: number }
@@ -51,11 +54,12 @@ export function laneRuler(cam: LandingData['camera']) {
 export function landingValues(d: LandingData, sweep: Sweep, s: LandingState, actions: Actions, samplesOnSite: number,
                               stills: Stills | null = null, local = false) {
   const P = d.paths
+  const Q = d.true_paths
   const at = (t: number) => {
     const f = Math.max(0, Math.min(P.length - 1.001, (t - d.times[0]) * 10)), i = Math.floor(f), k = f - i
-    const a = P[i], b = P[i + 1]
-    return { ax: a.a[0] + (b.a[0] - a.a[0]) * k, ay: a.a[1] + (b.a[1] - a.a[1]) * k, bx: a.b[0] + (b.b[0] - a.b[0]) * k,
-             by: a.b[1] + (b.b[1] - a.b[1]) * k, bdeg: a.b_deg + (b.b_deg - a.b_deg) * k, amph: a.a_mph, bmph: a.b_mph }
+    const a = P[i], q = Q[i], r = Q[i + 1]
+    return { ax: q.a[0] + (r.a[0] - q.a[0]) * k, ay: q.a[1] + (r.a[1] - q.a[1]) * k, bx: q.b[0] + (r.b[0] - q.b[0]) * k,
+             by: q.b[1] + (r.b[1] - q.b[1]) * k, bdeg: q.b_deg + (r.b_deg - q.b_deg) * k, amph: a.a_mph, bmph: a.b_mph }
   }
   const boxOf = (b: readonly number[] | null | undefined) =>
     b ? { x: b[0], y: b[1], w: +(b[2] - b[0]).toFixed(1), h: +(b[3] - b[1]).toFixed(1), b: b[3], o: 1 } : { x: 47, y: 47, w: 2, h: 2, b: 50, o: 0 }
@@ -101,15 +105,14 @@ export function landingValues(d: LandingData, sweep: Sweep, s: LandingState, act
     gap: s.gap, replay: actions.replay, replayLabel: live ? 'Playing' : 'Replay',
     heroFrame: asset(`/${!live && still ? still.frame : d.frames[hi]}`),
     hb: live ? box(hi) : still ? boxOf(still.box) : step.measured ? box(hi) : boxOf(null),
-    viewX: Math.max(0, Math.min(490, ax - 144)), viewOpacity: 1,
+    truthNote: 'Cars are drawn where they really were. The numbers are what CrashLens measured.',
     heroAlt: !live && still?.simulated ? `Simulated: what driver A’s dashcam would see with a ${s.gap.toFixed(2)} s gap` : 'What driver A’s dashcam sees',
-    viewLabel: live ? `Dashcam, ${f1(s.t!)} s` : step.measured ? 'Dashcam, as B turns'
+    viewLabel: live ? `Dashcam, ${f1(s.t!)} s` : step.measured ? 'Dashcam, just before B turns'
       : still ? `Simulated, ${s.gap.toFixed(2)} s gap` : `The real gap was ${sweep.measured_gap_s.toFixed(2)} s`,
     aT: `translate(${f1(ax)} ${f1(live ? now.ay : factA.ay)})`,
     bT: `translate(${f1(now.bx)} ${f1(now.by)}) rotate(${f1(now.bdeg)})`,
-    aTrail: live ? `M${f1(P[0].a[0])} ${f1(P[0].a[1])}H${f1(Math.max(P[0].a[0], ax - 22))}` : 'M0 0',
-    leader: ax < 800 ? `M${f1(ax)} 134V208` : 'M0 0',
-    dimO: live ? 0 : 1, dimX: front, feetX: feetRight, mph, dimPath: `M${f1(front)} 252V264M${f1(conflictX)} 252V264M${f1(front)} 258H${f1(conflictX)}`,
+    aTrail: live ? `M${f1(Q[0].a[0])} ${f1(Q[0].a[1])}H${f1(Math.max(Q[0].a[0], ax - 22))}` : 'M0 0',
+    dimO: live ? 0 : 1, dimX: front, bTrail: 'M' + Q.map((x) => `${x.b[0]} ${x.b[1]}`).join('L'), feetX: feetRight, mph, dimPath: `M${f1(front)} 138V150M${f1(conflictX)} 138V150M${f1(front)} 144H${f1(conflictX)}`,
     feet: Math.round(s.gap * closing * FT),
     hitO: live && s.hit > 0 ? Math.max(0, 1 - s.hit / 1.1) : 0, hitR: 12 + s.hit * 46,
     tone: live ? '#E8EBE5' : applies ? '#F0766A' : '#E8EBE5',

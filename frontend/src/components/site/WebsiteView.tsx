@@ -29,11 +29,11 @@ CrashLens</a>
 </div>
 <div className="stagebox" style={{ position: 'relative', height: '556px', marginTop: '14px' }}>
 <div className="stage" style={{ position: 'absolute', left: '0', top: '0', width: '1200px', height: '556px' }}>
-<div className="cam" style={{ position: 'absolute', left: '0', top: '0', width: '288px', transform: `translateX(${v.viewX}px)`, opacity: v.viewOpacity }}>
+<div className="cam" style={{ position: 'absolute', left: '0', top: '262px', width: '470px' }}>
 <div style={{ position: 'relative', border: '1px solid #5B625C' }}><img src={v.heroFrame} alt={v.heroAlt} style={{ display: 'block', width: '100%', aspectRatio: '16 / 9' }} /><div aria-hidden="true" style={{ position: 'absolute', left: `${v.hb.x}%`, top: `${v.hb.y}%`, width: `${v.hb.w}%`, height: `${v.hb.h}%`, border: '1.5px solid #F0A532', opacity: v.hb.o }}></div></div>
 <div style={{ marginTop: '5px', fontFamily: 'Geist Mono Variable, monospace', fontSize: '12px', lineHeight: '18px', color: '#8B948C' }}>{v.viewLabel}</div>
 </div>
-<div className="scene" style={{ position: 'absolute', left: '0', top: '54px', width: '1200px', height: '400px' }}>
+<div className="scene" style={{ position: 'absolute', left: '0', top: '0px', width: '1200px', height: '400px' }}>
 <svg aria-hidden="true" width="1200" height="400" viewBox="0 0 1200 400" fill="none" style={{ position: 'absolute', left: '0', top: '0', overflow: 'visible' }}>
 <rect x="-1400" y="165" width="4000" height="70" fill="#141614" />
 <rect x="925" y="20" width="70" height="360" fill="#141614" />
@@ -43,18 +43,18 @@ CrashLens</a>
 <path d="M889 201V234M1031 166V199M926 129H959M961 271H994" stroke="#7B847C" strokeWidth="3" />
 <g fill="#111311" stroke="#2A302B"><rect x="800" y="24" width="88" height="102" /><rect x="1032" y="24" width="88" height="54" /><rect x="1032" y="90" width="88" height="36" /><rect x="800" y="274" width="50" height="102" /><rect x="862" y="274" width="30" height="48" /><rect x="1030" y="274" width="90" height="102" /></g>
 <path d={v.aTrail} stroke="#E8EBE5" strokeOpacity="0.35" strokeWidth="1.5" />
-<path d="M1161 170L1152 170L1143 170L1133 171L1124 172L1114 172L1105 173L1096 174L1087 174L1079 175L1071 175L1063 176L1056 177L1049 177L1042 178L1036 179L1030 180L1024 180L1018 181L1013 182L1009 183L1004 185L1000 186L996 187L993 189L989 191L986 193L982 195L979 197L976 200L973 202L969 205L966 208" stroke="#F0A532" strokeOpacity="0.75" strokeWidth="1.5" strokeDasharray="4 4" />
+<path d={v.bTrail} stroke="#F0A532" strokeOpacity="0.75" strokeWidth="1.5" strokeDasharray="4 4" />
 <g opacity={v.dimO}><path d="M930 211L942 223M942 211L930 223" stroke={v.tone} strokeWidth="2" /><path d={v.dimPath} stroke={v.tone} /></g>
 <circle cx="944" cy="214" r={v.hitR} stroke="#F0766A" strokeWidth="2" opacity={v.hitO} />
-<path d={v.leader} stroke="#5B625C" strokeDasharray="2 4" className="wide" />
 <g transform={v.bT}><rect x="-23" y="-9" width="46" height="18" rx="3" fill="#B8791B" stroke="#F0A532" /><path d="M-9 -6V6M10 -6V6" stroke="#0B0C0B" strokeWidth="3" /></g>
 <g transform={v.aT}><rect x="-21.5" y="-8.5" width="43" height="17" rx="3" fill="#D7DBD4" stroke="#FFFFFF" /><path d="M-10 -6V6M9 -6V6" stroke="#0B0C0B" strokeWidth="3" /><path d="M-30 -5L-35 0L-30 5M30 -5L35 0L30 5" stroke="#F0A532" strokeWidth="1.5" opacity={v.dimO} /></g>
 </svg>
-<div className="wide" data-testid="gap-feet" style={{ position: 'absolute', left: `${v.feetX}px`, top: '268px', transform: 'translateX(-100%)', whiteSpace: 'nowrap', fontFamily: 'Geist Mono Variable, monospace', fontSize: '13px', lineHeight: '20px', color: '#A9B1AA', opacity: v.dimO }}>{v.feet} ft at {v.mph} mph</div>
+<div className="wide" data-testid="gap-feet" style={{ position: 'absolute', left: `${v.feetX}px`, top: '112px', transform: 'translateX(-100%)', whiteSpace: 'nowrap', fontFamily: 'Geist Mono Variable, monospace', fontSize: '13px', lineHeight: '20px', color: '#A9B1AA', opacity: v.dimO }}>{v.feet} ft at {v.mph} mph</div>
 <input className="gap wide" aria-label="Time gap between the cars" type="range" min="0.5" max="4" step="0.01" value={v.gap} onChange={v.move} aria-valuetext={v.spoken} style={{ position: 'absolute', left: '152px', top: '182px', width: '715px', height: '70px' }} />
 </div>
-<p className="wide" style={{ position: 'absolute', left: '0', top: '358px', width: '380px', margin: '0', fontSize: '16px', lineHeight: '25px', color: '#A9B1AA' }}>Drag the white car.</p>
-<div className="read" aria-live="off" style={{ position: 'absolute', left: '760px', top: '442px', width: '400px', textAlign: 'center' }}>
+<p className="wide" style={{ position: 'absolute', left: '500px', top: '262px', width: '270px', margin: '0', fontSize: '16px', lineHeight: '25px', color: '#A9B1AA' }}>Drag the white car.<br /><span style={{ fontSize: '14px', color: '#8B948C' }}>{v.truthNote}</span></p>
+<p className="phone" data-testid="truth-note" style={{ margin: '10px 0 0', fontSize: '14px', lineHeight: '22px', color: '#8B948C', textAlign: 'center' }}>{v.truthNote}</p>
+<div className="read" aria-live="off" style={{ position: 'absolute', left: '760px', top: '392px', width: '400px', textAlign: 'center' }}>
 <div style={{ fontSize: '14px', lineHeight: '20px', color: '#8B948C' }}>{v.readLabel}</div>
 {v.live
   ? <div data-testid="hero-speeds" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: '28px', fontFamily: 'Geist Mono Variable, monospace', fontSize: '32px', fontWeight: '500', lineHeight: '44px', whiteSpace: 'nowrap' }}><span style={{ justifySelf: 'end', color: '#E8EBE5' }}>{v.readA}</span><span style={{ justifySelf: 'start', color: '#F5B955' }}>{v.readB}</span></div>
