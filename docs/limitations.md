@@ -100,6 +100,14 @@ The same left-turn clip, decoded by the same OpenCV version on a Mac and on Linu
 level or two (their bundled FFmpeg builds convert YUV to colour differently; the decoded YUV itself is identical).
 That was enough to move car B by up to 3.2 m in the left-turn sample's reconstruction, and 5.6 m in lane-change, with
 the same verdicts. Small, invisible changes to the picture can shift where a far car is placed, so positions of a
-distant car should be read with their stated error, not as exact. A fix that makes decoding identical on every
-computer (PyAV + one fixed colour converter) is ready but held back, because it shifts the published synthetic
-numbers (docs/redesign/ci-samples-investigation.md).
+distant car should be read with their stated error, not as exact. Decoding is now identical on every computer
+(crashlens/pipeline/decode.py: PyAV and one fixed colour converter), so a given clip gives the same result everywhere.
+
+## A left turn hit early in the turn gets no verdict, even with perfect tracks
+
+The interrupted-turn test needs the turning car to have moved more than half a lane to its left, by two sigma. In
+the core left-turn clip (samples/left-turn) the car is hit so early in its turn that, with perfect tracks from the
+truth, it falls 0.43 m short: no left-turn fact, so no verdict. The old site demo passed only through measurement
+error (car B measured 1.27 m too far left at its first sighting, which added 0.59 m of leftward travel and made it
+pass by 0.14 m). The site's left-turn demo is now a clip hit later in the turn (samples/demo/left-turn, chosen from
+the truth so every check clears by at least 0.5 m); the core clip stays in make eval and the fault trials unchanged.

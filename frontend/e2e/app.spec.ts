@@ -69,7 +69,7 @@ test('landing: the hero gap, then the samples page (side by side first, Compare 
   await page.goto('/?page=site') // the public landing, previewed locally
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Dashcam footage')
   const gap = page.getByRole('slider', { name: 'Time gap between the cars' }).first()
-  await expect(gap).toHaveAttribute('aria-valuetext', /1\.76 seconds\. B had to yield/)
+  await expect(gap).toHaveAttribute('aria-valuetext', /1\.75 seconds\. B had to yield/)
   await gap.focus()
   await page.keyboard.press('End') // 4 s, past where the left-turn rule stops
   await expect(gap).toHaveAttribute('aria-valuetext', /No verdict/)
@@ -82,7 +82,7 @@ test('landing: the hero gap, then the samples page (side by side first, Compare 
   await expect(samples.getByRole('radiogroup', { name: 'Sample' }).getByRole('radio')).toHaveText(
     ['Cross traffic runs a red light', 'Left turn across oncoming traffic', 'Following too closely'])
   await expect(samples.getByTestId('sample-outcome')).toContainText('Driver B is probably mostly at fault')
-  await expect(samples.getByTestId('error-note')).toHaveText('Car B is 4.1 ft from where it really was, 0.3 s before the impact.')
+  await expect(samples.getByTestId('error-note')).toHaveText('Car B is 4.5 ft from where it really was, 0.3 s before the impact.')
   await expect(samples.getByTestId('corners-note')).toContainText('Lane corners placed exactly')
   await expect(samples.getByTestId('lights-note')).toHaveText("The red lights in view face driver B. CrashLens reads only A's light and works out B's from it.")
   await expect(samples.getByRole('group', { name: 'Reconstruction, from above' })).toBeVisible()

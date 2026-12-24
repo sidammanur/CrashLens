@@ -26,7 +26,7 @@
    "impact_t": 5.04,
    "duration_s": 6.9,
    "error": {
-    "b_rel_m": 1.309,
+    "b_rel_m": 1.36,
     "t": 4.7
    },
    "run": {
@@ -61,7 +61,7 @@
    "impact_t": 4.7,
    "duration_s": 6.9,
    "error": {
-    "b_rel_m": 5.181,
+    "b_rel_m": 5.18,
     "t": 4.7
    },
    "run": {
