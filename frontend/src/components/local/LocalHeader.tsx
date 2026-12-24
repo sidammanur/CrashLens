@@ -10,7 +10,8 @@ export function Mark() {
   )
 }
 
-/** The local app's header: the wordmark home; on the first screen Samples and GitHub, in a case "Start over". */
+/** The local app's header: the wordmark home; on the first screen Samples, About (the public site's landing page,
+ * ?page=site) and GitHub, in a case "Start over". */
 export function LocalHeader({ onHome, inCase }: { onHome: () => void; inCase: boolean }) {
   return (
     <header className="mx-auto flex h-[88px] max-w-[1240px] items-center justify-between gap-6 px-5">
@@ -23,6 +24,7 @@ export function LocalHeader({ onHome, inCase }: { onHome: () => void; inCase: bo
         ) : (
           <>
             <a href="?page=samples" className="leading-[44px] hover:text-white">Samples</a>
+            <a href="?page=site" className="leading-[44px] hover:text-white">About</a>
             <a href={REPO_URL} className="leading-[44px] hover:text-white">GitHub</a>
           </>
         )}

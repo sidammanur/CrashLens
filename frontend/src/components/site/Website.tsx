@@ -1,11 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { asset } from '../../lib/asset'
+import { asset, STATIC } from '../../lib/asset'
 import { onSite as onSiteEntry, type SampleIndexEntry } from '../../lib/sampleOutcome'
 import { reducedMotion } from '../../lib/ui'
 import { usePageMeta } from '../../lib/pageMeta'
 import { WebsiteView } from './WebsiteView'
-import { FT, laneRuler, landingValues, type LandingData, type LandingState, type Sweep } from '../../lib/landing'
+import { FT, laneRuler, landingValues, type LandingData, type LandingState, type Stills, type Sweep } from '../../lib/landing'
 import './website.css'
+
+/** Fetch and decode every image first, so swapping the hero's picture never waits on the network or the decoder.
+ * The Image objects are kept (in `keep`) so the browser holds them decoded. */
+function preload(paths: string[], keep: HTMLImageElement[]): Promise<void> {
+  return Promise.all(paths.map((p) => {
+    const img = new Image()
+    img.src = asset(`/${p}`)
+    keep.push(img)
+    return (typeof img.decode === 'function' ? img.decode() : Promise.resolve()).catch(() => undefined)
+  })).then(() => undefined)
+}
+
+/** After the page has loaded (never competing with it for the network). */
+function afterLoad(f: () => void): () => void {
+  if (document.readyState === 'complete') { const id = setTimeout(f, 0); return () => clearTimeout(id) }
+  addEventListener('load', f, { once: true })
+  return () => removeEventListener('load', f)
+}
 
 /** The public landing page, as drawn in docs/redesign/kit/mockup/website.html, on real data. No three.js here. */
 export function Website() {
@@ -13,6 +31,9 @@ export function Website() {
   const [data, setData] = useState<LandingData | null>(null)
   const [sweep, setSweep] = useState<Sweep | null>(null)
   const [onSite, setOnSite] = useState(0)
+  const [stills, setStills] = useState<Stills | null>(null) // set once every still is decoded
+  const [framesReady, setFramesReady] = useState(false)
+  const kept = useRef<HTMLImageElement[]>([])
   const [st, setSt] = useState<LandingState>({ gap: 0, t: null, hit: 0, ruler: 64, clip: 4.2 })
   const raf = useRef(0)
   const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -27,6 +48,25 @@ export function Website() {
       }).catch(() => undefined)
     return () => { alive = false }
   }, [])
+  useEffect(() => { // the playback frames, decoded before the cars start to move
+    if (!data) return
+    let alive = true
+    const done = () => { if (alive) setFramesReady(true) }
+    preload(data.frames, kept.current).then(done)
+    const fallback = setTimeout(done, 4000) // a slow network still gets the replay
+    return () => { alive = false; clearTimeout(fallback) }
+  }, [data])
+  useEffect(() => { // the drag's stills: fetched after the page is ready, decoded before they are used
+    if (!data) return
+    let alive = true
+    const cancel = afterLoad(() => {
+      fetch(asset('/landing/hero/gap-stills.json')).then((r) => r.json()).then((g: Stills) => {
+        if (!alive || !Array.isArray(g?.steps)) return
+        preload(g.steps.map((x) => x.frame), kept.current).then(() => { if (alive) setStills(g) })
+      }).catch(() => undefined)
+    })
+    return () => { alive = false; cancel() }
+  }, [data])
   const stop = () => { clearTimeout(wait.current); cancelAnimationFrame(raf.current) }
   useEffect(() => { // the scroll rail's car: CSS moves it where scroll-driven animations exist; elsewhere, this does
     if (typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline: scroll()')) return
@@ -53,11 +93,11 @@ export function Website() {
     }
     raf.current = requestAnimationFrame(tick)
   }, [sweep])
-  useEffect(() => { // both cars drive their measured paths once on load (never with reduced motion)
-    if (!data || !sweep || reducedMotion()) return
+  useEffect(() => { // both cars drive their measured paths once on load (never with reduced motion), frames decoded
+    if (!data || !sweep || !framesReady || reducedMotion()) return
     wait.current = setTimeout(play, 1400)
     return stop
-  }, [data, sweep, play])
+  }, [data, sweep, framesReady, play])
   const v = useMemo(() => {
     if (!data || !sweep) return null
     const lo = sweep.steps[0].gap_s, hiGap = sweep.steps[sweep.steps.length - 1].gap_s
@@ -75,8 +115,8 @@ export function Website() {
         if (row > 272) setSt((x) => ({ ...x, ruler: Math.round(Math.max(6, Math.min(100, R.distAt(row) * FT))) }))
       },
       scrub: (e) => setSt((x) => ({ ...x, clip: Number(e.target.value) })),
-    }, onSite)
-  }, [data, sweep, st, play, onSite])
+    }, onSite, stills, !STATIC)
+  }, [data, sweep, st, play, onSite, stills])
   if (!v) return <main className="site min-h-screen bg-page" aria-busy="true" />
   return <main className="site"><WebsiteView v={v} /></main>
 }

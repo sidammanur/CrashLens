@@ -66,7 +66,10 @@ test('sample case: replay controls, then a dispute that recomputes and resets', 
 
 test('landing: the hero gap, then the samples page (side by side first, Compare and its split in Options)', async ({ page }) => {
   const done = guard(page)
-  await page.goto('/?page=site') // the public landing, previewed locally
+  await page.goto('/')
+  await expect(page.getByText('Drop a clip here').first()).toBeVisible() // localhost still opens on the drop screen
+  await page.getByRole('link', { name: 'About' }).click() // the public landing, previewed locally (?page=site)
+  await expect(page).toHaveURL(/\?page=site$/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Dashcam footage')
   const gap = page.getByRole('slider', { name: 'Time gap between the cars' }).first()
   await expect(gap).toHaveAttribute('aria-valuetext', /1\.76 seconds\. B had to yield/)
@@ -74,7 +77,11 @@ test('landing: the hero gap, then the samples page (side by side first, Compare 
   await page.keyboard.press('End') // 4 s, past where the left-turn rule stops
   await expect(gap).toHaveAttribute('aria-valuetext', /No verdict/)
   await expect(page.getByText('The left-turn rule stops at 3.3 s').first()).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Analyze a video' })).toHaveAttribute('href', '#run')
+  // on this computer the landing sends you to the drop screen: no "Run it yourself", the logo and the button go home
+  await expect(page.locator('#run')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Analyze a video' })).toHaveAttribute('href', '/')
+  await page.getByRole('link', { name: 'CrashLens' }).first().click()
+  await expect(page.getByText('Drop a clip here').first()).toBeVisible()
 
   await page.goto('/?page=samples')
   const samples = page.getByRole('region', { name: 'Samples' })

@@ -1,5 +1,5 @@
 /** The public landing page's numbers (components/site/Website.tsx draws them): all from the real data files. */
-import { asset } from './asset'
+import { asset, home } from './asset'
 import { REPO_URL } from '../components/SiteFooter'
 
 /** frontend/public/landing/data.json (backend/scripts/landing_data.py): real paths, boxes, frames and trial counts */
@@ -15,6 +15,12 @@ export interface Sweep {
   measured_gap_s: number; measured_distance_m: number; fact_t: number; rule_threshold_s: number; margin_sigma: number; gap_sigma_s: number
   steps: { gap_s: number; measured: boolean; split_range: { A: [number, number]; B: [number, number] } | null; left_turn_rule: string }[]
 }
+/** frontend/public/landing/hero/gap-stills.json (backend/scripts/hero_gap_stills.py): the dashcam picture at each gap:
+ * the real frame at the measured gap, a Blender still with A moved along its lane everywhere else; B's box in % */
+export interface Stills {
+  a_speed_m_s: number
+  steps: { gap_s: number; frame: string; simulated: boolean; box: [number, number, number, number] | null }[]
+}
 type Change = { target: { value: string } }
 interface Actions {
   replay: () => void; move: (e: Change) => void; moveRuler: (e: Change) => void
@@ -26,6 +32,8 @@ const PX_PER_M = 9.52 // the hero drawing's scale (landing_data.py)
 export const FT = 3.2808
 const LANE_HALF_M = 1.83 // half a 12 ft (3.66 m) lane
 const f1 = (x: number) => x.toFixed(1)
+/** a speed in two digit widths (a figure space before one digit), so A and B sit evenly under the time */
+const pad2 = (mph: number) => String(Math.round(mph)).padStart(2, '\u2007')
 const pct = (x: number) => Math.round(x * 100)
 
 /** The render camera (1.32 m up, 110 degree lens, 1.5 degrees down) on a 960 x 540 frame: rows to distances and back. */
@@ -40,7 +48,8 @@ export function laneRuler(cam: LandingData['camera']) {
 }
 
 /** The values the page draws at a moment: everything computed from the data, nothing typed in. */
-export function landingValues(d: LandingData, sweep: Sweep, s: LandingState, actions: Actions, samplesOnSite: number) {
+export function landingValues(d: LandingData, sweep: Sweep, s: LandingState, actions: Actions, samplesOnSite: number,
+                              stills: Stills | null = null, local = false) {
   const P = d.paths
   const at = (t: number) => {
     const f = Math.max(0, Math.min(P.length - 1.001, (t - d.times[0]) * 10)), i = Math.floor(f), k = f - i
@@ -48,10 +57,9 @@ export function landingValues(d: LandingData, sweep: Sweep, s: LandingState, act
     return { ax: a.a[0] + (b.a[0] - a.a[0]) * k, ay: a.a[1] + (b.a[1] - a.a[1]) * k, bx: a.b[0] + (b.b[0] - a.b[0]) * k,
              by: a.b[1] + (b.b[1] - a.b[1]) * k, bdeg: a.b_deg + (b.b_deg - a.b_deg) * k, amph: a.a_mph, bmph: a.b_mph }
   }
-  const box = (i: number) => {
-    const b = d.boxes[Math.max(0, Math.min(d.boxes.length - 1, i))]
-    return b ? { x: b[0], y: b[1], w: +(b[2] - b[0]).toFixed(1), h: +(b[3] - b[1]).toFixed(1), b: b[3], o: 1 } : { x: 47, y: 47, w: 2, h: 2, b: 50, o: 0 }
-  }
+  const boxOf = (b: readonly number[] | null | undefined) =>
+    b ? { x: b[0], y: b[1], w: +(b[2] - b[0]).toFixed(1), h: +(b[3] - b[1]).toFixed(1), b: b[3], o: 1 } : { x: 47, y: 47, w: 2, h: 2, b: 50, o: 0 }
+  const box = (i: number) => boxOf(d.boxes[Math.max(0, Math.min(d.boxes.length - 1, i))])
   // the engine's verdict at the nearest swept gap
   const step = sweep.steps.reduce((m, x) => (Math.abs(x.gap_s - s.gap) < Math.abs(m.gap_s - s.gap) ? x : m))
   const applies = step.left_turn_rule === 'applies'
@@ -85,21 +93,30 @@ export function landingValues(d: LandingData, sweep: Sweep, s: LandingState, act
   const aMph = chart.map((p) => p.a_mph), bMph = bSeen.map((p) => p.b_mph)
   const ticks = (n: number, col: string) => ({ flex: `${n} 1 0`, background: `linear-gradient(90deg, ${col} 55%, transparent 55%) 0 0 / calc(100% / ${Math.max(1, n)}) 100%` })
   const verdict = applies ? 'B had to yield' : 'No verdict'
+  // the dashcam picture while dragging: the still for the nearest swept gap (the real frame at the measured gap)
+  const still = stills ? stills.steps.reduce((m, x) => (Math.abs(x.gap_s - s.gap) < Math.abs(m.gap_s - s.gap) ? x : m)) : null
+  const mph = Math.round(closing * 2.236936)
+  const feetRight = Math.min(front - 12, 788) // the label ends left of the measuring line and of the buildings (x 800+)
   return {
     gap: s.gap, replay: actions.replay, replayLabel: live ? 'Playing' : 'Replay',
-    heroFrame: asset(`/${d.frames[hi]}`), hb: box(hi),
-    viewX: Math.max(0, Math.min(490, ax - 144)), viewOpacity: live || step.measured ? 1 : 0.4,
-    viewLabel: live ? `Dashcam, ${f1(s.t!)} s` : step.measured ? 'Dashcam, as B turns' : `The real gap was ${sweep.measured_gap_s.toFixed(2)} s`,
+    heroFrame: asset(`/${!live && still ? still.frame : d.frames[hi]}`),
+    hb: live ? box(hi) : still ? boxOf(still.box) : step.measured ? box(hi) : boxOf(null),
+    viewX: Math.max(0, Math.min(490, ax - 144)), viewOpacity: 1,
+    heroAlt: !live && still?.simulated ? `Simulated: what driver A’s dashcam would see with a ${s.gap.toFixed(2)} s gap` : 'What driver A’s dashcam sees',
+    viewLabel: live ? `Dashcam, ${f1(s.t!)} s` : step.measured ? 'Dashcam, as B turns'
+      : still ? `Simulated, ${s.gap.toFixed(2)} s gap` : `The real gap was ${sweep.measured_gap_s.toFixed(2)} s`,
     aT: `translate(${f1(ax)} ${f1(live ? now.ay : factA.ay)})`,
     bT: `translate(${f1(now.bx)} ${f1(now.by)}) rotate(${f1(now.bdeg)})`,
     aTrail: live ? `M${f1(P[0].a[0])} ${f1(P[0].a[1])}H${f1(Math.max(P[0].a[0], ax - 22))}` : 'M0 0',
     leader: ax < 800 ? `M${f1(ax)} 134V208` : 'M0 0',
-    dimO: live ? 0 : 1, dimX: front, dimPath: `M${f1(front)} 252V264M${f1(conflictX)} 252V264M${f1(front)} 258H${f1(conflictX)}`,
+    dimO: live ? 0 : 1, dimX: front, feetX: feetRight, mph, dimPath: `M${f1(front)} 252V264M${f1(conflictX)} 252V264M${f1(front)} 258H${f1(conflictX)}`,
     feet: Math.round(s.gap * closing * FT),
     hitO: live && s.hit > 0 ? Math.max(0, 1 - s.hit / 1.1) : 0, hitR: 12 + s.hit * 46,
     tone: live ? '#E8EBE5' : applies ? '#F0766A' : '#E8EBE5',
     readLabel: live ? `${f1(s.t!)} s` : 'Gap when B turned',
     readValue: live ? `A ${Math.round(now.amph)}  B ${Math.round(now.bmph)} mph` : `${s.gap.toFixed(2)} s`,
+    live, readA: `A ${pad2(now.amph)} mph`, readB: `B ${pad2(now.bmph)} mph`, local,
+    homeHref: local ? home() : '#top', analyzeHref: local ? home() : '#run',
     verdict: live ? (s.t! >= d.times[last] ? 'Impact' : ' ') : verdict,
     detail: live ? ' ' : applies && step.split_range ? `${pct(step.split_range.B[0])}–${pct(step.split_range.B[1])}% at fault, § 545.152` : `The left-turn rule stops at ${lastOn.toFixed(1)} s`,
     spoken: `${s.gap.toFixed(2)} seconds. ${verdict}`,

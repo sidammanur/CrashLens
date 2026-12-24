@@ -280,3 +280,12 @@ step and is non-sticky on phones (it covered 84 px of video at 390); make eval u
 2. The link budget: do the viewer's own controls count toward the 18?
 3. Section 0: your text, a writing sample, clip permissions, and carcrash1's B.
 4. Keep or remove the untracked blader `humanizer` skill files.
+
+Hero sync round (2026-12-24, branch fix/hero-sync): the homepage frames were 0.53 s early (landing_data seeked to
+scene t, not t + clip_offset_s); now each is footage frame round((t + 0.533) * 30), the frame the detector saw (box fit:
+mean IoU 0.88 at that frame, 0.84 one frame early, 0.79 one late, 0.26 for the old frames). No box where B is assumed
+(5.0 s). how_it_works_frames and the left-turn poster use the offset too. Dragging the white car shows a Blender still
+per swept gap (scripts/hero_gap_stills.py, blender/render_gap_stills.py; A moved by (gap - 1.76 s) x 17.37 m/s, B's
+box projected from its mesh; 1.16 MB), the real frame at 1.76 s. The ft label reads "at 39 mph" (the hero's own
+closing speed; it said 42, typed in). Localhost: About opens ?page=site, whose logo and Analyze go to the drop screen.
+Screenshots: docs/redesign/hero-sync/. Verdicts unchanged (gap-sweep.json untouched).
