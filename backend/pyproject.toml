@@ -1,6 +1,8 @@
 [project]
 name = "crashlens"
 version = "0.1.0"
+license = "AGPL-3.0-only"
+authors = [{ name = "Siddharth Ammanur" }, { name = "Evan Huang" }]
 requires-python = ">=3.11"
 
 [tool.pytest.ini_options]

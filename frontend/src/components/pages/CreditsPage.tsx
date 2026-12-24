@@ -54,6 +54,14 @@ export function CreditsPage() {
         </p>
       </header>
 
+      <section aria-label="CrashLens license" className="space-y-2">
+        <h2 className="t-title pt-6 text-ink">CrashLens itself</h2>
+        <p className="text-sm text-ink2">
+          CrashLens is free software under the <A href="https://github.com/sidammanur/CrashLens/blob/main/LICENSE">GNU Affero General Public License v3.0</A> (AGPL-3.0).
+          Copyright (C) 2026 Siddharth Ammanur and Evan Huang. The libraries, models, assets and data below keep their own licences.
+        </p>
+      </section>
+
       <section aria-label="Software libraries" className="space-y-3">
         <h2 className="t-title pt-6 text-ink">Software libraries</h2>
         <p className="text-sm text-ink2">Every library the app needs to run, generated from the project&apos;s dependency lists (make licenses).</p>

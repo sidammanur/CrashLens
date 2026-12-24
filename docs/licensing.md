@@ -1,8 +1,11 @@
 # Licensing
 
 Licence audit, 2026-12-11. **This is an engineering summary, not legal advice.** Ask a lawyer before you pick a licence
-for anything commercial. Nothing in the repository has been changed because of this audit: the `LICENSE` file is
-still the placeholder, and the detector is still Ultralytics YOLO11. Both are your decision.
+for anything commercial.
+
+**Decision (2026-12-24): CrashLens is licensed under AGPL-3.0** (option A below), agreed by Siddharth Ammanur and Evan
+Huang. `LICENSE` holds the full, unmodified text from gnu.org; copyright (C) 2026 Siddharth Ammanur and Evan Huang.
+The detector is still Ultralytics YOLO11, which this licence matches. Third-party components keep their own licences.
 
 Sources: the dependency data `make licenses` generates (`frontend/src/credits/licenses.json`, read from each
 installed package's metadata), and the official pages linked below.
@@ -60,7 +63,7 @@ used unmodified, as separately installed libraries, which those licences allow i
 
 ## Options
 
-**A. Licence the repo AGPL-3.0.** It's the simplest and fully consistent: nothing else changes. The cost is that
+**A. Licence the repo AGPL-3.0 (chosen, 2026-12-24).** It's the simplest and fully consistent: nothing else changes. The cost is that
 companies that avoid the AGPL won't reuse the code, and a hosted version must publish its source.
 
 **B. Switch to a permissively licensed detector.** CrashLens's own code could then be MIT or Apache-2.0 without

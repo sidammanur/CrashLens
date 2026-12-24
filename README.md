@@ -66,7 +66,9 @@ Evan Huang: <!-- Sid: what he worked on -->
 
 ## Data and licenses
 
+CrashLens is licensed under the [GNU AGPL-3.0](LICENSE).
+Copyright (C) 2026 Siddharth Ammanur and Evan Huang.
+
 Every library, model, font, dataset and legal source is credited with its licence on the Credits page
-(`?page=credits`). YOLO11 weights come from Ultralytics (AGPL-3.0) and are downloaded, not redistributed. The
-licence audit and data notes are in [docs/licensing.md](docs/licensing.md). Project license: see [LICENSE](LICENSE)
-(PLACEHOLDER until the team picks one).
+(`?page=credits`). YOLO11 weights come from Ultralytics (AGPL-3.0) and are downloaded, not redistributed. Licence
+notes: [docs/licensing.md](docs/licensing.md).
