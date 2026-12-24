@@ -68,3 +68,17 @@ export function speedFromScene(scene: Scene, id: 'A' | 'B', t: number): number |
   if (Math.abs(best.t - t) > 0.06 || (best.kind && best.kind !== 'measured' && best.kind !== 'interpolated')) return null
   return Math.round(best.speed * 2.236936 * 10) / 10
 }
+
+/** Where the results viewer opens: the latest moment at least `lead` s before impact when both cars were measured or
+ * filled in across a short gap (seen, not assumed), so the first frame shows both. Falls back to `lead` s before
+ * impact. */
+export function openingFrame(scene: Scene, lead = 0.5, step = 0.1): number {
+  const seen = (id: string, t: number) => {
+    const v = scene.vehicles.find((x) => x.id === id)
+    if (!v || v.track.length === 0) return false
+    const near = v.track.reduce((m, p) => (Math.abs(p.t - t) < Math.abs(m.t - t) ? p : m))
+    return Math.abs(near.t - t) <= 0.1 && (!near.kind || near.kind === 'measured' || near.kind === 'interpolated')
+  }
+  for (let t = scene.impact.t - lead; t >= 0; t -= step) if (seen('A', t) && seen('B', t)) return Math.round(t * 100) / 100
+  return Math.max(0, scene.impact.t - lead)
+}

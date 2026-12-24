@@ -20,13 +20,26 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('CaseReplay (results page: the same frosted control and Compare as the sample viewer)', () => {
-  it('with the footage: Footage · Reconstruction · Compare, opening in Compare from A’s seat', async () => {
+  it('with the footage: opens side by side, the 3D from above; Compare (from A’s seat) stays one choice away', async () => {
     render(<CaseReplay scene={SCENE} footageUrl="/api/cases/c1/video" />)
     const modes = screen.getByRole('radiogroup', { name: 'View' })
-    expect(within(modes).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Footage', 'Reconstruction', 'Compare'])
-    expect(within(modes).getByRole('radio', { name: 'Compare' })).toBeChecked()
+    expect(within(modes).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Side by side', 'Footage', 'Reconstruction', 'Compare'])
+    expect(within(modes).getByRole('radio', { name: 'Side by side' })).toBeChecked()
+    expect(screen.getByRole('group', { name: 'Reconstruction, from above' })).toBeInTheDocument()
+    expect(useReplay.getState().camera).toBe('top')
+    fireEvent.click(within(modes).getByRole('radio', { name: 'Compare' }))
     expect(screen.getByRole('slider', { name: /Split/ })).toBeInTheDocument()
     expect(useReplay.getState().camera).toBe('driverA')
+  })
+
+  it('footage that arrives after the scene opens side by side, unless a view was already picked', () => {
+    const { rerender } = render(<CaseReplay scene={SCENE} footageUrl={null} />)
+    expect(screen.queryByRole('group', { name: 'Reconstruction, from above' })).toBeNull()
+    rerender(<CaseReplay scene={SCENE} footageUrl="/api/cases/c1/video" />)
+    expect(screen.getByRole('group', { name: 'Reconstruction, from above' })).toBeInTheDocument()
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Compare' }))
+    rerender(<CaseReplay scene={SCENE} footageUrl="/api/cases/c1/video?v=2" />) // a new URL never overrides the choice
+    expect(within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Compare' })).toBeChecked()
   })
 
   it('Reconstruction keeps the camera choice', async () => {
@@ -34,6 +47,16 @@ describe('CaseReplay (results page: the same frosted control and Compare as the 
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Reconstruction' }))
     expect(screen.getByRole('radiogroup', { name: 'Camera' })).toBeInTheDocument()
     expect(await screen.findByTestId('replay')).toBeInTheDocument()
+  })
+
+  it('at most six controls show at once (the rest in one Options menu); the Compare divider belongs to the frame', () => {
+    const { container } = render(<CaseReplay scene={SCENE} footageUrl="/api/cases/c1/video" />)
+    const visible = [...container.querySelectorAll('button, input, [role=slider], [role=radio], summary')]
+      .filter((el) => !el.closest('details[data-options] > :not(summary)') && el.getAttribute('aria-label') !== 'Split between the footage and the reconstruction')
+    expect(visible.length).toBeLessThanOrEqual(6)
+    expect(screen.getByRole('slider', { name: 'Time' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+    expect(screen.getByText('Options')).toBeInTheDocument()
   })
 
   it('without footage (a bundled results-only sample): only the reconstruction, no mode control', async () => {

@@ -18,11 +18,11 @@ import sys
 import time
 from pathlib import Path
 
-import cv2
-import numpy as np
-
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
+import crashlens  # noqa: E402, F401  (sets the x86 CPU settings in crashlens/cpu.py before numpy or cv2 loads)
+import cv2  # noqa: E402
+import numpy as np  # noqa: E402
 
 from crashlens.evaluation import av2, provenance  # noqa: E402
 from crashlens.pipeline import lanepos  # noqa: E402

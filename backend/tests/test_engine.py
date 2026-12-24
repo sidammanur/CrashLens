@@ -252,6 +252,9 @@ def test_an_inferred_light_alone_never_makes_a_firm_verdict():
     assert res.status == "ok" and res.split.B > 0.5  # the nominal split stands, labelled
     assert res.confidence == "low"
     assert any("inferred" in r for r in res.confidence_reasons), res.confidence_reasons
+    # the wording holds for cross traffic as well as oncoming traffic (Sid, 2026-12-23): no "oncoming" in it
+    reason = next(r for r in res.confidence_reasons if "inferred" in r)
+    assert "oncoming" not in reason and "can be wrong" in reason, reason
     assert res.split_range.B[0] <= 0.5
 
 

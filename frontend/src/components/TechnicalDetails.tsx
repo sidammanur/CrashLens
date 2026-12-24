@@ -1,9 +1,9 @@
-import { evidenceWindow, formatFields } from '../lib/format'
+import { evidenceWindow, formatFields, formatReceived } from '../lib/format'
 import type { ReconReport, Verdict } from '../types'
 
 const Row = ({ k, v }: { k: string; v: React.ReactNode }) => (
   <>
-    <dt className="text-slate-500">{k}</dt>
+    <dt className="text-ink3">{k}</dt>
     <dd className="font-mono">{v}</dd>
   </>
 )
@@ -15,15 +15,15 @@ type Corner = { corner: string; snapped: boolean; reason: string | null }
  * engine's own reasons, and the camera numbers. Collapsed by default and styled as secondary. Tool names are allowed
  * here (see frontend/src/copy/banned-terms.json); labels stay readable.
  */
-export function TechnicalDetails({ verdict, recon }: { verdict: Verdict; recon: ReconReport | null }) {
+export function TechnicalDetails({ verdict, recon, receivedAt }: { verdict: Verdict; recon: ReconReport | null; receivedAt?: string }) {
   const corners = ((recon as (ReconReport & { corners?: Corner[] }) | null)?.corners ?? []).filter((c) => !c.snapped)
   return (
-    <details data-technical-details className="acc text-xs text-slate-400">
+    <details data-technical-details className="acc text-xs text-ink2">
       <summary>Technical details</summary>
       <div className="space-y-4 pb-6">
         {recon && (
           <section aria-label="Camera and tracking">
-            <h3 className="mb-1 font-semibold text-slate-400">Camera and tracking</h3>
+            <h3 className="mb-1 font-semibold text-ink2">Camera and tracking</h3>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
               <Row k="Lane-line calibration" v={`${recon.corners_snapped ?? 0} of 4 corners matched to lane paint`} />
               {corners.map((c) => <Row key={c.corner} k={`Corner ${c.corner.replace('-', ' ')}`} v={c.reason ?? 'not matched'} />)}
@@ -38,7 +38,7 @@ export function TechnicalDetails({ verdict, recon }: { verdict: Verdict; recon: 
           </section>
         )}
         <section aria-label="Raw facts">
-          <h3 className="mb-1 font-semibold text-slate-400">Facts (raw)</h3>
+          <h3 className="mb-1 font-semibold text-ink2">Facts (raw)</h3>
           <table className="w-full text-left">
             <thead><tr>{['ID', 'Driver', 'Type', 'Value', 'Window', 'Method', 'Conf.'].map((h) => <th key={h} className="pr-2 font-medium">{h}</th>)}</tr></thead>
             <tbody>
@@ -58,7 +58,7 @@ export function TechnicalDetails({ verdict, recon }: { verdict: Verdict; recon: 
         </section>
         {verdict.diagnostics && verdict.diagnostics.length > 0 && (
           <section aria-label="Rules engine reasons">
-            <h3 className="mb-1 font-semibold text-slate-400">Rules engine (raw reasons)</h3>
+            <h3 className="mb-1 font-semibold text-ink2">Rules engine (raw reasons)</h3>
             <ul className="space-y-1">
               {verdict.diagnostics.map((d) => (
                 <li key={`${d.rule_id}-${d.driver}`}>
@@ -71,11 +71,12 @@ export function TechnicalDetails({ verdict, recon }: { verdict: Verdict; recon: 
         )}
         {(verdict.confidence_reasons ?? []).length > 0 && (
           <section aria-label="Confidence reasons">
-            <h3 className="mb-1 font-semibold text-slate-400">Low-confidence reasons (raw)</h3>
+            <h3 className="mb-1 font-semibold text-ink2">Low-confidence reasons (raw)</h3>
             <ul className="ml-4 list-disc font-mono">{(verdict.confidence_reasons ?? []).map((r) => <li key={r}>{r}</li>)}</ul>
           </section>
         )}
-        <p>Evidence SHA-256 <span className="font-mono">{verdict.evidence_sha256}</span></p>
+        <p>Evidence SHA-256 <span className="break-all font-mono">{verdict.evidence_sha256}</span></p>
+        {receivedAt && <p>Received <span className="font-mono">{formatReceived(receivedAt)}</span></p>}
       </div>
     </details>
   )

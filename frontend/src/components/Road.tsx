@@ -1,11 +1,16 @@
 import { CanvasTexture, RepeatWrapping } from 'three'
-import { roadExtent, sidewalkSlabs } from '../lib/road'
+import { crossingMarks, roadExtent, sidewalkSlabs } from '../lib/road'
 import type { Road as RoadSpec, Vehicle } from '../types'
 
 // Design B's scene palette: graphite asphalt, light concrete kerbs, a pale neutral ground fading into the sky.
-const ASPHALT = '#565c64'
-const CONCRETE = '#cfd4d9'
-const GROUND = '#d3d8dd'
+/** Palettes: 'dark' (the default: the landing hero's colours from src/theme/tokens.json, the road a step lighter than
+ * the ground so it still reads), 'light' (a pale ground) and 'asphalt' (the old hero). */
+export type RoadTone = 'dark' | 'light' | 'asphalt'
+const PALETTE: Record<RoadTone, { asphalt: string; concrete: string; ground: string; shoulder: string }> = {
+  dark: { asphalt: '#1C1F1C', concrete: '#262B27', ground: '#0F110F', shoulder: '#171A17' },
+  light: { asphalt: '#565c64', concrete: '#cfd4d9', ground: '#d3d8dd', shoulder: '#6b6f73' },
+  asphalt: { asphalt: '#3b3f44', concrete: '#33373b', ground: '#222527', shoulder: '#6b6f73' },
+}
 const LINE = '#f4f6f8'
 const YELLOW = '#e4b21f'
 
@@ -71,11 +76,12 @@ function DashedCentreLine({ axis, half, extent }: { axis: 'x' | 'y'; half: numbe
   )
 }
 
-export function Road({ road, vehicles }: Props) {
+export function Road({ road, vehicles, tone = 'dark' }: Props & { tone?: RoadTone }) {
+  const { asphalt: ASPHALT, concrete: CONCRETE, ground: GROUND, shoulder: SHOULDER } = PALETTE[tone]
   const { extent: EXTENT, shoulder } = roadExtent(road, vehicles)
   const half = road.lanes_per_dir * road.lane_width_m // half of the total road width
   const full = half * 2
-  const off = road.stop_line_offset_m
+  const { walk, stop: off } = crossingMarks(road) // drawn outside the intersection box, whatever the lane count
   const isIntersection = road.template.startsWith('intersection') || road.template === 't_junction'
 
   return (
@@ -103,7 +109,7 @@ export function Road({ road, vehicles }: Props) {
 
       {/* unmarked shoulder out to a vehicle that is outside the lanes */}
       {shoulder > 0 && [1, -1].map((side) => (
-        <Slab key={`sh${side}`} cx={side * (half + shoulder / 2)} cy={0} sx={shoulder} sy={EXTENT * 2} h={0.02} color="#6b6f73" />
+        <Slab key={`sh${side}`} cx={side * (half + shoulder / 2)} cy={0} sx={shoulder} sy={EXTENT * 2} h={0.02} color={SHOULDER} />
       ))}
       {/* sidewalks frame the road so it reads from above; split where the other road crosses (no strips across asphalt) */}
       {sidewalkSlabs(road, EXTENT, shoulder).map((w) => (
@@ -123,10 +129,10 @@ export function Road({ road, vehicles }: Props) {
           {/* zebra crosswalks on each arm */}
           {Array.from({ length: Math.floor(full / 0.9) }, (_, k) => -half + 0.45 + k * 0.9).map((p) => (
             <group key={`cw${p}`}>
-              <Slab cx={p} cy={off - 2.2} sx={0.5} sy={2.6} h={0.02} lift={0.05} color={LINE} />
-              <Slab cx={p} cy={-(off - 2.2)} sx={0.5} sy={2.6} h={0.02} lift={0.05} color={LINE} />
-              <Slab cx={off - 2.2} cy={p} sx={2.6} sy={0.5} h={0.02} lift={0.05} color={LINE} />
-              <Slab cx={-(off - 2.2)} cy={p} sx={2.6} sy={0.5} h={0.02} lift={0.05} color={LINE} />
+              <Slab cx={p} cy={walk} sx={0.5} sy={2.6} h={0.02} lift={0.05} color={LINE} />
+              <Slab cx={p} cy={-walk} sx={0.5} sy={2.6} h={0.02} lift={0.05} color={LINE} />
+              <Slab cx={walk} cy={p} sx={2.6} sy={0.5} h={0.02} lift={0.05} color={LINE} />
+              <Slab cx={-walk} cy={p} sx={2.6} sy={0.5} h={0.02} lift={0.05} color={LINE} />
             </group>
           ))}
           {/* stop lines: one per approach, across that approach's lanes */}

@@ -11,6 +11,21 @@ const Cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 const num = (v: unknown, digits = 1) => (typeof v === 'number' ? String(Number(v.toFixed(digits))) : String(v))
 const round = (v: unknown) => (typeof v === 'number' ? String(Math.round(v)) : String(v))
 const words = (s: string) => s.replace(/_/g, ' ')
+/** Meters as whole feet: the site shows distances in feet. */
+const ft = (m: unknown) => (typeof m === 'number' ? `${Math.round(m * 3.28084)} ft` : String(m))
+/** A measured difference counts only if it holds at twice its own error, the same margin the rules engine uses. */
+const MARGIN_SIGMA = 2
+
+/** A fact whose value was worked out from another fact rather than read from the video (driver B's light from A's). */
+export const isInferred = (f: Pick<Fact, 'evidence'>) => f.evidence?.inferred === true
+/** Which driver's light an inferred light was worked out from ("A"), if the method says. */
+export const inferredFrom = (f: Pick<Fact, 'evidence'>): string | null =>
+  String(f.evidence?.method ?? '').match(/inferred from ([AB])'s light/)?.[1] ?? null
+/** The line under an inferred fact, in place of the video window it doesn't have. */
+export const inferredNote = (f: Pick<Fact, 'evidence'>) => {
+  const src = inferredFrom(f)
+  return `Worked out${src ? ` from ${D(src)}'s light` : ''}, not read from the video.`
+}
 
 /** What each kind of fact is about, as a phrase ("speed over the limit"). */
 export const FACT_LABEL: Record<string, string> = {
@@ -69,18 +84,26 @@ export function factSentence(f: Fact): string {
   const v = f.value
   const a = D(f.actor)
   switch (f.type) {
-    case 'speed_over_limit':
-      return `${Cap(a)} was going ${num(v.speed_mph)} mph where the limit is ${num(v.limit_mph)} mph (${num(v.over_mph)} mph over).`
+    case 'speed_over_limit': {
+      const over = typeof v.over_mph === 'number' ? v.over_mph : null
+      const sigma = typeof v.over_mph_sigma === 'number' ? v.over_mph_sigma : null
+      const base = `${Cap(a)} was going ${round(v.speed_mph)} mph where the limit is ${round(v.limit_mph)} mph`
+      if (over !== null && sigma !== null && Math.abs(over) < MARGIN_SIGMA * sigma)
+        return `${base}. Too close to call: the difference is smaller than the speed measurement's own error.`
+      return `${base} (${round(over)} mph over).`
+    }
     case 'turning_left':
       return `${Cap(a)} turned left across the oncoming lane (a ${round(v.heading_change_deg)}° turn).`
     case 'oncoming_ttc_s':
-      return `When ${a} turned, ${D(v.other)} was ${num(v.ttc_s)} s${v.distance_m != null ? ` (${round(v.distance_m)} m)` : ''} away.`
+      return `When ${a} turned, ${D(v.other)} was ${num(v.ttc_s)} s${v.distance_m != null ? ` (${ft(v.distance_m)})` : ''} away.`
     case 'signal_state_at_entry':
+      if (isInferred(f))
+        return `${Cap(a)}'s light was probably ${plainValue(v.signal_state)} when ${a} entered the intersection (worked out${inferredFrom(f) ? ` from ${D(inferredFrom(f)!)}'s light` : ''}).`
       return v.crossed_stop_line === false
         ? `${Cap(a)}'s light was ${plainValue(v.signal_state)} as ${a} approached (${a} hadn't reached the stop line).`
         : `${Cap(a)}'s light was ${plainValue(v.signal_state)} when ${a} entered the intersection.`
     case 'could_avoid':
-      return `${Cap(a)} ${v.could_avoid ? 'could' : "couldn't"} have stopped in time: stopping${v.speed_mph != null ? ` from ${round(v.speed_mph)} mph` : ''} takes about ${round(v.stop_distance_m)} m, and the gap was ${round(v.gap_m)} m.`
+      return `${Cap(a)} ${v.could_avoid ? 'could' : "couldn't"} have stopped in time: stopping${v.speed_mph != null ? ` from ${round(v.speed_mph)} mph` : ''} takes about ${ft(v.stop_distance_m)}, and the gap was ${ft(v.gap_m)}.`
     case 'impact': {
       const parts = Object.entries((v.contact ?? {}) as Record<string, string>)
       const how = parts.length === 2 ? `: ${D(parts[0][0])}'s ${words(parts[0][1])} hit ${D(parts[1][0])}'s ${words(parts[1][1])}` : ''
@@ -88,15 +111,15 @@ export function factSentence(f: Fact): string {
       return `The crash was a ${IMPACT[String(v.impact_type)] ?? plainValue(v.impact_type)} impact${how}${close}.`
     }
     case 'following_time_gap':
-      return `${Cap(a)} was following ${num(v.gap_s)} s (${round(v.gap_m)} m) behind the vehicle ahead.`
+      return `${Cap(a)} was following ${num(v.gap_s)} s (${ft(v.gap_m)}) behind the vehicle ahead.`
     case 'lane_change':
       return `${Cap(a)} changed lanes to the ${plainValue(v.direction)}, with a ${num(v.gap_s)} s gap to the vehicle in that lane.`
     case 'left_of_center':
       return v.over_at_impact
-        ? `${Cap(a)} was ${num(v.over_at_impact_m, 2)} m over the center line at the impact.`
-        : `${Cap(a)} went up to ${num(v.max_over_m, 2)} m over the center line before the impact.`
+        ? `${Cap(a)} was ${ft(v.over_at_impact_m)} over the center line at the impact.`
+        : `${Cap(a)} went up to ${ft(v.max_over_m)} over the center line before the impact.`
     case 'stopped_at_stop_sign':
-      return v.stopped ? `${Cap(a)} stopped at the stop sign.` : `${Cap(a)} didn't stop at the stop sign (slowest ${num(v.min_speed_mph)} mph).`
+      return v.stopped ? `${Cap(a)} stopped at the stop sign.` : `${Cap(a)} didn't stop at the stop sign (slowest ${round(v.min_speed_mph)} mph).`
     case 'braking_onset':
       return `${Cap(a)} started braking ${num(v.t_before_impact_s)} s before the impact, at ${round(v.speed_mph)} mph.`
     case 'finding':
@@ -157,7 +180,7 @@ export function confidenceReason(r: string): string {
   if (w) return `The evidence for a main violation is weak (${w[1]}, where ${w[2]} is needed for a confident split).`
   const i = r.match(/^the only violation charged to ([AB]) rests on a light state inferred from ([AB])'s light/)
   if (i)
-    return `${Cap(D(i[1]))}'s light wasn't seen in the video: it was worked out from ${D(i[2])}'s light, and oncoming traffic can run on a different phase (for example a protected left arrow).`
+    return `CrashLens reads only ${D(i[2])}'s light and works out ${D(i[1])}'s from it, which can be wrong (for example during an all-red interval or a protected left-arrow phase).`
   return Cap(plainText(r))
 }
 
@@ -182,7 +205,7 @@ export function reconLines(r: ReconReport, fps = 10): [string, string][] {
 export function plainError(e: unknown): string {
   const raw = e instanceof Error ? e.message : String(e)
   if (/failed to fetch|networkerror|load failed/i.test(raw))
-    return "The app can't reach the CrashLens server on this computer. Start it (make dev or make demo), then try again."
+    return "CrashLens isn't running. Start it with make dev, then reload."
   return plainText(raw.replace(/^\d{3}\s+/, '').replace(/\s*\((GET|POST|PUT|PATCH|DELETE) [^)]*\)\s*$/, '').trim())
 }
 

@@ -127,7 +127,7 @@ describe('plain language on every screen', () => {
     window.history.replaceState({}, '', `/?case=${CASE}`)
     rememberCase(CASE)
     render(<App />)
-    await screen.findByRole('region', { name: 'Facts' })
+    await screen.findByRole('region', { name: 'Facts' }, { timeout: 10_000 }) // the results screen loads on demand: give a slow CI runner time
     await waitFor(() => expect(screen.getByText(/How reliable the rebuilt scene is/)).toBeInTheDocument())
     expect(document.querySelector('[data-technical-details]')).not.toBeNull()
     const text = visibleText()

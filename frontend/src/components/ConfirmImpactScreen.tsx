@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { Skeleton } from './ui'
-import { btn } from '../lib/ui'
 import { api, BASE } from '../api'
 import type { Layout, RoadView, Status, VideoInfo } from '../types'
 import { clampView } from '../lib/roadView'
@@ -40,6 +39,9 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
           setSource('crop')
           setNow(v.impact.auto_t ?? v.impact.crop.start_s)
           pendingSeek.current = v.impact.auto_t
+        } else if (v.impact.auto_t != null) { // open on the detected moment
+          setNow(v.impact.auto_t)
+          pendingSeek.current = v.impact.auto_t
         }
       })
       .catch((e: unknown) => alive && setLoadError(plainError(e)))
@@ -49,7 +51,7 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
     return () => { alive = false }
   }, [caseId])
 
-  if (loadError) return <p role="alert" className="text-red-300">Could not load the analysis: {loadError}</p>
+  if (loadError) return <p role="alert" className="text-bad">Could not load the analysis: {loadError}</p>
   if (!info) return <Skeleton label="Loading the analysis" className="aspect-video max-w-4xl" />
 
   const long = info.duration_s > LONG_S
@@ -91,117 +93,98 @@ export function ConfirmImpactScreen({ caseId, onConfirmed }: { caseId: string; o
     .filter((n) => !long || wholeStrip || Math.abs(n * step - now) <= 20)
   const src = source === 'crop' && crop ? `${BASE}/cases/${caseId}/crop.mp4` : `${BASE}/cases/${caseId}/video`
 
+  const nearAuto = auto !== null && Math.abs(now - auto) < 0.05
+  const thumbAt = (t: number) => Math.max(0, Math.min(info.thumbs.length - 1, Math.round(t / step)))
+  const others = cands.filter((c) => auto === null || Math.abs(c.t - auto) > 0.05)
   return (
-    <section aria-label="Confirm impact" className="max-w-4xl space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold">When did the crash happen?</h2>
-        <p className="text-sm text-slate-400">
-          {auto === null
-            ? 'No clear impact was detected automatically. Scrub to the moment of contact and set it manually.'
-            : long && crop
-              ? `This recording is ${fmt(info.duration_s)} long, so we cropped it to ${fmt(crop.start_s)}–${fmt(crop.end_s)} around the strongest jolt (${fmt(auto)}). Check it against the video, adjust if needed, then confirm.`
-              : `We detected a sudden jolt at ${fmt(auto)}. Check it against the video, adjust if needed, then confirm.`}
-        </p>
-      </div>
-
-      {cands.length > 1 && (
-        <div aria-label="Possible crash moments" className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-slate-400">Possible crash moments:</span>
-          {cands.map((c, k) => (
-            <button key={c.t} type="button" onClick={() => seek(c.t)}
-                    className={`rounded border px-2 py-1 font-mono ${Math.abs(now - c.t) < 0.5 ? 'border-amber-400 text-amber-200' : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}>
-              {fmt(c.t)}{k === 0 ? ' · strongest' : ''}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <video
-        key={src}
-        ref={video} src={src} controls preload="metadata"
-        onLoadedMetadata={(e) => {
-          if (pendingSeek.current !== null) {
-            e.currentTarget.currentTime = Math.max(0, pendingSeek.current - offset)
-            pendingSeek.current = null
-          }
-        }}
-        onTimeUpdate={(e) => setNow(e.currentTarget.currentTime + offset)}
-        className="aspect-video max-h-[60vh] w-full rounded bg-black"
-      />
-      {crop && (
-        <p className="text-xs text-slate-500">
-          {source === 'crop'
-            ? <>Showing the cropped excerpt. <button type="button" className="text-amber-300 underline underline-offset-2" onClick={() => { pendingSeek.current = now; setSource('full') }}>Show the full recording</button></>
-            : <>Showing the full recording. <button type="button" className="text-amber-300 underline underline-offset-2" onClick={() => { pendingSeek.current = inCrop(now) ? now : crop.around_t; setSource('crop') }}>Back to the excerpt</button></>}
-          {' '}The original file is kept untouched as evidence.
-        </p>
-      )}
-
-      <div aria-label="Scrub strip" className="relative">
-        <div className="flex gap-px overflow-x-auto pb-1">
-          {strip.map((n) => {
-            const t = n * step
-            const active = now >= t && now < t + step
-            return (
-              <button
-                key={n} type="button" onClick={() => seek(t)} aria-label={`Jump to ${fmt(t)}`}
-                className={`relative shrink-0 ${active ? 'outline outline-2 outline-amber-400' : 'opacity-80 hover:opacity-100'}`}
-              >
-                <img src={`${BASE}/cases/${caseId}/thumbs/${n}`} alt="" loading="lazy" className="h-14 w-auto" />
-                {auto !== null && auto >= t && auto < t + step && (
-                  <span data-testid="auto-marker" className="absolute inset-x-0 bottom-0 bg-driverB px-1 text-center text-xs font-semibold text-white">
-                    detected
-                  </span>
-                )}
+    <section aria-label="Confirm impact" className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="min-w-0">
+        <video
+          key={src}
+          ref={video} src={src} preload="metadata" muted playsInline aria-label="The clip"
+          onLoadedMetadata={(e) => {
+            if (pendingSeek.current !== null) {
+              e.currentTarget.currentTime = Math.max(0, pendingSeek.current - offset)
+              pendingSeek.current = null
+            }
+          }}
+          onTimeUpdate={(e) => setNow(e.currentTarget.currentTime + offset)}
+          className="aspect-video w-full border border-line2 bg-black"
+        />
+        <input type="range" className="lane-slider mt-1 block w-full" aria-label="Time in the clip" min={offset} max={offset + (source === 'crop' && crop ? crop.end_s - crop.start_s : info.duration_s)}
+               step={1 / Math.max(1, info.fps)} value={now} aria-valuetext={`${fmt(now)}`}
+               onChange={(e) => seek(Number(e.target.value))} />
+        {others.length > 0 && (
+          <div aria-label="Possible crash moments" className="mt-4 flex flex-wrap gap-3">
+            {others.map((c) => (
+              <button key={c.t} type="button" onClick={() => seek(c.t)} aria-label={fmt(c.t)}
+                      className={`w-28 text-left ${Math.abs(now - c.t) < 0.5 ? 'outline outline-2 outline-accent' : 'opacity-80 hover:opacity-100'}`}>
+                <img src={`${BASE}/cases/${caseId}/thumbs/${thumbAt(c.t)}`} alt="" loading="lazy" className="aspect-video w-full object-cover grayscale" />
+                <span className="mt-1 block font-mono text-[13px] text-ink2">{fmt(c.t)}</span>
               </button>
-            )
-          })}
-        </div>
+            ))}
+          </div>
+        )}
         {long && (
-          <button type="button" onClick={() => setWholeStrip((w) => !w)} className="mt-1 text-xs text-slate-400 underline underline-offset-2">
-            {wholeStrip ? 'Show only around the current moment' : `Show the whole recording (${info.thumbs.length} thumbnails)`}
-          </button>
+          <div aria-label="Scrub strip" className="mt-4">
+            <div className="flex gap-px overflow-x-auto pb-1">
+              {strip.map((n) => {
+                const t = n * step
+                const active = now >= t && now < t + step
+                return (
+                  <button key={n} type="button" onClick={() => seek(t)} aria-label={`Jump to ${fmt(t)}`}
+                          className={`relative shrink-0 ${active ? 'outline outline-2 outline-accent' : 'opacity-70 hover:opacity-100'}`}>
+                    <img src={`${BASE}/cases/${caseId}/thumbs/${n}`} alt="" loading="lazy" className="h-12 w-auto grayscale" />
+                    {auto !== null && auto >= t && auto < t + step && <span data-testid="auto-marker" className="absolute inset-x-0 bottom-0 bg-page/80 text-center text-[11px] text-accent-text">found</span>}
+                  </button>
+                )
+              })}
+            </div>
+            <button type="button" onClick={() => setWholeStrip((w) => !w)} className="mt-1 min-h-[44px] text-[14px] text-ink2 underline underline-offset-4">
+              {wholeStrip ? 'Show only around this moment' : `Show the whole recording (${info.thumbs.length} frames)`}
+            </button>
+          </div>
         )}
-      </div>
-
-      {needsView && view && (
-        <section aria-label="Road camera view" className="space-y-2 rounded border border-amber-700/60 bg-slate-900 p-3">
-          <h3 className="font-semibold text-amber-200">
-            {layout?.kind === 'multi_view' ? 'This looks like an edited or broadcast video with several views' : 'This video has black bars'}
-          </h3>
-          <p className="text-sm text-slate-300">
-            {layout?.kind === 'multi_view'
-              ? 'Only the road-facing camera can be analysed. Drag the box around the view that looks out of the windshield at the road; interior or cab views are never used.'
-              : 'Drag the box around the picture itself, without the bars.'}
-            {' '}We suggested one from the panel edges ({layout?.reason}); check it.
+        {crop && (
+          <p className="mt-3 text-[14px] text-ink2">
+            {source === 'crop'
+              ? <>Showing the part around the crash. <button type="button" className="min-h-[44px] underline underline-offset-4" onClick={() => { pendingSeek.current = now; setSource('full') }}>Show the full recording</button></>
+              : <>Showing the full recording. <button type="button" className="min-h-[44px] underline underline-offset-4" onClick={() => { pendingSeek.current = inCrop(now) ? now : crop.around_t; setSource('crop') }}>Back to the crash</button></>}
+            {' '}The original file is never changed.
           </p>
-          <RoadViewPicker imageSrc={`${BASE}/cases/${caseId}/thumbs/0`} width={info.width} height={info.height}
-                          value={view} onChange={setRoadView} />
-        </section>
-      )}
-
-      <div className="flex flex-wrap items-center gap-3">
-        {auto !== null && (
-          <button
-            type="button" disabled={busy} onClick={() => void confirm(auto)}
-            className={btn('primary')}
-          >
-            {busy ? 'Confirming…' : <>Use detected impact (t = {fmt(auto)})</>}
-          </button>
         )}
-        <button
-          type="button" disabled={busy} onClick={() => void confirm(video.current ? video.current.currentTime + offset : now)}
-          className={btn(auto === null ? 'primary' : 'secondary')}
-        >
-          {busy ? 'Confirming…' : <>Set impact to current time ({fmt(now)})</>}
-        </button>
-        {auto !== null && (
-          <button type="button" onClick={() => seek(auto)} className="text-sm text-amber-300 underline underline-offset-2">
-            Jump to detected moment
-          </button>
+        {needsView && view && (
+          <section aria-label="Road camera view" className="mt-6 space-y-2 border-t border-line pt-4">
+            <h2 className="text-[17px] font-medium text-ink">
+              {layout?.kind === 'multi_view' ? 'This video has several camera views' : 'This video has black bars'}
+            </h2>
+            <p className="text-[15px] text-ink2">
+              {layout?.kind === 'multi_view'
+                ? 'Drag the box around the view that looks out the windshield. Inside views are never used.'
+                : 'Drag the box around the picture, without the bars.'}
+            </p>
+            <RoadViewPicker imageSrc={`${BASE}/cases/${caseId}/thumbs/0`} width={info.width} height={info.height}
+                            value={view} onChange={setRoadView} />
+          </section>
         )}
       </div>
-      {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+      <div>
+        <h1 className="font-serif text-[44px] font-normal leading-[1.05] tracking-[-0.02em] text-ink">
+          {auto === null ? 'Find the moment they hit' : 'Is this when they hit?'}
+        </h1>
+        <p className="mt-5 font-mono text-[26px] text-accent-text">{fmt(now)}</p>
+        <p className="mt-1 text-[15px] text-ink2">
+          {auto === null ? 'Nothing stood out, so slide to the moment they touch.' : nearAuto ? 'The biggest jolt in the clip.' : 'Not where the biggest jolt was. That\'s fine if this is when they hit.'}
+        </p>
+        <button type="button" disabled={busy} onClick={() => { const v = video.current; void confirm(v && v.readyState >= 1 ? v.currentTime + offset : nearAuto && auto !== null ? auto : now) }}
+                className="mt-6 min-h-[44px] rounded bg-ink px-5 text-[15px] font-medium text-page hover:bg-white disabled:bg-line2 disabled:text-ink3">
+          {busy ? 'Saving…' : "That's it"}
+        </button>
+        {auto !== null && !nearAuto && (
+          <button type="button" onClick={() => seek(auto)} className="mt-2 block min-h-[44px] text-[15px] text-ink2 underline underline-offset-4">Back to the jolt</button>
+        )}
+        {error && <p role="alert" className="mt-3 text-[15px] text-bad">{error}</p>}
+      </div>
     </section>
   )
 }

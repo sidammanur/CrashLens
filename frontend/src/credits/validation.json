@@ -4,41 +4,41 @@
   "entries": [
     {
       "label": "Own speed, true camera calibration (KITTI held-out test set, 11 drives)",
-      "value": "12.9 % median error",
-      "source": "results/real_kitti_test_42ace88.md"
+      "value": "13.1 % median error",
+      "source": "results/real_kitti_test_9dd5d33.md"
     },
     {
-      "label": "Own speed, corners placed automatically (KITTI test set, 9 drives)",
-      "value": "20.4 % median error",
-      "source": "results/real_kitti_test_42ace88.md"
+      "label": "Own speed, corners placed automatically (KITTI test set, 10 drives, and Argoverse 2, 10 drives)",
+      "value": "about 30 % median error (29.2 % KITTI, 29.9 % Argoverse 2)",
+      "source": "results/real_kitti_test_9dd5d33.md, results/real_av2_9dd5d33.md"
     },
     {
       "label": "Own speed, true camera calibration (Argoverse 2, 25 drives)",
-      "value": "13.0 % median error",
-      "source": "results/real_av2_42ace88.md"
+      "value": "12.8 % median error",
+      "source": "results/real_av2_9dd5d33.md"
     },
     {
       "label": "Own speed, a user's clicks on painted lines (Argoverse 2, 12 drives, ±3 px)",
-      "value": "16.2 % median error",
-      "source": "results/real_av2_ideal_jitter3_42ace88.md"
+      "value": "16.9 % median error",
+      "source": "results/real_av2_ideal_jitter3_9dd5d33.md"
     },
     {
       "label": "Other car's position along the road at 10–20 m, user's clicks (Argoverse 2)",
-      "value": "1.75 m median error",
-      "source": "results/real_av2_ideal_jitter3_42ace88.md"
+      "value": "1.80 m median error",
+      "source": "results/real_av2_ideal_jitter3_9dd5d33.md"
     },
     {
-      "label": "Fault decisions on 3 rendered test crashes, 18 runs",
-      "value": "8 correct, 10 undecided, 0 wrong driver",
-      "source": "results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_1c85db0.md"
+      "label": "Fault decisions on 4 rendered test crashes, 24 runs",
+      "value": "7 correct, 17 undecided, 0 wrong driver",
+      "source": "results/eval_synthetic_noise{1.5,3}_seed{1,2,3}_9dd5d33*.md"
     },
     {
-      "label": "Fault decisions on 16 rendered crashes with real measured error, user's clicks (3,200 trials)",
+      "label": "Fault decisions on 16 rendered crashes with real measured error, user's clicks (3,200 trials: 16 rendered crashes, 200 noise variations each)",
       "value": "733 correct, 2,461 undecided, 6 wrong driver (0.19 %)",
       "source": "results/fault_noise_45e2753.md"
     },
     {
-      "label": "Same, corners placed automatically (3,200 trials)",
+      "label": "Same, corners placed automatically (3,200 trials: 16 rendered crashes, 200 noise variations each)",
       "value": "581 correct, 2,589 undecided, 30 wrong driver (0.94 %)",
       "source": "results/fault_noise_45e2753.md"
     }

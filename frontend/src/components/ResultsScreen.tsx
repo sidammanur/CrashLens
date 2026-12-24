@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { usePageMeta } from '../lib/pageMeta'
 import { Skeleton } from './ui'
 import { CorrectionsLog, LocationPanel, type Correction } from './LocationPanel'
@@ -6,9 +6,10 @@ import { LanesPanel } from './LanesPanel'
 import { api, BASE } from '../api'
 import { groupDiagnostics } from '../lib/diagnostics'
 import { speedSummary } from '../lib/speedSummary'
-import { diagnosticReason, plainError } from '../lib/plain'
+import { confidenceReason, diagnosticReason, plainError } from '../lib/plain'
 import { TechnicalDetails } from './TechnicalDetails'
-import { CaseHeader } from './CaseHeader'
+import { openingFrame } from '../lib/viewer'
+import { inferredSignals, redLightsNote } from '../lib/sampleOutcome'
 import { DisputeDialog } from './DisputeDialog'
 import { DisputeLog } from './DisputeLog'
 import { FactsTable } from './FactsTable'
@@ -17,7 +18,6 @@ import { RenderPanel } from './RenderPanel'
 import { RuleCards } from './RuleCards'
 import { CaseReplay } from './viewer/CaseReplay'
 import { SplitBar } from './SplitBar'
-import { Timeline } from './Timeline'
 import { useReplay } from '../store'
 import { useVehicleTypes } from '../lib/vehicleTypes'
 import type { CaseMeta, DisputeRequest, EvidenceType, Fact, ReconReport, Scene, Status, TypeChange, Verdict } from '../types'
@@ -25,21 +25,10 @@ import { TypeChangeSummary, VehicleTypesPanel, type TypeChangeBody } from './Veh
 import { EvidenceNotes } from './evidence/EvidenceNotes'
 import { EvidencePanel } from './evidence/EvidencePanel'
 import { asset } from '../lib/asset'
+import { headline, noVerdictReason } from '../lib/headline'
+import { keyNumbers, resultMoment } from '../lib/keyNumbers'
 
 /** The 3D replay (three.js, models, post-processing) is its own bundle, loaded only on a results page. */
-
-/** A numbered section of the results page (design B: mono number, then the title). */
-function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
-  const id = `results-${n}`
-  return (
-    <section aria-labelledby={id} className="mt-12">
-      <h2 id={id} className="mb-4 flex items-baseline gap-3 text-2xl">
-        <span className="font-mono text-sm font-normal text-slate-500">0{n}</span>{title}
-      </h2>
-      {children}
-    </section>
-  )
-}
 
 export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   caseId: string
@@ -48,7 +37,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   onRerun?: (s: Status) => void
 }) {
   const [meta, setMeta] = useState<CaseMeta | null>(null)
-  usePageMeta(meta ? `Results · ${meta.location_type.replace(/_/g, ' ')}` : 'Results', 'The fault split, the 3D replay beside the original video, the rules that applied and the measured evidence.')
+  usePageMeta(meta ? `Results: ${meta.location_type.replace(/_/g, ' ')}` : 'Results', 'The fault split, the 3D replay beside the original video, the rules that applied and the measured evidence.')
   const [scene, setScene] = useState<Scene | null>(null)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [recon, setRecon] = useState<ReconReport | null>(null)
@@ -73,6 +62,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
         setScene(s)
         setVerdict(v)
         setDuration(s.duration_s)
+        jumpTo(openingFrame(s)) // open just before impact, with both cars in view
       })
       .catch((e: unknown) => alive && setError(plainError(e)))
     // Reconstructed (real-video) cases carry a quality report; bundled sample cases don't (so it isn't asked for).
@@ -82,7 +72,7 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
     return () => {
       alive = false
     }
-  }, [caseId, setDuration])
+  }, [caseId, setDuration, jumpTo])
 
   const submitDispute = useCallback(
     async (req: DisputeRequest) => {
@@ -155,26 +145,20 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
 
   if (error)
     return (
-      <main className="p-6">
-        <p role="alert" className="max-w-xl rounded border border-red-800 bg-red-950/50 p-4 text-red-200">
-          Couldn&apos;t open case “{caseId}”: {error}
-          <span className="mt-1 block text-sm text-red-300/80">
-            Check that CrashLens is running on this computer (make dev, or make demo for the sample case), then reload
-            the page.
-          </span>
-        </p>
-      </main>
+      <div className="py-6">
+        <p role="alert" className="max-w-xl text-[17px] text-bad">{error}</p>
+      </div>
     )
   if (!meta || !scene || !verdict)
     return (
       // Same container as the loaded page, at least a screen tall, so the content and the footer don't jump when it loads.
-      <main className="mx-auto min-h-screen max-w-[1200px] px-4 pb-8 lg:px-8">
-        <div className="space-y-6 pt-6">
+      <div className="min-h-screen">
+        <div className="space-y-6">
           <Skeleton label="Loading the case" className="h-10 w-2/3" />
           <Skeleton label="Loading the verdict" className="h-56" />
           <Skeleton label="Loading the replay" className="h-[460px]" />
         </div>
-      </main>
+      </div>
     )
 
   // the footage: your own case's video; a bundled synthetic sample's rendered clip; none for the hand-made demos
@@ -183,104 +167,126 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
   const brakeOnset = Object.fromEntries(verdict.facts.filter((f) => f.type === 'braking_onset').map((f) => [f.actor, f.t]))
   const dispute = (f: Fact) => { setDisputeWith(undefined); setDisputing(f) }
   const diag = groupDiagnostics(verdict.diagnostics ?? [], meta.location_type)
+  const head = headline(verdict.split, verdict.split_range, verdict.confidence_level)
+  const lowReason = verdict.confidence_level === 'low' && verdict.confidence_reasons?.[0] ? confidenceReason(verdict.confidence_reasons[0]) : null
+  const noneReason = head.none ? noVerdictReason(verdict.facts) : null
+  const rule = verdict.fired_rules.find((r) => r.primary) ?? verdict.fired_rules[0] ?? null
+  const moment = resultMoment(verdict, scene)
+  const momentFact = moment.factId ? verdict.facts.find((f) => f.id === moment.factId) ?? null : null
+  const numbers = keyNumbers(verdict, scene)
+  const applied = verdict.fired_rules.length
   return (
-    <main className="mx-auto max-w-[1200px] px-4 pb-8 lg:px-8">
-      <CaseHeader meta={meta} />
-
-      <div className="mt-6 grid overflow-hidden rounded-lg border border-slate-800 bg-slate-900 shadow-hair lg:grid-cols-[1.2fr_1fr]">
-        <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery}
-                  lowConfidence={verdict.confidence_level === 'low' ? verdict.confidence_reasons ?? [] : []} />
-        <div className="space-y-4 border-t border-slate-800 p-6 lg:border-l lg:border-t-0 lg:p-8">
-          {scene.vehicles.length > 0 && (
-            <div className="text-sm text-slate-200" aria-label="Speeds just before impact">
-              <p className="font-semibold">Speeds just before impact</p>
-              <ul className="mt-1 font-mono">
-                {speedSummary(scene.vehicles, scene.impact.t).map((line) => <li key={line}>{line}</li>)}
-              </ul>
-              <p className="mt-2 text-xs text-slate-500">
-                Each is the last speed seen at least 0.3 s before contact. A speed CrashLens had to assume is never shown here.
-                After contact, the cars&apos; slide to rest is modelled, not measured.
-              </p>
-            </div>
-          )}
-          <p className="text-xs text-slate-500">{verdict.disclaimer}</p>
+    <div className="pb-8">
+      <section aria-label="Verdict" className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+        <h1 className="font-serif text-[clamp(48px,6.4vw,92px)] font-[350] leading-none tracking-[-0.03em] text-ink">
+          {head.lead}{head.accent && <span className="text-accent">{head.accent}</span>}
+        </h1>
+        <div className="max-w-[340px] pb-2 sm:text-right">
+          {head.range && <p className="font-mono text-[28px] text-ink">{head.range}</p>}
+          <p className="text-[15px] text-ink2">{head.none ? `${noneReason} ` : head.range ? 'at fault. ' : ''}Not legal advice.</p>
+          {lowReason && <p className="mt-1 text-[14px] text-ink2">{lowReason}</p>}
         </div>
-      </div>
+      </section>
 
-      <Section n={2} title={footageUrl ? 'Replay and the original video' : 'Replay'}>
-        <CaseReplay scene={scene} footageUrl={footageUrl} inferred={recon?.signals_inferred ?? []} brakeOnset={brakeOnset} />
-        <div className="mt-4">
-          <Timeline impactT={scene.impact.t} signal={scene.signals.find((s) => s.faces === 'A')} />
+      <section aria-label={footageUrl ? 'Replay and the original video' : 'Replay'} className="mt-8">
+        <CaseReplay scene={scene} footageUrl={footageUrl} brakeOnset={brakeOnset}
+                    lightsNote={meta.case_id.startsWith('sample-') ? redLightsNote(scene) : null}
+                    inferred={[...new Set([...(recon?.signals_inferred ?? []), ...inferredSignals(scene, verdict.facts)])]} />
+      </section>
+
+      <section aria-label="Why" className="mt-12 flex flex-wrap items-start justify-between gap-6">
+        <div className="max-w-[640px]">
+          <h2 className="font-serif text-[36px] font-normal leading-tight tracking-[-0.02em] text-ink">
+            {rule ? `${rule.charges} ${rule.title.charAt(0).toLowerCase()}${rule.title.slice(1)}` : 'Why there\'s no verdict'}
+          </h2>
+          <p className="mt-4 text-[16px] leading-relaxed text-ink2">
+            {rule ? <>{rule.explanation} <a href={rule.statute_url} target="_blank" rel="noreferrer" className="text-ink underline underline-offset-4">{rule.statute}</a></> : 'Each rule says what it was missing, under Every rule it checked.'}
+          </p>
         </div>
-      </Section>
+        <div className="flex gap-3">
+          <button type="button" onClick={() => jumpTo(moment.t)} className="min-h-[44px] rounded border border-line3 px-5 text-[15px] text-ink hover:border-ink2">Show me</button>
+          {momentFact && <button type="button" onClick={() => dispute(momentFact)} className="min-h-[44px] rounded border border-line3 px-5 text-[15px] text-ink hover:border-ink2">That&apos;s wrong</button>}
+        </div>
+      </section>
 
-      <Section n={3} title="Why: the rules that applied">
-        <div className="space-y-4">
-          <EvidenceNotes verdict={verdict} onDisputeWith={(f, e) => void disputeWithEvidence(f, e)} />
-          <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={dispute} />
-          {verdict.diagnostics && verdict.diagnostics.length > 0 && (
-            <details open={verdict.status === 'insufficient_evidence'} className="acc text-sm">
-              <summary>
-                {verdict.status === 'insufficient_evidence' ? 'Why no rule applied' : 'How every rule was checked'}
-              </summary>
-              <ul className="grid gap-x-8 gap-y-4 pb-6 md:grid-cols-2">
+      {numbers.length > 0 && (
+        <ul aria-label="The numbers" className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {numbers.map((x) => (
+            <li key={x.label} className="border-t border-line2 pt-5">
+              <p className="font-mono text-[30px] text-ink">{x.value}</p>
+              <p className="mt-2 text-[16px] text-ink">{x.label}</p>
+              <p className="mt-1 text-[14px] text-ink2">{x.sub}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-14 border-t border-line2">
+        {!meta.sample && (
+          <details className="acc">
+            <summary><span>Add evidence <span className="ml-3 text-[14px] text-ink2">police report, photos, a witness</span></span></summary>
+            <div className="pb-6"><EvidencePanel caseId={caseId} onChanged={refreshVerdict} /></div>
+          </details>
+        )}
+        <details className="acc">
+          <summary><span>Every rule it checked <span className="ml-3 text-[14px] text-ink2">{applied === 0 ? 'none applied' : `${applied} applied`}</span></span></summary>
+          <div className="space-y-6 pb-6 text-[15px]">
+            <SplitBar split={verdict.split} range={verdict.split_range} recovery={verdict.recovery}
+                      lowConfidence={verdict.confidence_level === 'low' ? verdict.confidence_reasons ?? [] : []} />
+            <EvidenceNotes verdict={verdict} onDisputeWith={(f, e) => void disputeWithEvidence(f, e)} />
+            <RuleCards rules={verdict.fired_rules} facts={verdict.facts} onJump={jumpTo} onDispute={dispute} />
+            {diag.checked.length > 0 && (
+              <ul aria-label="How every rule was checked" className="grid gap-x-8 gap-y-4 md:grid-cols-2">
                 {diag.checked.map((d) => (
                   <li key={`${d.rule_id}-${d.driver}`}>
-                    <p className={d.fired ? 'font-semibold text-amber-200' : 'text-slate-200'}>
-                      {d.title} ({d.driver === 'A' ? 'Vehicle A' : 'Vehicle B'}): {d.fired ? 'applies' : 'does not apply'}
+                    <p className={d.fired ? 'font-medium text-accent-text' : 'text-ink'}>
+                      {d.title} (driver {d.driver}): {d.fired ? 'applies' : 'doesn\'t apply'}
                     </p>
-                    <ul className="ml-4 mt-1 list-disc text-xs text-slate-400">
+                    <ul className="ml-4 mt-1 list-disc text-[14px] text-ink2">
                       {d.reasons.map((r) => <li key={r}>{diagnosticReason(r)}</li>)}
                     </ul>
                   </li>
                 ))}
               </ul>
-              {diag.notApplicable.length > 0 && (
-                <details className="acc mb-6">
-                  <summary>Not applicable here ({diag.notApplicable.length})</summary>
-                  <ul className="space-y-1 pb-6 text-slate-400">
-                    {diag.notApplicable.map(({ d, why }) => (
-                      <li key={`${d.rule_id}-${d.driver}`}>
-                        {d.title} ({d.driver === 'A' ? 'Vehicle A' : 'Vehicle B'}): {why}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </details>
-          )}
-        </div>
-      </Section>
-
-      <Section n={4} title="What the evidence shows">
-        <div className="space-y-4">
-          <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={dispute} />
-          {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
-          <DisputeLog disputes={verdict.disputes} onReset={reset} busy={resetting} />
-          <CorrectionsLog corrections={corrections} />
-        </div>
-      </Section>
-
-      {!meta.sample && (
-        <Section n={5} title="Add evidence and export">
-          <EvidencePanel caseId={caseId} onChanged={refreshVerdict} />
-        </Section>
-      )}
-
-      <Section n={meta.sample ? 5 : 6} title="Reconstruction details">
-        <div className="space-y-4">
-          {typeChange && <TypeChangeSummary change={typeChange} types={types} />}
-          {recon && <ReconPanel report={recon} onRecalibrate={onRecalibrate} />}
-          {recon && onRerun && <LocationPanel current={meta.location_type} busy={rerunning} onRerun={(l) => void rerunWithLocation(l)} />}
-          {recon && onRerun && <LanesPanel current={scene.road.lanes_per_dir} busy={rerunning} onRerun={(n) => void rerunWithLanes(n)} />}
-          {recon && onRerun && (
-            <VehicleTypesPanel types={types} busy={rerunning} onRerun={(b) => void rerunWithTypes(b)}
-                               current={{ A: scene.vehicles[0].type, B: scene.vehicles[1].type }} />
-          )}
-          {recon && <RenderPanel caseId={caseId} />}
-          <TechnicalDetails verdict={verdict} recon={recon} />
-        </div>
-      </Section>
+            )}
+            {diag.notApplicable.length > 0 && (
+              <details className="acc">
+                <summary>Not for this kind of road ({diag.notApplicable.length})</summary>
+                <ul className="space-y-1 pb-6 text-ink2">
+                  {diag.notApplicable.map(({ d, why }) => <li key={`${d.rule_id}-${d.driver}`}>{d.title} (driver {d.driver}): {why}</li>)}
+                </ul>
+              </details>
+            )}
+            {scene.vehicles.length > 0 && (
+              <div aria-label="Speeds just before impact">
+                <p className="font-medium text-ink">Speeds just before impact</p>
+                <ul className="mt-1 font-mono text-[14px]">{speedSummary(scene.vehicles, scene.impact.t).map((line) => <li key={line}>{line}</li>)}</ul>
+                <p className="mt-2 text-[14px] text-ink2">Each is the last speed seen at least 0.3 s before contact. A speed CrashLens had to assume is never shown here. After contact, the slide to rest is modeled, not measured.</p>
+              </div>
+            )}
+            <FactsTable facts={verdict.facts} onJump={jumpTo} onDispute={dispute} />
+            {actionError && <p role="alert" className="text-bad">{actionError}</p>}
+            <DisputeLog disputes={verdict.disputes} onReset={reset} busy={resetting} />
+            <CorrectionsLog corrections={corrections} />
+            <p className="text-[14px] text-ink2">{verdict.disclaimer}</p>
+          </div>
+        </details>
+        <details className="acc">
+          <summary><span>Fix something <span className="ml-3 text-[14px] text-ink2">lane, cars, road type</span></span></summary>
+          <div className="space-y-4 pb-6">
+            {typeChange && <TypeChangeSummary change={typeChange} types={types} />}
+            {recon && <ReconPanel report={recon} onRecalibrate={onRecalibrate} />}
+            {recon && onRerun && <LocationPanel current={meta.location_type} busy={rerunning} onRerun={(l) => void rerunWithLocation(l)} />}
+            {recon && onRerun && <LanesPanel current={scene.road.lanes_per_dir} busy={rerunning} onRerun={(n) => void rerunWithLanes(n)} />}
+            {recon && onRerun && (
+              <VehicleTypesPanel types={types} busy={rerunning} onRerun={(b) => void rerunWithTypes(b)}
+                                 current={{ A: scene.vehicles[0].type, B: scene.vehicles[1].type }} />
+            )}
+            {recon && <RenderPanel caseId={caseId} />}
+            <TechnicalDetails verdict={verdict} recon={recon} receivedAt={meta.received_at} />
+          </div>
+        </details>
+      </div>
 
       {disputing && (
         <DisputeDialog
@@ -291,6 +297,6 @@ export function ResultsScreen({ caseId, onRecalibrate, onRerun }: {
           withEvidence={disputeWith}
         />
       )}
-    </main>
+    </div>
   )
 }

@@ -36,11 +36,23 @@ const pick = (file: File) => fireEvent.change(screen.getByLabelText(/Choose a fi
 const clip = () => new File([new Uint8Array(100)], 'crash.mp4', { type: 'video/mp4' })
 
 describe('UploadScreen', () => {
-  it('rejects a wrong file type client-side and keeps submit disabled', () => {
+  it('starts as a drop area and nothing else; a wrong file type is refused there', () => {
     render(<UploadScreen onUploaded={vi.fn()} onOpen={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Upload and analyze' })).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull() // no questions yet
     pick(new File(['x'], 'clip.avi'))
     expect(screen.getByRole('alert')).toHaveTextContent(/\.mp4 and \.mov/)
-    expect(screen.getByRole('button', { name: 'Upload and analyze' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Upload and analyze' })).toBeNull()
+  })
+
+  it('then asks three questions at a time, all pre-filled, with the next group on request', () => {
+    render(<UploadScreen onUploaded={vi.fn()} onOpen={vi.fn()} />)
+    pick(clip())
+    expect(document.querySelectorAll('fieldset:not([hidden])')).toHaveLength(1)
+    expect(screen.getByRole('group', { name: /About the crash/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Upload and analyze' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'More questions' }))
+    expect(screen.getByRole('group', { name: /The camera car/ })).toBeInTheDocument()
   })
 
   it('submits the form fields, shows progress and the SHA-256, then navigates', async () => {
@@ -49,9 +61,9 @@ describe('UploadScreen', () => {
     pick(clip())
     fireEvent.change(screen.getByLabelText('Which vehicle is yours?'), { target: { value: 'B' } })
     fireEvent.change(screen.getByLabelText('Where did it happen?'), { target: { value: 'parking_lot' } })
-    fireEvent.change(screen.getByLabelText('What happened, in your words?'), { target: { value: 'rear ended' } })
+    fireEvent.change(screen.getByLabelText(/What happened, in your words\?/), { target: { value: 'rear ended' } })
     fireEvent.change(screen.getByLabelText(/Posted limit/), { target: { value: '35' } })
-    await screen.findByRole('option', { name: 'Semi with trailer' })  // the list comes from the backend config
+    await screen.findByRole('option', { name: 'Semi with trailer', hidden: true })  // the list comes from the backend config
     fireEvent.change(screen.getByLabelText('Camera vehicle type'), { target: { value: 'semi_trailer' } })
     fireEvent.click(screen.getByRole('button', { name: 'Upload and analyze' }))
 

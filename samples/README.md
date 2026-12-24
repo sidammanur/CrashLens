@@ -14,6 +14,10 @@ files below. Pipeline scores live in `results/eval_synthetic_*` (stamped with gi
 | `red-light` | A northbound on green at 35 mph; B (SUV) eastbound runs its red at 38 mph. | B: ran a red light (§ 544.007) |
 | `rear-end` | A follows B at 45 mph about 1 s back on a 2-lane road; B brakes hard; A reacts late. | A: followed too closely (§ 545.062) |
 
+The site's left-turn sample is a separate demo clip, `demo/left-turn` (the same turn hit later, at 5.6 s): with perfect
+tracks the core `left-turn` clip falls short of the interrupted-turn test (docs/limitations.md). The demo is never
+part of `make eval` or the fault trials, which read only the folders above and `expanded/`.
+
 They are synthetic so the error can be **measured**. They are cleaner than real footage (no rain, glare, rolling
 shutter, compression or lens distortion), so real-world error will be larger. Test on real clips before trusting it.
 

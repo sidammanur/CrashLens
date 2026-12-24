@@ -1,6 +1,5 @@
 import data from '../../credits/licenses.json'
 import { usePageMeta } from '../../lib/pageMeta'
-import { SectionMarker } from '../system'
 import { asset } from '../../lib/asset'
 
 type Dep = { name: string; version: string; license: string; url: string | null; purpose: string; platform?: string | null }
@@ -8,7 +7,7 @@ type Pkg = { name: string; version: string | null; license: string }
 const credits = data as unknown as { generated_on: string; backend: Dep[]; frontend: Dep[]; backend_all: Pkg[]; frontend_all: Pkg[] }
 
 const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer" className="text-amber-300 underline underline-offset-2">{children}</a>
+  <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent-text underline underline-offset-2">{children}</a>
 )
 
 const STATUTES: [string, string, string][] = [
@@ -25,16 +24,16 @@ const STATUTES: [string, string, string][] = [
 function DepTable({ rows }: { rows: Dep[] }) {
   return (
     <table className="w-full text-left text-sm">
-      <thead className="text-xs uppercase tracking-wide text-slate-500">
+      <thead className="text-xs uppercase tracking-wide text-ink3">
         <tr><th className="py-1 pr-3">Library</th><th className="py-1 pr-3">Used for</th><th className="py-1 pr-3">License</th></tr>
       </thead>
       <tbody>
         {rows.map((d) => (
-          <tr key={d.name} className="border-t border-slate-800 align-top">
-            <td className="py-2 pr-3">{d.url ? <A href={d.url}>{d.name}</A> : d.name} <span className="text-xs text-slate-500">{d.version}</span>
-              {d.platform && <span className="block text-xs text-slate-500">macOS only</span>}</td>
-            <td className="py-2 pr-3 text-slate-300">{d.purpose}</td>
-            <td className="py-2 pr-3 text-slate-300">{d.license}</td>
+          <tr key={d.name} className="border-t border-line align-top">
+            <td className="py-2 pr-3">{d.url ? <A href={d.url}>{d.name}</A> : d.name} <span className="text-xs text-ink3">{d.version}</span>
+              {d.platform && <span className="block text-xs text-ink3">macOS only</span>}</td>
+            <td className="py-2 pr-3 text-ink2">{d.purpose}</td>
+            <td className="py-2 pr-3 text-ink2">{d.license}</td>
           </tr>
         ))}
       </tbody>
@@ -48,35 +47,34 @@ export function CreditsPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-12 px-4 pb-16 pt-12 lg:px-8">
       <header>
-        <p className="eyebrow">Credits &amp; licenses</p>
-        <h1 className="h-section mt-4">Built on open work, <span className="accent-italic">credited in full.</span></h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="t-display mb-4 text-ink">Credits and licenses</h1>
+        <p className="t-body text-ink2">
           CrashLens is built on the work below. Curious how the pieces fit together? See{' '}
-          <a href="?page=how-it-works" className="text-amber-300 underline">How CrashLens works</a>.
+          <a href="?page=how-it-works" className="underline underline-offset-4">How CrashLens works</a>.
         </p>
       </header>
 
       <section aria-label="Software libraries" className="space-y-3">
-        <div className="pt-8"><SectionMarker n={1} label="Software libraries" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">Software libraries</h2></div>
-        <p className="text-sm text-slate-400">Every library the app needs to run, generated from the project&apos;s dependency lists (make licenses).</p>
+        <h2 className="t-title pt-6 text-ink">Software libraries</h2>
+        <p className="text-sm text-ink2">Every library the app needs to run, generated from the project&apos;s dependency lists (make licenses).</p>
         <h3 className="font-medium">Server side (runs on this computer)</h3>
         <DepTable rows={credits.backend} />
         <h3 className="font-medium">In the browser</h3>
         <DepTable rows={credits.frontend} />
         <details className="text-sm">
-          <summary className="cursor-pointer text-slate-300">
+          <summary className="cursor-pointer text-ink2">
             All {credits.backend_all.length + credits.frontend_all.length} installed packages, including the ones these depend on
           </summary>
-          <p className="mt-1 text-xs text-slate-500">Generated on {credits.generated_on}.</p>
-          <ul className="mt-2 columns-1 gap-6 text-xs text-slate-400 sm:columns-2">
+          <p className="mt-1 text-xs text-ink3">Generated on {credits.generated_on}.</p>
+          <ul className="mt-2 columns-1 gap-6 text-xs text-ink2 sm:columns-2">
             {[...credits.backend_all, ...credits.frontend_all].map((p) => <li key={p.name}>{p.name} {p.version} · {p.license}</li>)}
           </ul>
         </details>
       </section>
 
       <section aria-label="AI models" className="space-y-2">
-        <div className="pt-8"><SectionMarker n={2} label="AI models" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">AI models</h2></div>
-        <p className="text-sm text-slate-300">
+        <h2 className="t-title pt-6 text-ink">AI models</h2>
+        <p className="text-sm text-ink2">
           Vehicle and traffic-light detector: <A href="https://docs.ultralytics.com/models/yolo11/">Ultralytics YOLO11</A> (the small model,
           pretrained on COCO), downloaded on first use. License:{' '}
           <A href="https://github.com/ultralytics/ultralytics/blob/main/LICENSE">GNU AGPL-3.0</A> (Ultralytics also offers an Enterprise
@@ -85,8 +83,8 @@ export function CreditsPage() {
       </section>
 
       <section aria-label="3D models" className="space-y-2">
-        <div className="pt-8"><SectionMarker n={3} label="3D models and visual assets" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">3D models and visual assets</h2></div>
-        <p className="text-sm text-slate-300">
+        <h2 className="t-title pt-6 text-ink">3D models and visual assets</h2>
+        <p className="text-sm text-ink2">
           The 3D replay&apos;s vehicles, pedestrian, signal heads and signs are this project&apos;s own models, built in Blender
           (<code>blender/build_replay_models.py</code>). Sky lighting: <A href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky">Kloofendal
           48d Partly Cloudy (Pure Sky)</A> from Poly Haven by Greg Zaal and Jarod Guest (CC0 1.0). Earlier replay models came from
@@ -95,37 +93,48 @@ export function CreditsPage() {
       </section>
 
       <section aria-label="Fonts" className="space-y-2">
-        <div className="pt-8"><SectionMarker n={4} label="Fonts" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">Fonts</h2></div>
-        <p className="text-sm text-slate-300">
-          Newsreader (Production Type), Manrope (Mikhail Sharanda) and IBM Plex Mono (IBM), under the{' '}
-          <A href="https://openfontlicense.org/">SIL Open Font License 1.1</A>. The font files are bundled with the app (from the
-          Fontsource packages), so opening CrashLens loads nothing from another server. Licence texts:{' '}
-          <a href={asset('/fonts/Newsreader-OFL.txt')} className="text-accent underline">Newsreader</a>,{' '}
-          <a href={asset('/fonts/Manrope-OFL.txt')} className="text-accent underline">Manrope</a>,{' '}
-          <a href={asset('/fonts/IBM-Plex-mono-OFL.txt')} className="text-accent underline">IBM Plex Mono</a>.
+        <h2 className="t-title pt-6 text-ink">Fonts</h2>
+        <p className="text-sm text-ink2">
+          Source Serif 4 (Adobe, via Google Fonts) for headlines, and Geist and Geist Mono (Vercel) for everything else, under the{' '}
+          <A href="https://openfontlicense.org/">SIL Open Font License 1.1</A>. They're bundled with the app from the Fontsource packages,
+          so opening CrashLens loads nothing from another server. License texts:{' '}
+          <a href={asset('/fonts/Source-Serif-4-OFL.txt')} className="underline underline-offset-4">Source Serif 4</a>,{' '}
+          <a href={asset('/fonts/Geist-OFL.txt')} className="underline underline-offset-4">Geist</a>,{' '}
+          <a href={asset('/fonts/Geist-Mono-OFL.txt')} className="underline underline-offset-4">Geist Mono</a>.
         </p>
       </section>
 
       <section aria-label="Datasets" className="space-y-2">
-        <div className="pt-8"><SectionMarker n={5} label="Datasets used for evaluation" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">Datasets used for evaluation</h2></div>
-        <p className="text-sm text-slate-300">
+        <h2 className="t-title pt-6 text-ink">Datasets used for evaluation</h2>
+        <p className="text-sm text-ink2">
           Measurement accuracy was evaluated on the <A href="https://www.cvlibs.net/datasets/kitti/">KITTI Vision Benchmark Suite</A> (raw
           recordings and the tracking benchmark), licensed <A href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</A>.
           The data is not part of CrashLens and is never redistributed. As the authors ask, please cite:
         </p>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-slate-400">
+        <ul className="list-disc space-y-1 pl-5 text-sm text-ink2">
           <li>A. Geiger, P. Lenz, C. Stiller and R. Urtasun, &quot;Vision meets Robotics: The KITTI Dataset&quot;, International Journal of Robotics Research (IJRR), 2013.</li>
           <li>A. Geiger, P. Lenz and R. Urtasun, &quot;Are we ready for Autonomous Driving? The KITTI Vision Benchmark Suite&quot;, Conference on Computer Vision and Pattern Recognition (CVPR), 2012.</li>
+        </ul>
+        <p className="text-sm text-ink2">
+          It was also evaluated on the <A href="https://www.argoverse.org/av2.html">Argoverse 2 Sensor Dataset</A> (validation logs, and its HD
+          maps for the simulated clicks), licensed <A href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</A> under
+          the <A href="https://www.argoverse.org/about.html#terms-of-use">Argoverse terms of use</A>. The data is not part of CrashLens and is
+          never redistributed. Please cite:
+        </p>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-ink2">
+          <li>B. Wilson, W. Qi, T. Agarwal, J. Lambert, J. Singh, S. Khandelwal, B. Pan, R. Kumar, A. Hartnett, J. Kaesemodel Pontes,
+            D. Ramanan, P. Carr and J. Hays, &quot;Argoverse 2: Next Generation Datasets for Self-Driving Perception and Forecasting&quot;,
+            Neural Information Processing Systems Datasets and Benchmarks Track (NeurIPS), 2021.</li>
         </ul>
       </section>
 
       <section aria-label="Legal sources" className="space-y-2">
-        <div className="pt-8"><SectionMarker n={6} label="Legal sources" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">Legal sources</h2></div>
-        <p className="text-sm text-slate-400">The Texas laws the rules encode, linked to the official text:</p>
+        <h2 className="t-title pt-6 text-ink">Legal sources</h2>
+        <p className="text-sm text-ink2">The Texas laws the rules encode, linked to the official text:</p>
         <ul className="space-y-1 text-sm">
-          {STATUTES.map(([cite, what, url]) => <li key={cite}><A href={url}>{cite}</A> <span className="text-slate-400">· {what}</span></li>)}
+          {STATUTES.map(([cite, what, url]) => <li key={cite}><A href={url}>{cite}</A> <span className="text-ink2">· {what}</span></li>)}
         </ul>
-        <p className="text-sm text-slate-300">
+        <p className="text-sm text-ink2">
           The police-report form follows TxDOT&apos;s{' '}
           <A href="https://ftp.txdot.gov/pub/txdot-info/trf/crash_notifications/2023/code-sheet.pdf">Texas Peace Officer&apos;s Crash Report code sheet</A>{' '}
           (CR-3CS, 4/1/2023) and TxDOT&apos;s &quot;Instructions to Police for Reporting Crashes&quot; (CR-100, version 29.0, 6/4/2025).
@@ -133,8 +142,8 @@ export function CreditsPage() {
       </section>
 
       <section aria-label="Platform services" className="space-y-2">
-        <div className="pt-8"><SectionMarker n={7} label="Platform services" /><h2 className="mt-6 font-serif text-3xl font-normal text-slate-100">Platform services</h2></div>
-        <p className="text-sm text-slate-300">
+        <h2 className="t-title pt-6 text-ink">Platform services</h2>
+        <p className="text-sm text-ink2">
           On macOS, speed numbers burned into the video and the text of police-report photos are read with Apple&apos;s on-device text
           recognition (the Vision framework). Nothing leaves the computer.
         </p>

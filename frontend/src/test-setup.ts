@@ -14,3 +14,8 @@ if (typeof window !== 'undefined' && !window.localStorage) {
   }
   Object.defineProperty(window, 'localStorage', { value: storage, configurable: true })
 }
+
+// Screens other than the landing load on demand (React.lazy), which a slow CI runner can take more than the default
+// 1 s to resolve; findBy and waitFor wait up to 5 s instead.
+import { configure } from '@testing-library/react'
+configure({ asyncUtilTimeout: 5000 })

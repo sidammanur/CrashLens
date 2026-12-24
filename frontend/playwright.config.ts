@@ -15,7 +15,14 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },
+  projects: [
+    { name: 'app', testIgnore: 'public.spec.ts' },
+    // the built public site, as GitHub Pages serves it (VITE_STATIC=1, base /CrashLens/)
+    { name: 'public', testMatch: 'public.spec.ts', use: { baseURL: 'http://localhost:5194' } },
+  ],
   webServer: [
+    { command: 'VITE_STATIC=1 npx vite build --base=/CrashLens/ --outDir dist-public --emptyOutDir && npx vite preview --outDir dist-public --base /CrashLens/ --port 5194 --strictPort',
+      url: 'http://localhost:5194/CrashLens/', reuseExistingServer: false, timeout: 180_000 },
     { command: './e2e/serve-backend.sh', url: 'http://127.0.0.1:8013/health', reuseExistingServer: false, timeout: 60_000 },
     { command: 'CRASHLENS_API_PORT=8013 npx vite --port 5197 --strictPort', url: 'http://localhost:5197', reuseExistingServer: false, timeout: 60_000 },
   ],

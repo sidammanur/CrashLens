@@ -1,30 +1,34 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { api } from './api'
-import { CalibrationScreen } from './components/CalibrationScreen'
-import { CaseStepper } from './components/CaseStepper'
-import { ConfirmImpactScreen } from './components/ConfirmImpactScreen'
-import { EvidenceStep } from './components/EvidenceStep'
+import { LocalHeader } from './components/local/LocalHeader'
+import { LocalHome } from './components/local/LocalHome'
+import { StepBar } from './components/local/StepBar'
 import { FailedPanel } from './components/FailedPanel'
-import { PipelineHeader } from './components/PipelineHeader'
 import { ProcessingScreen } from './components/ProcessingScreen'
-import { ResultsScreen } from './components/ResultsScreen'
 import { TopBar } from './components/TopBar'
-import { Landing } from './components/Landing'
-import { AnalyzePage } from './components/AnalyzePage'
+import { Website } from './components/site/Website'
 import { SiteFooter } from './components/SiteFooter'
-import { CreditsPage } from './components/pages/CreditsPage'
-import { HowItWorksPage } from './components/pages/HowItWorksPage'
-import { SamplesPage } from './components/pages/SamplesPage'
 import { caseIdFromUrl, initialCase, pushCase, pushHome, pushPage } from './lib/route'
-import { stepOf } from './lib/steps'
+import { stepOf, type StepIndex } from './lib/steps'
 import { useStatus } from './lib/useStatus'
 import type { Status } from './types'
 import { plainError } from './lib/plain'
 import { STATIC } from './lib/asset'
 
+// The landing ships alone; every other screen loads when it is opened (Lighthouse: the hero still is the LCP).
+const CalibrationScreen = lazy(() => import('./components/CalibrationScreen').then((m) => ({ default: m.CalibrationScreen })))
+const ConfirmImpactScreen = lazy(() => import('./components/ConfirmImpactScreen').then((m) => ({ default: m.ConfirmImpactScreen })))
+const ResultsScreen = lazy(() => import('./components/ResultsScreen').then((m) => ({ default: m.ResultsScreen })))
+const AnalyzePage = lazy(() => import('./components/AnalyzePage').then((m) => ({ default: m.AnalyzePage })))
+const CreditsPage = lazy(() => import('./components/pages/CreditsPage').then((m) => ({ default: m.CreditsPage })))
+const HowItWorksPage = lazy(() => import('./components/pages/HowItWorksPage').then((m) => ({ default: m.HowItWorksPage })))
+const SamplesPage = lazy(() => import('./components/pages/SamplesPage').then((m) => ({ default: m.SamplesPage })))
+const Wait = () => <main aria-busy="true" className="min-h-[60vh]" />
+
 type Retry = 'calibrate' | 'impact' | 'reingest'
 
 function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) {
+  const [calStep, setCalStep] = useState<'lane' | 'other'>('lane')
   const { status, missing, error, apply } = useStatus(caseId)
   const [sha, setSha] = useState<string | null>(null)
   const [adjusting, setAdjusting] = useState(false) // re-picking the impact time
@@ -32,8 +36,6 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   const [retry, setRetry] = useState<Retry | null>(null)
   const [retryError, setRetryError] = useState<string | null>(null)
   const [retrying, setRetrying] = useState(false)
-  // The optional evidence step: offered once, after the first calibration, while the analysis runs.
-  const [offerEvidence, setOfferEvidence] = useState(false)
   const failed = status?.stage === 'failed'
 
   // What a failed case can retry: calibration if detections exist, the impact pick if analysis exists, else ingest.
@@ -55,6 +57,8 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   }, [caseId])
 
   const confirmed = (s: Status) => { setAdjusting(false); setRecalibrating(false); apply(s) }
+  // a finished step can be clicked: the moment re-picks the impact; the lane or the other car re-opens calibration
+  const onBack = (k: StepIndex) => { if (k === 1) setAdjusting(true); else if (k === 2 || k === 3) { setCalStep(k === 3 ? 'other' : 'lane'); setRecalibrating(true) } }
   const reingest = () => {
     setRetryError(null)
     setRetrying(true)
@@ -62,16 +66,24 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
   }
 
   // Cases without a pipeline status are bundled results-only cases (it has its own header).
-  if (missing) return <ResultsScreen caseId={caseId} />
-  const calibrated = (s: Status) => { if (!recalibrating) setOfferEvidence(true); confirmed(s) }
-  const evidenceStep = offerEvidence && !failed && !error && !recalibrating && !adjusting
-  if (status?.stage === 'done' && !recalibrating && !adjusting && !evidenceStep)
-    return <ResultsScreen caseId={caseId} onRecalibrate={() => setRecalibrating(true)} onRerun={apply} />
+  const shell = (step: StepIndex, inner: React.ReactNode, progress = 0) => (
+    <>
+      <LocalHeader onHome={onHome} inCase />
+      <main className="mx-auto min-h-screen max-w-[1240px] px-5 pb-16">
+        <StepBar current={step} progress={progress} onBack={onBack} />
+        <div className="mt-8">{inner}</div>
+      </main>
+    </>
+  )
+  if (missing) return shell(4, <ResultsScreen caseId={caseId} />)
+  const calibrated = (s: Status) => confirmed(s)
+  if (status?.stage === 'done' && !recalibrating && !adjusting)
+    return shell(4, <ResultsScreen caseId={caseId} onRecalibrate={() => setRecalibrating(true)} onRerun={apply} />)
 
   const stage = status?.stage
   const calibrationStage = stage === 'awaiting_calibration' || ((stage === 'done' || failed) && recalibrating)
   let body
-  if (error) body = <p role="alert" className="text-red-300">Lost contact with CrashLens on this computer: {plainError(error)} Check that it is still running, then reload the page.</p>
+  if (error) body = <p role="alert" className="text-[17px] text-bad">{plainError(error)}</p>
   else if (adjusting && (stage === 'awaiting_calibration' || stage === 'done' || failed))
     body = <ConfirmImpactScreen caseId={caseId} onConfirmed={confirmed} />
   else if (failed && !recalibrating)
@@ -83,19 +95,11 @@ function CaseRouter({ caseId, onHome }: { caseId: string; onHome: () => void }) 
     )
   else if (stage === 'awaiting_impact') body = <ConfirmImpactScreen caseId={caseId} onConfirmed={confirmed} />
   else if (calibrationStage)
-    body = <CalibrationScreen caseId={caseId} sha={sha} onSubmitted={calibrated} onAdjustImpact={() => setAdjusting(true)} />
-  else if (evidenceStep) body = <EvidenceStep caseId={caseId} status={status} onNext={() => setOfferEvidence(false)} />
-  else body = <ProcessingScreen status={status} />
+    body = <CalibrationScreen caseId={caseId} sha={sha} onSubmitted={calibrated} onAdjustImpact={() => setAdjusting(true)} onStep={setCalStep} />
+  else body = <ProcessingScreen status={status} caseId={caseId} />
 
-  return (
-    // At least a screen tall: before the case's status arrives this is nearly empty, and the footer must not start on
-    // screen and then jump (layout shift).
-    <main className="mx-auto min-h-screen max-w-[1200px] space-y-4 px-4 pb-4 lg:px-8 lg:pb-6">
-      <CaseStepper current={stepOf(stage, { adjusting, calibrating: calibrationStage && !adjusting, evidence: evidenceStep && !calibrationStage })} />
-      {!(calibrationStage && !adjusting && !error && !(failed && !recalibrating)) && <PipelineHeader caseId={caseId} sha={sha} />}
-      {body}
-    </main>
-  )
+  const step = stepOf(stage, { adjusting, calibrating: calibrationStage && !adjusting, calStep })
+  return shell(step, body, step === 4 ? Math.min(1, (status?.percent ?? 0) / 100) : 0)
 }
 
 export default function App() {
@@ -142,29 +146,31 @@ export default function App() {
   if (page === 'credits' || page === 'how-it-works' || page === 'samples')
     return (
       <>
-        <TopBar onHome={home} onPick={startUpload} />
-        {page === 'credits' ? <CreditsPage /> : page === 'samples' ? <SamplesPage /> : <HowItWorksPage />}
+        <TopBar onHome={home} />
+        <Suspense fallback={<Wait />}>{page === 'credits' ? <CreditsPage /> : page === 'samples' ? <SamplesPage /> : <HowItWorksPage />}</Suspense>
         <SiteFooter />
       </>
     )
   if (caseId)
     return (
       <>
-        <TopBar onHome={home} onPick={startUpload} />
-        <CaseRouter key={caseId} caseId={caseId} onHome={home} />
+        <Suspense fallback={<Wait />}><CaseRouter key={caseId} caseId={caseId} onHome={home} /></Suspense>
         {dropping && (
-          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center border-4 border-dashed border-accent bg-slate-950/90 text-lg font-semibold text-accent">
+          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center border-4 border-dashed border-accent bg-page/90 text-lg font-semibold text-accent-text">
             Drop the video to start a new case
           </div>
         )}
         <SiteFooter />
       </>
     )
+  // the public build keeps the landing page (its own header and footer); a ?case= link there shows run-it-yourself
+  if (STATIC) return page === 'analyze' ? <><TopBar onHome={home} /><Suspense fallback={<Wait />}><AnalyzePage initialFile={null} onUploaded={open} onOpen={open} /></Suspense><SiteFooter /></> : <Website />
+  if (page === 'site') return <Website /> // the public landing, previewed on this computer (?page=site)
+  // localhost opens on "Drop a clip here": someone who cloned the repo already knows what this is
   return (
     <>
-      <TopBar onHome={home} onPick={startUpload} />
-      {page === 'analyze' ? <AnalyzePage initialFile={pendingFile} onUploaded={open} onOpen={open} /> : <Landing />}
-      <SiteFooter />
+      <LocalHeader onHome={home} inCase={false} />
+      <LocalHome key={pendingFile ? pendingFile.name : 'empty'} initialFile={pendingFile} onUploaded={open} onOpen={open} />
     </>
   )
 }

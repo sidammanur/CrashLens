@@ -56,9 +56,9 @@ export function EvidencePanel({ caseId, onChanged }: { caseId: string; onChanged
   const save = (id: string, body: unknown) => run(async () => { await api.annotateEvidence(caseId, id, body); setEditing(null) })
 
   return (
-    <section aria-label="Evidence" className="space-y-3 rounded-lg border border-slate-800 bg-slate-900 p-4 text-sm">
+    <section aria-label="Evidence" className="space-y-3 rounded-lg border border-line bg-panel p-4 text-sm">
       <h2 className="text-base font-semibold">Add evidence</h2>
-      <p className="rounded bg-slate-950/60 p-2 text-xs text-slate-300">
+      <p className="rounded bg-page/60 p-2 text-xs text-ink2">
         Uploads stay on this machine: nothing is sent anywhere. Each file is hashed (SHA-256) when it arrives. Evidence
         adds context or fills what the video can&apos;t see; it never silently overrides what the video measured.
       </p>
@@ -83,46 +83,46 @@ export function EvidencePanel({ caseId, onChanged }: { caseId: string; onChanged
       </div>
       <button type="button" disabled={busy || (!file && !(kind === 'witness' && text.trim()))} onClick={() => void add()}
               className={btn('primary')}>{busy ? 'Adding…' : 'Add evidence'}</button>
-      {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
+      {error && <p role="alert" className="text-xs text-bad">{error}</p>}
 
       <label className="block text-xs">Crash date and time (to compare photo times with)
         <input aria-label="Crash time for photo checks" type="datetime-local" className={field} value={crash}
                disabled={list?.crash_time?.source === 'police_report'}
                onChange={(e) => setCrash(e.target.value)} onBlur={() => crash && run(() => api.setCrashTime(caseId, `${crash}:00`))} />
-        {list?.crash_time?.source === 'police_report' && <span className="text-slate-500">From the police report.</span>}
+        {list?.crash_time?.source === 'police_report' && <span className="text-ink3">From the police report.</span>}
       </label>
 
       <ul className="space-y-2">
         {(list?.items ?? []).map((it) => (
-          <li key={it.id} aria-label={`Evidence ${it.id}`} className="space-y-1 rounded border border-slate-800 bg-slate-950/40 p-2 text-xs">
+          <li key={it.id} aria-label={`Evidence ${it.id}`} className="space-y-1 rounded border border-line bg-page/40 p-2 text-xs">
             <div className="flex items-start gap-2">
               {it.preview && <img src={evidenceUrl(caseId, it.id, true)} alt={`Preview of ${it.id}`} className="h-16 w-24 rounded object-cover" />}
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{it.id} · {KINDS.find((k) => k[0] === it.kind)?.[1]} {it.annotation ? '· annotated' : '· not annotated yet'}</p>
-                <p className="text-slate-400">{it.filename ?? 'typed statement'} · received {it.received_at}</p>
-                <p className="break-all font-mono text-xs text-slate-500" title="SHA-256">{it.sha256}</p>
+                <p className="font-medium">{it.id}, {KINDS.find((k) => k[0] === it.kind)?.[1]} {it.annotation ? ', annotated' : '· not annotated yet'}</p>
+                <p className="text-ink2">{it.filename ?? 'typed statement'}, received {it.received_at}</p>
+                <p className="break-all font-mono text-xs text-ink3" title="SHA-256">{it.sha256}</p>
                 {it.note && <p>Note: {it.note}</p>}
-                {it.status_note && <p className="text-slate-400">{it.status_note}</p>}
-                {timeCheck(it) && <p className={it.time_check?.status === 'mismatch' ? 'text-warn-ink' : 'text-slate-400'}>{timeCheck(it)}</p>}
-                {it.exif?.gps && <p className="text-slate-400">Has GPS in its metadata (kept in the original; stripped from any export).</p>}
+                {it.status_note && <p className="text-ink2">{it.status_note}</p>}
+                {timeCheck(it) && <p className={it.time_check?.status === 'mismatch' ? 'text-accent-text' : 'text-ink2'}>{timeCheck(it)}</p>}
+                {it.exif?.gps && <p className="text-ink2">Has GPS in its metadata (kept in the original; stripped from any export).</p>}
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {it.mime && <a href={evidenceUrl(caseId, it.id)} target="_blank" rel="noreferrer" className="text-amber-300 underline">Open</a>}
+              {it.mime && <a href={evidenceUrl(caseId, it.id)} target="_blank" rel="noreferrer" className="text-accent-text underline">Open</a>}
               {['photo', 'police_report', 'witness'].includes(it.kind) && (
-                <button type="button" className="text-amber-300 underline" onClick={() => setEditing(editing === it.id ? null : it.id)}>
+                <button type="button" className="text-accent-text underline" onClick={() => setEditing(editing === it.id ? null : it.id)}>
                   {it.annotation ? 'Edit annotation' : 'Annotate'}
                 </button>
               )}
               {confirming === it.id ? (
                 <>
-                  <button type="button" className="text-red-300 underline" onClick={() => { setConfirming(null); void run(() => api.deleteEvidence(caseId, it.id)) }}>
+                  <button type="button" className="text-bad underline" onClick={() => { setConfirming(null); void run(() => api.deleteEvidence(caseId, it.id)) }}>
                     Yes, delete {it.id}
                   </button>
                   <button type="button" className="underline" onClick={() => setConfirming(null)}>Keep it</button>
                 </>
               ) : (
-                <button type="button" className="text-red-300 underline" onClick={() => setConfirming(it.id)}>Delete</button>
+                <button type="button" className="text-bad underline" onClick={() => setConfirming(it.id)}>Delete</button>
               )}
             </div>
             {editing === it.id && it.kind === 'photo' && (
@@ -139,13 +139,13 @@ export function EvidencePanel({ caseId, onChanged }: { caseId: string; onChanged
         ))}
       </ul>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-slate-800 pt-3 text-xs">
+      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3 text-xs">
         <a href={exportUrl(caseId, personal)} className={`${btn('secondary', 'sm')}`}>Export report (ZIP)</a>
         <label className="flex items-center gap-1">
           <input type="checkbox" checked={personal} onChange={(e) => setPersonal(e.target.checked)} />
           Include personal data (names, dates of birth, addresses, licence and plate numbers, photos)
         </label>
-        <span className="text-slate-500">Exported photos never carry EXIF or GPS.</span>
+        <span className="text-ink3">Exported photos never carry EXIF or GPS.</span>
       </div>
     </section>
   )

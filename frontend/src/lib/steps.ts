@@ -1,18 +1,18 @@
 import type { Stage } from '../types'
 
-/** The steps of a case, in the real order. The upload form is steps 1-2; lane calibration and picking the other
- * vehicle (3-4) share one screen; evidence can be added before the first verdict (optional, while the analysis runs)
- * and on the results page. */
-export const STEPS = ['Video', 'About the crash', 'Impact', 'Calibrate', 'Other vehicle', 'Evidence (optional)', 'Results & evidence'] as const
+/** The five steps someone sees in the local app (the backend's stages stay as they are; this is only the screen). */
+export const STEPS = ['Clip', 'Moment', 'Lane', 'Other car', 'Result'] as const
+export type StepIndex = 0 | 1 | 2 | 3 | 4
 
-/** Which step(s) a pipeline stage belongs to, as [first, last] (the processing stages count toward the step they lead to). */
-export function stepOf(stage: Stage | undefined, opts: { adjusting?: boolean; calibrating?: boolean; evidence?: boolean } = {}): [number, number] {
-  if (opts.adjusting) return [2, 2]
-  if (opts.calibrating) return [3, 4]
-  if (opts.evidence) return [5, 5]
+/** Which step a pipeline stage belongs to (the analysis counts toward Result, which it leads to). */
+export function stepOf(stage: Stage | undefined, opts: { adjusting?: boolean; calibrating?: boolean; calStep?: 'lane' | 'other' } = {}): StepIndex {
+  if (opts.adjusting) return 1
+  if (opts.calibrating) return opts.calStep === 'other' ? 3 : 2
   switch (stage) {
-    case 'awaiting_calibration': case 'detecting': return [3, 4]
-    case 'tracking': case 'reconstructing': case 'judging': case 'done': return [6, 6]
-    default: return [2, 2] // uploaded, queued, analyzing, awaiting the impact, extracting
+    case 'awaiting_impact': return 1
+    case 'awaiting_calibration': case 'detecting': return opts.calStep === 'other' ? 3 : 2
+    case 'tracking': case 'reconstructing': case 'judging': case 'done': return 4
+    case 'uploaded': case 'queued': return 0
+    default: return 1 // analyzing or extracting: on the way to the moment
   }
 }

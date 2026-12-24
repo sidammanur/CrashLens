@@ -1,10 +1,10 @@
 {
  "case_id": "sample-lane-change",
  "evidence_sha256": "398b6af03d8e0432f2277fdd45b29a8d872087e1db9ddc70db7e2e90f29527e2",
- "received_at": "2026-12-17T21:55:18Z",
+ "received_at": "2026-12-24T04:47:25Z",
  "location_type": "multilane_road",
  "user_vehicle": "A",
- "description": "Synthetic sample: Unsafe lane change (reconstructed from the rendered video, simulated calibration clicks \u00b11.5 px)",
+ "description": "Synthetic sample: Unsafe lane change (reconstructed from the rendered video, simulated calibration clicks \u00b10 px)",
  "posted_limit_mph": 45.0,
  "weather": null,
  "surface": null,

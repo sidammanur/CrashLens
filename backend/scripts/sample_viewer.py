@@ -37,10 +37,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
-
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
+import crashlens  # noqa: E402, F401  (sets the x86 CPU settings in crashlens/cpu.py before numpy or cv2 loads)
+import numpy as np  # noqa: E402
+
 PUBLIC = ROOT / "frontend" / "public" / "samples"
 FIXTURES = ROOT / "backend" / "fixtures"
 SAMPLES = ROOT / "samples"
@@ -106,6 +107,7 @@ def truth_overlay(scene: dict, truth: dict) -> dict:
 
 # ------------------------------------------------------------------ the one-line caption (shared with the API)
 from crashlens.samples import abstain_note, caption  # noqa: E402
+from crashlens.samples import source as sample_source  # noqa: E402
 
 
 # ------------------------------------------------------------------ readings for the chips and the box overlay
@@ -209,7 +211,7 @@ def export(slug: str, case_id: str, data: Path, noise: float, seed: int) -> dict
         if p.exists():
             sys.exit(f"refusing to overwrite {p}")
     scene = json.loads((case / "scene.json").read_text())
-    truth = json.loads((SAMPLES / slug / "truth.json").read_text())
+    truth = json.loads((SAMPLES / sample_source(slug) / "truth.json").read_text())
     r = TestClient(app).get(f"/cases/{case_id}/verdict")
     r.raise_for_status()
     verdict = r.json()
@@ -220,7 +222,7 @@ def export(slug: str, case_id: str, data: Path, noise: float, seed: int) -> dict
     (out / "readings.json").write_text(json.dumps(readings(case), separators=(",", ":")))
     (out / "truth.json").write_text(json.dumps(overlay, separators=(",", ":")))
     poster_t = max(0.0, scene["impact"]["t"] - 1.5)
-    _encode(SAMPLES / slug / "dashcam.mp4", out / "footage.mp4", out / "poster.jpg", poster_t)
+    _encode(SAMPLES / sample_source(slug) / "dashcam.mp4", out / "footage.mp4", out / "poster.jpg", poster_t)
 
     fid = f"sample-{slug}"  # the same reconstruction as a bundled results-only sample case
     fixture.mkdir(parents=True)

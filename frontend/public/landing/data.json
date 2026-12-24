@@ -1,0 +1,1030 @@
+{
+ "source": "frontend/public/samples/left-turn (exact clicks) and fault_noise_45e2753.json",
+ "times": [
+  1.0,
+  1.1,
+  1.2,
+  1.3,
+  1.4,
+  1.5,
+  1.6,
+  1.7,
+  1.8,
+  1.9,
+  2.0,
+  2.1,
+  2.2,
+  2.3,
+  2.4,
+  2.5,
+  2.6,
+  2.7,
+  2.8,
+  2.9,
+  3.0,
+  3.1,
+  3.2,
+  3.3,
+  3.4,
+  3.5,
+  3.6,
+  3.7,
+  3.8,
+  3.9,
+  4.0,
+  4.1,
+  4.2,
+  4.3,
+  4.4,
+  4.5,
+  4.6,
+  4.7,
+  4.8,
+  4.9,
+  5.0
+ ],
+ "frames": [
+  "landing/frames/f10.jpg",
+  "landing/frames/f11.jpg",
+  "landing/frames/f12.jpg",
+  "landing/frames/f13.jpg",
+  "landing/frames/f14.jpg",
+  "landing/frames/f15.jpg",
+  "landing/frames/f16.jpg",
+  "landing/frames/f17.jpg",
+  "landing/frames/f18.jpg",
+  "landing/frames/f19.jpg",
+  "landing/frames/f20.jpg",
+  "landing/frames/f21.jpg",
+  "landing/frames/f22.jpg",
+  "landing/frames/f23.jpg",
+  "landing/frames/f24.jpg",
+  "landing/frames/f25.jpg",
+  "landing/frames/f26.jpg",
+  "landing/frames/f27.jpg",
+  "landing/frames/f28.jpg",
+  "landing/frames/f29.jpg",
+  "landing/frames/f30.jpg",
+  "landing/frames/f31.jpg",
+  "landing/frames/f32.jpg",
+  "landing/frames/f33.jpg",
+  "landing/frames/f34.jpg",
+  "landing/frames/f35.jpg",
+  "landing/frames/f36.jpg",
+  "landing/frames/f37.jpg",
+  "landing/frames/f38.jpg",
+  "landing/frames/f39.jpg",
+  "landing/frames/f40.jpg",
+  "landing/frames/f41.jpg",
+  "landing/frames/f42.jpg",
+  "landing/frames/f43.jpg",
+  "landing/frames/f44.jpg",
+  "landing/frames/f45.jpg",
+  "landing/frames/f46.jpg",
+  "landing/frames/f47.jpg",
+  "landing/frames/f48.jpg",
+  "landing/frames/f49.jpg",
+  "landing/frames/f50.jpg"
+ ],
+ "paths": [
+  {
+   "t": 1.0,
+   "a": [
+    212.8,
+    217.4
+   ],
+   "b": [
+    1084.1,
+    163.4
+   ],
+   "b_deg": 180,
+   "a_mph": 40,
+   "b_mph": 7,
+   "b_kind": "assumed"
+  },
+  {
+   "t": 1.1,
+   "a": [
+    229.9,
+    217.4
+   ],
+   "b": [
+    1081.0,
+    163.4
+   ],
+   "b_deg": 180,
+   "a_mph": 40,
+   "b_mph": 7,
+   "b_kind": "assumed"
+  },
+  {
+   "t": 1.2,
+   "a": [
+    247.0,
+    217.4
+   ],
+   "b": [
+    1077.9,
+    163.4
+   ],
+   "b_deg": 180,
+   "a_mph": 40,
+   "b_mph": 7,
+   "b_kind": "assumed"
+  },
+  {
+   "t": 1.3,
+   "a": [
+    264.0,
+    217.4
+   ],
+   "b": [
+    1074.9,
+    163.4
+   ],
+   "b_deg": 180,
+   "a_mph": 40,
+   "b_mph": 7,
+   "b_kind": "assumed"
+  },
+  {
+   "t": 1.4,
+   "a": [
+    281.1,
+    217.4
+   ],
+   "b": [
+    1071.8,
+    163.4
+   ],
+   "b_deg": 180,
+   "a_mph": 40,
+   "b_mph": 7,
+   "b_kind": "assumed"
+  },
+  {
+   "t": 1.5,
+   "a": [
+    298.1,
+    217.3
+   ],
+   "b": [
+    1068.7,
+    163.4
+   ],
+   "b_deg": 180,
+   "a_mph": 40,
+   "b_mph": 7,
+   "b_kind": "assumed"
+  },
+  {
+   "t": 1.6,
+   "a": [
+    315.2,
+    217.3
+   ],
+   "b": [
+    1065.6,
+    163.4
+   ],
+   "b_deg": 180,
+   "a_mph": 40,
+   "b_mph": 7,
+   "b_kind": "assumed"
+  },
+  {
+   "t": 1.7,
+   "a": [
+    332.3,
+    217.2
+   ],
+   "b": [
+    1062.5,
+    163.4
+   ],
+   "b_deg": 169,
+   "a_mph": 40,
+   "b_mph": 6,
+   "b_kind": "measured"
+  },
+  {
+   "t": 1.8,
+   "a": [
+    349.4,
+    217.2
+   ],
+   "b": [
+    1060.1,
+    163.8
+   ],
+   "b_deg": 169,
+   "a_mph": 40,
+   "b_mph": 6,
+   "b_kind": "measured"
+  },
+  {
+   "t": 1.9,
+   "a": [
+    366.6,
+    217.1
+   ],
+   "b": [
+    1057.5,
+    164.3
+   ],
+   "b_deg": 169,
+   "a_mph": 40,
+   "b_mph": 6,
+   "b_kind": "measured"
+  },
+  {
+   "t": 2.0,
+   "a": [
+    383.8,
+    217.0
+   ],
+   "b": [
+    1054.7,
+    164.7
+   ],
+   "b_deg": 170,
+   "a_mph": 41,
+   "b_mph": 7,
+   "b_kind": "measured"
+  },
+  {
+   "t": 2.1,
+   "a": [
+    401.1,
+    217.0
+   ],
+   "b": [
+    1051.8,
+    165.3
+   ],
+   "b_deg": 169,
+   "a_mph": 41,
+   "b_mph": 7,
+   "b_kind": "measured"
+  },
+  {
+   "t": 2.2,
+   "a": [
+    418.4,
+    217.0
+   ],
+   "b": [
+    1048.7,
+    165.9
+   ],
+   "b_deg": 169,
+   "a_mph": 41,
+   "b_mph": 8,
+   "b_kind": "measured"
+  },
+  {
+   "t": 2.3,
+   "a": [
+    435.7,
+    217.0
+   ],
+   "b": [
+    1045.4,
+    166.5
+   ],
+   "b_deg": 168,
+   "a_mph": 41,
+   "b_mph": 8,
+   "b_kind": "measured"
+  },
+  {
+   "t": 2.4,
+   "a": [
+    453.0,
+    216.9
+   ],
+   "b": [
+    1042.0,
+    167.3
+   ],
+   "b_deg": 168,
+   "a_mph": 41,
+   "b_mph": 8,
+   "b_kind": "measured"
+  },
+  {
+   "t": 2.5,
+   "a": [
+    470.3,
+    217.0
+   ],
+   "b": [
+    1038.4,
+    168.0
+   ],
+   "b_deg": 167,
+   "a_mph": 41,
+   "b_mph": 9,
+   "b_kind": "measured"
+  },
+  {
+   "t": 2.6,
+   "a": [
+    487.6,
+    217.0
+   ],
+   "b": [
+    1034.7,
+    168.9
+   ],
+   "b_deg": 167,
+   "a_mph": 41,
+   "b_mph": 9,
+   "b_kind": "measured"
+  },
+  {
+   "t": 2.7,
+   "a": [
+    504.9,
+    217.0
+   ],
+   "b": [
+    1030.8,
+    169.8
+   ],
+   "b_deg": 166,
+   "a_mph": 41,
+   "b_mph": 9,
+   "b_kind": "measured"
+  },
+  {
+   "t": 2.8,
+   "a": [
+    522.2,
+    217.1
+   ],
+   "b": [
+    1026.8,
+    170.8
+   ],
+   "b_deg": 166,
+   "a_mph": 40,
+   "b_mph": 10,
+   "b_kind": "measured"
+  },
+  {
+   "t": 2.9,
+   "a": [
+    539.3,
+    217.1
+   ],
+   "b": [
+    1022.7,
+    171.9
+   ],
+   "b_deg": 165,
+   "a_mph": 40,
+   "b_mph": 10,
+   "b_kind": "measured"
+  },
+  {
+   "t": 3.0,
+   "a": [
+    556.5,
+    217.2
+   ],
+   "b": [
+    1018.6,
+    173.0
+   ],
+   "b_deg": 164,
+   "a_mph": 40,
+   "b_mph": 10,
+   "b_kind": "measured"
+  },
+  {
+   "t": 3.1,
+   "a": [
+    573.5,
+    217.2
+   ],
+   "b": [
+    1014.3,
+    174.3
+   ],
+   "b_deg": 163,
+   "a_mph": 40,
+   "b_mph": 10,
+   "b_kind": "measured"
+  },
+  {
+   "t": 3.2,
+   "a": [
+    590.4,
+    217.3
+   ],
+   "b": [
+    1010.0,
+    175.7
+   ],
+   "b_deg": 162,
+   "a_mph": 40,
+   "b_mph": 11,
+   "b_kind": "measured"
+  },
+  {
+   "t": 3.3,
+   "a": [
+    607.2,
+    217.3
+   ],
+   "b": [
+    1005.7,
+    177.1
+   ],
+   "b_deg": 160,
+   "a_mph": 39,
+   "b_mph": 11,
+   "b_kind": "measured"
+  },
+  {
+   "t": 3.4,
+   "a": [
+    623.8,
+    217.4
+   ],
+   "b": [
+    1001.4,
+    178.7
+   ],
+   "b_deg": 159,
+   "a_mph": 39,
+   "b_mph": 11,
+   "b_kind": "measured"
+  },
+  {
+   "t": 3.5,
+   "a": [
+    640.3,
+    217.5
+   ],
+   "b": [
+    997.1,
+    180.5
+   ],
+   "b_deg": 157,
+   "a_mph": 39,
+   "b_mph": 11,
+   "b_kind": "measured"
+  },
+  {
+   "t": 3.6,
+   "a": [
+    656.7,
+    217.6
+   ],
+   "b": [
+    992.8,
+    182.4
+   ],
+   "b_deg": 155,
+   "a_mph": 39,
+   "b_mph": 11,
+   "b_kind": "measured"
+  },
+  {
+   "t": 3.7,
+   "a": [
+    673.2,
+    217.7
+   ],
+   "b": [
+    988.5,
+    184.5
+   ],
+   "b_deg": 153,
+   "a_mph": 39,
+   "b_mph": 11,
+   "b_kind": "measured"
+  },
+  {
+   "t": 3.8,
+   "a": [
+    689.8,
+    217.7
+   ],
+   "b": [
+    984.2,
+    186.7
+   ],
+   "b_deg": 151,
+   "a_mph": 39,
+   "b_mph": 11,
+   "b_kind": "measured"
+  },
+  {
+   "t": 3.9,
+   "a": [
+    706.5,
+    217.8
+   ],
+   "b": [
+    980.0,
+    189.2
+   ],
+   "b_deg": 149,
+   "a_mph": 39,
+   "b_mph": 12,
+   "b_kind": "measured"
+  },
+  {
+   "t": 4.0,
+   "a": [
+    723.3,
+    217.9
+   ],
+   "b": [
+    975.9,
+    191.9
+   ],
+   "b_deg": 146,
+   "a_mph": 40,
+   "b_mph": 12,
+   "b_kind": "measured"
+  },
+  {
+   "t": 4.1,
+   "a": [
+    740.2,
+    218.0
+   ],
+   "b": [
+    971.7,
+    194.8
+   ],
+   "b_deg": 143,
+   "a_mph": 40,
+   "b_mph": 12,
+   "b_kind": "measured"
+  },
+  {
+   "t": 4.2,
+   "a": [
+    757.3,
+    218.1
+   ],
+   "b": [
+    967.7,
+    197.9
+   ],
+   "b_deg": 141,
+   "a_mph": 40,
+   "b_mph": 12,
+   "b_kind": "measured"
+  },
+  {
+   "t": 4.3,
+   "a": [
+    774.4,
+    218.2
+   ],
+   "b": [
+    963.8,
+    201.3
+   ],
+   "b_deg": 138,
+   "a_mph": 40,
+   "b_mph": 12,
+   "b_kind": "measured"
+  },
+  {
+   "t": 4.4,
+   "a": [
+    791.6,
+    218.3
+   ],
+   "b": [
+    959.9,
+    205.0
+   ],
+   "b_deg": 135,
+   "a_mph": 41,
+   "b_mph": 13,
+   "b_kind": "measured"
+  },
+  {
+   "t": 4.5,
+   "a": [
+    809.0,
+    218.4
+   ],
+   "b": [
+    956.1,
+    208.9
+   ],
+   "b_deg": 133,
+   "a_mph": 41,
+   "b_mph": 13,
+   "b_kind": "measured"
+  },
+  {
+   "t": 4.6,
+   "a": [
+    826.5,
+    218.4
+   ],
+   "b": [
+    952.3,
+    213.0
+   ],
+   "b_deg": 131,
+   "a_mph": 41,
+   "b_mph": 13,
+   "b_kind": "measured"
+  },
+  {
+   "t": 4.7,
+   "a": [
+    844.1,
+    218.3
+   ],
+   "b": [
+    948.6,
+    217.4
+   ],
+   "b_deg": 130,
+   "a_mph": 42,
+   "b_mph": 14,
+   "b_kind": "measured"
+  },
+  {
+   "t": 4.8,
+   "a": [
+    861.8,
+    218.2
+   ],
+   "b": [
+    945.0,
+    221.8
+   ],
+   "b_deg": 129,
+   "a_mph": 42,
+   "b_mph": 14,
+   "b_kind": "measured"
+  },
+  {
+   "t": 4.9,
+   "a": [
+    879.6,
+    218.0
+   ],
+   "b": [
+    941.3,
+    226.4
+   ],
+   "b_deg": 129,
+   "a_mph": 42,
+   "b_mph": 14,
+   "b_kind": "measured"
+  },
+  {
+   "t": 5.0,
+   "a": [
+    897.1,
+    217.8
+   ],
+   "b": [
+    937.6,
+    231.0
+   ],
+   "b_deg": 129,
+   "a_mph": 41,
+   "b_mph": 14,
+   "b_kind": "assumed"
+  }
+ ],
+ "boxes": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  [
+   47.9,
+   47.7,
+   49.1,
+   49.3
+  ],
+  [
+   47.9,
+   47.8,
+   49.0,
+   49.4
+  ],
+  [
+   47.8,
+   47.8,
+   48.9,
+   49.4
+  ],
+  [
+   47.7,
+   47.9,
+   48.9,
+   49.4
+  ],
+  [
+   47.6,
+   47.9,
+   48.9,
+   49.5
+  ],
+  [
+   47.5,
+   47.8,
+   48.8,
+   49.5
+  ],
+  [
+   47.4,
+   47.8,
+   48.7,
+   49.5
+  ],
+  [
+   47.3,
+   47.8,
+   48.7,
+   49.7
+  ],
+  [
+   47.2,
+   47.8,
+   48.6,
+   49.7
+  ],
+  [
+   47.1,
+   47.7,
+   48.5,
+   49.7
+  ],
+  [
+   47.0,
+   47.7,
+   48.4,
+   49.8
+  ],
+  [
+   46.8,
+   47.7,
+   48.4,
+   49.9
+  ],
+  [
+   46.7,
+   47.6,
+   48.3,
+   49.9
+  ],
+  [
+   46.5,
+   47.6,
+   48.2,
+   50.1
+  ],
+  [
+   46.3,
+   47.6,
+   48.2,
+   50.2
+  ],
+  [
+   46.1,
+   47.5,
+   48.1,
+   50.4
+  ],
+  [
+   45.9,
+   47.5,
+   48.0,
+   50.5
+  ],
+  [
+   45.6,
+   47.4,
+   47.9,
+   50.7
+  ],
+  [
+   45.2,
+   47.3,
+   47.7,
+   50.8
+  ],
+  [
+   45.1,
+   47.2,
+   47.7,
+   50.9
+  ],
+  [
+   44.9,
+   47.1,
+   47.6,
+   51.1
+  ],
+  [
+   44.7,
+   47.0,
+   47.6,
+   51.2
+  ],
+  [
+   44.4,
+   47.0,
+   47.9,
+   51.6
+  ],
+  [
+   44.1,
+   46.9,
+   48.2,
+   51.9
+  ],
+  [
+   43.7,
+   46.7,
+   48.5,
+   52.3
+  ],
+  [
+   43.5,
+   46.6,
+   49.2,
+   52.8
+  ],
+  [
+   43.1,
+   46.4,
+   50.1,
+   53.4
+  ],
+  [
+   42.8,
+   46.1,
+   51.4,
+   54.1
+  ],
+  [
+   42.4,
+   45.7,
+   53.2,
+   55.1
+  ],
+  [
+   41.9,
+   45.3,
+   55.5,
+   56.5
+  ],
+  [
+   41.2,
+   44.7,
+   59.0,
+   58.6
+  ],
+  [
+   40.3,
+   43.5,
+   64.9,
+   62.0
+  ],
+  [
+   40.5,
+   41.5,
+   77.5,
+   68.3
+  ],
+  [
+   47.9,
+   36.5,
+   100.0,
+   87.8
+  ]
+ ],
+ "trials": {
+  "source": "results/fault_noise_45e2753.json (clicked/smooth, scale 1)",
+  "rows": [
+   {
+    "name": "Camera car runs a red",
+    "right": 200,
+    "none": 0,
+    "wrong": 0
+   },
+   {
+    "name": "Cross traffic runs a red",
+    "right": 200,
+    "none": 0,
+    "wrong": 0
+   },
+   {
+    "name": "Red light while speeding",
+    "right": 196,
+    "none": 4,
+    "wrong": 0
+   },
+   {
+    "name": "Head-on",
+    "right": 72,
+    "none": 128,
+    "wrong": 0
+   },
+   {
+    "name": "Left turn across traffic",
+    "right": 29,
+    "none": 171,
+    "wrong": 0
+   },
+   {
+    "name": "Turn that barely crosses",
+    "right": 24,
+    "none": 176,
+    "wrong": 0
+   },
+   {
+    "name": "Late left turn",
+    "right": 10,
+    "none": 190,
+    "wrong": 0
+   },
+   {
+    "name": "Rear-end",
+    "right": 2,
+    "none": 192,
+    "wrong": 6
+   },
+   {
+    "name": "Barely over the center line",
+    "right": 0,
+    "none": 200,
+    "wrong": 0
+   },
+   {
+    "name": "Lane change by the camera car",
+    "right": 0,
+    "none": 200,
+    "wrong": 0
+   },
+   {
+    "name": "Left turn by the camera car",
+    "right": 0,
+    "none": 200,
+    "wrong": 0
+   },
+   {
+    "name": "Rear-end while drifting",
+    "right": 0,
+    "none": 200,
+    "wrong": 0
+   },
+   {
+    "name": "Rear-end while weaving",
+    "right": 0,
+    "none": 200,
+    "wrong": 0
+   },
+   {
+    "name": "Rear-end, longer gap",
+    "right": 0,
+    "none": 200,
+    "wrong": 0
+   },
+   {
+    "name": "Rolling a stop sign",
+    "right": 0,
+    "none": 200,
+    "wrong": 0
+   },
+   {
+    "name": "Unsafe lane change",
+    "right": 0,
+    "none": 200,
+    "wrong": 0
+   }
+  ],
+  "totals": {
+   "right": 733,
+   "none": 2461,
+   "wrong": 6
+  }
+ },
+ "camera": {
+  "height_m": 1.32,
+  "hfov_deg": 110.0,
+  "pitch_down_deg": 1.5
+ }
+}

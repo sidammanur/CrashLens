@@ -1,3 +1,4 @@
+# crashlens first: importing it sets the x86 CPU settings (crashlens/cpu.py) before any test module loads numpy or cv2
 import pytest
 
 from crashlens import store

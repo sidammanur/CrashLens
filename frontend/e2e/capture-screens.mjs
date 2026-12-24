@@ -34,7 +34,7 @@ const screens = [
     { name: 'results', url: `/?case=${caseId}`, prep: replayReady },
     { name: 'calibration', url: `/?case=${caseId}`, prep: async (p) => {
       await replayReady(p)
-      await p.getByRole('button', { name: 'Adjust the calibration' }).click()
+      await p.getByRole('button', { name: 'Fix the lane' }).click()
       await p.waitForTimeout(3500)
     } },
   ] : []),

@@ -18,7 +18,7 @@ export function CarDiagram({ value, onPick }: { value: DamageZone | null; onPick
         <rect key={z.id} x={z.x} y={z.y} width={z.w} height={z.h} role="button" tabIndex={0}
               aria-label={`Damage zone ${label(z.id)}`} aria-pressed={value === z.id}
               fill={value === z.id ? 'rgba(251,191,36,0.55)' : 'rgba(148,163,184,0.08)'} stroke="rgba(148,163,184,0.35)"
-              className="cursor-pointer hover:fill-amber-400/30"
+              className="cursor-pointer hover:fill-accent/30"
               onClick={() => onPick(z.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onPick(z.id) }} />
       ))}
     </svg>

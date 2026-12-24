@@ -1,3 +1,4 @@
+import tokens from '../theme/tokens.json'
 import { Line, RoundedBox } from '@react-three/drei'
 import { Component, Suspense, useEffect, useMemo, type ReactNode } from 'react'
 import { poseAt, toThree } from '../lib/track'
@@ -11,7 +12,7 @@ import type { Vehicle, VehicleTypeInfo } from '../types'
 
 /** Driver identity (design B: Okabe-Ito blue and vermillion, darkened for AA text contrast). A and B are told apart by
  * this ring and label colour, never by paint: paint is the vehicle's own sampled colour. */
-export const DRIVER_COLOR = { A: '#2a52be', B: '#b34700' } as const // = tailwind driverA / driverB
+export const DRIVER_COLOR = { A: tokens.color.carA, B: tokens.color.carB } as const // car A white, car B amber (src/theme/tokens.json)
 
 const PART_COLOR = { glass: '#cbd5e1', dark: '#1f2937', rider: '#334155' } as const
 

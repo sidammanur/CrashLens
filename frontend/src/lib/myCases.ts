@@ -20,3 +20,23 @@ export function rememberUpload(id: string): void {
     /* storage unavailable: the case just won't be listed later */
   }
 }
+
+const NAMES = 'crashlens.myCaseNames'
+
+/** The file name a case was uploaded from (kept in this browser only; the backend never stores it). */
+export function rememberName(id: string, name: string): void {
+  try {
+    const all = JSON.parse(window.localStorage.getItem(NAMES) ?? '{}') as Record<string, string>
+    all[id] = name
+    window.localStorage.setItem(NAMES, JSON.stringify(all))
+  } catch { /* storage unavailable */ }
+}
+
+export function uploadName(id: string): string | null {
+  try {
+    const all = JSON.parse(window.localStorage.getItem(NAMES) ?? '{}') as Record<string, string>
+    return typeof all[id] === 'string' ? all[id] : null
+  } catch {
+    return null
+  }
+}

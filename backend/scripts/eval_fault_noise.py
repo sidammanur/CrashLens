@@ -27,11 +27,11 @@ from pathlib import Path
 _DATA = tempfile.mkdtemp(prefix="crashlens_fault_noise_")
 os.environ["CRASHLENS_DATA_DIR"] = _DATA  # before any crashlens import: store reads it at import time
 
-import numpy as np  # noqa: E402
-
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 sys.path.insert(0, str(BACKEND / "scripts"))
+import crashlens  # noqa: E402, F401  (sets the x86 CPU settings in crashlens/cpu.py before numpy or cv2 loads)
+import numpy as np  # noqa: E402
 
 import eval_samples as es  # noqa: E402
 

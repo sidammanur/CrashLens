@@ -632,7 +632,7 @@ def _extract(
                 agree = sum(1 for s in win if s == state) / len(win) if win else 0.5
                 conf = 0.55 + 0.4 * agree
             else:
-                conf = 0.55  # inferred from the other approach's phase, not seen directly
+                conf = 0.55  # inferred from the other approach's phase, not read from the video
             if gap_s > 0:
                 conf *= 0.85  # the light was read up to 2 s away from the crossing, not at it
             facts.append(

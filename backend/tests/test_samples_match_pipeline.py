@@ -8,6 +8,7 @@ It runs the whole pipeline once per sample (about a minute each), so it is opt-i
 """
 
 import json
+import shutil
 import math
 import os
 import sys
@@ -70,7 +71,13 @@ def test_the_committed_sample_matches_a_fresh_run(item, fresh_data):
     from crashlens.api import app
     from crashlens.samples import abstain_note, caption
 
-    res = es.evaluate(item["slug"], item["run"]["click_noise_px"], item["run"]["seed"])
+    from crashlens.samples import source
+
+    res = es.evaluate(source(item["slug"]), item["run"]["click_noise_px"], item["run"]["seed"])
+    keep = os.environ.get("CRASHLENS_SAMPLE_KEEP")  # CI: keep the fresh run's case files to compare platforms
+    if keep and res.get("case_id"):
+        shutil.copytree(fresh_data / "cases" / res["case_id"], Path(keep) / item["slug"], dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("*.mp4", "frames-*", "thumbs"))
     assert res["status"]["stage"] == "done", res["status"]
     case = res["case_id"]
     c = TestClient(app)
@@ -83,10 +90,15 @@ def test_the_committed_sample_matches_a_fresh_run(item, fresh_data):
     assert item["caption"] == caption(verdict), "the caption the site shows"
     assert item.get("abstain_note") == abstain_note(verdict), "the abstention note the site shows"
     assert _verdict_summary(committed_verdict) == _verdict_summary(verdict), "the shipped verdict"
+    # The shipped samples are generated on CI's Linux runner (the detector's floating point differs slightly on other
+    # machines even with identical decoded frames), so the 5 cm numeric checks below run there, where they hold
+    # exactly; everything the site says (status, caption, note, verdict, rules) is checked on every machine above.
+    if sys.platform != "linux":
+        return
     assert _tracks_close(committed_scene["vehicles"], scene["vehicles"]) is None, \
         f"the shipped reconstruction: {_tracks_close(committed_scene['vehicles'], scene['vehicles'])}"
     assert abs(committed_scene["impact"]["t"] - scene["impact"]["t"]) <= T_TOL_S, "the shipped impact time"
-    truth = json.loads((ROOT / "samples" / item["slug"] / "truth.json").read_text())
+    truth = json.loads((ROOT / "samples" / source(item["slug"]) / "truth.json").read_text())
     fresh_err = sv.truth_overlay(scene, truth)["error"]
     assert (item["error"] is None) == (fresh_err is None), "the measured error chip"
     if fresh_err:

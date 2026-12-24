@@ -19,7 +19,10 @@ const enc = encodeURIComponent
 async function errorText(res: Response, what: string): Promise<string> {
   let detail = res.statusText
   try {
-    const body = (await res.json()) as { detail?: unknown }
+    const text = await res.text()
+    // the dev server's proxy answers an empty 500 (or a 502-504) when the API behind it isn't running
+    if ((res.status === 500 && text === '') || (res.status >= 502 && res.status <= 504)) return `Failed to fetch (${what})`
+    const body = JSON.parse(text) as { detail?: unknown }
     if (typeof body.detail === 'string') detail = body.detail
     else if (Array.isArray(body.detail))
       detail = body.detail.map((d: { msg?: string }) => d.msg ?? 'invalid').join('; ')

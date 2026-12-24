@@ -52,16 +52,16 @@ export function RoadViewPicker({ imageSrc, width, height, value, onChange }: Pro
   const corners: [Handle, number, number][] = [['nw', x, y], ['ne', x + w, y], ['sw', x, y + h], ['se', x + w, y + h]]
   const field = (k: keyof RoadView, label: string) => (
     <label className="flex items-center gap-1">
-      <span className="text-slate-400">{label}</span>
+      <span className="text-ink2">{label}</span>
       <input type="number" value={value[k]} aria-label={`Road view ${label}`}
              onChange={(e) => onChange(clampView({ ...value, [k]: Number(e.target.value) }, width, height))}
-             className="w-20 rounded border border-slate-700 bg-slate-900 px-1 py-1 font-mono" />
+             className="w-20 rounded border border-line2 bg-panel px-1 py-1 font-mono" />
     </label>
   )
 
   return (
     <div className="space-y-2">
-      <div className="relative w-full overflow-hidden rounded border border-slate-800 bg-black" style={{ aspectRatio: `${width} / ${height}` }}>
+      <div className="relative w-full overflow-hidden rounded border border-line bg-black" style={{ aspectRatio: `${width} / ${height}` }}>
         <img src={imageSrc} alt="First frame of the video" className="absolute inset-0 h-full w-full select-none" draggable={false} />
         <svg ref={svg} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full touch-none"
              onPointerMove={onMove} onPointerUp={() => { drag.current = null }} onPointerLeave={() => { drag.current = null }}

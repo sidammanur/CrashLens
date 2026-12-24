@@ -6,6 +6,7 @@ python-multipart==0.0.20
 # computer vision / reconstruction (R1+)
 numpy==2.4.6
 opencv-python==4.11.0.86
+av==18.1.1  # PyAV: decodes video to raw YUV the same way on every platform (crashlens/pipeline/decode.py)
 librosa==0.11.0
 scipy==1.15.2
 filterpy==1.4.5

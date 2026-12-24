@@ -66,6 +66,15 @@
    "purpose": "Reads video frames and does the image geometry (OpenCV)."
   },
   {
+   "name": "av",
+   "version": "18.1.1",
+   "platform": null,
+   "license": "BSD-3-Clause",
+   "url": "https://github.com/PyAV-Org/PyAV",
+   "installed": "18.1.1",
+   "purpose": "Decodes video to raw frames the same way on every computer (PyAV, with its own FFmpeg)."
+  },
+  {
    "name": "librosa",
    "version": "0.11.0",
    "platform": null,
@@ -167,28 +176,28 @@
  ],
  "frontend": [
   {
-   "name": "@fontsource/ibm-plex-mono",
+   "name": "@fontsource-variable/geist",
+   "range": "5.3.1",
+   "version": "5.3.1",
+   "license": "OFL-1.1",
+   "url": "https://fontsource.org/fonts/geist",
+   "purpose": "The Geist typeface (interface and body text), bundled."
+  },
+  {
+   "name": "@fontsource-variable/geist-mono",
+   "range": "5.3.1",
+   "version": "5.3.1",
+   "license": "OFL-1.1",
+   "url": "https://fontsource.org/fonts/geist-mono",
+   "purpose": "The Geist Mono typeface (measured numbers and code), bundled."
+  },
+  {
+   "name": "@fontsource-variable/source-serif-4",
    "range": "5.3.2",
    "version": "5.3.2",
    "license": "OFL-1.1",
-   "url": "https://fontsource.org/fonts/ibm-plex-mono",
-   "purpose": "The IBM Plex Mono typeface (numbers and hashes), bundled."
-  },
-  {
-   "name": "@fontsource/manrope",
-   "range": "5.3.0",
-   "version": "5.3.0",
-   "license": "OFL-1.1",
-   "url": "https://fontsource.org/fonts/manrope",
-   "purpose": "The Manrope typeface (interface and body text), bundled."
-  },
-  {
-   "name": "@fontsource/newsreader",
-   "range": "5.3.0",
-   "version": "5.3.0",
-   "license": "OFL-1.1",
-   "url": "https://fontsource.org/fonts/newsreader",
-   "purpose": "The Newsreader serif typeface (display headings), bundled."
+   "url": "https://fontsource.org/fonts/source-serif-4",
+   "purpose": "The Source Serif 4 typeface (headlines), bundled."
   },
   {
    "name": "@react-three/drei",
@@ -275,6 +284,11 @@
    "name": "audioread",
    "version": "3.1.0",
    "license": "MIT"
+  },
+  {
+   "name": "av",
+   "version": "18.1.1",
+   "license": "BSD-3-Clause"
   },
   {
    "name": "cattrs",
@@ -664,18 +678,18 @@
    "license": "MIT"
   },
   {
-   "name": "@fontsource/ibm-plex-mono",
+   "name": "@fontsource-variable/geist",
+   "version": "5.3.1",
+   "license": "OFL-1.1"
+  },
+  {
+   "name": "@fontsource-variable/geist-mono",
+   "version": "5.3.1",
+   "license": "OFL-1.1"
+  },
+  {
+   "name": "@fontsource-variable/source-serif-4",
    "version": "5.3.2",
-   "license": "OFL-1.1"
-  },
-  {
-   "name": "@fontsource/manrope",
-   "version": "5.3.0",
-   "license": "OFL-1.1"
-  },
-  {
-   "name": "@fontsource/newsreader",
-   "version": "5.3.0",
    "license": "OFL-1.1"
   },
   {

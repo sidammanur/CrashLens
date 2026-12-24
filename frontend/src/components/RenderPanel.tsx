@@ -44,13 +44,13 @@ export function RenderPanel({ caseId }: { caseId: string }) {
   if (!info) return null
   const pct = Math.round(info.percent)
   return (
-    <section aria-label="Realistic render" className="space-y-3 rounded-lg border border-slate-800 bg-slate-900 p-4 text-sm">
+    <section aria-label="Realistic render" className="space-y-3 rounded-lg border border-line bg-panel p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">Realistic replay (Blender)</h3>
         {info.state !== 'rendering' && info.available !== false && (
           <div className="flex items-center gap-2">
             <select value={view} onChange={(e) => setView(e.target.value as 'chase' | 'aerial')} aria-label="Render camera"
-                    className="rounded border border-slate-700 bg-slate-950 px-2 py-1">
+                    className="rounded border border-line2 bg-page px-2 py-1">
               <option value="chase">Chase camera</option>
               <option value="aerial">Aerial camera</option>
             </select>
@@ -60,25 +60,25 @@ export function RenderPanel({ caseId }: { caseId: string }) {
           </div>
         )}
       </div>
-      {info.available === false && <p className="text-slate-400">Blender isn’t installed on the server, so realistic renders are unavailable.</p>}
+      {info.available === false && <p className="text-ink2">Blender isn’t installed on the server, so realistic renders are unavailable.</p>}
       {info.state === 'none' && info.available !== false && (
-        <p className="text-slate-400">Renders the reconstructed scene with lit signals, lane markings and real vehicle models. Takes a few minutes.</p>
+        <p className="text-ink2">Renders the reconstructed scene with lit signals, lane markings and real vehicle models. Takes a few minutes.</p>
       )}
       {info.state === 'rendering' && (
         <div className="space-y-1">
           <div role="progressbar" aria-label="Render progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
-               className="h-2 overflow-hidden rounded-sm bg-slate-800">
-            <div className="h-full bg-amber-400" style={{ width: `${pct}%` }} />
+               className="h-2 overflow-hidden rounded-sm bg-line">
+            <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
           </div>
-          <p className="text-slate-400">{info.message} · {pct}%</p>
+          <p className="text-ink2">{info.message} · {pct}%</p>
         </div>
       )}
-      {info.state === 'failed' && <p role="alert" className="text-red-300">{info.message}</p>}
+      {info.state === 'failed' && <p role="alert" className="text-bad">{info.message}</p>}
       {info.state === 'done' && (
         <video key={info.updated_at ?? 'r'} controls playsInline src={`${BASE}/cases/${caseId}/render.mp4?v=${encodeURIComponent(info.updated_at ?? '')}`}
                className="aspect-video w-full rounded bg-black" aria-label="Blender render of the reconstructed crash" />
       )}
-      {error && <p role="alert" className="text-red-300">{error}</p>}
+      {error && <p role="alert" className="text-bad">{error}</p>}
     </section>
   )
 }

@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { usePageMeta } from '../lib/pageMeta'
-import { Eyebrow } from './ui'
 import { UploadScreen } from './UploadScreen'
 import { RunLocally } from './RunLocally'
 import { STATIC } from '../lib/asset'
 
-/** The upload flow's first page: the video, the crash, the camera car (three numbered steps), then earlier cases. */
+/** The upload flow's first page: a drop area, then the questions two or three at a time, then earlier cases. */
 export function AnalyzePage({ initialFile, onUploaded, onOpen }: {
   initialFile: File | null; onUploaded: (id: string) => void; onOpen: (id: string) => void
 }) {
@@ -14,12 +13,9 @@ export function AnalyzePage({ initialFile, onUploaded, onOpen }: {
   useEffect(() => { heading.current?.focus() }, [])
   if (STATIC) return <RunLocally heading={heading} />
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-16 pt-12 lg:px-8">
-      <Eyebrow>Analyze a video</Eyebrow>
-      <h1 ref={heading} tabIndex={-1} className="h-page mt-3 focus:outline-none">Bring one dashcam clip.</h1>
-      <p className="mb-8 mt-3 text-slate-500">
-        Three short steps. Only the video is required; the other answers have sensible defaults. The video stays on this computer.
-      </p>
+    <main className="mx-auto max-w-3xl px-4 pb-16 pt-12 font-sans lg:px-8">
+      <h1 ref={heading} tabIndex={-1} className="h-page focus:outline-none">Analyze a video</h1>
+      <p className="t-body mb-8 mt-3 text-ink2">The video stays on this computer.</p>
       <UploadScreen key={initialFile ? `${initialFile.name}-${initialFile.size}` : 'empty'} initialFile={initialFile}
                     onUploaded={onUploaded} onOpen={onOpen} />
     </main>

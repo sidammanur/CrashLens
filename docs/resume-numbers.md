@@ -10,16 +10,16 @@ torch 2.15.0, OpenCV 4.11.0**. Date: **2026-11-23**. Power: noted where it matte
 
 | Number | Value | File | Command | Quote? |
 |---|---|---|---|---|
-| Synthetic verdicts, normal clicking (±1.5 px) | 5/9 correct, 4 abstained, 0 wrong driver (4/9 @ `430071b`; 9/9 @ `d0f7b0b`, before margins from measured error) | `results/eval_synthetic_noise1.5_seed{1,2,3}_1c85db0.json` | `make eval-sweep` @ `1c85db0`, 2026-12-13 | Yes, always say "on 3 synthetic rendered clips" |
-| Synthetic verdicts, sloppy clicking (±3 px) | 3/9 correct, 6 abstained, 0 wrong driver (4/9 @ `42ace88`: one red-light run now abstains because B's track is physically implausible) | `results/eval_synthetic_noise3_seed{1,2,3}_1c85db0.json` | same | Yes, with "synthetic" |
-| Synthetic own-speed median error (±1.5 px) | 3.6 % (median of 9 runs; range 1.0–7.1 %; was 3.3 % @ `430071b`, 2.5 % @ `a9beb29`) | same as row 1 | same | Yes, with "synthetic" |
-| Synthetic own-speed MAE (±1.5 px) | 0.80–3.33 mph per run (was 0.34–2.71 @ `430071b`) | same as row 1 | same | Yes, with "synthetic" |
-| Synthetic other-car position error at 20–40 m (±1.5 px) | 0.82–2.60 m (median per run; was 0.68–2.50 m @ `430071b`) | same as row 1 | same | Yes, with "synthetic" |
+| Synthetic verdicts, normal clicking (±1.5 px) | 6/12 correct, 6 abstained, 0 wrong driver (4 clips: red light and left turn correct in all 3 runs, rear-end and lane change abstain; was 5/9 on 3 clips @ `1c85db0`) | `results/eval_synthetic_noise1.5_seed1_9dd5d33.json`, `..._seed{2,3}_9dd5d33-dirty.json` | `make eval-sweep` @ `9dd5d33` (seeds 2 and 3 with uncommitted non-pipeline changes; the pipeline code is the same as `9dd5d33`), 2026-12-23 | Yes, always say "on 4 synthetic rendered clips" |
+| Synthetic verdicts, sloppy clicking (±3 px) | 1/12 correct, 11 abstained, 0 wrong driver (only red light at seed 1 is correct; red light at seed 2 was correct before the video decoder change and now gives no verdict; was 3/9 @ `1c85db0`) | `results/eval_synthetic_noise3_seed{1,2,3}_9dd5d33-dirty.json` | same | Yes, with "synthetic" |
+| Synthetic own-speed median error (±1.5 px) | 4.0 % (median of 3 runs over 4 clips; range 1.6–7.0 %; was 3.6 % on 3 clips @ `1c85db0`) | same as row 1 | same | Yes, with "synthetic" |
+| Synthetic own-speed MAE (±1.5 px) | 2.24–5.83 mph per run (was 0.80–3.33 on 3 clips @ `1c85db0`) | same as row 1 | same | Yes, with "synthetic" |
+| Synthetic other-car position error at 20–40 m (±1.5 px) | 1.04–2.90 m (median per run; was 0.82–2.60 m on 3 clips @ `1c85db0`) | same as row 1 | same | Yes, with "synthetic" |
 | Real-world own-speed error vs KITTI raw OXTS (10 drives, fixed rectangle from the true camera matrix) | MAE 1.71 mph, median 7.9 % | `results/eval_kitti_88ec2cc.md` | `make eval-kitti-raw` @ `88ec2cc`, 2026-12-11 | Only as "with the true camera geometry"; superseded by the table below |
 | Real-world own-speed error vs OBD-II | [PENDING] | `results/eval_obd_<sha>.md` | `make eval-obd` (needs your drives) | No: not measured |
 | Real-world crash-type / verdict accuracy | [PENDING] | n/a | needs footage you have rights to, with known outcomes | No: not measured |
 
-## Real-world measurement accuracy (2026-12-11, Apple M5)
+## Real-world measurement accuracy (2026-12-23, Apple M5)
 
 Only KITTI-TEST and Argoverse 2 rows may be quoted (owner's rule: never TUNE). ORACLE = the dataset's true camera
 intrinsics and height (an upper bound); REALISTIC = what a user gets (automatic lane corners, app lane width, camera-type
@@ -28,17 +28,23 @@ lens prior); LOW CONFIDENCE = the corners rest on a curb or road edge. "Before" 
 matched vehicle-frames in the 10–20 m band. Across-road: the new corner finder is kept (a hybrid with the old one
 helped KITTI but was worse on AV2: `results/real_av2_hybridfinder_91a7461-dirty.md`).
 
+The rows at `9dd5d33` are the first runs after the video decoder changed (`crashlens/pipeline/decode.py`, PyAV with a
+fixed colour conversion, so a Mac and Linux read the same pixels). The pipeline code is otherwise unchanged and nothing
+was tuned: automatic corners moved from 20.4 % to 29.2 % on KITTI-TEST and from 36.4 % to 29.9 % on Argoverse 2. Quote
+them together as "about 30 % median error with automatic corners". Automatic corner placement is sensitive to small
+colour changes in the decoded frames; the true-calibration and clicked rows moved by under 1 point.
+
 | Dataset · split · mode | Seqs | Own-speed median error (n) | Position along the road, 10–20 m: median (n) | File | Command | Quote? |
 |---|---|---|---|---|---|---|
-| KITTI tracking · TEST · oracle | 11 | 12.9 % (4,151) | 1.53 m, 10.4 % of range (1,316) | `results/real_kitti_test_42ace88.md` | `make eval-kitti ARGS="--split test"` @ `42ace88`, 2026-12-13 | Yes, as "with the true camera calibration" |
+| KITTI tracking · TEST · oracle | 11 | 13.1 % (4,151) | 1.55 m, 10.6 % of range (1,320) (was 12.9 % @ `42ace88`, before the decoder change) | `results/real_kitti_test_9dd5d33.md` | `make eval-kitti ARGS="--split test"` @ `9dd5d33`, 2026-12-23 | Yes, as "with the true camera calibration" |
 | KITTI tracking · TEST · realistic, before | 6 | 45.4 % (2,501) | 6.46 m, 42.6 % (794) | `results/real_kitti_test_from_0d32a01_dd4c89b.md` | `eval_real.py --split test --resummarize` of the `0d32a01` run | As the "before" only |
-| KITTI tracking · TEST · realistic, after | 9 | 20.4 % (3,987) | 2.91 m, 20.4 % (1,280) (was 29.5 %, 3.82 m @ `1229a02`, before colour snapping) | `results/real_kitti_test_42ace88.md` | as above | Yes, with "KITTI-TEST, automatic calibration" |
-| Argoverse 2 · val, 25 logs · oracle | 25 | 13.0 % (3,768) | 0.78 m, 5.1 % (1,980) | `results/real_av2_42ace88.md` | `make eval-av2` @ `42ace88`, 2026-12-13 | Yes, as "with the true camera calibration" |
+| KITTI tracking · TEST · realistic, after | 10 | 29.2 % (4,083) | 4.10 m, 26.4 % (1,297) (was 9 seqs, 20.4 %, 2.91 m @ `42ace88`, before the video decoder change; 29.5 %, 3.82 m @ `1229a02`, before colour snapping) | `results/real_kitti_test_9dd5d33.md` | as above | Yes, with "KITTI-TEST, automatic calibration" |
+| Argoverse 2 · val, 25 logs · oracle | 25 | 12.8 % (3,768) | 0.78 m (2,042) (was 13.0 % @ `42ace88`, before the decoder change) | `results/real_av2_9dd5d33.md` | `make eval-av2` @ `9dd5d33`, 2026-12-23 | Yes, as "with the true camera calibration" |
 | Argoverse 2 · realistic, before | 3 | 61.5 % (447) | 7.87 m, 55.3 % (763) | `results/real_av2_dd4c89b.md` | `make eval-av2` @ `dd4c89b` | As the "before" only |
-| Argoverse 2 · realistic, after (painted lines) | 11 | 36.4 % (1,679) | 2.24 m, 15.5 % (1,071) (was 7 logs, 38.9 %, 1.66 m @ `fd5fb0e`) | `results/real_av2_42ace88.md` | as above | Yes, with "11 of 25 logs had paint the finder used" |
-| Argoverse 2 · realistic, after (low confidence) | 13 | 33.1 % (1,939) | 3.12 m, 19.3 % (1,043) (was 15 logs, 25.0 %, 2.33 m) | same | same | Yes, labelled low confidence |
-| Argoverse 2 · ideal clicks (HD map) ±3 px, painted lines | 12 | 16.2 % (1,828) | 1.75 m (1,669) (was 15.7 %, 1.81 m @ `fbe51b7`) | `results/real_av2_ideal_jitter3_42ace88.md` | `cd backend && .venv/bin/python scripts/eval_real.py --dataset av2 --calibration ideal --variants clean --click-jitter 3` @ `42ace88` | Yes, as "a user's clicks on painted lines, simulated from the HD map" |
-| Argoverse 2 · ideal clicks ±1.5 px, painted lines | 12 | 15.4 % (1,828) | 1.69 m (1,669) | `results/real_av2_ideal_jitter1.5_e710816-dirty.md` | same with `--click-jitter 1.5` | Yes, with the same wording |
+| Argoverse 2 · realistic, after (painted lines) | 10 | 29.9 % (1,531) | 2.12 m (1,108) (was 11 logs, 36.4 %, 2.24 m @ `42ace88`, before the video decoder change; 7 logs, 38.9 %, 1.66 m @ `fd5fb0e`) | `results/real_av2_9dd5d33.md` | as above | Yes, with "10 of 25 logs had paint the finder used" |
+| Argoverse 2 · realistic, after (low confidence) | 12 | 43.7 % (1,789) | 5.67 m (886) (was 13 logs, 33.1 %, 3.12 m @ `42ace88`; 15 logs, 25.0 %, 2.33 m before that) | same | same | Yes, labelled low confidence |
+| Argoverse 2 · ideal clicks (HD map) ±3 px, painted lines | 12 | 16.9 % (1,828) | 1.80 m (1,608) (was 16.2 %, 1.75 m @ `42ace88`, before the decoder change; 15.7 %, 1.81 m @ `fbe51b7`) | `results/real_av2_ideal_jitter3_9dd5d33.md` | `cd backend && .venv/bin/python scripts/eval_real.py --dataset av2 --calibration ideal --variants clean --click-jitter 3` @ `9dd5d33` | Yes, as "a user's clicks on painted lines, simulated from the HD map" |
+| Argoverse 2 · ideal clicks ±1.5 px, painted lines | 12 | 15.4 % (1,828) | 1.69 m (1,669) (not rerun after the decoder change) | `results/real_av2_ideal_jitter1.5_e710816-dirty.md` | same with `--click-jitter 1.5` | Only with "before the decoder change" |
 | KITTI tracking · TUNE · realistic, after | 9 | 23.7 % | 3.81 m, 24.6 % | `results/real_kitti_tune_6a33b5e.md` | `make eval-kitti ARGS="--split tune --variants clean"` | **No: tuned on it** |
 
 ## Fault layer under real measured error (2026-12-17, Apple M5)

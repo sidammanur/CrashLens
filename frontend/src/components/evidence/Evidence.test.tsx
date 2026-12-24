@@ -129,7 +129,7 @@ describe('EvidenceNotes', () => {
     const onDispute = vi.fn()
     render(<EvidenceNotes verdict={VERDICT_PART} onDisputeWith={onDispute} />)
     expect(screen.getByText(/Video alone: insufficient evidence/)).toBeInTheDocument()
-    expect(screen.getByText(/With the evidence: A 20% · B 80%/)).toBeInTheDocument()
+    expect(screen.getByText(/With the evidence: A 20%, B 80%/)).toBeInTheDocument()
     expect(screen.getByText(/Ran a red light \(B\)/)).toBeInTheDocument()
     const c = screen.getByRole('listitem', { name: /Conflict about where the damage is, driver A/ })
     expect(within(c).getByText(/photo says rear/)).toBeInTheDocument()
@@ -142,7 +142,7 @@ describe('EvidenceNotes', () => {
 
 describe('RuleCard', () => {
   it('says when a rule rests on evidence, not the video', () => {
-    render(<RuleCard index={1} rule={VERDICT_PART.fired_rules[0]} facts={[]} onJump={vi.fn()} onDispute={vi.fn()} />)
+    render(<RuleCard rule={VERDICT_PART.fired_rules[0]} facts={[]} onJump={vi.fn()} onDispute={vi.fn()} />)
     expect(screen.getByRole('note')).toHaveTextContent('based on police report, not measured from video')
   })
 })

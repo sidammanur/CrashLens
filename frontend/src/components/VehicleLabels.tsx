@@ -52,7 +52,7 @@ export function VehicleLabelOverlay({ vehicles, impactT, els }: {
                  style={{ background: DRIVER_COLOR[veh.id] }}>
               <span title={label.title} className="sr-only">{label.text}</span>
               <span aria-hidden="true" className="font-medium">{veh.id}</span>
-              <span aria-hidden="true" className="rounded-sm bg-white px-2 py-0.5 text-slate-100">
+              <span aria-hidden="true" className="rounded-sm bg-white px-2 py-0.5 text-ink">
                 {label.text.replace(/^[AB]\s*·\s*/, '')}
               </span>
             </div>

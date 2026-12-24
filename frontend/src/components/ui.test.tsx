@@ -16,9 +16,9 @@ describe('shared UI components', () => {
     expect(cancel).toBeDisabled()
   })
 
-  it('Card is the one surface style; Badge says its state in words', () => {
+  it('Card is a hairline group (no card); Badge says its state in words', () => {
     render(<><Card data-testid="c">x</Card><Badge tone="warn">filled in</Badge></>)
-    expect(screen.getByTestId('c').className).toMatch(/rounded-xl border border-slate-800/)
+    expect(screen.getByTestId('c').className).toMatch(/border-t border-line/) // no cards: a hairline above the group
     expect(screen.getByText('filled in')).toBeInTheDocument()
   })
 

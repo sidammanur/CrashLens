@@ -3,7 +3,7 @@ import { btn } from '../../lib/ui'
 import { api } from '../../api'
 import type { Cr3Codes, PoliceReport, PoliceUnit, PrefillResult } from '../../types'
 
-const field = 'w-full rounded-sm border border-slate-700 bg-slate-950 px-2 py-1 text-xs focus:border-amber-400 focus:outline-none'
+const field = 'w-full rounded-sm border border-line2 bg-page px-2 py-1 text-xs focus:border-accent focus:outline-none'
 const EMPTY: PoliceReport = { units: [{ unit: 1, vehicle: null, contributing: [], may_have_contributed: [] },
   { unit: 2, vehicle: null, contributing: [], may_have_contributed: [] }],
 charges: [], narrative: '', diagram: '', weather: null, light: null, surface: null, crash_time: null }
@@ -49,16 +49,16 @@ export function PoliceReportForm({ caseId, itemId, initial, onSave, onCancel }: 
     <label className="block text-xs">{label}
       <select aria-label={label} className={field} value={form[key] ?? ''}
               onChange={(e) => setForm({ ...form, [key]: e.target.value === '' ? null : Number(e.target.value) })}>
-        <option value="">—</option>
+        <option value="">Not stated</option>
         {Object.entries(list ?? {}).map(([c, t]) => <option key={c} value={c}>{c} = {t}</option>)}
       </select>
     </label>
   )
 
   return (
-    <form aria-label="Police report" className="space-y-3 rounded border border-slate-700 bg-slate-900 p-3 text-xs"
+    <form aria-label="Police report" className="space-y-3 rounded border border-line2 bg-panel p-3 text-xs"
           onSubmit={(e) => { e.preventDefault(); onSave(form) }}>
-      <p className="text-slate-400">
+      <p className="text-ink2">
         Fields of the Texas Peace Officer&apos;s Crash Report (CR-3). Codes from the {codes?.source ?? 'CR-3 code sheet'}.
         Map each unit to vehicle A or B yourself.
       </p>
@@ -67,13 +67,13 @@ export function PoliceReportForm({ caseId, itemId, initial, onSave, onCancel }: 
         {reading ? 'Reading the report…' : 'Pre-fill from the report'}
       </button>
       {prefill && (
-        <div className="rounded bg-slate-950/60 p-2">
-          <p className="text-amber-200">{prefill.note} Read from: {prefill.text_source.replace(/_/g, ' ')}.</p>
+        <div className="rounded bg-page/60 p-2">
+          <p className="text-accent-text">{prefill.note} Read from: {prefill.text_source.replace(/_/g, ' ')}.</p>
           <ul className="mt-1 space-y-1">
             {prefill.fields.map((f) => (
               <li key={f.path} aria-label={`Suggestion ${f.path}`} className="flex items-start justify-between gap-2">
                 <span><span className="font-mono">{f.path}</span> = <span className="font-mono">{JSON.stringify(f.value)}</span>
-                  <span className="block text-slate-500">from: “{f.snippet}”</span></span>
+                  <span className="block text-ink3">from: “{f.snippet}”</span></span>
                 <button type="button" disabled={used.has(f.path)} className={`${btn('secondary', 'sm')}`}
                         onClick={() => { setForm((x) => setPath(x, f.path, f.value)); setUsed((u) => new Set(u).add(f.path)) }}>
                   {used.has(f.path) ? 'Used' : 'Use'}
@@ -84,7 +84,7 @@ export function PoliceReportForm({ caseId, itemId, initial, onSave, onCancel }: 
         </div>
       )}
       {form.units.map((u, i) => (
-        <fieldset key={u.unit} className="space-y-1 rounded border border-slate-800 p-2">
+        <fieldset key={u.unit} className="space-y-1 rounded border border-line p-2">
           <legend className="px-1 font-semibold">Unit {u.unit}</legend>
           <label className="block">Unit {u.unit} is vehicle
             <select aria-label={`Unit ${u.unit} is vehicle`} className={field} value={u.vehicle ?? ''}
@@ -96,13 +96,13 @@ export function PoliceReportForm({ caseId, itemId, initial, onSave, onCancel }: 
             <input aria-label={`Unit ${u.unit} contributing factors`} className={field} value={u.contributing.join(', ')}
                    onChange={(e) => unit(i, { contributing: codeList(e.target.value) })} />
           </label>
-          {u.contributing.map((c) => <p key={c} className="text-slate-400">{c} = {codes?.factors[String(c)] ?? 'unknown code'}</p>)}
+          {u.contributing.map((c) => <p key={c} className="text-ink2">{c} = {codes?.factors[String(c)] ?? 'unknown code'}</p>)}
           <label className="block">May have contributed (codes)
             <input aria-label={`Unit ${u.unit} may have contributed`} className={field} value={u.may_have_contributed.join(', ')}
                    onChange={(e) => unit(i, { may_have_contributed: codeList(e.target.value) })} />
           </label>
           <details>
-            <summary className="cursor-pointer text-slate-400">Personal data (redacted from exports by default)</summary>
+            <summary className="cursor-pointer text-ink2">Personal data (redacted from exports by default)</summary>
             {PERSONAL.map(([k, label]) => (
               <label key={k} className="block">{label}
                 <input aria-label={`Unit ${u.unit} ${label}`} className={field} value={(u[k] as string | null | undefined) ?? ''}
@@ -112,9 +112,9 @@ export function PoliceReportForm({ caseId, itemId, initial, onSave, onCancel }: 
           </details>
         </fieldset>
       ))}
-      <button type="button" className="text-amber-300 underline" onClick={() => setForm({ ...form, units: [...form.units,
+      <button type="button" className="text-accent-text underline" onClick={() => setForm({ ...form, units: [...form.units,
         { unit: form.units.length + 1, vehicle: null, contributing: [], may_have_contributed: [] }] })}>Add a unit</button>
-      <fieldset className="space-y-1 rounded border border-slate-800 p-2">
+      <fieldset className="space-y-1 rounded border border-line p-2">
         <legend className="px-1 font-semibold">Charges (citations)</legend>
         {form.charges.map((c, k) => (
           <div key={k} className="grid grid-cols-[4rem_1fr] gap-1">
@@ -124,9 +124,9 @@ export function PoliceReportForm({ caseId, itemId, initial, onSave, onCancel }: 
                    onChange={(e) => setForm({ ...form, charges: form.charges.map((x, j) => (j === k ? { ...x, charge: e.target.value } : x)) })} />
           </div>
         ))}
-        <button type="button" className="text-amber-300 underline"
+        <button type="button" className="text-accent-text underline"
                 onClick={() => setForm({ ...form, charges: [...form.charges, { unit: 1, charge: '' }] })}>Add a charge</button>
-        <p className="text-slate-500">A citation is not a civil fault finding.</p>
+        <p className="text-ink3">A citation is not a civil fault finding.</p>
       </fieldset>
       <div className="grid grid-cols-3 gap-2">
         {select('Weather', 'weather', codes?.weather)}
@@ -145,7 +145,7 @@ export function PoliceReportForm({ caseId, itemId, initial, onSave, onCancel }: 
         <textarea aria-label="Field diagram" className={field} rows={2} value={form.diagram}
                   onChange={(e) => setForm({ ...form, diagram: e.target.value })} />
       </label>
-      {error && <p role="alert" className="text-red-300">{error}</p>}
+      {error && <p role="alert" className="text-bad">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" className={btn('primary')}>Save report</button>
         <button type="button" onClick={onCancel} className={`${btn('secondary', 'sm')}`}>Cancel</button>

@@ -33,6 +33,7 @@ from shapely.geometry import box as shp_box
 from .. import perf, vehicles
 from .plausibility import mark_unreliable
 from ..schemas import Detections, DetObject
+from .decode import open_video
 
 # Vehicle types (sizes, the camera-height prior, labels) come from crashlens/vehicle_types.yaml. These names are
 # kept for callers that index them by an old or a new id.
@@ -1014,7 +1015,7 @@ def ego_from_video(
 ) -> tuple[np.ndarray, int, int] | None:
     """Ego-motion at the video's own frame rate (smaller steps keep road texture matchable), returned as poses at
     the analysis frame times (out_fps). None if the video can't be read. Returns (poses, good steps, total steps)."""
-    cap = cv2.VideoCapture(str(video_path))
+    cap = open_video(str(video_path))
     if not cap.isOpened():
         return None
     try:
