@@ -1,6 +1,7 @@
 """The landing hero's dashcam picture for every gap the white car can be dragged to (gap-sweep.json's steps).
 
-At the measured gap the picture is the real footage frame as B turns (landing/frames, the same frame the detector saw).
+At the measured gap the picture is the real footage frame just before B turns (landing/frames, the same frame the
+detector saw).
 Every other step is a Blender still of the same scenario at that frame (blender/render_gap_stills.py), with B where it
 was and A moved along its lane by (gap - measured gap) x A's measured speed at that moment: a longer gap puts A
 farther back. B's box on a still is B's mesh projected through the dashcam, so it is on the car by construction.
@@ -57,7 +58,7 @@ def plan() -> dict:
         shift = [-back * math.cos(h), -back * math.sin(h)]
         steps.append({"name": name(s["gap_s"]), "gap_s": s["gap_s"], "shift_m": shift})
     steps.append({"name": "control", "gap_s": sweep["measured_gap_s"], "shift_m": [0.0, 0.0]})  # checks the match
-    n = footage_index(t, offset, fps)  # the video frame as B turns; Blender's frames start at 1
+    n = footage_index(t, offset, fps)  # the video frame just before B turns; Blender's frames start at 1
     return {"truth": str(truth_path), "fps": int(fps), "frame": n + 1, "video_frame": n,
             "width": 1280, "height": 720, "hfov": 110.0, "samples": 16,
             "a_speed_m_s": round(speed, 3), "fact_t": t, "measured_gap_s": sweep["measured_gap_s"],

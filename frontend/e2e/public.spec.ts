@@ -67,7 +67,7 @@ test.describe('public site: the hero', () => {
   test('dragging the white car swaps in a simulated dashcam still; the measured gap shows the real frame', async ({ page }) => {
     await page.goto(HOME)
     const cam = page.locator('.cam img'), caption = page.locator('.cam > div').last()
-    await expect(caption).toHaveText('Dashcam, as B turns')
+    await expect(caption).toHaveText('Dashcam, just before B turns')
     await expect(page.getByRole('link', { name: 'Analyze a video' })).toHaveAttribute('href', '#run') // public: Run it yourself
     await expect(page.locator('#run')).toBeVisible()
     const gap = page.getByRole('slider', { name: 'Time gap between the cars' }).first()

@@ -289,3 +289,12 @@ per swept gap (scripts/hero_gap_stills.py, blender/render_gap_stills.py; A moved
 box projected from its mesh; 1.16 MB), the real frame at 1.76 s. The ft label reads "at 39 mph" (the hero's own
 closing speed; it said 42, typed in). Localhost: About opens ?page=site, whose logo and Analyze go to the drop screen.
 Screenshots: docs/redesign/hero-sync/. Verdicts unchanged (gap-sweep.json untouched).
+
+Hero match round (2026-12-24, branch fix/hero-match, from Sid's prototype patch): the hero drawing now places both
+cars where they really were (data.json true_paths: the clip's truth.json at t + clip_offset_s, same mapping as the
+measured paths), so it matches the video; speeds, gap, distance and verdict stay measured, and "Frame by frame" and
+Samples are unchanged. The video sits under the road (no longer following A); "Dashcam, just before B turns" (B is
+still straight at that frame); the line "Cars are drawn where they really were. The numbers are what CrashLens
+measured." is beside the video, and under the drawing on phones. tests/test_hero_match.py projects B's true position
+through the dashcam into B's box at six playback times and every drag step. Layout checked at 1440, 1240, 1100, 930
+and 390 px (no overlap with the road, text or the next section); screenshots in docs/redesign/hero-sync/.
