@@ -15,6 +15,7 @@ from crashlens import cpu
 BACKEND = Path(__file__).resolve().parents[1]
 X86 = cpu.is_x86()
 HEAVY = {"cv2", "numpy", "torch", "ultralytics", "scipy"}
+CV_CPU_AVX2 = 11  # OpenCV's feature id (cvdef.h); the Python module has no constant for it
 
 
 def _run(code: str) -> subprocess.CompletedProcess:
@@ -27,7 +28,7 @@ def test_on_x86_this_process_runs_with_the_settings_and_opencv_has_avx2_off():
     import cv2
 
     assert cpu.unpinned() == {}
-    assert not cv2.checkHardwareSupport(cv2.CPU_AVX2)
+    assert not cv2.checkHardwareSupport(CV_CPU_AVX2)
 
 
 @pytest.mark.skipif(not X86, reason="x86 only")
@@ -40,7 +41,7 @@ def test_on_x86_cv2_loaded_before_crashlens_fails():
 def test_on_x86_crashlens_then_cv2_numpy_torch_load_pinned():
     r = _run(
         "import crashlens.pipeline.perception, cv2, torch\n"
-        "assert not cv2.checkHardwareSupport(cv2.CPU_AVX2)\n"
+        f"assert not cv2.checkHardwareSupport({CV_CPU_AVX2})\n"
         "assert torch.backends.cpu.get_cpu_capability() == 'AVX2', torch.backends.cpu.get_cpu_capability()"
     )
     assert r.returncode == 0, r.stderr[-2000:]
@@ -70,10 +71,10 @@ def test_the_guard_accepts_the_settings_set_beforehand(monkeypatch):
     cpu.pin()
 
 
-def _first(tree: ast.Module, names: set[str]) -> int | None:
+def _first(nodes, names: set[str]) -> int | None:
     lines = [
         n.lineno
-        for n in tree.body
+        for n in nodes
         if isinstance(n, (ast.Import, ast.ImportFrom))
         for m in ([a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or ""])
         if m.split(".")[0] in names
@@ -85,7 +86,8 @@ def test_every_script_that_uses_crashlens_imports_it_before_numpy_or_cv2():
     late = []
     for p in sorted((BACKEND / "scripts").glob("*.py")):
         tree = ast.parse(p.read_text())
-        mine, heavy = _first(tree, {"crashlens", "eval_samples"}), _first(tree, HEAVY)
-        if mine is not None and heavy is not None and heavy < mine:
+        uses = _first(ast.walk(tree), {"crashlens", "eval_samples"}) is not None  # also inside a function
+        mine, heavy = _first(tree.body, {"crashlens", "eval_samples"}), _first(tree.body, HEAVY)
+        if uses and heavy is not None and (mine is None or heavy < mine):
             late.append(p.name)
     assert late == []

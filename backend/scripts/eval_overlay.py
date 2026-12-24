@@ -22,10 +22,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-import numpy as np
-
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
+import crashlens  # noqa: E402, F401  (sets the x86 CPU settings in crashlens/cpu.py before numpy or cv2 loads)
+import numpy as np  # noqa: E402
 
 CONFIG = BACKEND.parent / "validation" / "overlay_clips.json"
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".webm"}
