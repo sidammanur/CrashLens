@@ -41,6 +41,14 @@ Plan and progress (tick as done):
   demo and dev pages load from it (run on ports 8031/5181: 8000/5173 are Sid's running servers); leak gate and
   licence check pass. Screenshots (1440, 390) and recordings in ~/CrashLens-backups/redesign-final-2026-12-23/.
 
+Left-turn demo round (2026-12-23): confirmed the core clip fails left_turn() by 0.43 m with perfect tracks (shipped
+run passed by 0.14 m only because B was measured 1.27 m too far left); new demo clip samples/demo/left-turn (impact
+5.6 s, every check clears by >= 1.83 m on truth) gives B 80-100 % on Mac and Linux; decoder shipped; samples now made
+on CI's Linux runner (5 cm check kept there). STOPPED at publishing: with the decoder, red-light at noise 3 / seed 2
+abstains (was correct; B's light read green, stop line not crossed). New numbers, unpublished, in
+~/CrashLens-backups/redesign-final-2026-12-23/decoder-evals/: KITTI-TEST realistic 20.4 -> 29.2 %, oracle 12.9 -> 13.1 %;
+AV2 oracle 13.0 -> 12.8 %, ideal +-3 px 16.2 -> 16.9 %, realistic 36.4 -> 29.9 %.
+
 Open for Sid:
 - P1.4 CI samples job stays red by design (STOP): see docs/redesign/ci-samples-investigation.md.
 - The mockup shows footage in gray; the app keeps it in colour so the lights stay readable (evidence).
