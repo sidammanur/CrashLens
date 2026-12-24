@@ -1,7 +1,7 @@
 {
  "case_id": "sample-left-turn",
  "evidence_sha256": "b44e9df5c03177e57d5e429a2a0c041e9dedea5b993042a5271b1b28913e1fb5",
- "received_at": "2026-12-24T00:01:06Z",
+ "received_at": "2026-12-24T04:44:19Z",
  "location_type": "intersection_signal",
  "user_vehicle": "A",
  "description": "Synthetic sample: Left turn across oncoming traffic (reconstructed from the rendered video, simulated calibration clicks \u00b10 px)",

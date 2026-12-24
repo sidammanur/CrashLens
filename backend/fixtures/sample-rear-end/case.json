@@ -1,7 +1,7 @@
 {
  "case_id": "sample-rear-end",
  "evidence_sha256": "2f50486a62984174f06576fc1bccd1a2f9b752ec66dc1985bbb5a0005f3bdcf5",
- "received_at": "2026-12-24T00:03:17Z",
+ "received_at": "2026-12-24T04:45:52Z",
  "location_type": "multilane_road",
  "user_vehicle": "A",
  "description": "Synthetic sample: Following too closely (reconstructed from the rendered video, simulated calibration clicks \u00b10 px)",

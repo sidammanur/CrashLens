@@ -4,12 +4,12 @@
    "slug": "red-light",
    "kind": "synthetic",
    "title": "Cross traffic runs a red light",
-   "caption": "B \u00b7 50\u2013100 % \u00b7 Ran a red light (\u00a7 544.007)",
+   "caption": "B · 50–100 % · Ran a red light (§ 544.007)",
    "case_id": "sample-red-light",
    "impact_t": 5.04,
    "duration_s": 6.9,
    "error": {
-    "b_rel_m": 1.36,
+    "b_rel_m": 1.359,
     "t": 4.7
    },
    "run": {
@@ -21,7 +21,7 @@
    "slug": "left-turn",
    "kind": "synthetic",
    "title": "Left turn across oncoming traffic",
-   "caption": "B \u00b7 80\u2013100 % \u00b7 Failed to yield on a left turn (\u00a7 545.152)",
+   "caption": "B · 80–100 % · Failed to yield on a left turn (§ 545.152)",
    "case_id": "sample-left-turn",
    "impact_t": 5.07,
    "duration_s": 6.9,
@@ -43,7 +43,7 @@
    "impact_t": 5.07,
    "duration_s": 6.9,
    "error": {
-    "b_rel_m": 1.334,
+    "b_rel_m": 1.335,
     "t": 4.7
    },
    "run": {

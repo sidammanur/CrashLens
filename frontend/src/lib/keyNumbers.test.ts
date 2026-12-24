@@ -13,7 +13,7 @@ describe('the four numbers under the result', () => {
     const v = load('left-turn', 'verdict.json'), s = load('left-turn', 'scene.json')
     expect(resultMoment(v, s)).toEqual({ t: 3.4, factId: 'F6' })
     expect(keyNumbers(v, s)).toEqual([
-      { value: '1.75 s', label: 'Gap when B turned', sub: 'give or take 0.32' },
+      { value: '1.76 s', label: 'Gap when B turned', sub: 'give or take 0.32' },
       { value: '100 ft', label: 'How far off A was', sub: 'at that moment' },
       { value: '39 mph', label: 'Driver A', sub: 'as B turned' },
       { value: '11 mph', label: 'Driver B', sub: 'as B turned' },

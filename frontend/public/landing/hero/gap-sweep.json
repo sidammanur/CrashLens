@@ -2,7 +2,7 @@
  "source": "backend/fixtures/sample-left-turn (the left-turn demo clip, exact calibration clicks)",
  "rule": "left_turn_yield",
  "statute": "Tex. Transp. Code \u00a7 545.152",
- "measured_gap_s": 1.75,
+ "measured_gap_s": 1.76,
  "gap_sigma_s": 0.32,
  "measured_distance_m": 30.5,
  "fact_t": 3.4,
@@ -335,7 +335,7 @@
    ]
   },
   {
-   "gap_s": 1.75,
+   "gap_s": 1.76,
    "measured": true,
    "status": "ok",
    "split": {
