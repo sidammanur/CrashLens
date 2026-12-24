@@ -1,23 +1,6 @@
 {
  "samples": [
   {
-   "slug": "left-turn",
-   "kind": "synthetic",
-   "title": "Left turn across oncoming traffic",
-   "caption": "B \u00b7 80\u2013100 % \u00b7 Failed to yield on a left turn (\u00a7 545.152)",
-   "case_id": "sample-left-turn",
-   "impact_t": 5.07,
-   "duration_s": 6.9,
-   "error": {
-    "b_rel_m": 0.412,
-    "t": 4.767
-   },
-   "run": {
-    "click_noise_px": 0.0,
-    "seed": 1
-   }
-  },
-  {
    "slug": "red-light",
    "kind": "synthetic",
    "title": "Cross traffic runs a red light",
@@ -28,6 +11,23 @@
    "error": {
     "b_rel_m": 1.36,
     "t": 4.7
+   },
+   "run": {
+    "click_noise_px": 0.0,
+    "seed": 1
+   }
+  },
+  {
+   "slug": "left-turn",
+   "kind": "synthetic",
+   "title": "Left turn across oncoming traffic",
+   "caption": "B \u00b7 80\u2013100 % \u00b7 Failed to yield on a left turn (\u00a7 545.152)",
+   "case_id": "sample-left-turn",
+   "impact_t": 5.07,
+   "duration_s": 6.9,
+   "error": {
+    "b_rel_m": 0.412,
+    "t": 4.767
    },
    "run": {
     "click_noise_px": 0.0,
