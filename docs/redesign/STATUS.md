@@ -67,7 +67,7 @@ Open for Sid:
 - Only left-turn is on the public site (B within 1 m); red-light 1.26 m, rear-end 1.40 m, lane-change 5.19 m off.
 - Unused old code left in place, to delete on your OK: components/Landing.tsx, road/RoadHero.tsx, road/HeroStage.tsx,
   road/RoadVerdict.tsx (and their tests).
-- README: the "why I built it" paragraph is yours to write.
+- README: the "why I built it" paragraph and the team section are filled in from your text (2026-12-24).
 
 Brief: `docs/redesign/BRIEF.md`. Branch: `redesign/road`, cut from `origin/main` at `61c02b2`. Nothing pushed.
 

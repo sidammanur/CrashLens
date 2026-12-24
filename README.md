@@ -10,21 +10,21 @@ Analyzing your own video needs the local app below, and the clip never leaves yo
 
 > An evidence summary for one crash. It isn't legal advice or an official fault determination.
 
-<!-- Sid: why I built it -->
+CrashLens started at HackTX, as an idea our team came up with on the spot. I kept building it afterward to see how
+much one ordinary dashcam can really tell you about a crash.
 
 ## How it works
 
-You drop in one clip and confirm the moment the cars hit. CrashLens finds and follows both cars in the seconds
-around the crash. You drag four corners onto your own lane's paint, and since a lane's width and dash length are
-standard, that turns pixels into distances on the road. Each car's positions over time give its path and speed.
+You drop in one clip and confirm the moment the cars hit. CrashLens follows both cars around the crash. You drag
+four corners onto your lane's paint, and since lane width and dash length are standard, that turns pixels into road
+distances. Each car's positions give its path and speed.
 
-From the paths it measures facts, each with its error: speed against the limit, the light at the stop line, how far
-off the oncoming car was during a left turn, the following gap. Rules, each citing a Texas Transportation Code
-section, read those facts. A rule only applies if it still holds with the fact moved by twice
-its error. If no rule applies, you get "no verdict" instead of a guess. You can dispute any
-fact and the split is worked out again.
+From the paths it measures facts with their error, such as speed against the limit or the light at the stop
+line. Rules citing the Texas Transportation Code read those facts; each applies only if it still holds with the
+fact moved by twice its error. Otherwise you get "no verdict" instead of a guess. Dispute any fact and the split is
+worked out again.
 
-The pipeline, rules and code layout are in [docs/architecture.md](docs/architecture.md).
+Pipeline, rules and code layout: [docs/architecture.md](docs/architecture.md).
 
 ## How accurate it is
 
@@ -59,10 +59,8 @@ refused. The full list is in [docs/limitations.md](docs/limitations.md).
 
 ## Team and contributions
 
-Done by Sidd Ammanur(continuation of project): validation and accuracy evaluation, performance work (`docs/perf-notes.md`), vehicle types,
-external evidence.
-
-Evan Huang: <!-- Sid: what he worked on -->
+Built by Siddharth Ammanur at HackTX and afterward: the video pipeline, 3D reconstruction, fault rules, app and
+accuracy testing. Richard Huang and Daniel Deng were his HackTX teammates. Evan Huang helped review bug fixes.
 
 ## Data and licenses
 
